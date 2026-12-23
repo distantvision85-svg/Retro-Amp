@@ -6,6 +6,8 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.security.DigestInputStream
 import java.security.MessageDigest
 
@@ -71,10 +73,116 @@ object MediaImporter {
         }
     }
 
+    fun importFromUrl(context: Context, db: LocalMediaDb, urlString: String, customTitle: String): ImportResult {
+        val cleanUrl = urlString.trim()
+        if (!cleanUrl.startsWith("http://") && !cleanUrl.startsWith("https://")) {
+            return ImportResult.Failed("Invalid URL")
+        }
+
+        val urlPathName = cleanUrl.substringBefore("?").substringAfterLast("/", "download.mp3")
+            .ifBlank { "download.mp3" }
+        val mediaDir = File(context.filesDir, "media").apply { mkdirs() }
+        var tempFile: File? = null
+        var conn: HttpURLConnection? = null
+
+        return try {
+            conn = (URL(cleanUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15000
+                readTimeout = 30000
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "Retro-Amp/1.1.0")
+            }
+            if (conn.responseCode !in 200..299) {
+                return ImportResult.Failed("HTTP ${conn.responseCode}")
+            }
+
+            val mimeType = conn.contentType?.substringBefore(";")?.trim() ?: "audio/mpeg"
+            val ext = guessExtension(urlPathName, mimeType)
+            tempFile = File(mediaDir, "tmp_url_${System.nanoTime()}.$ext")
+            val digest = MessageDigest.getInstance("SHA-256")
+
+            conn.inputStream.use { input ->
+                DigestInputStream(input, digest).use { dis ->
+                    tempFile.outputStream().use { out ->
+                        dis.copyTo(out, bufferSize = 64 * 1024)
+                    }
+                }
+            }
+
+            val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
+            if (db.existsByHash(sha256)) {
+                tempFile.delete()
+                return ImportResult.Duplicate(customTitle.ifBlank { urlPathName })
+            }
+
+            val finalFile = File(mediaDir, "$sha256.$ext")
+            if (finalFile.exists()) finalFile.delete()
+            if (!tempFile.renameTo(finalFile)) {
+                tempFile.copyTo(finalFile, overwrite = true)
+                tempFile.delete()
+            }
+
+            val fallbackName = customTitle.ifBlank { urlPathName }
+            val meta = extractMetadata(finalFile, fallbackName, mimeType)
+            val track = Track(
+                sha256 = sha256,
+                title = customTitle.ifBlank { meta.title },
+                artist = meta.artist,
+                durationMs = meta.durationMs,
+                filePath = finalFile.absolutePath,
+                mimeType = mimeType,
+                isVideo = meta.isVideo,
+                bitrateKbps = meta.bitrateKbps,
+                sampleRateKhz = meta.sampleRateKhz,
+                addedAt = System.currentTimeMillis()
+            )
+            db.insertTrack(track)
+            ImportResult.Added(track)
+        } catch (_: Exception) {
+            if (tempFile?.exists() == true) tempFile.delete()
+            ImportResult.Failed(customTitle.ifBlank { urlPathName })
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    fun addRadioStream(db: LocalMediaDb, urlString: String, stationName: String): ImportResult {
+        val cleanUrl = urlString.trim()
+        if (!cleanUrl.startsWith("http://") && !cleanUrl.startsWith("https://")) {
+            return ImportResult.Failed("Invalid stream URL")
+        }
+        val hashBytes = MessageDigest.getInstance("SHA-256").digest("stream:$cleanUrl".toByteArray())
+        val sha256 = hashBytes.joinToString("") { "%02x".format(it) }
+        val label = stationName.trim().ifBlank { cleanUrl.substringAfter("://").substringBefore("/") }
+
+        if (db.existsByHash(sha256)) {
+            return ImportResult.Duplicate(label)
+        }
+
+        val track = Track(
+            sha256 = sha256,
+            title = label,
+            artist = "INTERNET RADIO",
+            durationMs = 0L,
+            filePath = "",
+            mimeType = "audio/mpeg",
+            isVideo = false,
+            bitrateKbps = 128,
+            sampleRateKhz = 44,
+            addedAt = System.currentTimeMillis(),
+            isStream = true,
+            streamUrl = cleanUrl
+        )
+        db.insertTrack(track)
+        return ImportResult.Added(track)
+    }
+
     fun deleteTrack(db: LocalMediaDb, track: Track): Boolean {
-        val file = File(track.filePath)
-        if (file.exists()) {
-            file.delete()
+        if (!track.isStream && track.filePath.isNotBlank()) {
+            val file = File(track.filePath)
+            if (file.exists()) {
+                file.delete()
+            }
         }
         return db.deleteTrackByHash(track.sha256)
     }

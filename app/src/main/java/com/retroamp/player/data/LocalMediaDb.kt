@@ -20,14 +20,19 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
                 is_video INTEGER NOT NULL,
                 bitrate_kbps INTEGER NOT NULL,
                 sample_rate_khz INTEGER NOT NULL,
-                added_at INTEGER NOT NULL
+                added_at INTEGER NOT NULL,
+                is_stream INTEGER NOT NULL DEFAULT 0,
+                stream_url TEXT NOT NULL DEFAULT ''
             )
             """.trimIndent()
         )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Initial v1 schema
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE tracks ADD COLUMN is_stream INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE tracks ADD COLUMN stream_url TEXT NOT NULL DEFAULT ''")
+        }
     }
 
     fun existsByHash(sha256: String): Boolean {
@@ -51,6 +56,8 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
             put("bitrate_kbps", track.bitrateKbps)
             put("sample_rate_khz", track.sampleRateKhz)
             put("added_at", track.addedAt)
+            put("is_stream", if (track.isStream) 1 else 0)
+            put("stream_url", track.streamUrl)
         }
         return writableDatabase.insertWithOnConflict(
             "tracks",
@@ -63,7 +70,7 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
     fun getAllTracks(): List<Track> {
         val result = mutableListOf<Track>()
         readableDatabase.rawQuery(
-            "SELECT sha256, title, artist, duration_ms, file_path, mime_type, is_video, bitrate_kbps, sample_rate_khz, added_at FROM tracks ORDER BY added_at ASC",
+            "SELECT sha256, title, artist, duration_ms, file_path, mime_type, is_video, bitrate_kbps, sample_rate_khz, added_at, is_stream, stream_url FROM tracks ORDER BY added_at ASC",
             null
         ).use { cursor ->
             while (cursor.moveToNext()) {
@@ -78,7 +85,9 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
                         isVideo = cursor.getInt(6) == 1,
                         bitrateKbps = cursor.getInt(7),
                         sampleRateKhz = cursor.getInt(8),
-                        addedAt = cursor.getLong(9)
+                        addedAt = cursor.getLong(9),
+                        isStream = cursor.getInt(10) == 1,
+                        streamUrl = cursor.getString(11) ?: ""
                     )
                 )
             }
@@ -92,6 +101,6 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
 
     companion object {
         private const val DB_NAME = "retro_amp.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
     }
 }

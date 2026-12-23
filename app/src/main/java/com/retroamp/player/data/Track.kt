@@ -10,7 +10,9 @@ data class Track(
     val isVideo: Boolean,
     val bitrateKbps: Int,
     val sampleRateKhz: Int,
-    val addedAt: Long
+    val addedAt: Long,
+    val isStream: Boolean = false,
+    val streamUrl: String = ""
 ) {
     val displayLabel: String
         get() = if (artist.isNotBlank() && artist != "Unknown Artist") {

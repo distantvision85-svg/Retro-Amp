@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,7 @@ import com.retroamp.player.data.ImportResult
 import com.retroamp.player.data.LocalMediaDb
 import com.retroamp.player.data.MediaImporter
 import com.retroamp.player.data.Track
+import com.retroamp.player.service.AudioEqController
 import com.retroamp.player.service.PlaybackService
 import com.retroamp.player.ui.WinampScreen
 import kotlinx.coroutines.Dispatchers
@@ -47,11 +49,20 @@ class MainActivity : ComponentActivity() {
     private var isPlaying by mutableStateOf(false)
     private var positionMs by mutableLongStateOf(0L)
     private var durationMs by mutableLongStateOf(0L)
+    private var volume by mutableFloatStateOf(1f)
     private var shuffleEnabled by mutableStateOf(false)
     private var repeatEnabled by mutableStateOf(false)
     private var showVideo by mutableStateOf(false)
+    private var showEq by mutableStateOf(false)
+    private var eqEnabled by mutableStateOf(false)
+    private var eqPresetIndex by mutableIntStateOf(0)
+    private var eqBandLabels by mutableStateOf(AudioEqController.bandLabels)
+    private var eqBandLevels by mutableStateOf(AudioEqController.normalizedLevels.toList())
     private var isImporting by mutableStateOf(false)
     private var pendingDeleteTrack by mutableStateOf<Track?>(null)
+    private var showUrlDialog by mutableStateOf(false)
+
+    private val presetNames = AudioEqController.presets.keys.toList()
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -82,10 +93,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         db = LocalMediaDb(this)
+
         val stored = db.getAllTracks()
         val valid = mutableListOf<Track>()
         for (t in stored) {
-            if (File(t.filePath).exists()) {
+            if (t.isStream || File(t.filePath).exists()) {
                 valid.add(t)
             } else {
                 db.deleteTrackByHash(t.sha256)
@@ -117,11 +129,18 @@ class MainActivity : ComponentActivity() {
                 isPlaying = isPlaying,
                 positionMs = positionMs,
                 durationMs = durationMs,
+                volume = volume,
                 shuffleEnabled = shuffleEnabled,
                 repeatEnabled = repeatEnabled,
                 showVideo = showVideo,
+                showEq = showEq,
+                eqEnabled = eqEnabled,
+                eqPresetName = presetNames.getOrElse(eqPresetIndex) { "FLAT" },
+                eqBandLabels = eqBandLabels,
+                eqBandLevels = eqBandLevels,
                 isImporting = isImporting,
                 pendingDeleteTrack = pendingDeleteTrack,
+                showUrlDialog = showUrlDialog,
                 player = controller,
                 onSelectTrack = { idx -> selectedIndex = idx },
                 onPlayTrack = { idx -> playAtIndex(idx) },
@@ -155,6 +174,10 @@ class MainActivity : ComponentActivity() {
                     controller?.seekTo(targetMs)
                     positionMs = targetMs
                 },
+                onVolumeChange = { v ->
+                    volume = v.coerceIn(0f, 1f)
+                    controller?.volume = volume
+                },
                 onToggleShuffle = {
                     shuffleEnabled = !shuffleEnabled
                     controller?.shuffleModeEnabled = shuffleEnabled
@@ -164,10 +187,47 @@ class MainActivity : ComponentActivity() {
                     controller?.repeatMode = if (repeatEnabled) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
                 },
                 onToggleVideo = { showVideo = !showVideo },
+                onToggleEqWindow = {
+                    showEq = !showEq
+                    eqBandLabels = AudioEqController.bandLabels
+                    eqBandLevels = AudioEqController.normalizedLevels.toList()
+                    eqEnabled = AudioEqController.eqEnabled
+                },
+                onToggleEqEnabled = {
+                    eqEnabled = !eqEnabled
+                    AudioEqController.setEnabled(eqEnabled)
+                },
+                onCycleEqPreset = {
+                    eqPresetIndex = (eqPresetIndex + 1) % presetNames.size
+                    val name = presetNames[eqPresetIndex]
+                    eqBandLevels = AudioEqController.applyPreset(name).toList()
+                    if (!eqEnabled) {
+                        eqEnabled = true
+                        AudioEqController.setEnabled(true)
+                    }
+                },
+                onEqBandChange = { bandIdx, value ->
+                    AudioEqController.setBandNormalized(bandIdx, value)
+                    eqBandLevels = AudioEqController.normalizedLevels.toList()
+                    if (!eqEnabled) {
+                        eqEnabled = true
+                        AudioEqController.setEnabled(true)
+                    }
+                },
                 onAddFiles = {
                     if (!isImporting) {
                         filePickerLauncher.launch(arrayOf("audio/*", "video/*"))
                     }
+                },
+                onOpenUrlDialog = { showUrlDialog = true },
+                onDismissUrlDialog = { showUrlDialog = false },
+                onDownloadUrl = { url, title ->
+                    showUrlDialog = false
+                    downloadFromUrl(url, title)
+                },
+                onAddRadioStream = { url, name ->
+                    showUrlDialog = false
+                    addRadioStation(url, name)
                 },
                 onDeleteSelected = { requestDeleteSelectedTrack() },
                 onConfirmDelete = { track -> confirmDeleteTrack(track) },
@@ -184,13 +244,17 @@ class MainActivity : ComponentActivity() {
             val c = controllerFuture?.get() ?: return@addListener
             controller = c
             c.addListener(playerListener)
+            volume = c.volume
             shuffleEnabled = c.shuffleModeEnabled
             repeatEnabled = c.repeatMode == Player.REPEAT_MODE_ALL
+            eqBandLabels = AudioEqController.bandLabels
+            eqBandLevels = AudioEqController.normalizedLevels.toList()
+            eqEnabled = AudioEqController.eqEnabled
             if (c.mediaItemCount == 0 && tracks.isNotEmpty()) {
                 c.setMediaItems(tracks.map { it.toMediaItem() })
                 c.prepare()
             }
-            syncPlayerIndices()
+            syncPlayerIndices(autoOpenVideo = false)
         }, MoreExecutors.directExecutor())
     }
 
@@ -234,7 +298,7 @@ class MainActivity : ComponentActivity() {
         c.play()
         currentIndex = index
         selectedIndex = index
-        showVideo = tracks[index].isVideo
+        showVideo = target.isVideo
     }
 
     private fun importSelectedFiles(uris: List<Uri>) {
@@ -263,21 +327,65 @@ class MainActivity : ComponentActivity() {
                 isImporting = false
             }
 
-            tracks = db.getAllTracks()
-            if (newlyAdded.isNotEmpty()) {
-                controller?.let { c ->
-                    val wasEmpty = c.mediaItemCount == 0
-                    c.addMediaItems(newlyAdded.map { it.toMediaItem() })
-                    if (wasEmpty) c.prepare()
-                }
-            }
-
+            appendTracksToQueue(newlyAdded)
             val msg = buildString {
                 append("Added $addedCount")
                 if (dupCount > 0) append(" | $dupCount duplicate(s) skipped")
                 if (failCount > 0) append(" | $failCount failed")
             }
             Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun downloadFromUrl(url: String, title: String) {
+        if (isImporting) return
+        lifecycleScope.launch {
+            isImporting = true
+            val res = try {
+                withContext(Dispatchers.IO) {
+                    MediaImporter.importFromUrl(applicationContext, db, url, title)
+                }
+            } finally {
+                isImporting = false
+            }
+            when (res) {
+                is ImportResult.Added -> {
+                    appendTracksToQueue(listOf(res.track))
+                    Toast.makeText(this@MainActivity, "Saved offline: ${res.track.title}", Toast.LENGTH_SHORT).show()
+                }
+                is ImportResult.Duplicate -> {
+                    Toast.makeText(this@MainActivity, "Duplicate skipped: ${res.fileName}", Toast.LENGTH_SHORT).show()
+                }
+                is ImportResult.Failed -> {
+                    Toast.makeText(this@MainActivity, "Download failed: ${res.fileName}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun addRadioStation(url: String, name: String) {
+        when (val res = MediaImporter.addRadioStream(db, url, name)) {
+            is ImportResult.Added -> {
+                appendTracksToQueue(listOf(res.track))
+                Toast.makeText(this, "Added radio: ${res.track.title}", Toast.LENGTH_SHORT).show()
+            }
+            is ImportResult.Duplicate -> {
+                Toast.makeText(this, "Station already in playlist", Toast.LENGTH_SHORT).show()
+            }
+            is ImportResult.Failed -> {
+                Toast.makeText(this, "Invalid stream URL", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun appendTracksToQueue(newlyAdded: List<Track>) {
+        tracks = db.getAllTracks()
+        if (newlyAdded.isNotEmpty()) {
+            controller?.let { c ->
+                val wasEmpty = c.mediaItemCount == 0
+                c.addMediaItems(newlyAdded.map { it.toMediaItem() })
+                if (wasEmpty) c.prepare()
+            }
         }
     }
 
@@ -313,9 +421,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun Track.toMediaItem(): MediaItem {
+        val uri = if (isStream) Uri.parse(streamUrl) else Uri.fromFile(File(filePath))
         return MediaItem.Builder()
             .setMediaId(sha256)
-            .setUri(Uri.fromFile(File(filePath)))
+            .setUri(uri)
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(title)
