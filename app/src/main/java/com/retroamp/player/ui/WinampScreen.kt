@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,11 +75,16 @@ fun WinampScreen(
 ) {
     val activeTrack = tracks.getOrNull(currentIndex)
     var oscMode by remember { mutableStateOf(false) }
+    var isDraggingSeek by remember { mutableStateOf(false) }
+    var dragFraction by remember { mutableFloatStateOf(0f) }
+    val safeDuration = durationMs.coerceAtLeast(1L)
+    val displayPositionMs = if (isDraggingSeek) (dragFraction * safeDuration).toLong() else positionMs
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(WinampColors.BgOuter)
+            .systemBarsPadding()
             .padding(6.dp)
     ) {
         // ============================================================
@@ -90,7 +97,7 @@ fun WinampScreen(
                 .winampBevel(recessed = false)
                 .padding(4.dp)
         ) {
-            WinampTitleBar("RETRO-AMP v1.0")
+            WinampTitleBar("RETRO-AMP v1.0.3")
             Spacer(Modifier.height(4.dp))
 
             // LCD Row: Timer + Spectrum Analyzer on left, Marquee + Badges on right
@@ -119,7 +126,7 @@ fun WinampScreen(
                             fontSize = 11.sp
                         )
                         Text(
-                            text = formatTime(positionMs),
+                            text = formatTime(displayPositionMs),
                             color = WinampColors.NeonGreen,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
@@ -185,12 +192,22 @@ fun WinampScreen(
 
             Spacer(Modifier.height(4.dp))
 
-            // Seek Slider
-            val safeDuration = durationMs.coerceAtLeast(1L)
-            val progress = (positionMs.toFloat() / safeDuration.toFloat()).coerceIn(0f, 1f)
+            // Seek Slider (smooth drag, seeks on release)
+            val progress = if (isDraggingSeek) {
+                dragFraction
+            } else {
+                (positionMs.toFloat() / safeDuration.toFloat()).coerceIn(0f, 1f)
+            }
             Slider(
                 value = progress,
-                onValueChange = { frac -> onSeek((frac * safeDuration).toLong()) },
+                onValueChange = { frac ->
+                    isDraggingSeek = true
+                    dragFraction = frac.coerceIn(0f, 1f)
+                },
+                onValueChangeFinished = {
+                    onSeek((dragFraction * safeDuration).toLong())
+                    isDraggingSeek = false
+                },
                 colors = SliderDefaults.colors(
                     thumbColor = WinampColors.AmberPeak,
                     activeTrackColor = WinampColors.NeonGreen,
@@ -338,8 +355,11 @@ fun WinampScreen(
                                     .fillMaxWidth()
                                     .background(rowBg)
                                     .clickable {
-                                        onSelectTrack(idx)
-                                        onPlayTrack(idx)
+                                        if (isSelected) {
+                                            onPlayTrack(idx)
+                                        } else {
+                                            onSelectTrack(idx)
+                                        }
                                     }
                                     .padding(horizontal = 6.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically

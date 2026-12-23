@@ -69,11 +69,11 @@ class MainActivity : ComponentActivity() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            syncPlayerIndices()
+            syncPlayerIndices(autoOpenVideo = true)
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            syncPlayerIndices()
+            syncPlayerIndices(autoOpenVideo = false)
         }
     }
 
@@ -118,8 +118,10 @@ class MainActivity : ComponentActivity() {
                 },
                 onPlay = {
                     val c = controller ?: return@WinampScreen
-                    if (c.mediaItemCount == 0 && tracks.isNotEmpty()) {
-                        playAtIndex(if (selectedIndex in tracks.indices) selectedIndex else 0)
+                    if (selectedIndex in tracks.indices && selectedIndex != currentIndex) {
+                        playAtIndex(selectedIndex)
+                    } else if (c.mediaItemCount == 0 && tracks.isNotEmpty()) {
+                        playAtIndex(0)
                     } else {
                         c.play()
                     }
@@ -181,12 +183,12 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
-    private fun syncPlayerIndices() {
+    private fun syncPlayerIndices(autoOpenVideo: Boolean = false) {
         val c = controller ?: return
         val activeId = c.currentMediaItem?.mediaId
         val matched = tracks.indexOfFirst { it.sha256 == activeId }
         currentIndex = matched
-        if (matched in tracks.indices && tracks[matched].isVideo && !showVideo) {
+        if (autoOpenVideo && matched in tracks.indices && tracks[matched].isVideo && !showVideo) {
             showVideo = true
         }
         durationMs = c.duration.coerceAtLeast(0L)
@@ -196,7 +198,10 @@ class MainActivity : ComponentActivity() {
     private fun playAtIndex(index: Int) {
         val c = controller ?: return
         if (index !in tracks.indices) return
-        if (c.mediaItemCount != tracks.size) {
+        val target = tracks[index]
+        val queueMatches = c.mediaItemCount == tracks.size &&
+            c.getMediaItemAt(index).mediaId == target.sha256
+        if (!queueMatches) {
             c.setMediaItems(tracks.map { it.toMediaItem() }, index, 0L)
             c.prepare()
         } else {
