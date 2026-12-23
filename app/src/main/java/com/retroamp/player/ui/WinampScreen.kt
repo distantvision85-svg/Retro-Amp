@@ -311,9 +311,7 @@ fun WinampScreen(
             ) {
                 if (tracks.isEmpty()) {
                     Text(
-                        text = "Playlist is empty.
-Tap + ADD below to import audio or music videos from your phone.
-Duplicates are blocked automatically via SHA-256.",
+                        text = "Playlist is empty.\nTap + ADD below to import audio or music videos from your phone.\nDuplicates are blocked automatically via SHA-256.",
                         color = WinampColors.DimGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 12.sp,
