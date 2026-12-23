@@ -1,0 +1,144 @@
+package com.retroamp.player.data
+
+import android.content.Context
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
+import java.io.File
+import java.security.DigestInputStream
+import java.security.MessageDigest
+
+sealed class ImportResult {
+    data class Added(val track: Track) : ImportResult()
+    data class Duplicate(val fileName: String) : ImportResult()
+    data class Failed(val fileName: String) : ImportResult()
+}
+
+object MediaImporter {
+
+    fun importUri(context: Context, db: LocalMediaDb, uri: Uri): ImportResult {
+        val resolver = context.contentResolver
+        val rawName = queryDisplayName(context, uri) ?: "Track_${System.currentTimeMillis()}"
+        val mimeType = resolver.getType(uri) ?: "audio/*"
+        val ext = guessExtension(rawName, mimeType)
+
+        val mediaDir = File(context.filesDir, "media").apply { mkdirs() }
+        val tempFile = File(mediaDir, "tmp_${System.nanoTime()}.$ext")
+        val digest = MessageDigest.getInstance("SHA-256")
+
+        try {
+            val stream = resolver.openInputStream(uri) ?: return ImportResult.Failed(rawName)
+            stream.use { input ->
+                DigestInputStream(input, digest).use { dis ->
+                    tempFile.outputStream().use { out ->
+                        dis.copyTo(out, bufferSize = 64 * 1024)
+                    }
+                }
+            }
+
+            val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
+            if (db.existsByHash(sha256)) {
+                tempFile.delete()
+                return ImportResult.Duplicate(rawName)
+            }
+
+            val finalFile = File(mediaDir, "$sha256.$ext")
+            if (finalFile.exists()) finalFile.delete()
+            if (!tempFile.renameTo(finalFile)) {
+                tempFile.copyTo(finalFile, overwrite = true)
+                tempFile.delete()
+            }
+
+            val meta = extractMetadata(finalFile, rawName, mimeType)
+            val track = Track(
+                sha256 = sha256,
+                title = meta.title,
+                artist = meta.artist,
+                durationMs = meta.durationMs,
+                filePath = finalFile.absolutePath,
+                mimeType = mimeType,
+                isVideo = meta.isVideo,
+                bitrateKbps = meta.bitrateKbps,
+                sampleRateKhz = meta.sampleRateKhz,
+                addedAt = System.currentTimeMillis()
+            )
+            db.insertTrack(track)
+            return ImportResult.Added(track)
+        } catch (_: Exception) {
+            if (tempFile.exists()) tempFile.delete()
+            return ImportResult.Failed(rawName)
+        }
+    }
+
+    fun deleteTrack(db: LocalMediaDb, track: Track): Boolean {
+        val file = File(track.filePath)
+        if (file.exists()) {
+            file.delete()
+        }
+        return db.deleteTrackByHash(track.sha256)
+    }
+
+    private data class ExtractedMeta(
+        val title: String,
+        val artist: String,
+        val durationMs: Long,
+        val isVideo: Boolean,
+        val bitrateKbps: Int,
+        val sampleRateKhz: Int
+    )
+
+    private fun extractMetadata(file: File, fallbackName: String, mimeType: String): ExtractedMeta {
+        val cleanName = fallbackName.substringBeforeLast(".")
+        var title = cleanName
+        var artist = "Unknown Artist"
+        var durationMs = 0L
+        var isVideo = mimeType.startsWith("video/")
+        var bitrateKbps = 128
+        var sampleRateKhz = 44
+
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(file.absolutePath)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
+                ?.takeIf { it.isNotBlank() }?.let { title = it }
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
+                ?.takeIf { it.isNotBlank() }?.let { artist = it }
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull()?.let { durationMs = it }
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)
+                ?.toIntOrNull()?.let { if (it > 0) bitrateKbps = it / 1000 }
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE)
+                ?.toIntOrNull()?.let { if (it > 0) sampleRateKhz = it / 1000 }
+            val hasVideo = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO)
+            if (hasVideo == "yes") isVideo = true
+        } catch (_: Exception) {
+            // Use fallback values
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {
+            }
+        }
+
+        return ExtractedMeta(title, artist, durationMs, isVideo, bitrateKbps, sampleRateKhz)
+    }
+
+    private fun queryDisplayName(context: Context, uri: Uri): String? {
+        return try {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun guessExtension(fileName: String, mimeType: String): String {
+        val fromName = fileName.substringAfterLast('.', "").lowercase()
+        if (fromName.length in 2..5 && fromName.all { it.isLetterOrDigit() }) {
+            return fromName
+        }
+        return MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType) ?: "mp3"
+    }
+}

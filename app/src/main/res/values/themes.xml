@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.RetroAmp" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#1A1C26</item>
+        <item name="android:navigationBarColor">#1A1C26</item>
+        <item name="android:windowBackground">#1A1C26</item>
+    </style>
+</resources>
