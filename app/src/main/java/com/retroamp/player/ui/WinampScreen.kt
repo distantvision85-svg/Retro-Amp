@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Slider
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +60,8 @@ fun WinampScreen(
     shuffleEnabled: Boolean,
     repeatEnabled: Boolean,
     showVideo: Boolean,
+    isImporting: Boolean,
+    pendingDeleteTrack: Track?,
     player: Player?,
     onSelectTrack: (Int) -> Unit,
     onPlayTrack: (Int) -> Unit,
@@ -71,7 +75,9 @@ fun WinampScreen(
     onToggleRepeat: () -> Unit,
     onToggleVideo: () -> Unit,
     onAddFiles: () -> Unit,
-    onDeleteSelected: () -> Unit
+    onDeleteSelected: () -> Unit,
+    onConfirmDelete: (Track) -> Unit,
+    onDismissDelete: () -> Unit
 ) {
     val activeTrack = tracks.getOrNull(currentIndex)
     var oscMode by remember { mutableStateOf(false) }
@@ -97,7 +103,7 @@ fun WinampScreen(
                 .winampBevel(recessed = false)
                 .padding(4.dp)
         ) {
-            WinampTitleBar("RETRO-AMP v1.0.3")
+            WinampTitleBar("RETRO-AMP v1.0.4")
             Spacer(Modifier.height(4.dp))
 
             // LCD Row: Timer + Spectrum Analyzer on left, Marquee + Badges on right
@@ -154,10 +160,10 @@ fun WinampScreen(
                             .winampBevel(recessed = true)
                             .padding(horizontal = 6.dp, vertical = 5.dp)
                     ) {
-                        val marqueeText = if (activeTrack != null) {
-                            "${currentIndex + 1}. ${activeTrack.displayLabel} (${formatTime(activeTrack.durationMs)})   ***   "
-                        } else {
-                            "RETRO-AMP OFFLINE PLAYER - TAP + ADD TO IMPORT AUDIO OR VIDEO   ***   "
+                        val marqueeText = when {
+                            isImporting -> "IMPORTING & HASHING MEDIA (SHA-256)... PLEASE WAIT   ***   "
+                            activeTrack != null -> "${currentIndex + 1}. ${activeTrack.displayLabel} (${formatTime(activeTrack.durationMs)})   ***   "
+                            else -> "RETRO-AMP OFFLINE PLAYER - TAP + ADD TO IMPORT AUDIO OR VIDEO   ***   "
                         }
                         Text(
                             text = marqueeText,
@@ -396,7 +402,7 @@ fun WinampScreen(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                WinampButton("+ ADD", onAddFiles, fontSize = 11.sp)
+                WinampButton(if (isImporting) "WAIT.." else "+ ADD", onAddFiles, active = isImporting, fontSize = 11.sp)
                 WinampButton("- REM", onDeleteSelected, fontSize = 11.sp)
                 Spacer(Modifier.weight(1f))
                 Box(
@@ -414,6 +420,45 @@ fun WinampScreen(
                 }
             }
         }
+    }
+
+    if (pendingDeleteTrack != null) {
+        AlertDialog(
+            onDismissRequest = onDismissDelete,
+            containerColor = WinampColors.ChassisDark,
+            title = {
+                Text(
+                    text = "DELETE TRACK?",
+                    color = WinampColors.TitleBarGold,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+            },
+            text = {
+                Text(
+                    text = "Permanently remove \"${pendingDeleteTrack.displayLabel}\" from your playlist and phone storage?",
+                    color = WinampColors.NeonGreen,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 12.sp
+                )
+            },
+            confirmButton = {
+                WinampButton(
+                    label = "DELETE",
+                    onClick = { onConfirmDelete(pendingDeleteTrack) },
+                    active = true,
+                    fontSize = 11.sp
+                )
+            },
+            dismissButton = {
+                WinampButton(
+                    label = "CANCEL",
+                    onClick = onDismissDelete,
+                    fontSize = 11.sp
+                )
+            }
+        )
     }
 }
 

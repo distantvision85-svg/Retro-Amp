@@ -50,6 +50,8 @@ class MainActivity : ComponentActivity() {
     private var shuffleEnabled by mutableStateOf(false)
     private var repeatEnabled by mutableStateOf(false)
     private var showVideo by mutableStateOf(false)
+    private var isImporting by mutableStateOf(false)
+    private var pendingDeleteTrack by mutableStateOf<Track?>(null)
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -80,7 +82,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         db = LocalMediaDb(this)
-        tracks = db.getAllTracks()
+        val stored = db.getAllTracks()
+        val valid = mutableListOf<Track>()
+        for (t in stored) {
+            if (File(t.filePath).exists()) {
+                valid.add(t)
+            } else {
+                db.deleteTrackByHash(t.sha256)
+            }
+        }
+        tracks = valid
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -109,6 +120,8 @@ class MainActivity : ComponentActivity() {
                 shuffleEnabled = shuffleEnabled,
                 repeatEnabled = repeatEnabled,
                 showVideo = showVideo,
+                isImporting = isImporting,
+                pendingDeleteTrack = pendingDeleteTrack,
                 player = controller,
                 onSelectTrack = { idx -> selectedIndex = idx },
                 onPlayTrack = { idx -> playAtIndex(idx) },
@@ -151,8 +164,14 @@ class MainActivity : ComponentActivity() {
                     controller?.repeatMode = if (repeatEnabled) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
                 },
                 onToggleVideo = { showVideo = !showVideo },
-                onAddFiles = { filePickerLauncher.launch(arrayOf("audio/*", "video/*")) },
-                onDeleteSelected = { deleteSelectedTrack() }
+                onAddFiles = {
+                    if (!isImporting) {
+                        filePickerLauncher.launch(arrayOf("audio/*", "video/*"))
+                    }
+                },
+                onDeleteSelected = { requestDeleteSelectedTrack() },
+                onConfirmDelete = { track -> confirmDeleteTrack(track) },
+                onDismissDelete = { pendingDeleteTrack = null }
             )
         }
     }
@@ -183,13 +202,18 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    override fun onDestroy() {
+        db.close()
+        super.onDestroy()
+    }
+
     private fun syncPlayerIndices(autoOpenVideo: Boolean = false) {
         val c = controller ?: return
         val activeId = c.currentMediaItem?.mediaId
         val matched = tracks.indexOfFirst { it.sha256 == activeId }
         currentIndex = matched
-        if (autoOpenVideo && matched in tracks.indices && tracks[matched].isVideo && !showVideo) {
-            showVideo = true
+        if (autoOpenVideo && matched in tracks.indices) {
+            showVideo = tracks[matched].isVideo
         }
         durationMs = c.duration.coerceAtLeast(0L)
         isPlaying = c.isPlaying
@@ -210,27 +234,33 @@ class MainActivity : ComponentActivity() {
         c.play()
         currentIndex = index
         selectedIndex = index
-        if (tracks[index].isVideo) showVideo = true
+        showVideo = tracks[index].isVideo
     }
 
     private fun importSelectedFiles(uris: List<Uri>) {
+        if (isImporting) return
         lifecycleScope.launch {
+            isImporting = true
             var addedCount = 0
             var dupCount = 0
             var failCount = 0
             val newlyAdded = mutableListOf<Track>()
 
-            withContext(Dispatchers.IO) {
-                for (uri in uris) {
-                    when (val res = MediaImporter.importUri(applicationContext, db, uri)) {
-                        is ImportResult.Added -> {
-                            addedCount++
-                            newlyAdded.add(res.track)
+            try {
+                withContext(Dispatchers.IO) {
+                    for (uri in uris) {
+                        when (val res = MediaImporter.importUri(applicationContext, db, uri)) {
+                            is ImportResult.Added -> {
+                                addedCount++
+                                newlyAdded.add(res.track)
+                            }
+                            is ImportResult.Duplicate -> dupCount++
+                            is ImportResult.Failed -> failCount++
                         }
-                        is ImportResult.Duplicate -> dupCount++
-                        is ImportResult.Failed -> failCount++
                     }
                 }
+            } finally {
+                isImporting = false
             }
 
             tracks = db.getAllTracks()
@@ -251,7 +281,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun deleteSelectedTrack() {
+    private fun requestDeleteSelectedTrack() {
         val targetIdx = when {
             selectedIndex in tracks.indices -> selectedIndex
             currentIndex in tracks.indices -> currentIndex
@@ -261,7 +291,11 @@ class MainActivity : ComponentActivity() {
             Toast.makeText(this, "Tap a track in the playlist first", Toast.LENGTH_SHORT).show()
             return
         }
-        val track = tracks[targetIdx]
+        pendingDeleteTrack = tracks[targetIdx]
+    }
+
+    private fun confirmDeleteTrack(track: Track) {
+        pendingDeleteTrack = null
         MediaImporter.deleteTrack(db, track)
         tracks = db.getAllTracks()
 
@@ -274,7 +308,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         selectedIndex = -1
-        syncPlayerIndices()
+        syncPlayerIndices(autoOpenVideo = false)
         Toast.makeText(this, "Deleted: ${track.title}", Toast.LENGTH_SHORT).show()
     }
 
