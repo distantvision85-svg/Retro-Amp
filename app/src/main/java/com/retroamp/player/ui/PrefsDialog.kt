@@ -33,6 +33,10 @@ fun PrefsDialog(
     visCycleSeconds: Int,
     visSensitivity: Float,
     visEcoFps: Boolean,
+    visBrightness: Float,
+    visSpeed: Float,
+    visTrails: Float,
+    visColorMode: Int,
     offlineStorageMb: String,
     batteryUnrestricted: Boolean,
     totalLibraryTracks: Int,
@@ -44,6 +48,10 @@ fun PrefsDialog(
     onSelectVisCycleSeconds: (Int) -> Unit,
     onSelectVisSensitivity: (Float) -> Unit,
     onToggleVisEcoFps: () -> Unit,
+    onSelectVisBrightness: (Float) -> Unit,
+    onSelectVisSpeed: (Float) -> Unit,
+    onSelectVisTrails: (Float) -> Unit,
+    onSelectVisColorMode: (Int) -> Unit,
     onVerifyLibrary: () -> Unit,
     onResetEq: () -> Unit,
     onRequestBatteryUnrestricted: () -> Unit,
@@ -216,6 +224,74 @@ fun PrefsDialog(
                         modifier = Modifier.weight(1f),
                         fontSize = 9.sp
                     )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text("BRIGHT:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                    RetroAmpPrefs.visBrightnessOptions.forEach { (valF, lbl) ->
+                        RetroAmpButton(
+                            label = lbl,
+                            active = kotlin.math.abs(visBrightness - valF) < 0.05f,
+                            onClick = { onSelectVisBrightness(valF) },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 9.sp
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text("SPEED:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                    RetroAmpPrefs.visSpeedOptions.forEach { (valF, lbl) ->
+                        RetroAmpButton(
+                            label = lbl,
+                            active = kotlin.math.abs(visSpeed - valF) < 0.05f,
+                            onClick = { onSelectVisSpeed(valF) },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 9.sp
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text("TRAILS:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                    RetroAmpPrefs.visTrailOptions.forEach { (valF, lbl) ->
+                        RetroAmpButton(
+                            label = lbl,
+                            active = kotlin.math.abs(visTrails - valF) < 0.03f,
+                            onClick = { onSelectVisTrails(valF) },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 9.sp
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text("COLOR:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 9.sp)
+                    RetroAmpPrefs.visColorModes.forEachIndexed { idx, lbl ->
+                        RetroAmpButton(
+                            label = lbl,
+                            active = visColorMode == idx,
+                            onClick = { onSelectVisColorMode(idx) },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 7.sp
+                        )
+                    }
                 }
 
                 // SECTION 4: LIBRARY & STORAGE

@@ -10,6 +10,10 @@ object RetroAmpPrefs {
     val skinNames = listOf("CLASSIC", "MATRIX", "AMBER", "MIDNIGHT", "CRIMSON")
     val speedOptions = listOf(0.75f, 1.0f, 1.25f, 1.5f)
     val cycleIntervalOptions = listOf(10, 15, 30)
+    val visBrightnessOptions = listOf(0.75f to "DIM", 1.0f to "BAL", 1.32f to "VIVID")
+    val visSpeedOptions = listOf(0.65f to "CHILL", 1.0f to "MED", 1.45f to "FAST")
+    val visTrailOptions = listOf(0.84f to "CRISP", 1.0f to "MED", 1.08f to "LIQUID")
+    val visColorModes = listOf("RAINBOW", "BEAT", "CYBER", "FIRE", "PHOSPHOR")
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -66,6 +70,26 @@ object RetroAmpPrefs {
     fun getVisEcoFps(context: Context): Boolean = prefs(context).getBoolean("vis_eco_fps", false)
     fun setVisEcoFps(context: Context, eco: Boolean) {
         prefs(context).edit().putBoolean("vis_eco_fps", eco).apply()
+    }
+
+    fun getVisBrightness(context: Context): Float = prefs(context).getFloat("vis_brightness", 1.0f).coerceIn(0.5f, 1.6f)
+    fun setVisBrightness(context: Context, value: Float) {
+        prefs(context).edit().putFloat("vis_brightness", value.coerceIn(0.5f, 1.6f)).apply()
+    }
+
+    fun getVisSpeed(context: Context): Float = prefs(context).getFloat("vis_speed", 1.0f).coerceIn(0.4f, 2.0f)
+    fun setVisSpeed(context: Context, value: Float) {
+        prefs(context).edit().putFloat("vis_speed", value.coerceIn(0.4f, 2.0f)).apply()
+    }
+
+    fun getVisTrails(context: Context): Float = prefs(context).getFloat("vis_trails", 1.0f).coerceIn(0.7f, 1.15f)
+    fun setVisTrails(context: Context, value: Float) {
+        prefs(context).edit().putFloat("vis_trails", value.coerceIn(0.7f, 1.15f)).apply()
+    }
+
+    fun getVisColorMode(context: Context): Int = prefs(context).getInt("vis_color_mode", 0).coerceIn(0, visColorModes.lastIndex)
+    fun setVisColorMode(context: Context, mode: Int) {
+        prefs(context).edit().putInt("vis_color_mode", mode.coerceIn(0, visColorModes.lastIndex)).apply()
     }
 
     fun getEqEnabled(context: Context): Boolean = prefs(context).getBoolean("eq_enabled", false)

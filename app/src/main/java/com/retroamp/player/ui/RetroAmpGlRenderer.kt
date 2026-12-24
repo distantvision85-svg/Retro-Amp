@@ -23,6 +23,10 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
     @Volatile var presetIndex: Int = 0
     @Volatile var sensitivity: Float = 1.0f
     @Volatile var ecoFps: Boolean = false
+    @Volatile var brightness: Float = 1.0f
+    @Volatile var speedScale: Float = 1.0f
+    @Volatile var trailLevel: Float = 1.0f
+    @Volatile var colorMode: Int = 0
 
     private var activePreset: Int = 0
     private var prevPreset: Int = 0
@@ -73,6 +77,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
     private var fbPresetLoc = -1
     private var fbPrevPresetLoc = -1
     private var fbBlendLoc = -1
+    private var fbVisParamsLoc = -1
 
     // Cached uniform/attribute locations — Pass 2 (Composite)
     private var cpPosLoc = -1
@@ -82,9 +87,12 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
     private var cpAudioLoc = -1
     private var cpPresetLoc = -1
     private var cpTimeLoc = -1
+    private var cpVisParamsLoc = -1
 
     private var lastFrameNs: Long = System.nanoTime()
     private var animTimeSec: Float = 0f
+    private var beatHue: Float = 0f
+    private var lastBeatPulse: Float = 0f
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         GLES20.glClearColor(0f, 0f, 0f, 1f)
@@ -105,6 +113,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             fbPresetLoc = GLES20.glGetUniformLocation(feedbackProgram, "uPreset")
             fbPrevPresetLoc = GLES20.glGetUniformLocation(feedbackProgram, "uPrevPreset")
             fbBlendLoc = GLES20.glGetUniformLocation(feedbackProgram, "uBlend")
+            fbVisParamsLoc = GLES20.glGetUniformLocation(feedbackProgram, "uVisParams")
         }
 
         if (compositeProgram != 0) {
@@ -115,6 +124,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             cpAudioLoc = GLES20.glGetUniformLocation(compositeProgram, "uAudio")
             cpPresetLoc = GLES20.glGetUniformLocation(compositeProgram, "uPreset")
             cpTimeLoc = GLES20.glGetUniformLocation(compositeProgram, "uTime")
+            cpVisParamsLoc = GLES20.glGetUniformLocation(compositeProgram, "uVisParams")
         }
 
         initAudioTexture()
@@ -171,14 +181,24 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
         val treble: Float
         val beat: Float
 
+        val spd = speedScale.coerceIn(0.4f, 2.0f)
+        val brt = brightness.coerceIn(0.5f, 1.6f)
+        val trl = trailLevel.coerceIn(0.7f, 1.15f)
+        val cMode = colorMode.coerceIn(0, 4)
+
         if (fresh) {
-            bass = (frame.bass * sens).coerceIn(0f, 1.15f)
-            mid = (frame.mid * sens).coerceIn(0f, 1.15f)
-            treble = (frame.treble * sens).coerceIn(0f, 1.15f)
-            beat = (frame.beat * sens).coerceIn(0f, 1.15f)
+            bass = (frame.bass * sens).coerceIn(0f, 1.25f)
+            mid = (frame.mid * sens).coerceIn(0f, 1.25f)
+            treble = (frame.treble * sens).coerceIn(0f, 1.25f)
+            beat = (frame.beat * sens).coerceIn(0f, 1.25f)
             uploadAudioTexture(frame.spectrum64, frame.waveLeft, frame.waveRight, frame.waveform, sens)
-            // Calm, hypnotic, musical pacing (never frantic)
-            animTimeSec += realDt * (0.42f + bass * 0.16f)
+            // Musical pacing scaled by user SPEED preference + bass/beat energy
+            animTimeSec += realDt * (0.44f + bass * 0.34f + beat * 0.26f) * spd
+            if (beat > 0.36f && lastBeatPulse <= 0.36f) {
+                beatHue = (beatHue + if (cMode == 1) 0.19f else 0.08f) % 1.0f
+            }
+            beatHue = (beatHue + realDt * (0.015f + mid * 0.06f + beat * 0.08f)) % 1.0f
+            lastBeatPulse = beat
         } else {
             val t = animTimeSec
             bass = 0.16f + 0.06f * kotlin.math.sin(t * 1.1f)
@@ -186,7 +206,9 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             treble = 0.12f + 0.04f * kotlin.math.sin(t * 1.7f)
             beat = 0.0f
             uploadIdleAudioTexture(t)
-            animTimeSec += realDt * 0.24f
+            animTimeSec += realDt * 0.24f * spd
+            beatHue = (beatHue + realDt * 0.012f) % 1.0f
+            lastBeatPulse = 0f
         }
 
         val readIdx = pingIdx
@@ -213,6 +235,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
         GLES20.glUniform1f(fbPresetLoc, activePreset.toFloat())
         GLES20.glUniform1f(fbPrevPresetLoc, prevPreset.toFloat())
         GLES20.glUniform1f(fbBlendLoc, blendProgress)
+        GLES20.glUniform4f(fbVisParamsLoc, brt, trl, cMode.toFloat(), beatHue)
 
         drawQuad(fbPosLoc, fbUvLoc)
 
@@ -231,6 +254,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
         GLES20.glUniform4f(cpAudioLoc, bass, mid, treble, beat)
         GLES20.glUniform1f(cpPresetLoc, activePreset.toFloat())
         GLES20.glUniform1f(cpTimeLoc, animTimeSec)
+        GLES20.glUniform4f(cpVisParamsLoc, brt, trl, cMode.toFloat(), beatHue)
 
         drawQuad(cpPosLoc, cpUvLoc)
 
@@ -409,6 +433,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             uniform float uPreset;
             uniform float uPrevPreset;
             uniform float uBlend;
+            uniform vec4 uVisParams; // x=brightness, y=trailLevel, z=colorMode, w=beatHue
 
             const float PI = 3.14159265;
             const float TAU = 6.28318530;
@@ -417,6 +442,55 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                 vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
                 vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
                 return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+            }
+
+            vec3 rgb2hsv(vec3 c) {
+                vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+                vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+                vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+                float d = q.x - min(q.w, q.y);
+                float e = 0.0001;
+                return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+            }
+
+            vec3 applyColorMode(vec3 col, float mode, float beatHue, float beat, float treb) {
+                float lum = dot(col, vec3(0.299, 0.587, 0.114));
+                if (mode < 0.5) {
+                    // 0: RAINBOW — signature palette + smooth music/beat hue drift
+                    vec3 hsv = rgb2hsv(col);
+                    hsv.x = fract(hsv.x + beatHue * 0.45 + treb * 0.05);
+                    hsv.y = clamp(hsv.y * 1.06, 0.0, 1.0);
+                    return hsv2rgb(hsv);
+                } else if (mode < 1.5) {
+                    // 1: BEAT SHIFT — energetic beat-triggered palette rotation
+                    vec3 hsv = rgb2hsv(col);
+                    hsv.x = fract(hsv.x + beatHue * 1.35 + beat * 0.14);
+                    hsv.y = clamp(hsv.y * 1.12, 0.0, 1.0);
+                    return hsv2rgb(hsv);
+                } else if (mode < 2.5) {
+                    // 2: CYBER — neon cyan, electric violet, hot magenta
+                    float phase = clamp(lum * 1.15 + beat * 0.18, 0.0, 1.0);
+                    vec3 cA = vec3(0.04, 0.88, 1.0);
+                    vec3 cB = vec3(0.98, 0.14, 0.78);
+                    vec3 cC = vec3(0.65, 0.96, 1.0);
+                    vec3 pal = mix(cA, cB, smoothstep(0.08, 0.65, phase));
+                    pal = mix(pal, cC, smoothstep(0.68, 1.0, phase));
+                    return pal * lum * 1.22;
+                } else if (mode < 3.5) {
+                    // 3: FIRE — deep crimson, ember orange, solar gold
+                    float phase = clamp(lum * 1.25 + beat * 0.12, 0.0, 1.0);
+                    vec3 cA = vec3(0.95, 0.10, 0.04);
+                    vec3 cB = vec3(1.0, 0.52, 0.05);
+                    vec3 cC = vec3(1.0, 0.94, 0.38);
+                    vec3 pal = mix(cA, cB, smoothstep(0.05, 0.55, phase));
+                    pal = mix(pal, cC, smoothstep(0.55, 0.98, phase));
+                    return pal * lum * 1.22;
+                } else {
+                    // 4: PHOSPHOR — classic CRT emerald green & mint highlight
+                    float phase = clamp(lum * 1.2, 0.0, 1.0);
+                    vec3 pal = mix(vec3(0.0, 0.88, 0.30), vec3(0.58, 1.0, 0.78), smoothstep(0.45, 0.98, phase));
+                    return pal * lum * 1.25;
+                }
             }
 
             float specAt(float x) {
@@ -572,27 +646,57 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     float wLine = exp(-abs(p.y - wy) * 130.0) * 0.85;
                     return fill + c1 * line + vec3(0.25, 1.0, 0.85) * wLine;
                 } else if (pid < 2.5) {
-                    // 2: WARP STARFIELD — razor-sharp star pinpoints & thin warp needles on jet black
+                    // 2: WARP STARFIELD — rich multi-layer starfield, beat warp streaks & deep-space nebula
                     vec3 acc = vec3(0.0);
-                    for (int i = 0; i < 8; i++) {
+                    // Subtle deep-space cosmic nebula so dark space feels rich and reactive
+                    float neb1 = sin(p.x * 2.6 + t * 0.25 + sin(p.y * 2.2 - t * 0.18));
+                    float neb2 = cos(p.y * 3.1 - t * 0.22 + cos(p.x * 2.4 + t * 0.15));
+                    float nebMask = clamp(0.5 + 0.5 * neb1 * neb2, 0.0, 1.0);
+                    vec3 nebCol = hsv2rgb(vec3(fract(0.62 + nebMask * 0.18 + t * 0.025), 0.82, 0.11 + mid * 0.10));
+                    acc += nebCol * nebMask * smoothstep(1.35, 0.12, r);
+
+                    // 10 crisp depth layers of bright stars with corrected sector-angle math
+                    for (int i = 0; i < 10; i++) {
                         float fi = float(i) + 1.0;
-                        float sectors = 16.0 + fi * 2.0;
-                        float cellAng = floor(angNorm * sectors + fi * 2.7);
+                        float sectors = 14.0 + fi * 2.0;
+                        float shifted = angNorm * sectors + fi * 2.7;
+                        float cellAng = floor(shifted);
                         float h = fract(sin(cellAng * 127.1 + fi * 311.7) * 43758.5453);
-                        float starR = fract(h + t * (0.16 + h * 0.14 + bass * 0.08));
-                        float starA = (cellAng + 0.5) / sectors * TAU - PI;
-                        vec2 starPos = vec2(cos(starA), sin(starA)) * starR * 1.35;
-                        float d = length(p - starPos);
-                        // Crisp pinpoint core + thin halo
-                        float sz = 0.0045 + starR * 0.007;
-                        float pt = exp(-d / sz) * smoothstep(0.04, 0.25, starR);
-                        vec3 sCol = hsv2rgb(vec3(fract(h * 0.4 + 0.52 + t * 0.03), 0.55, 0.92));
-                        acc += sCol * pt;
+                        float h2 = fract(sin(cellAng * 269.5 + fi * 183.3) * 43758.5453);
+                        float starR = fract(h + t * (0.20 + h2 * 0.22 + bass * 0.14 + beat * 0.08));
+                        float starA = ((cellAng - fi * 2.7) + 0.5) / sectors * TAU - PI;
+                        vec2 radDir = vec2(cos(starA), sin(starA));
+                        vec2 starPos = radDir * starR * 1.38;
+                        vec2 rel = p - starPos;
+
+                        // Crisp pinpoint core + twinkle
+                        float d = length(rel);
+                        float sz = 0.0055 + starR * 0.011;
+                        float twinkle = 0.78 + 0.22 * sin(t * 7.5 + h2 * 28.0);
+                        float fadeIn = smoothstep(0.03, 0.22, starR);
+                        float pt = exp(-d / sz) * fadeIn * twinkle;
+
+                        // Beat-reactive radial hyper-warp streak trailing inward behind each star
+                        float along = dot(rel, radDir);
+                        float perp = length(rel - radDir * along);
+                        float streakLen = 0.035 + starR * (0.09 + bass * 0.14 + beat * 0.12);
+                        float inStreak = smoothstep(-streakLen, 0.0, along) * smoothstep(0.012, -0.002, along);
+                        float streak = exp(-perp / (0.0028 + starR * 0.004)) * inStreak * fadeIn * (0.55 + beat * 0.45);
+
+                        // Rich starlight temperatures (ice blue, crisp white, cyan, warm gold)
+                        float starHue = fract(0.54 + h2 * 0.36 + t * 0.02);
+                        float starSat = mix(0.22, 0.78, h);
+                        vec3 sCol = hsv2rgb(vec3(starHue, starSat, 0.96));
+                        acc += sCol * (pt * 1.15 + streak * 0.78);
                     }
-                    // Fine central geometric crosshair ring reacting to bass
-                    float hudR = 0.12 + bass * 0.06;
-                    float hud = exp(-abs(r - hudR) * 140.0) * (0.35 + beat * 0.4);
-                    acc += vec3(0.15, 0.85, 1.0) * hud;
+
+                    // Crisp central audio-reactive warp portal ring + 6 HUD ticks
+                    float sp = specAt(abs(angNorm * 2.0 - 1.0));
+                    float hudR = 0.15 + bass * 0.08 + sp * 0.04;
+                    float hud = exp(-abs(r - hudR) * 125.0) * (0.48 + beat * 0.45);
+                    float ticks = exp(-abs(sin((ang + t * 0.4) * 3.0)) * 55.0) *
+                        smoothstep(hudR - 0.02, hudR + 0.01, r) * smoothstep(hudR + 0.08, hudR + 0.02, r) * 0.55;
+                    acc += vec3(0.20, 0.90, 1.0) * (hud + ticks);
                     return acc;
                 } else if (pid < 3.5) {
                     // 3: INFERNO EQ — crisp 32-column segmented spectrum + sharp rising embers/flames
@@ -822,7 +926,8 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                 // Single crisp bilinear feedback lookup (no cumulative multi-frame blur)
                 vec2 fUv = clamp(warp.xy, vec2(0.001), vec2(0.999));
                 vec3 prevC = texture2D(uPrevTex, fUv).rgb;
-                vec3 decayed = prevC * warp.z;
+                float effectiveDecay = clamp(warp.z * uVisParams.y, 0.50, 0.935);
+                vec3 decayed = prevC * effectiveDecay;
 
                 // Render live geometric/procedural art
                 vec3 artNew = renderPreset(uPreset, vUv, p, aspect, uTime, uAudio);
@@ -831,6 +936,9 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     vec3 artOld = renderPreset(uPrevPreset, vUv, p, aspect, uTime, uAudio);
                     art = mix(artOld, artNew, uBlend);
                 }
+
+                // Apply live musical color mode & beat-driven hue shift
+                art = applyColorMode(art, uVisParams.z, uVisParams.w, uAudio.w, uAudio.z);
 
                 // Contrast-preserving blend: prevents 60fps white-out while keeping vivid neon glow
                 vec3 outCol = max(decayed, art) + min(decayed, art) * 0.20;
@@ -852,6 +960,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             uniform vec4 uAudio; // x=bass, y=mid, z=treble, w=beat
             uniform float uPreset;
             uniform float uTime;
+            uniform vec4 uVisParams; // x=brightness, y=trailLevel, z=colorMode, w=beatHue
 
             void main() {
                 vec2 px = 1.0 / max(uRes, vec2(1.0));
@@ -881,11 +990,11 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     col *= scan;
                 }
 
-                // Soft vignette + rich dark contrast curve (keeps blacks deep jet-black)
+                // Soft vignette + user BRIGHTNESS preference + rich filmic contrast curve
                 float vig = 1.0 - dot(vUv - 0.5, vUv - 0.5) * 0.36;
-                col *= clamp(vig, 0.70, 1.0);
-                col = col / (col + vec3(0.32)) * 1.28;
-                col = pow(max(clamp(col, 0.0, 1.0), vec3(0.0001)), vec3(1.14));
+                col *= clamp(vig, 0.70, 1.0) * uVisParams.x;
+                col = col / (col + vec3(0.30)) * 1.30;
+                col = pow(max(clamp(col, 0.0, 1.0), vec3(0.0001)), vec3(1.10));
 
                 gl_FragColor = vec4(col, 1.0);
             }

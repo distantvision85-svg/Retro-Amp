@@ -79,6 +79,10 @@ fun RetroAmpScreen(
     visCycleSeconds: Int,
     visSensitivity: Float,
     visEcoFps: Boolean,
+    visBrightness: Float,
+    visSpeed: Float,
+    visTrails: Float,
+    visColorMode: Int,
     skinId: Int,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
@@ -135,6 +139,10 @@ fun RetroAmpScreen(
     onSelectVisCycleSeconds: (Int) -> Unit,
     onSelectVisSensitivity: (Float) -> Unit,
     onToggleVisEcoFps: () -> Unit,
+    onSelectVisBrightness: (Float) -> Unit,
+    onSelectVisSpeed: (Float) -> Unit,
+    onSelectVisTrails: (Float) -> Unit,
+    onSelectVisColorMode: (Int) -> Unit,
     onVerifyLibrary: () -> Unit,
     onResetEq: () -> Unit,
     onRequestBatteryUnrestricted: () -> Unit,
@@ -199,7 +207,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v1.6.2$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v1.6.3$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
@@ -539,6 +547,10 @@ fun RetroAmpScreen(
                 autoCycle = visAutoCycle,
                 sensitivity = visSensitivity,
                 ecoFps = visEcoFps,
+                brightness = visBrightness,
+                speedScale = visSpeed,
+                trailLevel = visTrails,
+                colorMode = visColorMode,
                 onCyclePreset = onCycleVisPreset,
                 onToggleAutoCycle = onToggleVisAutoCycle,
                 onOpenFullscreen = onOpenFullscreenVis
@@ -756,6 +768,10 @@ fun RetroAmpScreen(
             autoCycle = visAutoCycle,
             sensitivity = visSensitivity,
             ecoFps = visEcoFps,
+            brightness = visBrightness,
+            speedScale = visSpeed,
+            trailLevel = visTrails,
+            colorMode = visColorMode,
             onCyclePreset = onCycleVisPreset,
             onToggleAutoCycle = onToggleVisAutoCycle,
             onDismiss = onDismissFullscreenVis
@@ -772,6 +788,10 @@ fun RetroAmpScreen(
             visCycleSeconds = visCycleSeconds,
             visSensitivity = visSensitivity,
             visEcoFps = visEcoFps,
+            visBrightness = visBrightness,
+            visSpeed = visSpeed,
+            visTrails = visTrails,
+            visColorMode = visColorMode,
             offlineStorageMb = offlineStorageMb,
             batteryUnrestricted = batteryUnrestricted,
             totalLibraryTracks = allTracks.size,
@@ -783,6 +803,10 @@ fun RetroAmpScreen(
             onSelectVisCycleSeconds = onSelectVisCycleSeconds,
             onSelectVisSensitivity = onSelectVisSensitivity,
             onToggleVisEcoFps = onToggleVisEcoFps,
+            onSelectVisBrightness = onSelectVisBrightness,
+            onSelectVisSpeed = onSelectVisSpeed,
+            onSelectVisTrails = onSelectVisTrails,
+            onSelectVisColorMode = onSelectVisColorMode,
             onVerifyLibrary = onVerifyLibrary,
             onResetEq = onResetEq,
             onRequestBatteryUnrestricted = onRequestBatteryUnrestricted,

@@ -51,6 +51,10 @@ fun RetroAmpVisWindow(
     autoCycle: Boolean,
     sensitivity: Float,
     ecoFps: Boolean,
+    brightness: Float,
+    speedScale: Float,
+    trailLevel: Float,
+    colorMode: Int,
     onCyclePreset: () -> Unit,
     onToggleAutoCycle: () -> Unit,
     onOpenFullscreen: () -> Unit
@@ -92,6 +96,10 @@ fun RetroAmpVisWindow(
                 presetIndex = presetIndex,
                 sensitivity = sensitivity,
                 ecoFps = ecoFps,
+                brightness = brightness,
+                speedScale = speedScale,
+                trailLevel = trailLevel,
+                colorMode = colorMode,
                 onTap = onCyclePreset,
                 modifier = Modifier.fillMaxSize()
             )
@@ -116,6 +124,10 @@ fun FullscreenVisDialog(
     autoCycle: Boolean,
     sensitivity: Float,
     ecoFps: Boolean,
+    brightness: Float,
+    speedScale: Float,
+    trailLevel: Float,
+    colorMode: Int,
     onCyclePreset: () -> Unit,
     onToggleAutoCycle: () -> Unit,
     onDismiss: () -> Unit
@@ -137,6 +149,10 @@ fun FullscreenVisDialog(
                 presetIndex = presetIndex,
                 sensitivity = sensitivity,
                 ecoFps = ecoFps,
+                brightness = brightness,
+                speedScale = speedScale,
+                trailLevel = trailLevel,
+                colorMode = colorMode,
                 onTap = onCyclePreset,
                 modifier = Modifier.fillMaxSize()
             )
@@ -181,6 +197,10 @@ fun RetroAmpGlVisualizer(
     presetIndex: Int,
     sensitivity: Float = 1.0f,
     ecoFps: Boolean = false,
+    brightness: Float = 1.0f,
+    speedScale: Float = 1.0f,
+    trailLevel: Float = 1.0f,
+    colorMode: Int = 0,
     onTap: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -201,6 +221,10 @@ fun RetroAmpGlVisualizer(
     renderer.presetIndex = presetIndex
     renderer.sensitivity = sensitivity
     renderer.ecoFps = ecoFps
+    renderer.brightness = brightness
+    renderer.speedScale = speedScale
+    renderer.trailLevel = trailLevel
+    renderer.colorMode = colorMode
 
     DisposableEffect(glView) {
         glView.onResume()

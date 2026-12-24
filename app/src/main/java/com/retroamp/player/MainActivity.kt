@@ -79,6 +79,10 @@ class MainActivity : ComponentActivity() {
     private var visCycleSeconds by mutableIntStateOf(15)
     private var visSensitivity by mutableFloatStateOf(1.0f)
     private var visEcoFps by mutableStateOf(false)
+    private var visBrightness by mutableFloatStateOf(1.0f)
+    private var visSpeed by mutableFloatStateOf(1.0f)
+    private var visTrails by mutableFloatStateOf(1.0f)
+    private var visColorMode by mutableIntStateOf(0)
     private var skinId by mutableIntStateOf(0)
     private var playbackSpeed by mutableFloatStateOf(1.0f)
     private var sleepTimerEndMs by mutableLongStateOf(0L)
@@ -165,6 +169,10 @@ class MainActivity : ComponentActivity() {
         visCycleSeconds = RetroAmpPrefs.getVisCycleSeconds(this)
         visSensitivity = RetroAmpPrefs.getVisSensitivity(this)
         visEcoFps = RetroAmpPrefs.getVisEcoFps(this)
+        visBrightness = RetroAmpPrefs.getVisBrightness(this)
+        visSpeed = RetroAmpPrefs.getVisSpeed(this)
+        visTrails = RetroAmpPrefs.getVisTrails(this)
+        visColorMode = RetroAmpPrefs.getVisColorMode(this)
         val savedEqEnabled = RetroAmpPrefs.getEqEnabled(this)
         val savedEqPreset = RetroAmpPrefs.getEqPresetIndex(this) % presetNames.size
         val savedEqBands = RetroAmpPrefs.getEqBands(this)
@@ -275,6 +283,10 @@ class MainActivity : ComponentActivity() {
                 visCycleSeconds = visCycleSeconds,
                 visSensitivity = visSensitivity,
                 visEcoFps = visEcoFps,
+                visBrightness = visBrightness,
+                visSpeed = visSpeed,
+                visTrails = visTrails,
+                visColorMode = visColorMode,
                 skinId = skinId,
                 playbackSpeed = playbackSpeed,
                 sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
@@ -405,6 +417,22 @@ class MainActivity : ComponentActivity() {
                 onToggleVisEcoFps = {
                     visEcoFps = !visEcoFps
                     RetroAmpPrefs.setVisEcoFps(this@MainActivity, visEcoFps)
+                },
+                onSelectVisBrightness = { b ->
+                    visBrightness = b
+                    RetroAmpPrefs.setVisBrightness(this@MainActivity, b)
+                },
+                onSelectVisSpeed = { s ->
+                    visSpeed = s
+                    RetroAmpPrefs.setVisSpeed(this@MainActivity, s)
+                },
+                onSelectVisTrails = { tr ->
+                    visTrails = tr
+                    RetroAmpPrefs.setVisTrails(this@MainActivity, tr)
+                },
+                onSelectVisColorMode = { mode ->
+                    visColorMode = mode
+                    RetroAmpPrefs.setVisColorMode(this@MainActivity, mode)
                 },
                 onVerifyLibrary = { verifyLibraryFiles() },
                 onRequestBatteryUnrestricted = { requestBatteryUnrestricted() },
