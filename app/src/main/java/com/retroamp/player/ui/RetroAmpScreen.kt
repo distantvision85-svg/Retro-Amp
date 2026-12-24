@@ -60,7 +60,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 @Composable
-fun WinampScreen(
+fun RetroAmpScreen(
     tracks: List<Track>,
     currentIndex: Int,
     selectedIndex: Int,
@@ -176,18 +176,18 @@ fun WinampScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(WinampColors.BgOuter)
+            .background(RetroAmpColors.BgOuter)
             .systemBarsPadding()
             .padding(6.dp)
     ) {
         // ============================================================
-        // WINDOW 1: CLASSIC WINAMP MAIN DECK
+        // WINDOW 1: CLASSIC RETRO-AMP MAIN DECK
         // ============================================================
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(WinampColors.ChassisDark)
-                .winampBevel(recessed = false)
+                .background(RetroAmpColors.ChassisDark)
+                .retroAmpBevel(recessed = false)
                 .padding(4.dp)
         ) {
             Row(
@@ -197,9 +197,9 @@ fun WinampScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    WinampTitleBar("RETRO-AMP v1.5.1$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v1.5.2$sleepTag")
                 }
-                WinampButton(
+                RetroAmpButton(
                     label = "PREFS",
                     onClick = onOpenPrefs,
                     active = showPrefsDialog,
@@ -217,8 +217,8 @@ fun WinampScreen(
                 Column(
                     modifier = Modifier
                         .width(146.dp)
-                        .background(WinampColors.LcdBlack)
-                        .winampBevel(recessed = true)
+                        .background(RetroAmpColors.LcdBlack)
+                        .retroAmpBevel(recessed = true)
                         .padding(6.dp)
                 ) {
                     Row(
@@ -230,7 +230,7 @@ fun WinampScreen(
                     ) {
                         Text(
                             text = if (isPlaying) "▶" else "■",
-                            color = if (isPlaying) WinampColors.NeonGreen else WinampColors.AmberPeak,
+                            color = if (isPlaying) RetroAmpColors.NeonGreen else RetroAmpColors.AmberPeak,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 11.sp
                         )
@@ -243,7 +243,7 @@ fun WinampScreen(
                         }
                         Text(
                             text = timeString,
-                            color = WinampColors.NeonGreen,
+                            color = RetroAmpColors.NeonGreen,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 19.sp
@@ -267,8 +267,8 @@ fun WinampScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(WinampColors.LcdBlack)
-                            .winampBevel(recessed = true)
+                            .background(RetroAmpColors.LcdBlack)
+                            .retroAmpBevel(recessed = true)
                             .padding(horizontal = 6.dp, vertical = 5.dp)
                     ) {
                         val marqueeText = when {
@@ -284,7 +284,7 @@ fun WinampScreen(
                         }
                         Text(
                             text = marqueeText,
-                            color = WinampColors.NeonGreen,
+                            color = RetroAmpColors.NeonGreen,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 12.sp,
                             maxLines = 1,
@@ -309,7 +309,7 @@ fun WinampScreen(
                         }
                         Text(
                             text = modeBadge,
-                            color = if (activeTrack != null) WinampColors.NeonGreen else WinampColors.DimGreen,
+                            color = if (activeTrack != null) RetroAmpColors.NeonGreen else RetroAmpColors.DimGreen,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp
@@ -318,7 +318,7 @@ fun WinampScreen(
 
                     Spacer(Modifier.height(5.dp))
 
-                    // Classic Winamp Green-Yellow-Red Volume Bar
+                    // Classic Retro-Amp Green-Yellow-Red Volume Bar
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -331,7 +331,7 @@ fun WinampScreen(
                             fontSize = 9.sp
                         )
                         Spacer(Modifier.width(4.dp))
-                        WinampVolumeBar(
+                        RetroAmpVolumeBar(
                             volume = volume,
                             onVolumeChange = onVolumeChange,
                             modifier = Modifier
@@ -344,13 +344,13 @@ fun WinampScreen(
 
             Spacer(Modifier.height(6.dp))
 
-            // Custom Classic Winamp Rectangular Beveled Seek Bar
+            // Custom Classic Retro-Amp Rectangular Beveled Seek Bar
             val progress = if (isDraggingSeek) {
                 dragFraction
             } else {
                 (positionMs.toFloat() / safeDuration.toFloat()).coerceIn(0f, 1f)
             }
-            WinampSeekBar(
+            RetroAmpSeekBar(
                 progress = progress,
                 enabled = activeTrack?.isStream != true,
                 onDrag = { frac ->
@@ -374,12 +374,12 @@ fun WinampScreen(
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                WinampButton("|<", onPrev, Modifier.weight(1f))
-                WinampButton("▶", onPlay, Modifier.weight(1f), active = isPlaying)
-                WinampButton("||", onPause, Modifier.weight(1f))
-                WinampButton("■", onStop, Modifier.weight(1f))
-                WinampButton(">|", onNext, Modifier.weight(1f))
-                WinampButton("⏏", onAddFiles, Modifier.weight(1f))
+                RetroAmpButton("|<", onPrev, Modifier.weight(1f))
+                RetroAmpButton("▶", onPlay, Modifier.weight(1f), active = isPlaying)
+                RetroAmpButton("||", onPause, Modifier.weight(1f))
+                RetroAmpButton("■", onStop, Modifier.weight(1f))
+                RetroAmpButton(">|", onNext, Modifier.weight(1f))
+                RetroAmpButton("⏏", onAddFiles, Modifier.weight(1f))
             }
 
             Spacer(Modifier.height(4.dp))
@@ -389,27 +389,27 @@ fun WinampScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                WinampButton("SHUF", onToggleShuffle, Modifier.weight(1f), active = shuffleEnabled, fontSize = 10.sp)
-                WinampButton("REP", onToggleRepeat, Modifier.weight(1f), active = repeatEnabled, fontSize = 10.sp)
-                WinampButton("EQ", onToggleEqWindow, Modifier.weight(1f), active = showEq, fontSize = 10.sp)
-                WinampButton("VIS", onToggleVisWindow, Modifier.weight(1f), active = showVis, fontSize = 10.sp)
-                WinampButton("VID", onToggleVideo, Modifier.weight(1f), active = showVideo, fontSize = 10.sp)
+                RetroAmpButton("SHUF", onToggleShuffle, Modifier.weight(1f), active = shuffleEnabled, fontSize = 10.sp)
+                RetroAmpButton("REP", onToggleRepeat, Modifier.weight(1f), active = repeatEnabled, fontSize = 10.sp)
+                RetroAmpButton("EQ", onToggleEqWindow, Modifier.weight(1f), active = showEq, fontSize = 10.sp)
+                RetroAmpButton("VIS", onToggleVisWindow, Modifier.weight(1f), active = showVis, fontSize = 10.sp)
+                RetroAmpButton("VID", onToggleVideo, Modifier.weight(1f), active = showVideo, fontSize = 10.sp)
             }
         }
 
         // ============================================================
-        // WINDOW 2: COLLAPSIBLE CLASSIC WINAMP GRAPHIC EQUALIZER (EQ)
+        // WINDOW 2: COLLAPSIBLE CLASSIC RETRO-AMP GRAPHIC EQUALIZER (EQ)
         // ============================================================
         if (showEq) {
             Spacer(Modifier.height(6.dp))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(WinampColors.ChassisDark)
-                    .winampBevel(recessed = false)
+                    .background(RetroAmpColors.ChassisDark)
+                    .retroAmpBevel(recessed = false)
                     .padding(4.dp)
             ) {
-                WinampTitleBar("RETRO-AMP EQUALIZER")
+                RetroAmpTitleBar("RETRO-AMP EQUALIZER")
                 Spacer(Modifier.height(4.dp))
 
                 Row(
@@ -417,8 +417,8 @@ fun WinampScreen(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    WinampButton("ON", onToggleEqEnabled, active = eqEnabled, fontSize = 10.sp)
-                    WinampButton("PRESET: $eqPresetName", onCycleEqPreset, fontSize = 10.sp)
+                    RetroAmpButton("ON", onToggleEqEnabled, active = eqEnabled, fontSize = 10.sp)
+                    RetroAmpButton("PRESET: $eqPresetName", onCycleEqPreset, fontSize = 10.sp)
                     Spacer(Modifier.width(4.dp))
                     EqCurvePreview(
                         levels = eqBandLevels,
@@ -426,8 +426,8 @@ fun WinampScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(24.dp)
-                            .background(WinampColors.LcdBlack)
-                            .winampBevel(recessed = true)
+                            .background(RetroAmpColors.LcdBlack)
+                            .retroAmpBevel(recessed = true)
                     )
                 }
 
@@ -447,7 +447,7 @@ fun WinampScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.weight(1f)
                         ) {
-                            WinampVerticalSlider(
+                            RetroAmpVerticalSlider(
                                 value = level,
                                 onValueChange = { v -> onEqBandChange(idx, v) },
                                 modifier = Modifier
@@ -457,7 +457,7 @@ fun WinampScreen(
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 text = label,
-                                color = if (eqEnabled) WinampColors.NeonGreen else WinampColors.DimGreen,
+                                color = if (eqEnabled) RetroAmpColors.NeonGreen else RetroAmpColors.DimGreen,
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 9.sp,
                                 maxLines = 1
@@ -476,18 +476,18 @@ fun WinampScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(WinampColors.ChassisDark)
-                    .winampBevel(recessed = false)
+                    .background(RetroAmpColors.ChassisDark)
+                    .retroAmpBevel(recessed = false)
                     .padding(4.dp)
             ) {
-                WinampTitleBar("RETRO-AMP VIDEO")
+                RetroAmpTitleBar("RETRO-AMP VIDEO")
                 Spacer(Modifier.height(4.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(185.dp)
-                        .background(WinampColors.LcdBlack)
-                        .winampBevel(recessed = true),
+                        .background(RetroAmpColors.LcdBlack)
+                        .retroAmpBevel(recessed = true),
                     contentAlignment = Alignment.Center
                 ) {
                     if (player != null) {
@@ -515,7 +515,7 @@ fun WinampScreen(
                     } else {
                         Text(
                             text = "NO VIDEO ACTIVE",
-                            color = WinampColors.DimGreen,
+                            color = RetroAmpColors.DimGreen,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 12.sp
                         )
@@ -531,7 +531,7 @@ fun WinampScreen(
         // ============================================================
         if (showVis) {
             Spacer(Modifier.height(6.dp))
-            WinampVisWindow(
+            RetroAmpVisWindow(
                 isPlaying = isPlaying,
                 presetIndex = visPresetIndex,
                 autoCycle = visAutoCycle,
@@ -544,14 +544,14 @@ fun WinampScreen(
         }
 
         // ============================================================
-        // WINDOW 4: CLASSIC WINAMP PLAYLIST EDITOR
+        // WINDOW 4: CLASSIC RETRO-AMP PLAYLIST EDITOR
         // ============================================================
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .background(WinampColors.ChassisDark)
-                .winampBevel(recessed = false)
+                .background(RetroAmpColors.ChassisDark)
+                .retroAmpBevel(recessed = false)
                 .padding(4.dp)
         ) {
             Row(
@@ -560,9 +560,9 @@ fun WinampScreen(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Box(modifier = Modifier.weight(1f)) {
-                    WinampTitleBar("PLAYLIST: $activePlaylistName")
+                    RetroAmpTitleBar("PLAYLIST: $activePlaylistName")
                 }
-                WinampButton(
+                RetroAmpButton(
                     label = "LIST",
                     onClick = onOpenPlaylistDialog,
                     active = showPlaylistDialog || activePlaylistId != null,
@@ -575,14 +575,14 @@ fun WinampScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .background(WinampColors.LcdBlack)
-                    .winampBevel(recessed = true)
+                    .background(RetroAmpColors.LcdBlack)
+                    .retroAmpBevel(recessed = true)
                     .padding(4.dp)
             ) {
                 if (tracks.isEmpty()) {
                     Text(
                         text = "Playlist is empty.\nTap + ADD (picker), SCAN (phone storage), + URL (Radio/Archive/Podcasts), or LIST (playlists).",
-                        color = WinampColors.DimGreen,
+                        color = RetroAmpColors.DimGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 12.sp,
                         modifier = Modifier
@@ -594,8 +594,8 @@ fun WinampScreen(
                         itemsIndexed(tracks, key = { _, t -> t.sha256 }) { idx, track ->
                             val isCurrent = idx == currentIndex
                             val isSelected = idx == selectedIndex
-                            val rowBg = if (isSelected) WinampColors.PlaylistActiveBg else Color.Transparent
-                            val textColor = if (isCurrent) WinampColors.PlaylistActiveText else WinampColors.PlaylistText
+                            val rowBg = if (isSelected) RetroAmpColors.PlaylistActiveBg else Color.Transparent
+                            val textColor = if (isCurrent) RetroAmpColors.PlaylistActiveText else RetroAmpColors.PlaylistText
                             val prefix = when {
                                 track.isStream -> "[RADIO] "
                                 track.isVideo -> "[VID] "
@@ -648,22 +648,22 @@ fun WinampScreen(
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                WinampButton(if (isImporting) "WAIT.." else "+ ADD", onAddFiles, active = isImporting, fontSize = 9.sp)
-                WinampButton("SCAN", onOpenDeviceScanner, active = showDeviceScannerDialog, fontSize = 9.sp)
-                WinampButton("+ URL", onOpenUrlDialog, active = showUrlDialog, fontSize = 9.sp)
-                WinampButton("▲", onMoveSelectedUp, active = selectedIndex > 0, fontSize = 9.sp)
-                WinampButton("▼", onMoveSelectedDown, active = selectedIndex in 0 until (tracks.size - 1), fontSize = 9.sp)
-                WinampButton("- REM", onDeleteSelected, fontSize = 9.sp)
+                RetroAmpButton(if (isImporting) "WAIT.." else "+ ADD", onAddFiles, active = isImporting, fontSize = 9.sp)
+                RetroAmpButton("SCAN", onOpenDeviceScanner, active = showDeviceScannerDialog, fontSize = 9.sp)
+                RetroAmpButton("+ URL", onOpenUrlDialog, active = showUrlDialog, fontSize = 9.sp)
+                RetroAmpButton("▲", onMoveSelectedUp, active = selectedIndex > 0, fontSize = 9.sp)
+                RetroAmpButton("▼", onMoveSelectedDown, active = selectedIndex in 0 until (tracks.size - 1), fontSize = 9.sp)
+                RetroAmpButton("- REM", onDeleteSelected, fontSize = 9.sp)
                 Spacer(Modifier.weight(1f))
                 Box(
                     modifier = Modifier
-                        .background(WinampColors.LcdBlack)
-                        .winampBevel(recessed = true)
+                        .background(RetroAmpColors.LcdBlack)
+                        .retroAmpBevel(recessed = true)
                         .padding(horizontal = 5.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = "${tracks.size} TRK / ${formatTime(totalMs)}",
-                        color = WinampColors.NeonGreen,
+                        color = RetroAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp
                     )
@@ -676,11 +676,11 @@ fun WinampScreen(
     if (pendingDeleteTrack != null) {
         AlertDialog(
             onDismissRequest = onDismissDelete,
-            containerColor = WinampColors.ChassisDark,
+            containerColor = RetroAmpColors.ChassisDark,
             title = {
                 Text(
                     text = "DELETE TRACK?",
-                    color = WinampColors.TitleBarGold,
+                    color = RetroAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
@@ -690,16 +690,16 @@ fun WinampScreen(
                 val scope = if (pendingDeleteTrack.isStream) "your playlist" else "your playlist and phone storage"
                 Text(
                     text = "Remove \"${pendingDeleteTrack.displayLabel}\" from $scope?",
-                    color = WinampColors.NeonGreen,
+                    color = RetroAmpColors.NeonGreen,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 12.sp
                 )
             },
             confirmButton = {
-                WinampButton("DELETE", { onConfirmDelete(pendingDeleteTrack) }, active = true, fontSize = 11.sp)
+                RetroAmpButton("DELETE", { onConfirmDelete(pendingDeleteTrack) }, active = true, fontSize = 11.sp)
             },
             dismissButton = {
-                WinampButton("CANCEL", onDismissDelete, fontSize = 11.sp)
+                RetroAmpButton("CANCEL", onDismissDelete, fontSize = 11.sp)
             }
         )
     }
@@ -788,7 +788,7 @@ fun WinampScreen(
 }
 
 @Composable
-private fun WinampSeekBar(
+private fun RetroAmpSeekBar(
     progress: Float,
     enabled: Boolean,
     onDrag: (Float) -> Unit,
@@ -800,8 +800,8 @@ private fun WinampSeekBar(
 
     Box(
         modifier = modifier
-            .background(WinampColors.LcdBlack)
-            .winampBevel(recessed = true)
+            .background(RetroAmpColors.LcdBlack)
+            .retroAmpBevel(recessed = true)
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 detectTapGestures { offset ->
@@ -831,29 +831,29 @@ private fun WinampSeekBar(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val grooveY = size.height / 2f
-            drawLine(WinampColors.DimGreen, Offset(4f, grooveY), Offset(size.width - 4f, grooveY), strokeWidth = 3f)
+            drawLine(RetroAmpColors.DimGreen, Offset(4f, grooveY), Offset(size.width - 4f, grooveY), strokeWidth = 3f)
             val fillEnd = 4f + (size.width - 8f) * clamped
-            drawLine(WinampColors.NeonGreen, Offset(4f, grooveY), Offset(fillEnd, grooveY), strokeWidth = 3f)
+            drawLine(RetroAmpColors.NeonGreen, Offset(4f, grooveY), Offset(fillEnd, grooveY), strokeWidth = 3f)
 
             val thumbW = 28f
             val thumbH = size.height - 4f
             val thumbX = (clamped * (size.width - thumbW - 4f) + 2f).coerceIn(2f, size.width - thumbW - 2f)
             val thumbY = 2f
 
-            // Classic rectangular beveled Winamp metal thumb
-            drawRect(WinampColors.ButtonFace, Offset(thumbX, thumbY), Size(thumbW, thumbH))
-            drawLine(WinampColors.BevelLight, Offset(thumbX, thumbY), Offset(thumbX + thumbW, thumbY), 2f)
-            drawLine(WinampColors.BevelLight, Offset(thumbX, thumbY), Offset(thumbX, thumbY + thumbH), 2f)
-            drawLine(WinampColors.BevelDark, Offset(thumbX, thumbY + thumbH), Offset(thumbX + thumbW, thumbY + thumbH), 2f)
-            drawLine(WinampColors.BevelDark, Offset(thumbX + thumbW, thumbY), Offset(thumbX + thumbW, thumbY + thumbH), 2f)
+            // Classic rectangular beveled Retro-Amp metal thumb
+            drawRect(RetroAmpColors.ButtonFace, Offset(thumbX, thumbY), Size(thumbW, thumbH))
+            drawLine(RetroAmpColors.BevelLight, Offset(thumbX, thumbY), Offset(thumbX + thumbW, thumbY), 2f)
+            drawLine(RetroAmpColors.BevelLight, Offset(thumbX, thumbY), Offset(thumbX, thumbY + thumbH), 2f)
+            drawLine(RetroAmpColors.BevelDark, Offset(thumbX, thumbY + thumbH), Offset(thumbX + thumbW, thumbY + thumbH), 2f)
+            drawLine(RetroAmpColors.BevelDark, Offset(thumbX + thumbW, thumbY), Offset(thumbX + thumbW, thumbY + thumbH), 2f)
             // Center grip notch
-            drawLine(WinampColors.AmberPeak, Offset(thumbX + thumbW / 2f, thumbY + 4f), Offset(thumbX + thumbW / 2f, thumbY + thumbH - 4f), 2f)
+            drawLine(RetroAmpColors.AmberPeak, Offset(thumbX + thumbW / 2f, thumbY + 4f), Offset(thumbX + thumbW / 2f, thumbY + thumbH - 4f), 2f)
         }
     }
 }
 
 @Composable
-private fun WinampVolumeBar(
+private fun RetroAmpVolumeBar(
     volume: Float,
     onVolumeChange: (Float) -> Unit,
     modifier: Modifier = Modifier
@@ -861,8 +861,8 @@ private fun WinampVolumeBar(
     val clamped = volume.coerceIn(0f, 1f)
     Box(
         modifier = modifier
-            .background(WinampColors.LcdBlack)
-            .winampBevel(recessed = true)
+            .background(RetroAmpColors.LcdBlack)
+            .retroAmpBevel(recessed = true)
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val frac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -879,24 +879,24 @@ private fun WinampVolumeBar(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val fillColor = when {
-                clamped > 0.80f -> WinampColors.RedPeak
-                clamped > 0.50f -> WinampColors.AmberPeak
-                else -> WinampColors.NeonGreen
+                clamped > 0.80f -> RetroAmpColors.RedPeak
+                clamped > 0.50f -> RetroAmpColors.AmberPeak
+                else -> RetroAmpColors.NeonGreen
             }
             val fillW = (size.width - 4f) * clamped
             drawRect(fillColor, Offset(2f, 3f), Size(fillW, size.height - 6f))
 
             val thumbW = 14f
             val thumbX = (clamped * (size.width - thumbW - 2f) + 1f).coerceIn(1f, size.width - thumbW - 1f)
-            drawRect(WinampColors.ButtonFace, Offset(thumbX, 1f), Size(thumbW, size.height - 2f))
-            drawLine(WinampColors.BevelLight, Offset(thumbX, 1f), Offset(thumbX + thumbW, 1f), 1.5f)
-            drawLine(WinampColors.BevelDark, Offset(thumbX, size.height - 1f), Offset(thumbX + thumbW, size.height - 1f), 1.5f)
+            drawRect(RetroAmpColors.ButtonFace, Offset(thumbX, 1f), Size(thumbW, size.height - 2f))
+            drawLine(RetroAmpColors.BevelLight, Offset(thumbX, 1f), Offset(thumbX + thumbW, 1f), 1.5f)
+            drawLine(RetroAmpColors.BevelDark, Offset(thumbX, size.height - 1f), Offset(thumbX + thumbW, size.height - 1f), 1.5f)
         }
     }
 }
 
 @Composable
-private fun WinampVerticalSlider(
+private fun RetroAmpVerticalSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier
@@ -904,8 +904,8 @@ private fun WinampVerticalSlider(
     val norm = ((value + 1f) / 2f).coerceIn(0f, 1f)
     Box(
         modifier = modifier
-            .background(WinampColors.LcdBlack)
-            .winampBevel(recessed = true)
+            .background(RetroAmpColors.LcdBlack)
+            .retroAmpBevel(recessed = true)
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val frac = 1f - (offset.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -923,19 +923,19 @@ private fun WinampVerticalSlider(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val midX = size.width / 2f
             val barColor = when {
-                norm > 0.78f -> WinampColors.RedPeak
-                norm > 0.52f -> WinampColors.AmberPeak
-                else -> WinampColors.NeonGreen
+                norm > 0.78f -> RetroAmpColors.RedPeak
+                norm > 0.52f -> RetroAmpColors.AmberPeak
+                else -> RetroAmpColors.NeonGreen
             }
             val fillTop = size.height * (1f - norm)
-            drawLine(WinampColors.DimGreen, Offset(midX, 4f), Offset(midX, size.height - 4f), strokeWidth = 4f)
+            drawLine(RetroAmpColors.DimGreen, Offset(midX, 4f), Offset(midX, size.height - 4f), strokeWidth = 4f)
             drawLine(barColor, Offset(midX, fillTop), Offset(midX, size.height - 4f), strokeWidth = 4f)
 
             val thumbH = 14f
             val thumbY = ((1f - norm) * (size.height - thumbH - 2f) + 1f).coerceIn(1f, size.height - thumbH - 1f)
-            drawRect(WinampColors.ButtonFace, Offset(2f, thumbY), Size(size.width - 4f, thumbH))
-            drawLine(WinampColors.BevelLight, Offset(2f, thumbY), Offset(size.width - 2f, thumbY), 1.5f)
-            drawLine(WinampColors.BevelDark, Offset(2f, thumbY + thumbH), Offset(size.width - 2f, thumbY + thumbH), 1.5f)
+            drawRect(RetroAmpColors.ButtonFace, Offset(2f, thumbY), Size(size.width - 4f, thumbH))
+            drawLine(RetroAmpColors.BevelLight, Offset(2f, thumbY), Offset(size.width - 2f, thumbY), 1.5f)
+            drawLine(RetroAmpColors.BevelDark, Offset(2f, thumbY + thumbH), Offset(size.width - 2f, thumbY + thumbH), 1.5f)
         }
     }
 }
@@ -948,7 +948,7 @@ private fun EqCurvePreview(
 ) {
     Canvas(modifier = modifier) {
         val midY = size.height / 2f
-        drawLine(WinampColors.DimGreen, Offset(2f, midY), Offset(size.width - 2f, midY), strokeWidth = 1f)
+        drawLine(RetroAmpColors.DimGreen, Offset(2f, midY), Offset(size.width - 2f, midY), strokeWidth = 1f)
         if (levels.size >= 2) {
             val path = Path()
             val step = (size.width - 8f) / (levels.size - 1)
@@ -959,7 +959,7 @@ private fun EqCurvePreview(
             }
             drawPath(
                 path = path,
-                color = if (enabled) WinampColors.NeonGreen else WinampColors.DimGreen,
+                color = if (enabled) RetroAmpColors.NeonGreen else RetroAmpColors.DimGreen,
                 style = Stroke(width = 2f)
             )
         }
@@ -967,25 +967,25 @@ private fun EqCurvePreview(
 }
 
 @Composable
-fun WinampTitleBar(title: String) {
+fun RetroAmpTitleBar(title: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(WinampColors.TitleBarActive)
+            .background(RetroAmpColors.TitleBarActive)
             .padding(horizontal = 6.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
             text = "═══ $title ═══",
-            color = WinampColors.TitleBarGold,
+            color = RetroAmpColors.TitleBarGold,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold,
             fontSize = 10.sp
         )
         Text(
             text = "■",
-            color = WinampColors.BevelLight,
+            color = RetroAmpColors.BevelLight,
             fontSize = 9.sp
         )
     }
@@ -996,13 +996,13 @@ private fun LcdBadge(value: String, unit: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
-                .background(WinampColors.LcdBlack)
-                .winampBevel(recessed = true)
+                .background(RetroAmpColors.LcdBlack)
+                .retroAmpBevel(recessed = true)
                 .padding(horizontal = 4.dp, vertical = 1.dp)
         ) {
             Text(
                 text = value,
-                color = WinampColors.NeonGreen,
+                color = RetroAmpColors.NeonGreen,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 10.sp
             )
@@ -1063,7 +1063,7 @@ private fun SpectrumAnalyzer(
                 val sample = if (isPlaying) wave[(i * 2).coerceAtMost(wave.lastIndex)] else 0f
                 val y = midY + sample * (size.height * 0.46f)
                 val next = Offset(i * step, y)
-                if (i > 0) drawLine(WinampColors.NeonGreen, prev, next, strokeWidth = 2f)
+                if (i > 0) drawLine(RetroAmpColors.NeonGreen, prev, next, strokeWidth = 2f)
                 prev = next
             }
         } else {
@@ -1075,9 +1075,9 @@ private fun SpectrumAnalyzer(
                 val left = i * (barWidth + gap)
                 val top = size.height - barHeight
                 val barColor = when {
-                    level > 0.82f -> WinampColors.RedPeak
-                    level > 0.55f -> WinampColors.AmberPeak
-                    else -> WinampColors.NeonGreen
+                    level > 0.82f -> RetroAmpColors.RedPeak
+                    level > 0.55f -> RetroAmpColors.AmberPeak
+                    else -> RetroAmpColors.NeonGreen
                 }
                 drawRect(
                     color = barColor,

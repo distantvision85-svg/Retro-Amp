@@ -54,27 +54,27 @@ fun PrefsDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
-                .background(WinampColors.ChassisMid)
-                .winampBevel(recessed = false)
+                .background(RetroAmpColors.ChassisMid)
+                .retroAmpBevel(recessed = false)
                 .padding(6.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(26.dp)
-                    .background(WinampColors.TitleBarActive)
+                    .background(RetroAmpColors.TitleBarActive)
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = "RETRO-AMP PREFERENCES (CTRL+P)",
-                    color = WinampColors.TitleBarGold,
+                    color = RetroAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp
                 )
-                WinampButton(label = "X", onClick = onDismiss, fontSize = 10.sp)
+                RetroAmpButton(label = "X", onClick = onDismiss, fontSize = 10.sp)
             }
 
             Spacer(Modifier.height(6.dp))
@@ -83,8 +83,8 @@ fun PrefsDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .background(WinampColors.ChassisDark)
-                    .winampBevel(recessed = true)
+                    .background(RetroAmpColors.ChassisDark)
+                    .retroAmpBevel(recessed = true)
                     .padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -95,7 +95,7 @@ fun PrefsDialog(
                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     RetroAmpPrefs.skinNames.forEachIndexed { idx, name ->
-                        WinampButton(
+                        RetroAmpButton(
                             label = name,
                             active = skinId == idx,
                             onClick = { onSelectSkin(idx) },
@@ -115,7 +115,7 @@ fun PrefsDialog(
                     Text("SPEED:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
                     RetroAmpPrefs.speedOptions.forEach { sp ->
                         val label = if (sp == 1.0f) "1.0x" else "${sp}x"
-                        WinampButton(
+                        RetroAmpButton(
                             label = label,
                             active = kotlin.math.abs(playbackSpeed - sp) < 0.02f,
                             onClick = { onSelectSpeed(sp) },
@@ -135,7 +135,7 @@ fun PrefsDialog(
                     listOf(0 to "OFF", 15 to "15m", 30 to "30m", 60 to "60m").forEach { (mins, lbl) ->
                         val isAct = (mins == 0 && sleepTimerMinutesRemaining == 0) ||
                             (mins > 0 && sleepTimerMinutesRemaining > 0 && sleepTimerMinutesRemaining <= mins && sleepTimerMinutesRemaining > mins - 15)
-                        WinampButton(
+                        RetroAmpButton(
                             label = lbl,
                             active = isAct,
                             onClick = { onSetSleepTimer(mins) },
@@ -149,14 +149,14 @@ fun PrefsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    WinampButton(
+                    RetroAmpButton(
                         label = if (keepScreenAwake) "KEEP AWAKE: ON" else "KEEP AWAKE: OFF",
                         active = keepScreenAwake,
                         onClick = onToggleKeepAwake,
                         modifier = Modifier.weight(1f),
                         fontSize = 9.sp
                     )
-                    WinampButton(
+                    RetroAmpButton(
                         label = if (resumeLastTrack) "AUTO-RESUME: ON" else "AUTO-RESUME: OFF",
                         active = resumeLastTrack,
                         onClick = onToggleResumeLast,
@@ -174,7 +174,7 @@ fun PrefsDialog(
                 ) {
                     Text("AUTO:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
                     RetroAmpPrefs.cycleIntervalOptions.forEach { sec ->
-                        WinampButton(
+                        RetroAmpButton(
                             label = "${sec}s",
                             active = visCycleSeconds == sec,
                             onClick = { onSelectVisCycleSeconds(sec) },
@@ -191,7 +191,7 @@ fun PrefsDialog(
                 ) {
                     Text("BEAT:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
                     listOf(0.7f to "LOW", 1.0f to "MED", 1.45f to "HIGH").forEach { (sens, lbl) ->
-                        WinampButton(
+                        RetroAmpButton(
                             label = lbl,
                             active = kotlin.math.abs(visSensitivity - sens) < 0.05f,
                             onClick = { onSelectVisSensitivity(sens) },
@@ -199,7 +199,7 @@ fun PrefsDialog(
                             fontSize = 9.sp
                         )
                     }
-                    WinampButton(
+                    RetroAmpButton(
                         label = if (visEcoFps) "ECO FPS" else "SMOOTH",
                         active = !visEcoFps,
                         onClick = onToggleVisEcoFps,
@@ -213,21 +213,21 @@ fun PrefsDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(WinampColors.LcdBlack)
-                        .winampBevel(recessed = true)
+                        .background(RetroAmpColors.LcdBlack)
+                        .retroAmpBevel(recessed = true)
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "OFFLINE MEDIA: $offlineStorageMb MB",
-                        color = WinampColors.NeonGreen,
+                        color = RetroAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp
                     )
                     Text(
                         text = "$totalLibraryTracks TRACKS",
-                        color = WinampColors.TitleBarGold,
+                        color = RetroAmpColors.TitleBarGold,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp
                     )
@@ -236,13 +236,13 @@ fun PrefsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    WinampButton(
+                    RetroAmpButton(
                         label = "VERIFY LIBRARY",
                         onClick = onVerifyLibrary,
                         modifier = Modifier.weight(1f),
                         fontSize = 9.sp
                     )
-                    WinampButton(
+                    RetroAmpButton(
                         label = "RESET EQ FLAT",
                         onClick = onResetEq,
                         modifier = Modifier.weight(1f),
@@ -258,7 +258,7 @@ fun PrefsDialog(
 private fun PrefsSectionLabel(text: String) {
     Text(
         text = "=== $text ===",
-        color = WinampColors.TitleBarGold,
+        color = RetroAmpColors.TitleBarGold,
         fontFamily = FontFamily.Monospace,
         fontWeight = FontWeight.Bold,
         fontSize = 10.sp

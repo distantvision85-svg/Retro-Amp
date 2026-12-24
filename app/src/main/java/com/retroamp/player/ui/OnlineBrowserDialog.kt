@@ -164,8 +164,8 @@ fun OnlineBrowserDialog(
             modifier = Modifier
                 .fillMaxWidth(0.96f)
                 .fillMaxHeight(0.88f)
-                .background(WinampColors.ChassisMid)
-                .winampBevel(recessed = false)
+                .background(RetroAmpColors.ChassisMid)
+                .retroAmpBevel(recessed = false)
                 .padding(6.dp)
         ) {
             // Dialog Title Bar
@@ -173,19 +173,19 @@ fun OnlineBrowserDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(26.dp)
-                    .background(WinampColors.TitleBarActive)
+                    .background(RetroAmpColors.TitleBarActive)
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = "ONLINE DIRECTORY / + URL",
-                    color = WinampColors.TitleBarGold,
+                    color = RetroAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp
                 )
-                WinampButton(label = "X", onClick = onDismiss, fontSize = 10.sp)
+                RetroAmpButton(label = "X", onClick = onDismiss, fontSize = 10.sp)
             }
 
             Spacer(Modifier.height(6.dp))
@@ -197,7 +197,7 @@ fun OnlineBrowserDialog(
             ) {
                 val tabs = listOf("RADIO", "ARCHIVE", "PODCASTS", "URL")
                 tabs.forEachIndexed { idx, label ->
-                    WinampButton(
+                    RetroAmpButton(
                         label = label,
                         onClick = { activeTab = idx },
                         active = activeTab == idx,
@@ -213,15 +213,15 @@ fun OnlineBrowserDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(WinampColors.LcdBlack)
-                        .winampBevel(recessed = true)
+                        .background(RetroAmpColors.LcdBlack)
+                        .retroAmpBevel(recessed = true)
                         .padding(horizontal = 8.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
                         text = "▶ PREVIEW: ${previewingTitle.orEmpty()}",
-                        color = WinampColors.NeonGreen,
+                        color = RetroAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
@@ -230,7 +230,7 @@ fun OnlineBrowserDialog(
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(6.dp))
-                    WinampButton(label = "STOP", onClick = onStopPreview, fontSize = 9.sp)
+                    RetroAmpButton(label = "STOP", onClick = onStopPreview, fontSize = 9.sp)
                 }
             }
 
@@ -266,7 +266,7 @@ fun OnlineBrowserDialog(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         radioChips.forEach { (label, filter) ->
-                            WinampButton(
+                            RetroAmpButton(
                                 label = label,
                                 active = radioChip == label,
                                 fontSize = 9.sp,
@@ -327,7 +327,7 @@ fun OnlineBrowserDialog(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             archiveChips.forEach { (label, filter) ->
-                                WinampButton(
+                                RetroAmpButton(
                                     label = label,
                                     active = archiveChip == label,
                                     fontSize = 9.sp,
@@ -405,7 +405,7 @@ fun OnlineBrowserDialog(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             podcastChips.forEach { (label, term) ->
-                                WinampButton(
+                                RetroAmpButton(
                                     label = label,
                                     active = podcastChip == label,
                                     fontSize = 9.sp,
@@ -461,8 +461,8 @@ fun OnlineBrowserDialog(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .background(WinampColors.ChassisDark)
-                            .winampBevel(recessed = true)
+                            .background(RetroAmpColors.ChassisDark)
+                            .retroAmpBevel(recessed = true)
                             .padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -477,14 +477,14 @@ fun OnlineBrowserDialog(
                             onValueChange = { manualUrl = it },
                             singleLine = true,
                             label = { Text("https://...", fontFamily = FontFamily.Monospace, fontSize = 11.sp) },
-                            textStyle = TextStyle(color = WinampColors.NeonGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                            textStyle = TextStyle(color = RetroAmpColors.NeonGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = WinampColors.NeonGreen,
-                                unfocusedBorderColor = WinampColors.BevelLight,
-                                focusedLabelColor = WinampColors.NeonGreen,
+                                focusedBorderColor = RetroAmpColors.NeonGreen,
+                                unfocusedBorderColor = RetroAmpColors.BevelLight,
+                                focusedLabelColor = RetroAmpColors.NeonGreen,
                                 unfocusedLabelColor = Color(0xFF9AA2BE),
-                                focusedContainerColor = WinampColors.LcdBlack,
-                                unfocusedContainerColor = WinampColors.LcdBlack
+                                focusedContainerColor = RetroAmpColors.LcdBlack,
+                                unfocusedContainerColor = RetroAmpColors.LcdBlack
                             ),
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -493,14 +493,14 @@ fun OnlineBrowserDialog(
                             onValueChange = { manualTitle = it },
                             singleLine = true,
                             label = { Text("Title / Station (optional)", fontFamily = FontFamily.Monospace, fontSize = 11.sp) },
-                            textStyle = TextStyle(color = WinampColors.NeonGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                            textStyle = TextStyle(color = RetroAmpColors.NeonGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = WinampColors.NeonGreen,
-                                unfocusedBorderColor = WinampColors.BevelLight,
-                                focusedLabelColor = WinampColors.NeonGreen,
+                                focusedBorderColor = RetroAmpColors.NeonGreen,
+                                unfocusedBorderColor = RetroAmpColors.BevelLight,
+                                focusedLabelColor = RetroAmpColors.NeonGreen,
                                 unfocusedLabelColor = Color(0xFF9AA2BE),
-                                focusedContainerColor = WinampColors.LcdBlack,
-                                unfocusedContainerColor = WinampColors.LcdBlack
+                                focusedContainerColor = RetroAmpColors.LcdBlack,
+                                unfocusedContainerColor = RetroAmpColors.LcdBlack
                             ),
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -508,7 +508,7 @@ fun OnlineBrowserDialog(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            WinampButton(
+                            RetroAmpButton(
                                 label = "↓ SAVE FILE",
                                 active = manualUrl.trim().startsWith("http"),
                                 onClick = {
@@ -519,7 +519,7 @@ fun OnlineBrowserDialog(
                                 modifier = Modifier.weight(1f),
                                 fontSize = 11.sp
                             )
-                            WinampButton(
+                            RetroAmpButton(
                                 label = "+ ADD RADIO",
                                 active = manualUrl.trim().startsWith("http"),
                                 onClick = {
@@ -564,16 +564,16 @@ private fun SearchBarRow(
                     overflow = TextOverflow.Ellipsis
                 )
             },
-            textStyle = TextStyle(color = WinampColors.NeonGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+            textStyle = TextStyle(color = RetroAmpColors.NeonGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = WinampColors.NeonGreen,
-                unfocusedBorderColor = WinampColors.BevelLight,
-                focusedContainerColor = WinampColors.LcdBlack,
-                unfocusedContainerColor = WinampColors.LcdBlack
+                focusedBorderColor = RetroAmpColors.NeonGreen,
+                unfocusedBorderColor = RetroAmpColors.BevelLight,
+                focusedContainerColor = RetroAmpColors.LcdBlack,
+                unfocusedContainerColor = RetroAmpColors.LcdBlack
             ),
             modifier = Modifier.weight(1f)
         )
-        WinampButton(label = "GO", onClick = onSearch, active = true, fontSize = 11.sp)
+        RetroAmpButton(label = "GO", onClick = onSearch, active = true, fontSize = 11.sp)
     }
 }
 
@@ -582,16 +582,16 @@ private fun DrillDownHeader(title: String, onBack: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(WinampColors.ChassisDark)
-            .winampBevel(recessed = true)
+            .background(RetroAmpColors.ChassisDark)
+            .retroAmpBevel(recessed = true)
             .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        WinampButton(label = "← BACK", onClick = onBack, fontSize = 10.sp)
+        RetroAmpButton(label = "← BACK", onClick = onBack, fontSize = 10.sp)
         Text(
             text = title,
-            color = WinampColors.TitleBarGold,
+            color = RetroAmpColors.TitleBarGold,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold,
             fontSize = 11.sp,
@@ -613,15 +613,15 @@ private fun CatalogCollectionList(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(WinampColors.LcdBlack)
-            .winampBevel(recessed = true)
+            .background(RetroAmpColors.LcdBlack)
+            .retroAmpBevel(recessed = true)
             .padding(4.dp)
     ) {
         when {
             isLoading -> {
                 Text(
                     text = "LOADING DIRECTORY...",
-                    color = WinampColors.NeonGreen,
+                    color = RetroAmpColors.NeonGreen,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 12.sp,
                     modifier = Modifier.align(Alignment.Center)
@@ -630,7 +630,7 @@ private fun CatalogCollectionList(
             collections.isEmpty() -> {
                 Text(
                     text = emptyText,
-                    color = WinampColors.DimGreen,
+                    color = RetroAmpColors.DimGreen,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
                     modifier = Modifier.align(Alignment.Center).padding(12.dp)
@@ -650,7 +650,7 @@ private fun CatalogCollectionList(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = col.title,
-                                    color = WinampColors.NeonGreen,
+                                    color = RetroAmpColors.NeonGreen,
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
@@ -659,7 +659,7 @@ private fun CatalogCollectionList(
                                 )
                                 Text(
                                     text = col.subtitle,
-                                    color = WinampColors.DimGreen,
+                                    color = RetroAmpColors.DimGreen,
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 10.sp,
                                     maxLines = 1,
@@ -669,7 +669,7 @@ private fun CatalogCollectionList(
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = "OPEN ›",
-                                color = WinampColors.TitleBarGold,
+                                color = RetroAmpColors.TitleBarGold,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp
@@ -697,15 +697,15 @@ private fun CatalogItemList(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(WinampColors.LcdBlack)
-            .winampBevel(recessed = true)
+            .background(RetroAmpColors.LcdBlack)
+            .retroAmpBevel(recessed = true)
             .padding(4.dp)
     ) {
         when {
             isLoading -> {
                 Text(
                     text = "LOADING...",
-                    color = WinampColors.NeonGreen,
+                    color = RetroAmpColors.NeonGreen,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 12.sp,
                     modifier = Modifier.align(Alignment.Center)
@@ -714,7 +714,7 @@ private fun CatalogItemList(
             items.isEmpty() -> {
                 Text(
                     text = emptyText,
-                    color = WinampColors.DimGreen,
+                    color = RetroAmpColors.DimGreen,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
                     modifier = Modifier.align(Alignment.Center).padding(12.dp)
@@ -727,9 +727,9 @@ private fun CatalogItemList(
                         val isDownloading = item.id in downloadingItemIds
                         val isSaved = item.id in savedItemIds
 
-                        val rowBg = if (isPreviewing) WinampColors.PlaylistActiveBg else Color.Transparent
-                        val titleColor = if (isPreviewing) Color.White else WinampColors.NeonGreen
-                        val subColor = if (isPreviewing) Color(0xFFB8E8B8) else WinampColors.DimGreen
+                        val rowBg = if (isPreviewing) RetroAmpColors.PlaylistActiveBg else Color.Transparent
+                        val titleColor = if (isPreviewing) Color.White else RetroAmpColors.NeonGreen
+                        val subColor = if (isPreviewing) Color(0xFFB8E8B8) else RetroAmpColors.DimGreen
 
                         Row(
                             modifier = Modifier
@@ -772,12 +772,12 @@ private fun CatalogItemList(
                             val btnBg = when {
                                 isSaved -> Color(0xFF153B15)
                                 isPreviewing -> Color(0xFF1A5A1A)
-                                else -> WinampColors.ButtonFace
+                                else -> RetroAmpColors.ButtonFace
                             }
                             val btnTextColor = when {
-                                isSaved -> WinampColors.NeonGreen
-                                isDownloading -> WinampColors.TitleBarGold
-                                isPreviewing -> WinampColors.NeonGreen
+                                isSaved -> RetroAmpColors.NeonGreen
+                                isDownloading -> RetroAmpColors.TitleBarGold
+                                isPreviewing -> RetroAmpColors.NeonGreen
                                 else -> Color(0xFF6B7394)
                             }
 
@@ -786,7 +786,7 @@ private fun CatalogItemList(
                                     .width(34.dp)
                                     .height(28.dp)
                                     .background(btnBg)
-                                    .winampBevel(recessed = isSaved)
+                                    .retroAmpBevel(recessed = isSaved)
                                     .clickable(enabled = !isDownloading && !isSaved) {
                                         onActionItem(item)
                                     },

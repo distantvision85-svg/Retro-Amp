@@ -43,8 +43,8 @@ import com.retroamp.player.data.Track
 import com.retroamp.player.service.AudioEqController
 import com.retroamp.player.service.PlaybackService
 import com.retroamp.player.ui.VIS_PRESET_NAMES
-import com.retroamp.player.ui.WinampColors
-import com.retroamp.player.ui.WinampScreen
+import com.retroamp.player.ui.RetroAmpColors
+import com.retroamp.player.ui.RetroAmpScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -151,7 +151,7 @@ class MainActivity : ComponentActivity() {
         db = LocalMediaDb(this)
 
         skinId = RetroAmpPrefs.getSkinId(this)
-        WinampColors.applySkin(skinId)
+        RetroAmpColors.applySkin(skinId)
         playbackSpeed = RetroAmpPrefs.getPlaybackSpeed(this)
         keepScreenAwake = RetroAmpPrefs.getKeepScreenAwake(this)
         resumeLastTrack = RetroAmpPrefs.getResumeLastTrack(this)
@@ -248,7 +248,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            WinampScreen(
+            RetroAmpScreen(
                 tracks = tracks,
                 currentIndex = currentIndex,
                 selectedIndex = selectedIndex,
@@ -297,11 +297,11 @@ class MainActivity : ComponentActivity() {
                 onSelectTrack = { idx -> selectedIndex = idx },
                 onPlayTrack = { idx -> playAtIndex(idx) },
                 onPrev = {
-                    val c = controller ?: return@WinampScreen
+                    val c = controller ?: return@RetroAmpScreen
                     if (c.hasPreviousMediaItem()) c.seekToPreviousMediaItem() else c.seekTo(0)
                 },
                 onPlay = {
-                    val c = controller ?: return@WinampScreen
+                    val c = controller ?: return@RetroAmpScreen
                     if (selectedIndex in tracks.indices && selectedIndex != currentIndex) {
                         playAtIndex(selectedIndex)
                     } else if (c.mediaItemCount == 0 && tracks.isNotEmpty()) {
@@ -320,7 +320,7 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 onNext = {
-                    val c = controller ?: return@WinampScreen
+                    val c = controller ?: return@RetroAmpScreen
                     if (c.hasNextMediaItem()) c.seekToNextMediaItem()
                 },
                 onSeek = { targetMs ->
@@ -359,7 +359,7 @@ class MainActivity : ComponentActivity() {
                 onDismissPrefs = { showPrefsDialog = false },
                 onSelectSkin = { id ->
                     skinId = id
-                    WinampColors.applySkin(id)
+                    RetroAmpColors.applySkin(id)
                     RetroAmpPrefs.setSkinId(this@MainActivity, id)
                 },
                 onSelectSpeed = { sp ->

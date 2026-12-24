@@ -63,27 +63,27 @@ fun PlaylistManagerDialog(
             modifier = Modifier
                 .fillMaxWidth(0.94f)
                 .fillMaxHeight(0.82f)
-                .background(WinampColors.ChassisMid)
-                .winampBevel(recessed = false)
+                .background(RetroAmpColors.ChassisMid)
+                .retroAmpBevel(recessed = false)
                 .padding(6.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(26.dp)
-                    .background(WinampColors.TitleBarActive)
+                    .background(RetroAmpColors.TitleBarActive)
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = if (showPickFromLibrary) "ADD FROM LIBRARY TO PLAYLIST" else "PLAYLIST MANAGER",
-                    color = WinampColors.TitleBarGold,
+                    color = RetroAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp
                 )
-                WinampButton(label = "X", onClick = onDismiss, fontSize = 10.sp)
+                RetroAmpButton(label = "X", onClick = onDismiss, fontSize = 10.sp)
             }
 
             Spacer(Modifier.height(6.dp))
@@ -94,7 +94,7 @@ fun PlaylistManagerDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    WinampButton(
+                    RetroAmpButton(
                         label = "← BACK",
                         onClick = {
                             showPickFromLibrary = false
@@ -102,7 +102,7 @@ fun PlaylistManagerDialog(
                         },
                         fontSize = 10.sp
                     )
-                    WinampButton(
+                    RetroAmpButton(
                         label = "ADD SELECTED (${selectedHashes.size})",
                         active = selectedHashes.isNotEmpty(),
                         onClick = {
@@ -122,14 +122,14 @@ fun PlaylistManagerDialog(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .background(WinampColors.LcdBlack)
-                        .winampBevel(recessed = true)
+                        .background(RetroAmpColors.LcdBlack)
+                        .retroAmpBevel(recessed = true)
                         .padding(4.dp)
                 ) {
                     if (allTracks.isEmpty()) {
                         Text(
                             text = "No tracks in library yet.",
-                            color = WinampColors.DimGreen,
+                            color = RetroAmpColors.DimGreen,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 11.sp,
                             modifier = Modifier.align(Alignment.Center)
@@ -142,7 +142,7 @@ fun PlaylistManagerDialog(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .background(if (isChecked) WinampColors.PlaylistActiveBg else Color.Transparent)
+                                        .background(if (isChecked) RetroAmpColors.PlaylistActiveBg else Color.Transparent)
                                         .clickable(enabled = !alreadyIn) {
                                             selectedHashes = if (isChecked) {
                                                 selectedHashes - track.sha256
@@ -156,7 +156,7 @@ fun PlaylistManagerDialog(
                                 ) {
                                     Text(
                                         text = (if (alreadyIn) "[✓] " else if (isChecked) "[X] " else "[ ] ") + track.title,
-                                        color = if (alreadyIn) WinampColors.DimGreen else if (isChecked) Color.White else WinampColors.NeonGreen,
+                                        color = if (alreadyIn) RetroAmpColors.DimGreen else if (isChecked) Color.White else RetroAmpColors.NeonGreen,
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 11.sp,
                                         maxLines = 1,
@@ -182,16 +182,16 @@ fun PlaylistManagerDialog(
                         placeholder = {
                             Text("New playlist name...", color = Color(0xFF6B7394), fontFamily = FontFamily.Monospace, fontSize = 11.sp)
                         },
-                        textStyle = TextStyle(color = WinampColors.NeonGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                        textStyle = TextStyle(color = RetroAmpColors.NeonGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = WinampColors.NeonGreen,
-                            unfocusedBorderColor = WinampColors.BevelLight,
-                            focusedContainerColor = WinampColors.LcdBlack,
-                            unfocusedContainerColor = WinampColors.LcdBlack
+                            focusedBorderColor = RetroAmpColors.NeonGreen,
+                            unfocusedBorderColor = RetroAmpColors.BevelLight,
+                            focusedContainerColor = RetroAmpColors.LcdBlack,
+                            unfocusedContainerColor = RetroAmpColors.LcdBlack
                         ),
                         modifier = Modifier.weight(1f)
                     )
-                    WinampButton(
+                    RetroAmpButton(
                         label = "+ NEW",
                         active = newName.trim().isNotEmpty(),
                         onClick = {
@@ -207,7 +207,7 @@ fun PlaylistManagerDialog(
 
                 if (activePlaylistId != null) {
                     Spacer(Modifier.height(6.dp))
-                    WinampButton(
+                    RetroAmpButton(
                         label = "+ ADD SONGS FROM ALL TRACKS TO THIS PLAYLIST",
                         active = true,
                         onClick = {
@@ -225,8 +225,8 @@ fun PlaylistManagerDialog(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .background(WinampColors.LcdBlack)
-                        .winampBevel(recessed = true)
+                        .background(RetroAmpColors.LcdBlack)
+                        .retroAmpBevel(recessed = true)
                         .padding(4.dp)
                 ) {
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -235,7 +235,7 @@ fun PlaylistManagerDialog(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(if (isAct) WinampColors.PlaylistActiveBg else Color.Transparent)
+                                    .background(if (isAct) RetroAmpColors.PlaylistActiveBg else Color.Transparent)
                                     .clickable { onSelectPlaylist(null) }
                                     .padding(horizontal = 8.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -243,14 +243,14 @@ fun PlaylistManagerDialog(
                             ) {
                                 Text(
                                     text = (if (isAct) "▶ " else "") + "ALL TRACKS (${allTracks.size})",
-                                    color = if (isAct) Color.White else WinampColors.NeonGreen,
+                                    color = if (isAct) Color.White else RetroAmpColors.NeonGreen,
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
                                 )
                                 Text(
                                     text = "LIBRARY",
-                                    color = WinampColors.TitleBarGold,
+                                    color = RetroAmpColors.TitleBarGold,
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 10.sp
                                 )
@@ -262,7 +262,7 @@ fun PlaylistManagerDialog(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(if (isAct) WinampColors.PlaylistActiveBg else Color.Transparent)
+                                    .background(if (isAct) RetroAmpColors.PlaylistActiveBg else Color.Transparent)
                                     .clickable { onSelectPlaylist(pl.id) }
                                     .padding(horizontal = 8.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -270,7 +270,7 @@ fun PlaylistManagerDialog(
                             ) {
                                 Text(
                                     text = (if (isAct) "▶ " else "") + pl.name,
-                                    color = if (isAct) Color.White else WinampColors.NeonGreen,
+                                    color = if (isAct) Color.White else RetroAmpColors.NeonGreen,
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = if (isAct) FontWeight.Bold else FontWeight.Normal,
                                     fontSize = 12.sp,
@@ -279,7 +279,7 @@ fun PlaylistManagerDialog(
                                     modifier = Modifier.weight(1f)
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                WinampButton(
+                                RetroAmpButton(
                                     label = "DEL",
                                     onClick = { onDeletePlaylist(pl.id) },
                                     fontSize = 9.sp
@@ -329,22 +329,22 @@ fun DeviceMediaPickerDialog(
             modifier = Modifier
                 .fillMaxWidth(0.96f)
                 .fillMaxHeight(0.88f)
-                .background(WinampColors.ChassisMid)
-                .winampBevel(recessed = false)
+                .background(RetroAmpColors.ChassisMid)
+                .retroAmpBevel(recessed = false)
                 .padding(6.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(26.dp)
-                    .background(WinampColors.TitleBarActive)
+                    .background(RetroAmpColors.TitleBarActive)
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = "PHONE STORAGE → $activePlaylistLabel",
-                    color = WinampColors.TitleBarGold,
+                    color = RetroAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.sp,
@@ -352,7 +352,7 @@ fun DeviceMediaPickerDialog(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                WinampButton(label = "X", onClick = onDismiss, fontSize = 10.sp)
+                RetroAmpButton(label = "X", onClick = onDismiss, fontSize = 10.sp)
             }
 
             Spacer(Modifier.height(6.dp))
@@ -369,16 +369,16 @@ fun DeviceMediaPickerDialog(
                     placeholder = {
                         Text("Filter phone songs & videos...", color = Color(0xFF6B7394), fontFamily = FontFamily.Monospace, fontSize = 11.sp)
                     },
-                    textStyle = TextStyle(color = WinampColors.NeonGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                    textStyle = TextStyle(color = RetroAmpColors.NeonGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = WinampColors.NeonGreen,
-                        unfocusedBorderColor = WinampColors.BevelLight,
-                        focusedContainerColor = WinampColors.LcdBlack,
-                        unfocusedContainerColor = WinampColors.LcdBlack
+                        focusedBorderColor = RetroAmpColors.NeonGreen,
+                        unfocusedBorderColor = RetroAmpColors.BevelLight,
+                        focusedContainerColor = RetroAmpColors.LcdBlack,
+                        unfocusedContainerColor = RetroAmpColors.LcdBlack
                     ),
                     modifier = Modifier.weight(1f)
                 )
-                WinampButton(label = "RESCAN", onClick = onRescan, fontSize = 9.sp)
+                RetroAmpButton(label = "RESCAN", onClick = onRescan, fontSize = 9.sp)
             }
 
             Spacer(Modifier.height(5.dp))
@@ -388,7 +388,7 @@ fun DeviceMediaPickerDialog(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 listOf("ALL", "AUDIO", "VIDEO").forEachIndexed { idx, lbl ->
-                    WinampButton(
+                    RetroAmpButton(
                         label = lbl,
                         active = filterTab == idx,
                         onClick = { filterTab = idx },
@@ -404,15 +404,15 @@ fun DeviceMediaPickerDialog(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .background(WinampColors.LcdBlack)
-                    .winampBevel(recessed = true)
+                    .background(RetroAmpColors.LcdBlack)
+                    .retroAmpBevel(recessed = true)
                     .padding(4.dp)
             ) {
                 when {
                     isScanning -> {
                         Text(
                             text = "SCANNING PHONE STORAGE...",
-                            color = WinampColors.NeonGreen,
+                            color = RetroAmpColors.NeonGreen,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 12.sp,
                             modifier = Modifier.align(Alignment.Center)
@@ -421,7 +421,7 @@ fun DeviceMediaPickerDialog(
                     filtered.isEmpty() -> {
                         Text(
                             text = "No matching media found on internal storage.\nGrant media permission or tap + ADD to pick manually.",
-                            color = WinampColors.DimGreen,
+                            color = RetroAmpColors.DimGreen,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 11.sp,
                             modifier = Modifier.align(Alignment.Center).padding(12.dp)
@@ -438,7 +438,7 @@ fun DeviceMediaPickerDialog(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .background(if (isChecked) WinampColors.PlaylistActiveBg else Color.Transparent)
+                                        .background(if (isChecked) RetroAmpColors.PlaylistActiveBg else Color.Transparent)
                                         .clickable {
                                             selectedIds = if (isChecked) selectedIds - item.id else selectedIds + item.id
                                         }
@@ -449,7 +449,7 @@ fun DeviceMediaPickerDialog(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = (if (isChecked) "[✓] " else "[ ] ") + tag + item.title,
-                                            color = if (isChecked) Color.White else WinampColors.NeonGreen,
+                                            color = if (isChecked) Color.White else RetroAmpColors.NeonGreen,
                                             fontFamily = FontFamily.Monospace,
                                             fontWeight = if (isChecked) FontWeight.Bold else FontWeight.Normal,
                                             fontSize = 12.sp,
@@ -458,7 +458,7 @@ fun DeviceMediaPickerDialog(
                                         )
                                         Text(
                                             text = "${item.artist} • $durStr",
-                                            color = if (isChecked) Color(0xFFB8E8B8) else WinampColors.DimGreen,
+                                            color = if (isChecked) Color(0xFFB8E8B8) else RetroAmpColors.DimGreen,
                                             fontFamily = FontFamily.Monospace,
                                             fontSize = 10.sp,
                                             maxLines = 1,
@@ -478,17 +478,17 @@ fun DeviceMediaPickerDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                WinampButton(
+                RetroAmpButton(
                     label = "ALL (${filtered.size})",
                     onClick = { selectedIds = filtered.map { it.id }.toSet() },
                     fontSize = 10.sp
                 )
-                WinampButton(
+                RetroAmpButton(
                     label = "CLEAR",
                     onClick = { selectedIds = emptySet() },
                     fontSize = 10.sp
                 )
-                WinampButton(
+                RetroAmpButton(
                     label = "IMPORT (${selectedIds.size})",
                     active = selectedIds.isNotEmpty(),
                     onClick = {

@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-data class WinampSkinPalette(
+data class RetroAmpSkinPalette(
     val bgOuter: Color,
     val chassisDark: Color,
     val chassisMid: Color,
@@ -41,11 +41,11 @@ data class WinampSkinPalette(
     val ledOff: Color
 )
 
-object WinampColors {
+object RetroAmpColors {
 
-    private val skins: List<WinampSkinPalette> = listOf(
-        // 0: CLASSIC WINAMP 2.x
-        WinampSkinPalette(
+    private val skins: List<RetroAmpSkinPalette> = listOf(
+        // 0: CLASSIC RETRO-AMP
+        RetroAmpSkinPalette(
             bgOuter = Color(0xFF14161E),
             chassisDark = Color(0xFF232533),
             chassisMid = Color(0xFF34384B),
@@ -65,7 +65,7 @@ object WinampColors {
             ledOff = Color(0xFF1F2B21)
         ),
         // 1: MATRIX TERMINAL
-        WinampSkinPalette(
+        RetroAmpSkinPalette(
             bgOuter = Color(0xFF050A06),
             chassisDark = Color(0xFF0C170E),
             chassisMid = Color(0xFF132617),
@@ -85,7 +85,7 @@ object WinampColors {
             ledOff = Color(0xFF0F2414)
         ),
         // 2: AMBER CRT
-        WinampSkinPalette(
+        RetroAmpSkinPalette(
             bgOuter = Color(0xFF14100A),
             chassisDark = Color(0xFF241D14),
             chassisMid = Color(0xFF362B1E),
@@ -105,7 +105,7 @@ object WinampColors {
             ledOff = Color(0xFF2B2012)
         ),
         // 3: MIDNIGHT CYAN
-        WinampSkinPalette(
+        RetroAmpSkinPalette(
             bgOuter = Color(0xFF0B101B),
             chassisDark = Color(0xFF151F33),
             chassisMid = Color(0xFF202F4D),
@@ -125,7 +125,7 @@ object WinampColors {
             ledOff = Color(0xFF142436)
         ),
         // 4: CRIMSON PLASMA
-        WinampSkinPalette(
+        RetroAmpSkinPalette(
             bgOuter = Color(0xFF140B0D),
             chassisDark = Color(0xFF241418),
             chassisMid = Color(0xFF361D24),
@@ -171,13 +171,13 @@ object WinampColors {
     val LedOff: Color get() = currentPalette.ledOff
 }
 
-fun Modifier.winampBevel(
+fun Modifier.retroAmpBevel(
     recessed: Boolean = false,
     strokeWidth: Dp = 1.5.dp
 ): Modifier = this.drawBehind {
     val w = strokeWidth.toPx()
-    val topLeft = if (recessed) WinampColors.BevelDark else WinampColors.BevelLight
-    val bottomRight = if (recessed) WinampColors.BevelLight else WinampColors.BevelDark
+    val topLeft = if (recessed) RetroAmpColors.BevelDark else RetroAmpColors.BevelLight
+    val bottomRight = if (recessed) RetroAmpColors.BevelLight else RetroAmpColors.BevelDark
 
     // Top & Left
     drawLine(topLeft, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = w)
@@ -188,7 +188,7 @@ fun Modifier.winampBevel(
 }
 
 @Composable
-fun WinampButton(
+fun RetroAmpButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -197,15 +197,15 @@ fun WinampButton(
 ) {
     Box(
         modifier = modifier
-            .background(if (active) WinampColors.TitleBarActive else WinampColors.ButtonFace)
-            .winampBevel(recessed = active)
+            .background(if (active) RetroAmpColors.TitleBarActive else RetroAmpColors.ButtonFace)
+            .retroAmpBevel(recessed = active)
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            color = if (active) WinampColors.NeonGreen else Color(0xFFE0E5F5),
+            color = if (active) RetroAmpColors.NeonGreen else Color(0xFFE0E5F5),
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold,
             fontSize = fontSize,

@@ -83,7 +83,7 @@ private class RainDrop(
 )
 
 @Composable
-fun WinampVisWindow(
+fun RetroAmpVisWindow(
     isPlaying: Boolean,
     presetIndex: Int,
     autoCycle: Boolean,
@@ -98,8 +98,8 @@ fun WinampVisWindow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(WinampColors.ChassisDark)
-            .winampBevel(recessed = false)
+            .background(RetroAmpColors.ChassisDark)
+            .retroAmpBevel(recessed = false)
             .padding(4.dp)
     ) {
         Row(
@@ -108,11 +108,11 @@ fun WinampVisWindow(
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Box(modifier = Modifier.weight(1f)) {
-                WinampTitleBar("VIS ${presetIndex + 1}/${VIS_PRESET_NAMES.size}: $presetName")
+                RetroAmpTitleBar("VIS ${presetIndex + 1}/${VIS_PRESET_NAMES.size}: $presetName")
             }
-            WinampButton(label = "NEXT", onClick = onCyclePreset, fontSize = 9.sp)
-            WinampButton(label = "AUTO", onClick = onToggleAutoCycle, active = autoCycle, fontSize = 9.sp)
-            WinampButton(label = "FULL", onClick = onOpenFullscreen, fontSize = 9.sp)
+            RetroAmpButton(label = "NEXT", onClick = onCyclePreset, fontSize = 9.sp)
+            RetroAmpButton(label = "AUTO", onClick = onToggleAutoCycle, active = autoCycle, fontSize = 9.sp)
+            RetroAmpButton(label = "FULL", onClick = onOpenFullscreen, fontSize = 9.sp)
         }
 
         Spacer(Modifier.height(4.dp))
@@ -122,7 +122,7 @@ fun WinampVisWindow(
                 .fillMaxWidth()
                 .height(176.dp)
                 .background(Color.Black)
-                .winampBevel(recessed = true)
+                .retroAmpBevel(recessed = true)
                 .clickable { onCyclePreset() }
         ) {
             MilkdropCanvas(
@@ -189,22 +189,22 @@ fun FullscreenVisDialog(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "RETRO-AMP VIS (${presetIndex + 1}/${VIS_PRESET_NAMES.size}) // $presetName",
-                        color = WinampColors.TitleBarGold,
+                        color = RetroAmpColors.TitleBarGold,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp
                     )
                     Text(
                         text = trackLabel,
-                        color = WinampColors.NeonGreen,
+                        color = RetroAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp,
                         maxLines = 1
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    WinampButton(label = "AUTO", onClick = onToggleAutoCycle, active = autoCycle, fontSize = 9.sp)
-                    WinampButton(label = "EXIT", onClick = onDismiss, fontSize = 9.sp)
+                    RetroAmpButton(label = "AUTO", onClick = onToggleAutoCycle, active = autoCycle, fontSize = 9.sp)
+                    RetroAmpButton(label = "EXIT", onClick = onDismiss, fontSize = 9.sp)
                 }
             }
         }
@@ -478,10 +478,10 @@ private fun DrawScope.drawFireSpectrum(frame: VisFrame, peakCaps: FloatArray, se
         for (s in 0 until segs) {
             val frac = s.toFloat() / (topMaxH / (segH + segGap)).coerceAtLeast(1f)
             val color = when {
-                frac > 0.78f -> WinampColors.RedPeak
+                frac > 0.78f -> RetroAmpColors.RedPeak
                 frac > 0.50f -> Color(0xFFFF9100)
-                frac > 0.25f -> WinampColors.AmberPeak
-                else -> WinampColors.NeonGreen
+                frac > 0.25f -> RetroAmpColors.AmberPeak
+                else -> RetroAmpColors.NeonGreen
             }
             val top = midY - (s + 1) * (segH + segGap)
             drawRect(color = color, topLeft = Offset(x, top), size = Size(barW, segH))
@@ -489,7 +489,7 @@ private fun DrawScope.drawFireSpectrum(frame: VisFrame, peakCaps: FloatArray, se
         val peakY = (midY - peakCaps[i] * topMaxH - 3f).coerceIn(4f, midY - 3f)
         drawRect(color = Color.White, topLeft = Offset(x, peakY), size = Size(barW, 3f))
         drawRect(
-            color = WinampColors.NeonGreen.copy(alpha = 0.22f),
+            color = RetroAmpColors.NeonGreen.copy(alpha = 0.22f),
             topLeft = Offset(x, midY + 3f),
             size = Size(barW, lvl * reflMaxH)
         )
