@@ -54,6 +54,7 @@ import com.retroamp.player.data.CatalogItem
 import com.retroamp.player.data.DeviceMediaFile
 import com.retroamp.player.data.Playlist
 import com.retroamp.player.data.Track
+import com.retroamp.player.service.AudioVisAnalyzer
 import kotlinx.coroutines.delay
 import kotlin.math.sin
 import kotlin.random.Random
@@ -71,6 +72,10 @@ fun WinampScreen(
     repeatEnabled: Boolean,
     showVideo: Boolean,
     showEq: Boolean,
+    showVis: Boolean,
+    fullscreenVis: Boolean,
+    visPresetIndex: Int,
+    visAutoCycle: Boolean,
     eqEnabled: Boolean,
     eqPresetName: String,
     eqBandLabels: List<String>,
@@ -104,6 +109,11 @@ fun WinampScreen(
     onToggleRepeat: () -> Unit,
     onToggleVideo: () -> Unit,
     onToggleEqWindow: () -> Unit,
+    onToggleVisWindow: () -> Unit,
+    onCycleVisPreset: () -> Unit,
+    onToggleVisAutoCycle: () -> Unit,
+    onOpenFullscreenVis: () -> Unit,
+    onDismissFullscreenVis: () -> Unit,
     onToggleEqEnabled: () -> Unit,
     onCycleEqPreset: () -> Unit,
     onEqBandChange: (Int, Float) -> Unit,
@@ -158,7 +168,7 @@ fun WinampScreen(
                 .winampBevel(recessed = false)
                 .padding(4.dp)
         ) {
-            WinampTitleBar("RETRO-AMP v1.3.1")
+            WinampTitleBar("RETRO-AMP v1.4.0")
             Spacer(Modifier.height(4.dp))
 
             // LCD Row: Timer + Spectrum Analyzer on left, Marquee + Badges + Volume on right
@@ -345,6 +355,7 @@ fun WinampScreen(
                 WinampButton("SHUF", onToggleShuffle, Modifier.weight(1f), active = shuffleEnabled, fontSize = 10.sp)
                 WinampButton("REP", onToggleRepeat, Modifier.weight(1f), active = repeatEnabled, fontSize = 10.sp)
                 WinampButton("EQ", onToggleEqWindow, Modifier.weight(1f), active = showEq, fontSize = 10.sp)
+                WinampButton("VIS", onToggleVisWindow, Modifier.weight(1f), active = showVis, fontSize = 10.sp)
                 WinampButton("VID", onToggleVideo, Modifier.weight(1f), active = showVideo, fontSize = 10.sp)
             }
         }
@@ -477,6 +488,21 @@ fun WinampScreen(
         }
 
         Spacer(Modifier.height(6.dp))
+
+        // ============================================================
+        // WINDOW 3B: COLLAPSIBLE MILKDROP / AVS VISUALIZATION WINDOW
+        // ============================================================
+        if (showVis) {
+            Spacer(Modifier.height(6.dp))
+            WinampVisWindow(
+                isPlaying = isPlaying,
+                presetIndex = visPresetIndex,
+                autoCycle = visAutoCycle,
+                onCyclePreset = onCycleVisPreset,
+                onToggleAutoCycle = onToggleVisAutoCycle,
+                onOpenFullscreen = onOpenFullscreenVis
+            )
+        }
 
         // ============================================================
         // WINDOW 4: CLASSIC WINAMP PLAYLIST EDITOR
@@ -678,6 +704,18 @@ fun WinampScreen(
             onImportSelected = onImportDeviceMedia,
             onRescan = onRescanDevice,
             onDismiss = onDismissDeviceScanner
+        )
+    }
+
+    if (fullscreenVis) {
+        FullscreenVisDialog(
+            isPlaying = isPlaying,
+            trackLabel = activeTrack?.displayLabel ?: "RETRO-AMP VISUALIZER",
+            presetIndex = visPresetIndex,
+            autoCycle = visAutoCycle,
+            onCyclePreset = onCycleVisPreset,
+            onToggleAutoCycle = onToggleVisAutoCycle,
+            onDismiss = onDismissFullscreenVis
         )
     }
 }
@@ -925,15 +963,16 @@ private fun SpectrumAnalyzer(
 
     LaunchedEffect(isPlaying) {
         while (true) {
+            val live = AudioVisAnalyzer.latestFrame
             if (isPlaying) {
-                phase += 0.45f
+                phase += 0.35f
                 for (i in 0 until barCount) {
-                    val target = (0.18f + Random.nextFloat() * 0.82f) * (1f - i * 0.02f)
-                    bars[i] = (bars[i] * 0.45f + target * 0.55f).coerceIn(0.08f, 1f)
+                    val target = live.bands[i].coerceIn(0.06f, 1f)
+                    bars[i] = (bars[i] * 0.35f + target * 0.65f).coerceIn(0.06f, 1f)
                     if (bars[i] >= peaks[i]) {
                         peaks[i] = bars[i]
                     } else {
-                        peaks[i] = (peaks[i] - 0.04f).coerceAtLeast(bars[i])
+                        peaks[i] = (peaks[i] - 0.035f).coerceAtLeast(bars[i])
                     }
                 }
             } else {
@@ -942,20 +981,22 @@ private fun SpectrumAnalyzer(
                     peaks[i] = (peaks[i] * 0.85f).coerceAtLeast(0.05f)
                 }
             }
-            delay(70L)
+            delay(40L)
         }
     }
 
     Canvas(modifier = modifier) {
         if (oscilloscopeMode) {
             val midY = size.height / 2f
-            val step = size.width / 24f
+            val wave = AudioVisAnalyzer.latestFrame.waveform
+            val pts = 32
+            val step = size.width / (pts - 1).coerceAtLeast(1)
             var prev = Offset(0f, midY)
-            for (i in 1..24) {
-                val amp = if (isPlaying) (size.height * 0.42f) else 1f
-                val y = midY + sin(phase + i * 0.7f) * amp * (0.6f + 0.4f * sin(phase * 0.5f + i))
+            for (i in 0 until pts) {
+                val sample = if (isPlaying) wave[(i * 2).coerceAtMost(wave.lastIndex)] else 0f
+                val y = midY + sample * (size.height * 0.46f)
                 val next = Offset(i * step, y)
-                drawLine(WinampColors.NeonGreen, prev, next, strokeWidth = 2f)
+                if (i > 0) drawLine(WinampColors.NeonGreen, prev, next, strokeWidth = 2f)
                 prev = next
             }
         } else {

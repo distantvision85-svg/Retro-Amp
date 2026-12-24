@@ -121,15 +121,20 @@ object AudioEqController {
 
         override fun onFlush() {
             resetFilters()
+            AudioVisAnalyzer.reset()
         }
 
         override fun onReset() {
             resetFilters()
+            AudioVisAnalyzer.reset()
         }
 
         override fun queueInput(inputBuffer: ByteBuffer) {
             val remaining = inputBuffer.remaining()
             if (remaining <= 0) return
+
+            // Tap live PCM for real-time FFT / oscilloscope / MilkDrop visualizer
+            AudioVisAnalyzer.pushPcm16(inputBuffer, channels)
 
             val out = replaceOutputBuffer(remaining)
             val levels = normalizedLevels

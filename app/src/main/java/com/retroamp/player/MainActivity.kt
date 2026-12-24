@@ -39,6 +39,7 @@ import com.retroamp.player.data.Playlist
 import com.retroamp.player.data.Track
 import com.retroamp.player.service.AudioEqController
 import com.retroamp.player.service.PlaybackService
+import com.retroamp.player.ui.VIS_PRESET_NAMES
 import com.retroamp.player.ui.WinampScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -63,6 +64,10 @@ class MainActivity : ComponentActivity() {
     private var repeatEnabled by mutableStateOf(false)
     private var showVideo by mutableStateOf(false)
     private var showEq by mutableStateOf(false)
+    private var showVis by mutableStateOf(false)
+    private var fullscreenVis by mutableStateOf(false)
+    private var visPresetIndex by mutableIntStateOf(0)
+    private var visAutoCycle by mutableStateOf(false)
     private var eqEnabled by mutableStateOf(false)
     private var eqPresetIndex by mutableIntStateOf(0)
     private var eqBandLabels by mutableStateOf(AudioEqController.bandLabels)
@@ -141,6 +146,7 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
+                    fullscreenVis -> fullscreenVis = false
                     pendingDeleteTrack != null -> pendingDeleteTrack = null
                     showPlaylistDialog -> showPlaylistDialog = false
                     showDeviceScannerDialog -> showDeviceScannerDialog = false
@@ -151,6 +157,13 @@ class MainActivity : ComponentActivity() {
         })
 
         setContent {
+            LaunchedEffect(visAutoCycle, isPlaying, showVis, fullscreenVis) {
+                while (visAutoCycle && isPlaying && (showVis || fullscreenVis)) {
+                    delay(15000L)
+                    visPresetIndex = (visPresetIndex + 1) % VIS_PRESET_NAMES.size
+                }
+            }
+
             LaunchedEffect(controller, isPlaying) {
                 while (true) {
                     val c = controller
@@ -175,6 +188,10 @@ class MainActivity : ComponentActivity() {
                 repeatEnabled = repeatEnabled,
                 showVideo = showVideo,
                 showEq = showEq,
+                showVis = showVis,
+                fullscreenVis = fullscreenVis,
+                visPresetIndex = visPresetIndex,
+                visAutoCycle = visAutoCycle,
                 eqEnabled = eqEnabled,
                 eqPresetName = presetNames.getOrElse(eqPresetIndex) { "FLAT" },
                 eqBandLabels = eqBandLabels,
@@ -241,6 +258,11 @@ class MainActivity : ComponentActivity() {
                     controller?.repeatMode = if (repeatEnabled) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
                 },
                 onToggleVideo = { showVideo = !showVideo },
+                onToggleVisWindow = { showVis = !showVis },
+                onCycleVisPreset = { visPresetIndex = (visPresetIndex + 1) % VIS_PRESET_NAMES.size },
+                onToggleVisAutoCycle = { visAutoCycle = !visAutoCycle },
+                onOpenFullscreenVis = { fullscreenVis = true },
+                onDismissFullscreenVis = { fullscreenVis = false },
                 onToggleEqWindow = {
                     showEq = !showEq
                     eqBandLabels = AudioEqController.bandLabels
