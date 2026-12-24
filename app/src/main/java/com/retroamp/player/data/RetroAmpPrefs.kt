@@ -28,6 +28,16 @@ object RetroAmpPrefs {
         prefs(context).edit().putFloat("playback_speed", speed.coerceIn(0.5f, 2.0f)).apply()
     }
 
+    fun getShuffleEnabled(context: Context): Boolean = prefs(context).getBoolean("shuffle_enabled", false)
+    fun setShuffleEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean("shuffle_enabled", enabled).apply()
+    }
+
+    fun getRepeatOne(context: Context): Boolean = prefs(context).getBoolean("repeat_one", false)
+    fun setRepeatOne(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean("repeat_one", enabled).apply()
+    }
+
     fun getKeepScreenAwake(context: Context): Boolean = prefs(context).getBoolean("keep_screen_awake", true)
     fun setKeepScreenAwake(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean("keep_screen_awake", value).apply()

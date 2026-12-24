@@ -4,9 +4,14 @@ import android.Manifest
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.graphics.Color as AndroidColor
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.activity.OnBackPressedCallback
 import android.net.Uri
 import android.os.Build
@@ -69,11 +74,13 @@ class MainActivity : ComponentActivity() {
     private var durationMs by mutableLongStateOf(0L)
     private var volume by mutableFloatStateOf(1f)
     private var shuffleEnabled by mutableStateOf(false)
-    private var repeatEnabled by mutableStateOf(false)
+    private var repeatOneEnabled by mutableStateOf(false)
     private var showVideo by mutableStateOf(false)
+    private var fullscreenVideo by mutableStateOf(false)
     private var showEq by mutableStateOf(false)
     private var showVis by mutableStateOf(false)
     private var fullscreenVis by mutableStateOf(false)
+    private var fullscreenHudVisible by mutableStateOf(true)
     private var visPresetIndex by mutableIntStateOf(0)
     private var visAutoCycle by mutableStateOf(false)
     private var visCycleSeconds by mutableIntStateOf(15)
@@ -157,11 +164,21 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = AndroidColor.TRANSPARENT
+        window.navigationBarColor = AndroidColor.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+
         db = LocalMediaDb(this)
 
         skinId = RetroAmpPrefs.getSkinId(this)
         RetroAmpColors.applySkin(skinId)
         playbackSpeed = RetroAmpPrefs.getPlaybackSpeed(this)
+        shuffleEnabled = RetroAmpPrefs.getShuffleEnabled(this)
+        repeatOneEnabled = RetroAmpPrefs.getRepeatOne(this)
         keepScreenAwake = RetroAmpPrefs.getKeepScreenAwake(this)
         resumeLastTrack = RetroAmpPrefs.getResumeLastTrack(this)
         visPresetIndex = RetroAmpPrefs.getVisPresetIndex(this) % VIS_PRESET_NAMES.size
@@ -205,6 +222,7 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
+                    fullscreenVideo -> fullscreenVideo = false
                     fullscreenVis -> fullscreenVis = false
                     showPrefsDialog -> showPrefsDialog = false
                     pendingDeleteTrack != null -> pendingDeleteTrack = null
@@ -225,12 +243,25 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(keepScreenAwake, showVis, showVideo, fullscreenVis, isPlaying) {
-                val shouldKeep = keepScreenAwake && isPlaying && (showVis || showVideo || fullscreenVis)
+            LaunchedEffect(keepScreenAwake, showVis, showVideo, fullscreenVis, fullscreenVideo, isPlaying) {
+                val shouldKeep = keepScreenAwake && isPlaying && (showVis || showVideo || fullscreenVis || fullscreenVideo)
                 if (shouldKeep) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 } else {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+            }
+
+            LaunchedEffect(fullscreenVis, fullscreenVideo, fullscreenHudVisible) {
+                val inFullscreen = fullscreenVis || fullscreenVideo
+                setImmersiveSystemBars(inFullscreen && !fullscreenHudVisible)
+            }
+
+            LaunchedEffect(fullscreenVideo) {
+                requestedOrientation = if (fullscreenVideo) {
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                } else {
+                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 }
             }
 
@@ -273,8 +304,9 @@ class MainActivity : ComponentActivity() {
                 durationMs = durationMs,
                 volume = volume,
                 shuffleEnabled = shuffleEnabled,
-                repeatEnabled = repeatEnabled,
+                repeatOneEnabled = repeatOneEnabled,
                 showVideo = showVideo,
+                fullscreenVideo = fullscreenVideo,
                 showEq = showEq,
                 showVis = showVis,
                 fullscreenVis = fullscreenVis,
@@ -319,20 +351,32 @@ class MainActivity : ComponentActivity() {
                 onPlayTrack = { idx -> playAtIndex(idx) },
                 onPrev = {
                     val c = controller ?: return@RetroAmpScreen
-                    if (c.hasPreviousMediaItem()) c.seekToPreviousMediaItem() else c.seekTo(0)
+                    if (c.currentPosition > 3000L) {
+                        c.seekTo(0)
+                    } else if (c.hasPreviousMediaItem()) {
+                        c.seekToPreviousMediaItem()
+                    } else {
+                        c.seekTo(0)
+                    }
                 },
-                onPlay = {
+                onPlayPause = {
                     val c = controller ?: return@RetroAmpScreen
                     if (selectedIndex in tracks.indices && selectedIndex != currentIndex) {
                         playAtIndex(selectedIndex)
+                    } else if (c.isPlaying) {
+                        c.pause()
                     } else if (c.mediaItemCount == 0 && tracks.isNotEmpty()) {
-                        playAtIndex(0)
+                        val startIdx = if (shuffleEnabled && tracks.size > 1) {
+                            kotlin.random.Random.nextInt(tracks.size)
+                        } else {
+                            0
+                        }
+                        playAtIndex(startIdx)
                     } else {
                         ensurePlaybackServiceStarted()
                         c.play()
                     }
                 },
-                onPause = { controller?.pause() },
                 onStop = {
                     controller?.let { c ->
                         c.pause()
@@ -342,7 +386,11 @@ class MainActivity : ComponentActivity() {
                 },
                 onNext = {
                     val c = controller ?: return@RetroAmpScreen
-                    if (c.hasNextMediaItem()) c.seekToNextMediaItem()
+                    if (c.hasNextMediaItem()) {
+                        c.seekToNextMediaItem()
+                    } else if (c.mediaItemCount > 0) {
+                        c.seekToDefaultPosition(0)
+                    }
                 },
                 onSeek = { targetMs ->
                     controller?.seekTo(targetMs)
@@ -354,14 +402,38 @@ class MainActivity : ComponentActivity() {
                 },
                 onToggleShuffle = {
                     shuffleEnabled = !shuffleEnabled
+                    RetroAmpPrefs.setShuffleEnabled(this@MainActivity, shuffleEnabled)
                     controller?.shuffleModeEnabled = shuffleEnabled
+                    if (shuffleEnabled) {
+                        PlaybackService.reshuffle(currentIndex)
+                    }
                 },
                 onToggleRepeat = {
-                    repeatEnabled = !repeatEnabled
-                    controller?.repeatMode = if (repeatEnabled) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+                    repeatOneEnabled = !repeatOneEnabled
+                    RetroAmpPrefs.setRepeatOne(this@MainActivity, repeatOneEnabled)
+                    controller?.repeatMode = if (repeatOneEnabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_ALL
                 },
-                onToggleVideo = { showVideo = !showVideo },
-                onToggleVisWindow = { showVis = !showVis },
+                onToggleVideo = {
+                    showVideo = !showVideo
+                    if (showVideo) showVis = false
+                },
+                onOpenFullscreenVideo = {
+                    fullscreenHudVisible = true
+                    fullscreenVis = false
+                    fullscreenVideo = true
+                },
+                onDismissFullscreenVideo = {
+                    fullscreenVideo = false
+                    fullscreenHudVisible = true
+                },
+                onToggleVisWindow = {
+                    showVis = !showVis
+                    if (showVis) showVideo = false
+                },
+                onPrevVisPreset = {
+                    visPresetIndex = (visPresetIndex - 1 + VIS_PRESET_NAMES.size) % VIS_PRESET_NAMES.size
+                    RetroAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
+                },
                 onCycleVisPreset = {
                     visPresetIndex = (visPresetIndex + 1) % VIS_PRESET_NAMES.size
                     RetroAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
@@ -370,8 +442,18 @@ class MainActivity : ComponentActivity() {
                     visAutoCycle = !visAutoCycle
                     RetroAmpPrefs.setVisAutoCycle(this@MainActivity, visAutoCycle)
                 },
-                onOpenFullscreenVis = { fullscreenVis = true },
-                onDismissFullscreenVis = { fullscreenVis = false },
+                onOpenFullscreenVis = {
+                    fullscreenHudVisible = true
+                    fullscreenVideo = false
+                    fullscreenVis = true
+                },
+                onDismissFullscreenVis = {
+                    fullscreenVis = false
+                    fullscreenHudVisible = true
+                },
+                onFullscreenHudVisibilityChanged = { visible ->
+                    fullscreenHudVisible = visible
+                },
                 onOpenPrefs = {
                     val bytes = RetroAmpPrefs.computeOfflineStorageBytes(this@MainActivity)
                     offlineStorageMb = "%.1f".format(bytes / (1024.0 * 1024.0))
@@ -548,8 +630,8 @@ class MainActivity : ComponentActivity() {
             c.addListener(playerListener)
             c.setPlaybackSpeed(playbackSpeed)
             volume = c.volume
-            shuffleEnabled = c.shuffleModeEnabled
-            repeatEnabled = c.repeatMode == Player.REPEAT_MODE_ALL
+            c.shuffleModeEnabled = shuffleEnabled
+            c.repeatMode = if (repeatOneEnabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_ALL
             eqBandLabels = AudioEqController.bandLabels
             eqBandLevels = AudioEqController.normalizedLevels.toList()
             eqEnabled = AudioEqController.eqEnabled
@@ -563,6 +645,9 @@ class MainActivity : ComponentActivity() {
                 }
                 c.setMediaItems(tracks.map { it.toMediaItem() }, resumeIdx, resumePos)
                 c.prepare()
+            }
+            if (shuffleEnabled) {
+                PlaybackService.reshuffle(c.currentMediaItemIndex)
             }
             syncPlayerIndices(autoOpenVideo = false)
         }, MoreExecutors.directExecutor())
@@ -596,7 +681,9 @@ class MainActivity : ComponentActivity() {
         val matched = tracks.indexOfFirst { it.sha256 == activeId }
         currentIndex = matched
         if (autoOpenVideo && matched in tracks.indices) {
-            showVideo = tracks[matched].isVideo
+            val isVid = tracks[matched].isVideo
+            showVideo = isVid
+            if (isVid) showVis = false
         }
         durationMs = c.duration.coerceAtLeast(0L)
         isPlaying = c.isPlaying
@@ -619,6 +706,21 @@ class MainActivity : ComponentActivity() {
         currentIndex = index
         selectedIndex = index
         showVideo = target.isVideo
+        if (target.isVideo) showVis = false
+        if (shuffleEnabled && !queueMatches) {
+            PlaybackService.reshuffle(index)
+        }
+    }
+
+    private fun setImmersiveSystemBars(hideBars: Boolean) {
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (hideBars) {
+            insetsController.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            insetsController.show(WindowInsetsCompat.Type.systemBars())
+        }
     }
 
     private fun importSelectedFiles(uris: List<Uri>) {

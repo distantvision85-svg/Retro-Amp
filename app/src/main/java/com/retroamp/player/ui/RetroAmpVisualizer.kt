@@ -1,8 +1,13 @@
 package com.retroamp.player.ui
 
 import android.opengl.GLSurfaceView
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,22 +17,28 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.delay
 
 val VIS_PRESET_NAMES = listOf(
     "HYPER TUNNEL",
@@ -56,6 +67,7 @@ fun RetroAmpVisWindow(
     speedScale: Float,
     trailLevel: Float,
     colorMode: Int,
+    onPrevPreset: () -> Unit,
     onCyclePreset: () -> Unit,
     onToggleAutoCycle: () -> Unit,
     onOpenFullscreen: () -> Unit
@@ -77,7 +89,8 @@ fun RetroAmpVisWindow(
             Box(modifier = Modifier.weight(1f)) {
                 RetroAmpTitleBar("VIS ${presetIndex + 1}/${VIS_PRESET_NAMES.size}: $presetName")
             }
-            RetroAmpButton(label = "NEXT", onClick = onCyclePreset, fontSize = 9.sp)
+            RetroAmpButton(label = "<", onClick = onPrevPreset, fontSize = 9.sp)
+            RetroAmpButton(label = ">", onClick = onCyclePreset, fontSize = 9.sp)
             RetroAmpButton(label = "AUTO", onClick = onToggleAutoCycle, active = autoCycle, fontSize = 9.sp)
             RetroAmpButton(label = "FULL", onClick = onOpenFullscreen, fontSize = 9.sp)
         }
@@ -117,8 +130,13 @@ fun RetroAmpVisWindow(
     }
 }
 
+/**
+ * True edge-to-edge immersive fullscreen visualizer overlay.
+ * Top info bar and Android system bars auto-fade after 3s; double-tap toggles them back.
+ * Single tap switches to next preset; horizontal swipe steps prev/next preset.
+ */
 @Composable
-fun FullscreenVisDialog(
+fun FullscreenVisOverlay(
     isPlaying: Boolean,
     trackLabel: String,
     presetIndex: Int,
@@ -129,40 +147,98 @@ fun FullscreenVisDialog(
     speedScale: Float,
     trailLevel: Float,
     colorMode: Int,
+    onPrevPreset: () -> Unit,
     onCyclePreset: () -> Unit,
     onToggleAutoCycle: () -> Unit,
+    onHudVisibilityChanged: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     val presetName = VIS_PRESET_NAMES.getOrElse(presetIndex) { "HYPER TUNNEL" }
+    var hudVisible by remember { mutableStateOf(true) }
+    var hudTick by remember { mutableIntStateOf(0) }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+    val currentOnPrev = rememberUpdatedState(onPrevPreset)
+    val currentOnNext = rememberUpdatedState(onCyclePreset)
+    val currentOnHudVis = rememberUpdatedState(onHudVisibilityChanged)
+
+    LaunchedEffect(hudVisible) {
+        currentOnHudVis.value(hudVisible)
+    }
+
+    // Auto-fade top info bar & system bars 3 seconds after opening or revealing
+    LaunchedEffect(hudVisible, hudTick) {
+        if (hudVisible) {
+            delay(3000L)
+            hudVisible = false
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            currentOnHudVis.value(true)
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
     ) {
+        RetroAmpGlVisualizer(
+            isPlaying = isPlaying,
+            presetIndex = presetIndex,
+            sensitivity = sensitivity,
+            ecoFps = ecoFps,
+            brightness = brightness,
+            speedScale = speedScale,
+            trailLevel = trailLevel,
+            colorMode = colorMode,
+            enableClick = false,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // Transparent full-screen gesture catcher for tap, double-tap, and horizontal swipe
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
-                .clickable { onCyclePreset() }
-        ) {
-            RetroAmpGlVisualizer(
-                isPlaying = isPlaying,
-                presetIndex = presetIndex,
-                sensitivity = sensitivity,
-                ecoFps = ecoFps,
-                brightness = brightness,
-                speedScale = speedScale,
-                trailLevel = trailLevel,
-                colorMode = colorMode,
-                onTap = onCyclePreset,
-                modifier = Modifier.fillMaxSize()
-            )
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = { currentOnNext.value() },
+                        onDoubleTap = {
+                            hudVisible = !hudVisible
+                            hudTick++
+                        }
+                    )
+                }
+                .pointerInput(Unit) {
+                    var dragAcc = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragAcc = 0f },
+                        onHorizontalDrag = { _, dragAmount -> dragAcc += dragAmount },
+                        onDragEnd = {
+                            if (dragAcc > 70f) {
+                                currentOnPrev.value()
+                            } else if (dragAcc < -70f) {
+                                currentOnNext.value()
+                            }
+                        }
+                    )
+                }
+        )
 
+        AnimatedVisibility(
+            visible = hudVisible,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .align(Alignment.TopCenter)
-                    .background(Color(0x99000000))
+                    .background(Color(0xAA000000))
+                    .statusBarsPadding()
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -176,15 +252,17 @@ fun FullscreenVisDialog(
                         fontSize = 11.sp
                     )
                     Text(
-                        text = trackLabel,
+                        text = "$trackLabel  •  DOUBLE-TAP HUD / SWIPE PRESET",
                         color = RetroAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 10.sp,
+                        fontSize = 9.sp,
                         maxLines = 1
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    RetroAmpButton(label = "AUTO", onClick = onToggleAutoCycle, active = autoCycle, fontSize = 9.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    RetroAmpButton(label = "<", onClick = { hudTick++; onPrevPreset() }, fontSize = 9.sp)
+                    RetroAmpButton(label = ">", onClick = { hudTick++; onCyclePreset() }, fontSize = 9.sp)
+                    RetroAmpButton(label = "AUTO", onClick = { hudTick++; onToggleAutoCycle() }, active = autoCycle, fontSize = 9.sp)
                     RetroAmpButton(label = "EXIT", onClick = onDismiss, fontSize = 9.sp)
                 }
             }
@@ -202,6 +280,7 @@ fun RetroAmpGlVisualizer(
     speedScale: Float = 1.0f,
     trailLevel: Float = 1.0f,
     colorMode: Int = 0,
+    enableClick: Boolean = true,
     onTap: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -214,7 +293,9 @@ fun RetroAmpGlVisualizer(
             preserveEGLContextOnPause = true
             setRenderer(renderer)
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-            setOnClickListener { currentOnTap.value() }
+            if (enableClick) {
+                setOnClickListener { currentOnTap.value() }
+            }
         }
     }
 

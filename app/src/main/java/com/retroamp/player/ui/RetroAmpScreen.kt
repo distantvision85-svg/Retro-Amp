@@ -1,9 +1,15 @@
 package com.retroamp.player.ui
 
+import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -15,11 +21,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -29,9 +38,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.retroamp.player.data.CatalogItem
 import com.retroamp.player.data.DeviceMediaFile
@@ -59,6 +72,7 @@ import kotlinx.coroutines.delay
 import kotlin.math.sin
 import kotlin.random.Random
 
+@kotlin.OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RetroAmpScreen(
     tracks: List<Track>,
@@ -69,8 +83,9 @@ fun RetroAmpScreen(
     durationMs: Long,
     volume: Float,
     shuffleEnabled: Boolean,
-    repeatEnabled: Boolean,
+    repeatOneEnabled: Boolean,
     showVideo: Boolean,
+    fullscreenVideo: Boolean,
     showEq: Boolean,
     showVis: Boolean,
     fullscreenVis: Boolean,
@@ -114,8 +129,7 @@ fun RetroAmpScreen(
     onSelectTrack: (Int) -> Unit,
     onPlayTrack: (Int) -> Unit,
     onPrev: () -> Unit,
-    onPlay: () -> Unit,
-    onPause: () -> Unit,
+    onPlayPause: () -> Unit,
     onStop: () -> Unit,
     onNext: () -> Unit,
     onSeek: (Long) -> Unit,
@@ -123,12 +137,16 @@ fun RetroAmpScreen(
     onToggleShuffle: () -> Unit,
     onToggleRepeat: () -> Unit,
     onToggleVideo: () -> Unit,
+    onOpenFullscreenVideo: () -> Unit,
+    onDismissFullscreenVideo: () -> Unit,
     onToggleEqWindow: () -> Unit,
     onToggleVisWindow: () -> Unit,
+    onPrevVisPreset: () -> Unit,
     onCycleVisPreset: () -> Unit,
     onToggleVisAutoCycle: () -> Unit,
     onOpenFullscreenVis: () -> Unit,
     onDismissFullscreenVis: () -> Unit,
+    onFullscreenHudVisibilityChanged: (Boolean) -> Unit,
     onOpenPrefs: () -> Unit,
     onDismissPrefs: () -> Unit,
     onSelectSkin: (Int) -> Unit,
@@ -179,10 +197,38 @@ fun RetroAmpScreen(
     var showRemainingTime by remember { mutableStateOf(false) }
     var isDraggingSeek by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
+    var showPlaylistFilter by remember { mutableStateOf(false) }
+    var filterQuery by remember { mutableStateOf("") }
+    val playlistListState = rememberLazyListState()
 
     val safeDuration = durationMs.coerceAtLeast(1L)
     val displayPositionMs = if (isDraggingSeek) (dragFraction * safeDuration).toLong() else positionMs
 
+    val indexedFilteredTracks = remember(tracks, filterQuery) {
+        val q = filterQuery.trim().lowercase()
+        if (q.isEmpty()) {
+            tracks.mapIndexed { idx, t -> idx to t }
+        } else {
+            tracks.mapIndexedNotNull { idx, t ->
+                if (t.displayLabel.lowercase().contains(q)) idx to t else null
+            }
+        }
+    }
+
+    LaunchedEffect(currentIndex, indexedFilteredTracks.size) {
+        if (currentIndex >= 0) {
+            val visiblePos = indexedFilteredTracks.indexOfFirst { it.first == currentIndex }
+            if (visiblePos >= 0) {
+                playlistListState.animateScrollToItem(visiblePos)
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RetroAmpColors.BgOuter)
+    ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -207,7 +253,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v1.6.4$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v1.7.0$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
@@ -378,15 +424,14 @@ fun RetroAmpScreen(
 
             Spacer(Modifier.height(5.dp))
 
-            // Transport Controls
+            // Transport Controls (Combined Play/Pause for larger touch targets)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 RetroAmpButton("|<", onPrev, Modifier.weight(1f))
-                RetroAmpButton("▶", onPlay, Modifier.weight(1f), active = isPlaying)
-                RetroAmpButton("||", onPause, Modifier.weight(1f))
+                RetroAmpButton(if (isPlaying) "||" else "▶", onPlayPause, Modifier.weight(1.25f), active = isPlaying)
                 RetroAmpButton("■", onStop, Modifier.weight(1f))
                 RetroAmpButton(">|", onNext, Modifier.weight(1f))
                 RetroAmpButton("⏏", onAddFiles, Modifier.weight(1f))
@@ -394,13 +439,13 @@ fun RetroAmpScreen(
 
             Spacer(Modifier.height(4.dp))
 
-            // Mode Toggles (SHUF, REP, EQ, VID)
+            // Mode Toggles (SHUF, REP 1, EQ, VIS, VID)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 RetroAmpButton("SHUF", onToggleShuffle, Modifier.weight(1f), active = shuffleEnabled, fontSize = 10.sp)
-                RetroAmpButton("REP", onToggleRepeat, Modifier.weight(1f), active = repeatEnabled, fontSize = 10.sp)
+                RetroAmpButton(if (repeatOneEnabled) "REP 1" else "REP", onToggleRepeat, Modifier.weight(1f), active = repeatOneEnabled, fontSize = 10.sp)
                 RetroAmpButton("EQ", onToggleEqWindow, Modifier.weight(1f), active = showEq, fontSize = 10.sp)
                 RetroAmpButton("VIS", onToggleVisWindow, Modifier.weight(1f), active = showVis, fontSize = 10.sp)
                 RetroAmpButton("VID", onToggleVideo, Modifier.weight(1f), active = showVideo, fontSize = 10.sp)
@@ -490,17 +535,27 @@ fun RetroAmpScreen(
                     .retroAmpBevel(recessed = false)
                     .padding(4.dp)
             ) {
-                RetroAmpTitleBar("RETRO-AMP VIDEO")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        RetroAmpTitleBar("RETRO-AMP VIDEO")
+                    }
+                    RetroAmpButton(label = "FULL", onClick = onOpenFullscreenVideo, fontSize = 9.sp)
+                }
                 Spacer(Modifier.height(4.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(185.dp)
                         .background(RetroAmpColors.LcdBlack)
-                        .retroAmpBevel(recessed = true),
+                        .retroAmpBevel(recessed = true)
+                        .clickable { onOpenFullscreenVideo() },
                     contentAlignment = Alignment.Center
                 ) {
-                    if (player != null) {
+                    if (player != null && !fullscreenVideo) {
                         var playerViewRef by remember { mutableStateOf<PlayerView?>(null) }
                         DisposableEffect(player) {
                             onDispose {
@@ -539,7 +594,7 @@ fun RetroAmpScreen(
         // ============================================================
         // WINDOW 3B: COLLAPSIBLE MILKDROP / AVS VISUALIZATION WINDOW
         // ============================================================
-        if (showVis) {
+        if (showVis && !fullscreenVis) {
             Spacer(Modifier.height(6.dp))
             RetroAmpVisWindow(
                 isPlaying = isPlaying,
@@ -551,6 +606,7 @@ fun RetroAmpScreen(
                 speedScale = visSpeed,
                 trailLevel = visTrails,
                 colorMode = visColorMode,
+                onPrevPreset = onPrevVisPreset,
                 onCyclePreset = onCycleVisPreset,
                 onToggleAutoCycle = onToggleVisAutoCycle,
                 onOpenFullscreen = onOpenFullscreenVis
@@ -577,12 +633,52 @@ fun RetroAmpScreen(
                     RetroAmpTitleBar("PLAYLIST: $activePlaylistName")
                 }
                 RetroAmpButton(
+                    label = "FIND",
+                    onClick = {
+                        showPlaylistFilter = !showPlaylistFilter
+                        if (!showPlaylistFilter) filterQuery = ""
+                    },
+                    active = showPlaylistFilter || filterQuery.isNotBlank(),
+                    fontSize = 9.sp
+                )
+                RetroAmpButton(
                     label = "LIST",
                     onClick = onOpenPlaylistDialog,
                     active = showPlaylistDialog || activePlaylistId != null,
                     fontSize = 9.sp
                 )
             }
+
+            if (showPlaylistFilter) {
+                Spacer(Modifier.height(4.dp))
+                OutlinedTextField(
+                    value = filterQuery,
+                    onValueChange = { filterQuery = it },
+                    placeholder = {
+                        Text(
+                            "Filter tracks (tap to play, hold to select)...",
+                            color = RetroAmpColors.DimGreen,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp
+                        )
+                    },
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        color = RetroAmpColors.NeonGreen,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp
+                    ),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = RetroAmpColors.LcdBlack,
+                        unfocusedContainerColor = RetroAmpColors.LcdBlack,
+                        focusedBorderColor = RetroAmpColors.NeonGreen,
+                        unfocusedBorderColor = RetroAmpColors.BevelLight,
+                        cursorColor = RetroAmpColors.NeonGreen
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
             Spacer(Modifier.height(4.dp))
 
             Box(
@@ -603,9 +699,22 @@ fun RetroAmpScreen(
                             .align(Alignment.Center)
                             .padding(12.dp)
                     )
+                } else if (indexedFilteredTracks.isEmpty()) {
+                    Text(
+                        text = "No tracks match \"$filterQuery\".",
+                        color = RetroAmpColors.DimGreen,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(12.dp)
+                    )
                 } else {
-                    LazyColumn(modifier = Modifier.fillMaxSize()) {
-                        itemsIndexed(tracks, key = { _, t -> t.sha256 }) { idx, track ->
+                    LazyColumn(
+                        state = playlistListState,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(indexedFilteredTracks, key = { it.second.sha256 }) { (idx, track) ->
                             val isCurrent = idx == currentIndex
                             val isSelected = idx == selectedIndex
                             val rowBg = if (isSelected) RetroAmpColors.PlaylistActiveBg else Color.Transparent
@@ -620,13 +729,10 @@ fun RetroAmpScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(rowBg)
-                                    .clickable {
-                                        if (isSelected) {
-                                            onPlayTrack(idx)
-                                        } else {
-                                            onSelectTrack(idx)
-                                        }
-                                    }
+                                    .combinedClickable(
+                                        onClick = { onPlayTrack(idx) },
+                                        onLongClick = { onSelectTrack(idx) }
+                                    )
                                     .padding(horizontal = 6.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -761,7 +867,7 @@ fun RetroAmpScreen(
     }
 
     if (fullscreenVis) {
-        FullscreenVisDialog(
+        FullscreenVisOverlay(
             isPlaying = isPlaying,
             trackLabel = activeTrack?.displayLabel ?: "RETRO-AMP VISUALIZER",
             presetIndex = visPresetIndex,
@@ -772,11 +878,31 @@ fun RetroAmpScreen(
             speedScale = visSpeed,
             trailLevel = visTrails,
             colorMode = visColorMode,
+            onPrevPreset = onPrevVisPreset,
             onCyclePreset = onCycleVisPreset,
             onToggleAutoCycle = onToggleVisAutoCycle,
+            onHudVisibilityChanged = onFullscreenHudVisibilityChanged,
             onDismiss = onDismissFullscreenVis
         )
     }
+
+    if (fullscreenVideo) {
+        FullscreenVideoOverlay(
+            player = player,
+            trackLabel = activeTrack?.displayLabel ?: "RETRO-AMP VIDEO",
+            isPlaying = isPlaying,
+            isStream = activeTrack?.isStream == true,
+            positionMs = displayPositionMs,
+            durationMs = safeDuration,
+            onPrev = onPrev,
+            onPlayPause = onPlayPause,
+            onNext = onNext,
+            onSeek = onSeek,
+            onHudVisibilityChanged = onFullscreenHudVisibilityChanged,
+            onDismiss = onDismissFullscreenVideo
+        )
+    }
+    } // end root Box
 
     if (showPrefsDialog) {
         PrefsDialog(
@@ -1128,4 +1254,221 @@ private fun formatTime(ms: Long): String {
     val mins = totalSec / 60L
     val secs = totalSec % 60L
     return "%02d:%02d".format(mins, secs)
+}
+
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun FullscreenVideoOverlay(
+    player: Player?,
+    trackLabel: String,
+    isPlaying: Boolean,
+    isStream: Boolean,
+    positionMs: Long,
+    durationMs: Long,
+    onPrev: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onSeek: (Long) -> Unit,
+    onHudVisibilityChanged: (Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var hudVisible by remember { mutableStateOf(true) }
+    var hudTick by remember { mutableIntStateOf(0) }
+    var fillScreen by remember { mutableStateOf(false) }
+    var isDragging by remember { mutableStateOf(false) }
+    var dragFrac by remember { mutableFloatStateOf(0f) }
+
+    val currentOnHudVis = rememberUpdatedState(onHudVisibilityChanged)
+
+    LaunchedEffect(hudVisible) {
+        currentOnHudVis.value(hudVisible)
+    }
+
+    LaunchedEffect(hudVisible, hudTick, isPlaying, isDragging) {
+        if (hudVisible && isPlaying && !isDragging) {
+            delay(3000L)
+            hudVisible = false
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            currentOnHudVis.value(true)
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+    ) {
+        if (player != null) {
+            var playerViewRef by remember { mutableStateOf<PlayerView?>(null) }
+            DisposableEffect(player) {
+                onDispose {
+                    playerViewRef?.player = null
+                }
+            }
+            AndroidView(
+                factory = { ctx ->
+                    PlayerView(ctx).apply {
+                        useController = false
+                        resizeMode = if (fillScreen) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        this.player = player
+                        playerViewRef = this
+                    }
+                },
+                update = { view ->
+                    if (view.player !== player) {
+                        view.player = player
+                    }
+                    val targetResize = if (fillScreen) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    if (view.resizeMode != targetResize) {
+                        view.resizeMode = targetResize
+                    }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Text(
+                text = "NO VIDEO ACTIVE",
+                color = RetroAmpColors.DimGreen,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 13.sp,
+                modifier = Modifier.align(Alignment.Center)
+            )
+        }
+
+        // Transparent gesture catcher: double-tap toggles HUD & system bars
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onDoubleTap = {
+                            hudVisible = !hudVisible
+                            hudTick++
+                        }
+                    )
+                }
+        )
+
+        // Top HUD
+        AnimatedVisibility(
+            visible = hudVisible,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xAA000000))
+                    .statusBarsPadding()
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "RETRO-AMP VIDEO",
+                        color = RetroAmpColors.TitleBarGold,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp
+                    )
+                    Text(
+                        text = trackLabel,
+                        color = RetroAmpColors.NeonGreen,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    RetroAmpButton(
+                        label = if (fillScreen) "FILL" else "FIT",
+                        onClick = { hudTick++; fillScreen = !fillScreen },
+                        active = fillScreen,
+                        fontSize = 9.sp
+                    )
+                    RetroAmpButton(label = "EXIT", onClick = onDismiss, fontSize = 9.sp)
+                }
+            }
+        }
+
+        // Bottom Transport & Seek HUD
+        AnimatedVisibility(
+            visible = hudVisible,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xAA000000))
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val safeDur = durationMs.coerceAtLeast(1L)
+                val prog = if (isDragging) dragFrac else (positionMs.toFloat() / safeDur.toFloat()).coerceIn(0f, 1f)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = if (isStream) "LIVE" else formatTime(if (isDragging) (dragFrac * safeDur).toLong() else positionMs),
+                        color = RetroAmpColors.NeonGreen,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp
+                    )
+                    Text(
+                        text = "DOUBLE-TAP TO HIDE",
+                        color = RetroAmpColors.DimGreen,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 9.sp
+                    )
+                    Text(
+                        text = if (isStream) "STREAM" else formatTime(safeDur),
+                        color = RetroAmpColors.NeonGreen,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp
+                    )
+                }
+                RetroAmpSeekBar(
+                    progress = prog,
+                    enabled = !isStream,
+                    onDrag = { frac ->
+                        isDragging = true
+                        dragFrac = frac
+                        hudTick++
+                    },
+                    onCommit = { frac ->
+                        onSeek((frac * safeDur).toLong())
+                        isDragging = false
+                        hudTick++
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(22.dp)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    RetroAmpButton("|<", { hudTick++; onPrev() }, Modifier.weight(1f))
+                    RetroAmpButton(if (isPlaying) "||" else "▶", { hudTick++; onPlayPause() }, Modifier.weight(1.4f), active = isPlaying)
+                    RetroAmpButton(">|", { hudTick++; onNext() }, Modifier.weight(1f))
+                }
+            }
+        }
+    }
 }
