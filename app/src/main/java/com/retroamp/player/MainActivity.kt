@@ -2,6 +2,8 @@ package com.retroamp.player
 
 import android.Manifest
 import android.content.ComponentName
+import android.content.Intent
+import androidx.activity.OnBackPressedCallback
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -109,6 +111,16 @@ class MainActivity : ComponentActivity() {
             notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when {
+                    pendingDeleteTrack != null -> pendingDeleteTrack = null
+                    showUrlDialog -> showUrlDialog = false
+                    else -> moveTaskToBack(true)
+                }
+            }
+        })
+
         setContent {
             LaunchedEffect(controller, isPlaying) {
                 while (true) {
@@ -155,6 +167,7 @@ class MainActivity : ComponentActivity() {
                     } else if (c.mediaItemCount == 0 && tracks.isNotEmpty()) {
                         playAtIndex(0)
                     } else {
+                        ensurePlaybackServiceStarted()
                         c.play()
                     }
                 },
@@ -295,6 +308,7 @@ class MainActivity : ComponentActivity() {
         } else {
             c.seekToDefaultPosition(index)
         }
+        ensurePlaybackServiceStarted()
         c.play()
         currentIndex = index
         selectedIndex = index
@@ -418,6 +432,14 @@ class MainActivity : ComponentActivity() {
         selectedIndex = -1
         syncPlayerIndices(autoOpenVideo = false)
         Toast.makeText(this, "Deleted: ${track.title}", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun ensurePlaybackServiceStarted() {
+        try {
+            startService(Intent(this, PlaybackService::class.java))
+        } catch (_: IllegalStateException) {
+            // Ignored if background start restriction applies; MediaController binding still handles playback.
+        }
     }
 
     private fun Track.toMediaItem(): MediaItem {
