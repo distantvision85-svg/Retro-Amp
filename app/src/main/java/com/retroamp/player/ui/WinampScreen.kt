@@ -76,6 +76,16 @@ fun WinampScreen(
     fullscreenVis: Boolean,
     visPresetIndex: Int,
     visAutoCycle: Boolean,
+    visCycleSeconds: Int,
+    visSensitivity: Float,
+    visEcoFps: Boolean,
+    skinId: Int,
+    playbackSpeed: Float,
+    sleepTimerMinutesRemaining: Int,
+    keepScreenAwake: Boolean,
+    resumeLastTrack: Boolean,
+    offlineStorageMb: String,
+    showPrefsDialog: Boolean,
     eqEnabled: Boolean,
     eqPresetName: String,
     eqBandLabels: List<String>,
@@ -114,6 +124,18 @@ fun WinampScreen(
     onToggleVisAutoCycle: () -> Unit,
     onOpenFullscreenVis: () -> Unit,
     onDismissFullscreenVis: () -> Unit,
+    onOpenPrefs: () -> Unit,
+    onDismissPrefs: () -> Unit,
+    onSelectSkin: (Int) -> Unit,
+    onSelectSpeed: (Float) -> Unit,
+    onSetSleepTimer: (Int) -> Unit,
+    onToggleKeepAwake: () -> Unit,
+    onToggleResumeLast: () -> Unit,
+    onSelectVisCycleSeconds: (Int) -> Unit,
+    onSelectVisSensitivity: (Float) -> Unit,
+    onToggleVisEcoFps: () -> Unit,
+    onVerifyLibrary: () -> Unit,
+    onResetEq: () -> Unit,
     onToggleEqEnabled: () -> Unit,
     onCycleEqPreset: () -> Unit,
     onEqBandChange: (Int, Float) -> Unit,
@@ -168,7 +190,22 @@ fun WinampScreen(
                 .winampBevel(recessed = false)
                 .padding(4.dp)
         ) {
-            WinampTitleBar("RETRO-AMP v1.4.1")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
+                    WinampTitleBar("RETRO-AMP v1.5.1$sleepTag")
+                }
+                WinampButton(
+                    label = "PREFS",
+                    onClick = onOpenPrefs,
+                    active = showPrefsDialog,
+                    fontSize = 9.sp
+                )
+            }
             Spacer(Modifier.height(4.dp))
 
             // LCD Row: Timer + Spectrum Analyzer on left, Marquee + Badges + Volume on right
@@ -498,6 +535,8 @@ fun WinampScreen(
                 isPlaying = isPlaying,
                 presetIndex = visPresetIndex,
                 autoCycle = visAutoCycle,
+                sensitivity = visSensitivity,
+                ecoFps = visEcoFps,
                 onCyclePreset = onCycleVisPreset,
                 onToggleAutoCycle = onToggleVisAutoCycle,
                 onOpenFullscreen = onOpenFullscreenVis
@@ -713,9 +752,37 @@ fun WinampScreen(
             trackLabel = activeTrack?.displayLabel ?: "RETRO-AMP VISUALIZER",
             presetIndex = visPresetIndex,
             autoCycle = visAutoCycle,
+            sensitivity = visSensitivity,
+            ecoFps = visEcoFps,
             onCyclePreset = onCycleVisPreset,
             onToggleAutoCycle = onToggleVisAutoCycle,
             onDismiss = onDismissFullscreenVis
+        )
+    }
+
+    if (showPrefsDialog) {
+        PrefsDialog(
+            skinId = skinId,
+            playbackSpeed = playbackSpeed,
+            sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
+            keepScreenAwake = keepScreenAwake,
+            resumeLastTrack = resumeLastTrack,
+            visCycleSeconds = visCycleSeconds,
+            visSensitivity = visSensitivity,
+            visEcoFps = visEcoFps,
+            offlineStorageMb = offlineStorageMb,
+            totalLibraryTracks = allTracks.size,
+            onSelectSkin = onSelectSkin,
+            onSelectSpeed = onSelectSpeed,
+            onSetSleepTimer = onSetSleepTimer,
+            onToggleKeepAwake = onToggleKeepAwake,
+            onToggleResumeLast = onToggleResumeLast,
+            onSelectVisCycleSeconds = onSelectVisCycleSeconds,
+            onSelectVisSensitivity = onSelectVisSensitivity,
+            onToggleVisEcoFps = onToggleVisEcoFps,
+            onVerifyLibrary = onVerifyLibrary,
+            onResetEq = onResetEq,
+            onDismiss = onDismissPrefs
         )
     }
 }

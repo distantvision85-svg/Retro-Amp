@@ -7,6 +7,7 @@ import androidx.activity.OnBackPressedCallback
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -23,6 +24,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaController
@@ -36,10 +38,12 @@ import com.retroamp.player.data.MediaImporter
 import com.retroamp.player.data.DeviceMediaFile
 import com.retroamp.player.data.DeviceMediaScanner
 import com.retroamp.player.data.Playlist
+import com.retroamp.player.data.RetroAmpPrefs
 import com.retroamp.player.data.Track
 import com.retroamp.player.service.AudioEqController
 import com.retroamp.player.service.PlaybackService
 import com.retroamp.player.ui.VIS_PRESET_NAMES
+import com.retroamp.player.ui.WinampColors
 import com.retroamp.player.ui.WinampScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -68,6 +72,17 @@ class MainActivity : ComponentActivity() {
     private var fullscreenVis by mutableStateOf(false)
     private var visPresetIndex by mutableIntStateOf(0)
     private var visAutoCycle by mutableStateOf(false)
+    private var visCycleSeconds by mutableIntStateOf(15)
+    private var visSensitivity by mutableFloatStateOf(1.0f)
+    private var visEcoFps by mutableStateOf(false)
+    private var skinId by mutableIntStateOf(0)
+    private var playbackSpeed by mutableFloatStateOf(1.0f)
+    private var sleepTimerEndMs by mutableLongStateOf(0L)
+    private var sleepTimerMinutesRemaining by mutableIntStateOf(0)
+    private var keepScreenAwake by mutableStateOf(true)
+    private var resumeLastTrack by mutableStateOf(true)
+    private var offlineStorageMb by mutableStateOf("0.0")
+    private var showPrefsDialog by mutableStateOf(false)
     private var eqEnabled by mutableStateOf(false)
     private var eqPresetIndex by mutableIntStateOf(0)
     private var eqBandLabels by mutableStateOf(AudioEqController.bandLabels)
@@ -120,11 +135,39 @@ class MainActivity : ComponentActivity() {
         override fun onPlaybackStateChanged(playbackState: Int) {
             syncPlayerIndices(autoOpenVideo = false)
         }
+
+        override fun onPlayerError(error: PlaybackException) {
+            isPlaying = false
+            Toast.makeText(
+                this@MainActivity,
+                "Playback error: ${error.errorCodeName}",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         db = LocalMediaDb(this)
+
+        skinId = RetroAmpPrefs.getSkinId(this)
+        WinampColors.applySkin(skinId)
+        playbackSpeed = RetroAmpPrefs.getPlaybackSpeed(this)
+        keepScreenAwake = RetroAmpPrefs.getKeepScreenAwake(this)
+        resumeLastTrack = RetroAmpPrefs.getResumeLastTrack(this)
+        visPresetIndex = RetroAmpPrefs.getVisPresetIndex(this) % VIS_PRESET_NAMES.size
+        visAutoCycle = RetroAmpPrefs.getVisAutoCycle(this)
+        visCycleSeconds = RetroAmpPrefs.getVisCycleSeconds(this)
+        visSensitivity = RetroAmpPrefs.getVisSensitivity(this)
+        visEcoFps = RetroAmpPrefs.getVisEcoFps(this)
+        val savedEqEnabled = RetroAmpPrefs.getEqEnabled(this)
+        val savedEqPreset = RetroAmpPrefs.getEqPresetIndex(this) % presetNames.size
+        val savedEqBands = RetroAmpPrefs.getEqBands(this)
+        savedEqBands.forEachIndexed { idx, v -> AudioEqController.setBandNormalized(idx, v) }
+        AudioEqController.setEnabled(savedEqEnabled)
+        eqEnabled = savedEqEnabled
+        eqPresetIndex = savedEqPreset
+        eqBandLevels = AudioEqController.normalizedLevels.toList()
 
         val stored = db.getAllTracks()
         val valid = mutableListOf<Track>()
@@ -147,6 +190,7 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() {
                 when {
                     fullscreenVis -> fullscreenVis = false
+                    showPrefsDialog -> showPrefsDialog = false
                     pendingDeleteTrack != null -> pendingDeleteTrack = null
                     showPlaylistDialog -> showPlaylistDialog = false
                     showDeviceScannerDialog -> showDeviceScannerDialog = false
@@ -157,10 +201,38 @@ class MainActivity : ComponentActivity() {
         })
 
         setContent {
-            LaunchedEffect(visAutoCycle, isPlaying, showVis, fullscreenVis) {
+            LaunchedEffect(visAutoCycle, visCycleSeconds, isPlaying, showVis, fullscreenVis) {
                 while (visAutoCycle && isPlaying && (showVis || fullscreenVis)) {
-                    delay(15000L)
+                    delay(visCycleSeconds * 1000L)
                     visPresetIndex = (visPresetIndex + 1) % VIS_PRESET_NAMES.size
+                    RetroAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
+                }
+            }
+
+            LaunchedEffect(keepScreenAwake, showVis, showVideo, fullscreenVis, isPlaying) {
+                val shouldKeep = keepScreenAwake && isPlaying && (showVis || showVideo || fullscreenVis)
+                if (shouldKeep) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+            }
+
+            LaunchedEffect(sleepTimerEndMs) {
+                while (sleepTimerEndMs > 0L) {
+                    val leftMs = sleepTimerEndMs - System.currentTimeMillis()
+                    if (leftMs <= 0L) {
+                        controller?.pause()
+                        sleepTimerEndMs = 0L
+                        sleepTimerMinutesRemaining = 0
+                        Toast.makeText(this@MainActivity, "Sleep timer finished — playback paused", Toast.LENGTH_SHORT).show()
+                        break
+                    }
+                    sleepTimerMinutesRemaining = ((leftMs + 59999L) / 60000L).toInt().coerceAtLeast(1)
+                    delay(5000L)
+                }
+                if (sleepTimerEndMs == 0L) {
+                    sleepTimerMinutesRemaining = 0
                 }
             }
 
@@ -192,6 +264,16 @@ class MainActivity : ComponentActivity() {
                 fullscreenVis = fullscreenVis,
                 visPresetIndex = visPresetIndex,
                 visAutoCycle = visAutoCycle,
+                visCycleSeconds = visCycleSeconds,
+                visSensitivity = visSensitivity,
+                visEcoFps = visEcoFps,
+                skinId = skinId,
+                playbackSpeed = playbackSpeed,
+                sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
+                keepScreenAwake = keepScreenAwake,
+                resumeLastTrack = resumeLastTrack,
+                offlineStorageMb = offlineStorageMb,
+                showPrefsDialog = showPrefsDialog,
                 eqEnabled = eqEnabled,
                 eqPresetName = presetNames.getOrElse(eqPresetIndex) { "FLAT" },
                 eqBandLabels = eqBandLabels,
@@ -259,10 +341,71 @@ class MainActivity : ComponentActivity() {
                 },
                 onToggleVideo = { showVideo = !showVideo },
                 onToggleVisWindow = { showVis = !showVis },
-                onCycleVisPreset = { visPresetIndex = (visPresetIndex + 1) % VIS_PRESET_NAMES.size },
-                onToggleVisAutoCycle = { visAutoCycle = !visAutoCycle },
+                onCycleVisPreset = {
+                    visPresetIndex = (visPresetIndex + 1) % VIS_PRESET_NAMES.size
+                    RetroAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
+                },
+                onToggleVisAutoCycle = {
+                    visAutoCycle = !visAutoCycle
+                    RetroAmpPrefs.setVisAutoCycle(this@MainActivity, visAutoCycle)
+                },
                 onOpenFullscreenVis = { fullscreenVis = true },
                 onDismissFullscreenVis = { fullscreenVis = false },
+                onOpenPrefs = {
+                    val bytes = RetroAmpPrefs.computeOfflineStorageBytes(this@MainActivity)
+                    offlineStorageMb = "%.1f".format(bytes / (1024.0 * 1024.0))
+                    showPrefsDialog = true
+                },
+                onDismissPrefs = { showPrefsDialog = false },
+                onSelectSkin = { id ->
+                    skinId = id
+                    WinampColors.applySkin(id)
+                    RetroAmpPrefs.setSkinId(this@MainActivity, id)
+                },
+                onSelectSpeed = { sp ->
+                    playbackSpeed = sp
+                    RetroAmpPrefs.setPlaybackSpeed(this@MainActivity, sp)
+                    controller?.setPlaybackSpeed(sp)
+                },
+                onSetSleepTimer = { mins ->
+                    if (mins <= 0) {
+                        sleepTimerEndMs = 0L
+                        sleepTimerMinutesRemaining = 0
+                    } else {
+                        sleepTimerEndMs = System.currentTimeMillis() + mins * 60_000L
+                        sleepTimerMinutesRemaining = mins
+                        Toast.makeText(this@MainActivity, "Sleep timer set for $mins min", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onToggleKeepAwake = {
+                    keepScreenAwake = !keepScreenAwake
+                    RetroAmpPrefs.setKeepScreenAwake(this@MainActivity, keepScreenAwake)
+                },
+                onToggleResumeLast = {
+                    resumeLastTrack = !resumeLastTrack
+                    RetroAmpPrefs.setResumeLastTrack(this@MainActivity, resumeLastTrack)
+                },
+                onSelectVisCycleSeconds = { sec ->
+                    visCycleSeconds = sec
+                    RetroAmpPrefs.setVisCycleSeconds(this@MainActivity, sec)
+                },
+                onSelectVisSensitivity = { sens ->
+                    visSensitivity = sens
+                    RetroAmpPrefs.setVisSensitivity(this@MainActivity, sens)
+                },
+                onToggleVisEcoFps = {
+                    visEcoFps = !visEcoFps
+                    RetroAmpPrefs.setVisEcoFps(this@MainActivity, visEcoFps)
+                },
+                onVerifyLibrary = { verifyLibraryFiles() },
+                onResetEq = {
+                    eqPresetIndex = 0
+                    eqBandLevels = AudioEqController.applyPreset("FLAT").toList()
+                    eqEnabled = false
+                    AudioEqController.setEnabled(false)
+                    RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
+                    Toast.makeText(this@MainActivity, "EQ reset to FLAT", Toast.LENGTH_SHORT).show()
+                },
                 onToggleEqWindow = {
                     showEq = !showEq
                     eqBandLabels = AudioEqController.bandLabels
@@ -272,6 +415,7 @@ class MainActivity : ComponentActivity() {
                 onToggleEqEnabled = {
                     eqEnabled = !eqEnabled
                     AudioEqController.setEnabled(eqEnabled)
+                    RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
                 },
                 onCycleEqPreset = {
                     eqPresetIndex = (eqPresetIndex + 1) % presetNames.size
@@ -281,6 +425,7 @@ class MainActivity : ComponentActivity() {
                         eqEnabled = true
                         AudioEqController.setEnabled(true)
                     }
+                    RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
                 },
                 onEqBandChange = { bandIdx, value ->
                     AudioEqController.setBandNormalized(bandIdx, value)
@@ -289,6 +434,7 @@ class MainActivity : ComponentActivity() {
                         eqEnabled = true
                         AudioEqController.setEnabled(true)
                     }
+                    RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
                 },
                 onAddFiles = {
                     if (!isImporting) {
@@ -345,9 +491,14 @@ class MainActivity : ComponentActivity() {
         val sessionToken = SessionToken(this, ComponentName(this, PlaybackService::class.java))
         controllerFuture = MediaController.Builder(this, sessionToken).buildAsync()
         controllerFuture?.addListener({
-            val c = controllerFuture?.get() ?: return@addListener
+            val c = try {
+                controllerFuture?.get()
+            } catch (_: Exception) {
+                null
+            } ?: return@addListener
             controller = c
             c.addListener(playerListener)
+            c.setPlaybackSpeed(playbackSpeed)
             volume = c.volume
             shuffleEnabled = c.shuffleModeEnabled
             repeatEnabled = c.repeatMode == Player.REPEAT_MODE_ALL
@@ -355,7 +506,14 @@ class MainActivity : ComponentActivity() {
             eqBandLevels = AudioEqController.normalizedLevels.toList()
             eqEnabled = AudioEqController.eqEnabled
             if (c.mediaItemCount == 0 && tracks.isNotEmpty()) {
-                c.setMediaItems(tracks.map { it.toMediaItem() })
+                val lastHash = if (resumeLastTrack) RetroAmpPrefs.getLastTrackHash(this) else ""
+                val resumeIdx = tracks.indexOfFirst { it.sha256 == lastHash }.takeIf { it >= 0 } ?: 0
+                val resumePos = if (resumeLastTrack && lastHash.isNotEmpty() && !tracks[resumeIdx].isStream) {
+                    RetroAmpPrefs.getLastPositionMs(this)
+                } else {
+                    0L
+                }
+                c.setMediaItems(tracks.map { it.toMediaItem() }, resumeIdx, resumePos)
                 c.prepare()
             }
             syncPlayerIndices(autoOpenVideo = false)
@@ -363,6 +521,12 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        controller?.let { c ->
+            val activeHash = c.currentMediaItem?.mediaId
+            if (!activeHash.isNullOrBlank()) {
+                RetroAmpPrefs.saveLastPlayback(this, activeHash, c.currentPosition)
+            }
+        }
         stopPreview()
         controller?.removeListener(playerListener)
         controllerFuture?.let { MediaController.releaseFuture(it) }
@@ -668,9 +832,18 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (db.moveTrack(activePlaylistId, from, to)) {
+            val prevTracks = tracks
             allTracks = db.getAllTracks()
             tracks = db.getTracksForPlaylist(activePlaylistId)
             selectedIndex = to
+            controller?.let { c ->
+                if (c.mediaItemCount == prevTracks.size &&
+                    from < c.mediaItemCount && to < c.mediaItemCount &&
+                    c.getMediaItemAt(from).mediaId == prevTracks[from].sha256
+                ) {
+                    c.moveMediaItem(from, to)
+                }
+            }
             syncPlayerIndices(autoOpenVideo = false)
         }
     }
@@ -693,6 +866,23 @@ class MainActivity : ComponentActivity() {
             }
             isScanningDevice = false
         }
+    }
+
+    private fun verifyLibraryFiles() {
+        val stored = db.getAllTracks()
+        var removed = 0
+        for (t in stored) {
+            if (!t.isStream && !File(t.filePath).exists()) {
+                db.deleteTrackByHash(t.sha256)
+                removed++
+            }
+        }
+        allTracks = db.getAllTracks()
+        tracks = db.getTracksForPlaylist(activePlaylistId)
+        val bytes = RetroAmpPrefs.computeOfflineStorageBytes(this)
+        offlineStorageMb = "%.1f".format(bytes / (1024.0 * 1024.0))
+        val msg = if (removed > 0) "Cleaned $removed missing file(s)" else "Library OK (${allTracks.size} tracks verified)"
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
     }
 
     private fun ensurePlaybackServiceStarted() {
