@@ -80,6 +80,7 @@ fun OnlineBrowserDialog(
 
     // Podcast state
     var podcastQuery by remember { mutableStateOf("") }
+    var podcastChip by remember { mutableStateOf("NEWS") }
     var podcastShows by remember { mutableStateOf<List<CatalogCollection>>(emptyList()) }
     var selectedPodcast by remember { mutableStateOf<CatalogCollection?>(null) }
     var podcastEpisodes by remember { mutableStateOf<List<CatalogItem>>(emptyList()) }
@@ -151,7 +152,7 @@ fun OnlineBrowserDialog(
         if (activeTab == 1 && archiveCollections.isEmpty() && !archiveLoading) {
             loadArchive(archiveQuery, archivePreset)
         } else if (activeTab == 2 && podcastShows.isEmpty() && !podcastLoading) {
-            loadPodcasts(podcastQuery)
+            loadPodcasts(podcastQuery.ifBlank { "daily news" })
         }
     }
 
@@ -250,6 +251,7 @@ fun OnlineBrowserDialog(
                     Spacer(Modifier.height(5.dp))
                     val radioChips = listOf(
                         "FEATURED" to Pair("", ""),
+                        "NEWS" to Pair("news", ""),
                         "ROCK" to Pair("rock", ""),
                         "SYNTHWAVE" to Pair("synthwave", ""),
                         "METAL" to Pair("metal", ""),
@@ -380,10 +382,41 @@ fun OnlineBrowserDialog(
                     if (selectedPodcast == null) {
                         SearchBarRow(
                             value = podcastQuery,
-                            placeholder = "Search podcasts (e.g. tech, history, music)...",
+                            placeholder = "Search podcasts (e.g. news, tech, music)...",
                             onValueChange = { podcastQuery = it },
-                            onSearch = { loadPodcasts(podcastQuery) }
+                            onSearch = {
+                                podcastChip = ""
+                                loadPodcasts(podcastQuery)
+                            }
                         )
+                        Spacer(Modifier.height(5.dp))
+                        val podcastChips = listOf(
+                            "NEWS" to "daily news",
+                            "CANADA NEWS" to "CBC news Canada",
+                            "MUSIC" to "music history",
+                            "TECH" to "technology",
+                            "HISTORY" to "history",
+                            "SCIENCE" to "science"
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            podcastChips.forEach { (label, term) ->
+                                WinampButton(
+                                    label = label,
+                                    active = podcastChip == label,
+                                    fontSize = 9.sp,
+                                    onClick = {
+                                        podcastChip = label
+                                        podcastQuery = ""
+                                        loadPodcasts(term)
+                                    }
+                                )
+                            }
+                        }
                         Spacer(Modifier.height(6.dp))
                         CatalogCollectionList(
                             collections = podcastShows,

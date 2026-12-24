@@ -51,6 +51,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
 import com.retroamp.player.data.CatalogItem
+import com.retroamp.player.data.DeviceMediaFile
+import com.retroamp.player.data.Playlist
 import com.retroamp.player.data.Track
 import kotlinx.coroutines.delay
 import kotlin.math.sin
@@ -80,6 +82,14 @@ fun WinampScreen(
     previewingTitle: String?,
     downloadingItemIds: Set<String>,
     savedItemIds: Set<String>,
+    playlists: List<Playlist>,
+    activePlaylistId: Long?,
+    activePlaylistName: String,
+    allTracks: List<Track>,
+    showPlaylistDialog: Boolean,
+    showDeviceScannerDialog: Boolean,
+    deviceMediaFiles: List<DeviceMediaFile>,
+    isScanningDevice: Boolean,
     player: Player?,
     onSelectTrack: (Int) -> Unit,
     onPlayTrack: (Int) -> Unit,
@@ -106,6 +116,18 @@ fun WinampScreen(
     onSaveRadioCatalogItem: (CatalogItem) -> Unit,
     onDownloadUrl: (String, String) -> Unit,
     onAddRadioStream: (String, String) -> Unit,
+    onOpenPlaylistDialog: () -> Unit,
+    onDismissPlaylistDialog: () -> Unit,
+    onSelectPlaylist: (Long?) -> Unit,
+    onCreatePlaylist: (String) -> Unit,
+    onDeletePlaylist: (Long) -> Unit,
+    onAddLibraryTracksToActive: (List<String>) -> Unit,
+    onOpenDeviceScanner: () -> Unit,
+    onDismissDeviceScanner: () -> Unit,
+    onRescanDevice: () -> Unit,
+    onImportDeviceMedia: (List<DeviceMediaFile>) -> Unit,
+    onMoveSelectedUp: () -> Unit,
+    onMoveSelectedDown: () -> Unit,
     onDeleteSelected: () -> Unit,
     onConfirmDelete: (Track) -> Unit,
     onDismissDelete: () -> Unit
@@ -136,7 +158,7 @@ fun WinampScreen(
                 .winampBevel(recessed = false)
                 .padding(4.dp)
         ) {
-            WinampTitleBar("RETRO-AMP v1.2.0")
+            WinampTitleBar("RETRO-AMP v1.3.0")
             Spacer(Modifier.height(4.dp))
 
             // LCD Row: Timer + Spectrum Analyzer on left, Marquee + Badges + Volume on right
@@ -467,7 +489,21 @@ fun WinampScreen(
                 .winampBevel(recessed = false)
                 .padding(4.dp)
         ) {
-            WinampTitleBar("RETRO-AMP PLAYLIST")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    WinampTitleBar("PLAYLIST: $activePlaylistName")
+                }
+                WinampButton(
+                    label = "LIST",
+                    onClick = onOpenPlaylistDialog,
+                    active = showPlaylistDialog || activePlaylistId != null,
+                    fontSize = 9.sp
+                )
+            }
             Spacer(Modifier.height(4.dp))
 
             Box(
@@ -480,7 +516,7 @@ fun WinampScreen(
             ) {
                 if (tracks.isEmpty()) {
                     Text(
-                        text = "Playlist is empty.\nTap + ADD for local phone files, or + URL for direct audio links & Internet Radio.\nDuplicates are blocked automatically via SHA-256.",
+                        text = "Playlist is empty.\nTap + ADD (picker), SCAN (phone storage), + URL (Radio/Archive/Podcasts), or LIST (playlists).",
                         color = WinampColors.DimGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 12.sp,
@@ -547,9 +583,12 @@ fun WinampScreen(
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                WinampButton(if (isImporting) "WAIT.." else "+ ADD", onAddFiles, active = isImporting, fontSize = 10.sp)
-                WinampButton("+ URL", onOpenUrlDialog, active = showUrlDialog, fontSize = 10.sp)
-                WinampButton("- REM", onDeleteSelected, fontSize = 10.sp)
+                WinampButton(if (isImporting) "WAIT.." else "+ ADD", onAddFiles, active = isImporting, fontSize = 9.sp)
+                WinampButton("SCAN", onOpenDeviceScanner, active = showDeviceScannerDialog, fontSize = 9.sp)
+                WinampButton("+ URL", onOpenUrlDialog, active = showUrlDialog, fontSize = 9.sp)
+                WinampButton("▲", onMoveSelectedUp, active = selectedIndex > 0, fontSize = 9.sp)
+                WinampButton("▼", onMoveSelectedDown, active = selectedIndex in 0 until (tracks.size - 1), fontSize = 9.sp)
+                WinampButton("- REM", onDeleteSelected, fontSize = 9.sp)
                 Spacer(Modifier.weight(1f))
                 Box(
                     modifier = Modifier
@@ -614,6 +653,31 @@ fun WinampScreen(
             onDownloadManualUrl = onDownloadUrl,
             onAddManualRadio = onAddRadioStream,
             onDismiss = onDismissUrlDialog
+        )
+    }
+
+    if (showPlaylistDialog) {
+        PlaylistManagerDialog(
+            playlists = playlists,
+            activePlaylistId = activePlaylistId,
+            allTracks = allTracks,
+            activePlaylistTrackHashes = tracks.map { it.sha256 }.toSet(),
+            onSelectPlaylist = onSelectPlaylist,
+            onCreatePlaylist = onCreatePlaylist,
+            onDeletePlaylist = onDeletePlaylist,
+            onAddLibraryTracksToActive = onAddLibraryTracksToActive,
+            onDismiss = onDismissPlaylistDialog
+        )
+    }
+
+    if (showDeviceScannerDialog) {
+        DeviceMediaPickerDialog(
+            files = deviceMediaFiles,
+            isScanning = isScanningDevice,
+            activePlaylistLabel = activePlaylistName,
+            onImportSelected = onImportDeviceMedia,
+            onRescan = onRescanDevice,
+            onDismiss = onDismissDeviceScanner
         )
     }
 }

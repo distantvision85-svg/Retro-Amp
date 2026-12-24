@@ -33,6 +33,9 @@ import com.retroamp.player.data.CatalogItem
 import com.retroamp.player.data.ImportResult
 import com.retroamp.player.data.LocalMediaDb
 import com.retroamp.player.data.MediaImporter
+import com.retroamp.player.data.DeviceMediaFile
+import com.retroamp.player.data.DeviceMediaScanner
+import com.retroamp.player.data.Playlist
 import com.retroamp.player.data.Track
 import com.retroamp.player.service.AudioEqController
 import com.retroamp.player.service.PlaybackService
@@ -72,12 +75,25 @@ class MainActivity : ComponentActivity() {
     private var previewingTitle by mutableStateOf<String?>(null)
     private var downloadingItemIds by mutableStateOf<Set<String>>(emptySet())
     private var savedItemIds by mutableStateOf<Set<String>>(emptySet())
+    private var allTracks by mutableStateOf<List<Track>>(emptyList())
+    private var playlists by mutableStateOf<List<Playlist>>(emptyList())
+    private var activePlaylistId by mutableStateOf<Long?>(null)
+    private var showPlaylistDialog by mutableStateOf(false)
+    private var showDeviceScannerDialog by mutableStateOf(false)
+    private var deviceMediaFiles by mutableStateOf<List<DeviceMediaFile>>(emptyList())
+    private var isScanningDevice by mutableStateOf(false)
 
     private val presetNames = AudioEqController.presets.keys.toList()
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
+
+    private val mediaPermLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        scanDeviceStorage()
+    }
 
     private val filePickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
@@ -114,6 +130,8 @@ class MainActivity : ComponentActivity() {
                 db.deleteTrackByHash(t.sha256)
             }
         }
+        allTracks = valid
+        playlists = db.getPlaylists()
         tracks = valid
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -124,6 +142,8 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() {
                 when {
                     pendingDeleteTrack != null -> pendingDeleteTrack = null
+                    showPlaylistDialog -> showPlaylistDialog = false
+                    showDeviceScannerDialog -> showDeviceScannerDialog = false
                     showUrlDialog -> { stopPreview(); showUrlDialog = false }
                     else -> moveTaskToBack(true)
                 }
@@ -166,6 +186,14 @@ class MainActivity : ComponentActivity() {
                 previewingTitle = previewingTitle,
                 downloadingItemIds = downloadingItemIds,
                 savedItemIds = savedItemIds,
+                playlists = playlists,
+                activePlaylistId = activePlaylistId,
+                activePlaylistName = playlists.firstOrNull { it.id == activePlaylistId }?.name ?: "ALL TRACKS",
+                allTracks = allTracks,
+                showPlaylistDialog = showPlaylistDialog,
+                showDeviceScannerDialog = showDeviceScannerDialog,
+                deviceMediaFiles = deviceMediaFiles,
+                isScanningDevice = isScanningDevice,
                 player = controller,
                 onSelectTrack = { idx -> selectedIndex = idx },
                 onPlayTrack = { idx -> playAtIndex(idx) },
@@ -264,6 +292,25 @@ class MainActivity : ComponentActivity() {
                     showUrlDialog = false
                     addRadioStation(url, name)
                 },
+                onOpenPlaylistDialog = {
+                    allTracks = db.getAllTracks()
+                    playlists = db.getPlaylists()
+                    showPlaylistDialog = true
+                },
+                onDismissPlaylistDialog = { showPlaylistDialog = false },
+                onSelectPlaylist = { id -> switchPlaylist(id) },
+                onCreatePlaylist = { name -> createAndSelectPlaylist(name) },
+                onDeletePlaylist = { id -> deleteCustomPlaylist(id) },
+                onAddLibraryTracksToActive = { hashes -> addLibraryTracksToActive(hashes) },
+                onOpenDeviceScanner = { openDeviceScanner() },
+                onDismissDeviceScanner = { showDeviceScannerDialog = false },
+                onRescanDevice = { scanDeviceStorage() },
+                onImportDeviceMedia = { chosen ->
+                    showDeviceScannerDialog = false
+                    importSelectedFiles(chosen.map { it.uri })
+                },
+                onMoveSelectedUp = { moveSelectedTrack(-1) },
+                onMoveSelectedDown = { moveSelectedTrack(1) },
                 onDeleteSelected = { requestDeleteSelectedTrack() },
                 onConfirmDelete = { track -> confirmDeleteTrack(track) },
                 onDismissDelete = { pendingDeleteTrack = null }
@@ -416,7 +463,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun appendTracksToQueue(newlyAdded: List<Track>) {
-        tracks = db.getAllTracks()
+        if (newlyAdded.isNotEmpty() && activePlaylistId != null) {
+            db.addTracksToPlaylist(activePlaylistId!!, newlyAdded.map { it.sha256 })
+        }
+        allTracks = db.getAllTracks()
+        tracks = db.getTracksForPlaylist(activePlaylistId)
         if (newlyAdded.isNotEmpty()) {
             controller?.let { c ->
                 val wasEmpty = c.mediaItemCount == 0
@@ -436,13 +487,24 @@ class MainActivity : ComponentActivity() {
             Toast.makeText(this, "Tap a track in the playlist first", Toast.LENGTH_SHORT).show()
             return
         }
-        pendingDeleteTrack = tracks[targetIdx]
+        val target = tracks[targetIdx]
+        val plId = activePlaylistId
+        if (plId != null) {
+            db.removeTrackFromPlaylist(plId, target.sha256)
+            tracks = db.getTracksForPlaylist(plId)
+            selectedIndex = -1
+            syncPlayerIndices(autoOpenVideo = false)
+            Toast.makeText(this, "Removed from playlist: ${target.title}", Toast.LENGTH_SHORT).show()
+        } else {
+            pendingDeleteTrack = target
+        }
     }
 
     private fun confirmDeleteTrack(track: Track) {
         pendingDeleteTrack = null
         MediaImporter.deleteTrack(db, track)
-        tracks = db.getAllTracks()
+        allTracks = db.getAllTracks()
+        tracks = db.getTracksForPlaylist(activePlaylistId)
 
         controller?.let { c ->
             for (i in 0 until c.mediaItemCount) {
@@ -533,6 +595,81 @@ class MainActivity : ComponentActivity() {
             is ImportResult.Failed -> {
                 Toast.makeText(this, "Invalid stream URL", Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+    private fun switchPlaylist(playlistId: Long?) {
+        activePlaylistId = playlistId
+        allTracks = db.getAllTracks()
+        tracks = db.getTracksForPlaylist(playlistId)
+        selectedIndex = -1
+        showPlaylistDialog = false
+        syncPlayerIndices(autoOpenVideo = false)
+    }
+
+    private fun createAndSelectPlaylist(name: String) {
+        val id = db.createPlaylist(name)
+        playlists = db.getPlaylists()
+        if (id > 0L) {
+            activePlaylistId = id
+            tracks = db.getTracksForPlaylist(id)
+            selectedIndex = -1
+            Toast.makeText(this, "Created playlist: $name", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, "Playlist already exists", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun deleteCustomPlaylist(playlistId: Long) {
+        db.deletePlaylist(playlistId)
+        playlists = db.getPlaylists()
+        if (activePlaylistId == playlistId) {
+            activePlaylistId = null
+            tracks = db.getAllTracks()
+            selectedIndex = -1
+        }
+        Toast.makeText(this, "Deleted playlist", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun addLibraryTracksToActive(hashes: List<String>) {
+        val plId = activePlaylistId ?: return
+        db.addTracksToPlaylist(plId, hashes)
+        tracks = db.getTracksForPlaylist(plId)
+        Toast.makeText(this, "Added ${hashes.size} track(s) to playlist", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun moveSelectedTrack(delta: Int) {
+        val from = selectedIndex
+        val to = from + delta
+        if (from !in tracks.indices || to !in tracks.indices) {
+            Toast.makeText(this, "Tap a track first to reorder", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (db.moveTrack(activePlaylistId, from, to)) {
+            allTracks = db.getAllTracks()
+            tracks = db.getTracksForPlaylist(activePlaylistId)
+            selectedIndex = to
+            syncPlayerIndices(autoOpenVideo = false)
+        }
+    }
+
+    private fun openDeviceScanner() {
+        showDeviceScannerDialog = true
+        val perms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VIDEO)
+        } else {
+            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+        mediaPermLauncher.launch(perms)
+    }
+
+    private fun scanDeviceStorage() {
+        lifecycleScope.launch {
+            isScanningDevice = true
+            deviceMediaFiles = withContext(Dispatchers.IO) {
+                DeviceMediaScanner.scanDeviceMedia(applicationContext)
+            }
+            isScanningDevice = false
         }
     }
 

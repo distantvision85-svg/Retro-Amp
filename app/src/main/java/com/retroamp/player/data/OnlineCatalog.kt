@@ -39,6 +39,14 @@ object OnlineCatalog {
 
     val featuredRadioStations: List<CatalogItem> = listOf(
         CatalogItem(
+            id = "radio:npr-news-live",
+            title = "NPR Program Stream (News)",
+            subtitle = "Public Radio / World News • MP3",
+            streamUrl = "https://npr-ice.streamguys1.com/live.mp3",
+            isLiveRadio = true,
+            badge = "NEWS"
+        ),
+        CatalogItem(
             id = "radio:somafm-groovesalad",
             title = "SomaFM Groove Salad",
             subtitle = "Ambient / Downtempo • 128k MP3",
