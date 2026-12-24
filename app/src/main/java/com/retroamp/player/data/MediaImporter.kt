@@ -86,14 +86,25 @@ object MediaImporter {
         var conn: HttpURLConnection? = null
 
         return try {
-            conn = (URL(cleanUrl).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15000
-                readTimeout = 30000
-                instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "Retro-Amp/1.1.0")
+            var currentUrl = cleanUrl
+            for (hop in 0 until 5) {
+                conn?.disconnect()
+                conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 15000
+                    readTimeout = 30000
+                    instanceFollowRedirects = false
+                    setRequestProperty("User-Agent", "Retro-Amp/1.2.0 (Android)")
+                }
+                val code = conn.responseCode
+                if (code in 301..308) {
+                    val loc = conn.getHeaderField("Location") ?: break
+                    currentUrl = URL(URL(currentUrl), loc).toString()
+                    continue
+                }
+                break
             }
-            if (conn.responseCode !in 200..299) {
-                return ImportResult.Failed("HTTP ${conn.responseCode}")
+            if (conn == null || conn.responseCode !in 200..299) {
+                return ImportResult.Failed("HTTP ${conn?.responseCode ?: 0}")
             }
 
             val mimeType = conn.contentType?.substringBefore(";")?.trim() ?: "audio/mpeg"

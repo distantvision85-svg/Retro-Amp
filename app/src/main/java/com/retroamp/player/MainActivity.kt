@@ -21,11 +21,15 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
+import com.retroamp.player.data.CatalogItem
 import com.retroamp.player.data.ImportResult
 import com.retroamp.player.data.LocalMediaDb
 import com.retroamp.player.data.MediaImporter
@@ -63,6 +67,11 @@ class MainActivity : ComponentActivity() {
     private var isImporting by mutableStateOf(false)
     private var pendingDeleteTrack by mutableStateOf<Track?>(null)
     private var showUrlDialog by mutableStateOf(false)
+    private var previewPlayer: ExoPlayer? = null
+    private var previewingItemId by mutableStateOf<String?>(null)
+    private var previewingTitle by mutableStateOf<String?>(null)
+    private var downloadingItemIds by mutableStateOf<Set<String>>(emptySet())
+    private var savedItemIds by mutableStateOf<Set<String>>(emptySet())
 
     private val presetNames = AudioEqController.presets.keys.toList()
 
@@ -115,7 +124,7 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() {
                 when {
                     pendingDeleteTrack != null -> pendingDeleteTrack = null
-                    showUrlDialog -> showUrlDialog = false
+                    showUrlDialog -> { stopPreview(); showUrlDialog = false }
                     else -> moveTaskToBack(true)
                 }
             }
@@ -153,6 +162,10 @@ class MainActivity : ComponentActivity() {
                 isImporting = isImporting,
                 pendingDeleteTrack = pendingDeleteTrack,
                 showUrlDialog = showUrlDialog,
+                previewingItemId = previewingItemId,
+                previewingTitle = previewingTitle,
+                downloadingItemIds = downloadingItemIds,
+                savedItemIds = savedItemIds,
                 player = controller,
                 onSelectTrack = { idx -> selectedIndex = idx },
                 onPlayTrack = { idx -> playAtIndex(idx) },
@@ -233,12 +246,21 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 onOpenUrlDialog = { showUrlDialog = true },
-                onDismissUrlDialog = { showUrlDialog = false },
+                onDismissUrlDialog = {
+                    stopPreview()
+                    showUrlDialog = false
+                },
+                onPreviewCatalogItem = { item -> togglePreview(item) },
+                onStopPreview = { stopPreview() },
+                onDownloadCatalogItem = { item -> downloadCatalogItem(item) },
+                onSaveRadioCatalogItem = { item -> saveRadioCatalogItem(item) },
                 onDownloadUrl = { url, title ->
+                    stopPreview()
                     showUrlDialog = false
                     downloadFromUrl(url, title)
                 },
                 onAddRadioStream = { url, name ->
+                    stopPreview()
                     showUrlDialog = false
                     addRadioStation(url, name)
                 },
@@ -272,6 +294,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        stopPreview()
         controller?.removeListener(playerListener)
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
@@ -432,6 +455,85 @@ class MainActivity : ComponentActivity() {
         selectedIndex = -1
         syncPlayerIndices(autoOpenVideo = false)
         Toast.makeText(this, "Deleted: ${track.title}", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun togglePreview(item: CatalogItem) {
+        if (previewingItemId == item.id) {
+            stopPreview()
+            return
+        }
+        controller?.pause()
+        val p = previewPlayer ?: ExoPlayer.Builder(this)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build(),
+                true
+            )
+            .build()
+            .also { previewPlayer = it }
+
+        p.setMediaItem(MediaItem.fromUri(Uri.parse(item.streamUrl)))
+        p.prepare()
+        p.play()
+        previewingItemId = item.id
+        previewingTitle = item.title
+    }
+
+    private fun stopPreview() {
+        previewPlayer?.let {
+            it.stop()
+            it.release()
+        }
+        previewPlayer = null
+        previewingItemId = null
+        previewingTitle = null
+    }
+
+    private fun downloadCatalogItem(item: CatalogItem) {
+        if (item.id in downloadingItemIds || item.id in savedItemIds) return
+        lifecycleScope.launch {
+            downloadingItemIds = downloadingItemIds + item.id
+            val res = try {
+                withContext(Dispatchers.IO) {
+                    MediaImporter.importFromUrl(applicationContext, db, item.streamUrl, item.title)
+                }
+            } finally {
+                downloadingItemIds = downloadingItemIds - item.id
+            }
+            when (res) {
+                is ImportResult.Added -> {
+                    savedItemIds = savedItemIds + item.id
+                    appendTracksToQueue(listOf(res.track))
+                    Toast.makeText(this@MainActivity, "Saved offline: ${res.track.title}", Toast.LENGTH_SHORT).show()
+                }
+                is ImportResult.Duplicate -> {
+                    savedItemIds = savedItemIds + item.id
+                    Toast.makeText(this@MainActivity, "Already in library: ${res.fileName}", Toast.LENGTH_SHORT).show()
+                }
+                is ImportResult.Failed -> {
+                    Toast.makeText(this@MainActivity, "Download failed: ${res.fileName}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun saveRadioCatalogItem(item: CatalogItem) {
+        when (val res = MediaImporter.addRadioStream(db, item.streamUrl, item.title)) {
+            is ImportResult.Added -> {
+                savedItemIds = savedItemIds + item.id
+                appendTracksToQueue(listOf(res.track))
+                Toast.makeText(this, "Saved station: ${res.track.title}", Toast.LENGTH_SHORT).show()
+            }
+            is ImportResult.Duplicate -> {
+                savedItemIds = savedItemIds + item.id
+                Toast.makeText(this, "Station already saved", Toast.LENGTH_SHORT).show()
+            }
+            is ImportResult.Failed -> {
+                Toast.makeText(this, "Invalid stream URL", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun ensurePlaybackServiceStarted() {

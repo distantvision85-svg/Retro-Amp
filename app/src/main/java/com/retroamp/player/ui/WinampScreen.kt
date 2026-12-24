@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
+import com.retroamp.player.data.CatalogItem
 import com.retroamp.player.data.Track
 import kotlinx.coroutines.delay
 import kotlin.math.sin
@@ -75,6 +76,10 @@ fun WinampScreen(
     isImporting: Boolean,
     pendingDeleteTrack: Track?,
     showUrlDialog: Boolean,
+    previewingItemId: String?,
+    previewingTitle: String?,
+    downloadingItemIds: Set<String>,
+    savedItemIds: Set<String>,
     player: Player?,
     onSelectTrack: (Int) -> Unit,
     onPlayTrack: (Int) -> Unit,
@@ -95,6 +100,10 @@ fun WinampScreen(
     onAddFiles: () -> Unit,
     onOpenUrlDialog: () -> Unit,
     onDismissUrlDialog: () -> Unit,
+    onPreviewCatalogItem: (CatalogItem) -> Unit,
+    onStopPreview: () -> Unit,
+    onDownloadCatalogItem: (CatalogItem) -> Unit,
+    onSaveRadioCatalogItem: (CatalogItem) -> Unit,
     onDownloadUrl: (String, String) -> Unit,
     onAddRadioStream: (String, String) -> Unit,
     onDeleteSelected: () -> Unit,
@@ -127,7 +136,7 @@ fun WinampScreen(
                 .winampBevel(recessed = false)
                 .padding(4.dp)
         ) {
-            WinampTitleBar("RETRO-AMP v1.1.1")
+            WinampTitleBar("RETRO-AMP v1.2.0")
             Spacer(Modifier.height(4.dp))
 
             // LCD Row: Timer + Spectrum Analyzer on left, Marquee + Badges + Volume on right
@@ -591,95 +600,20 @@ fun WinampScreen(
         )
     }
 
-    // + URL Direct Download & Internet Radio Dialog
+    // Online Directory & + URL Dialog (Radio, Archive.org, Podcasts, Direct URL)
     if (showUrlDialog) {
-        var urlInput by remember { mutableStateOf("") }
-        var nameInput by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = onDismissUrlDialog,
-            containerColor = WinampColors.ChassisDark,
-            title = {
-                Text(
-                    text = "OPEN URL / INTERNET RADIO",
-                    color = WinampColors.TitleBarGold,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Paste a direct .mp3/.opus/.mp4 file link to save offline, or an Internet Radio stream URL:",
-                        color = Color(0xFFD0D6EA),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp
-                    )
-                    OutlinedTextField(
-                        value = urlInput,
-                        onValueChange = { urlInput = it },
-                        singleLine = true,
-                        label = { Text("https://...", fontFamily = FontFamily.Monospace, fontSize = 11.sp) },
-                        textStyle = TextStyle(color = WinampColors.NeonGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = WinampColors.NeonGreen,
-                            unfocusedBorderColor = WinampColors.BevelLight,
-                            focusedLabelColor = WinampColors.NeonGreen,
-                            unfocusedLabelColor = Color(0xFF9AA2BE),
-                            focusedContainerColor = WinampColors.LcdBlack,
-                            unfocusedContainerColor = WinampColors.LcdBlack
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = nameInput,
-                        onValueChange = { nameInput = it },
-                        singleLine = true,
-                        label = { Text("Title / Station (optional)", fontFamily = FontFamily.Monospace, fontSize = 11.sp) },
-                        textStyle = TextStyle(color = WinampColors.NeonGreen, fontFamily = FontFamily.Monospace, fontSize = 12.sp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = WinampColors.NeonGreen,
-                            unfocusedBorderColor = WinampColors.BevelLight,
-                            focusedLabelColor = WinampColors.NeonGreen,
-                            unfocusedLabelColor = Color(0xFF9AA2BE),
-                            focusedContainerColor = WinampColors.LcdBlack,
-                            unfocusedContainerColor = WinampColors.LcdBlack
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    WinampButton(
-                        label = "SAMPLE: SOMAFM GROOVE SALAD",
-                        onClick = {
-                            urlInput = "https://ice1.somafm.com/groovesalad-128-mp3"
-                            nameInput = "SomaFM Groove Salad"
-                        },
-                        fontSize = 10.sp,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            },
-            confirmButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    WinampButton(
-                        label = "SAVE FILE",
-                        onClick = {
-                            if (urlInput.isNotBlank()) onDownloadUrl(urlInput, nameInput)
-                        },
-                        active = true,
-                        fontSize = 10.sp
-                    )
-                    WinampButton(
-                        label = "ADD RADIO",
-                        onClick = {
-                            if (urlInput.isNotBlank()) onAddRadioStream(urlInput, nameInput)
-                        },
-                        fontSize = 10.sp
-                    )
-                }
-            },
-            dismissButton = {
-                WinampButton("CANCEL", onDismissUrlDialog, fontSize = 10.sp)
-            }
+        OnlineBrowserDialog(
+            previewingItemId = previewingItemId,
+            previewingTitle = previewingTitle,
+            downloadingItemIds = downloadingItemIds,
+            savedItemIds = savedItemIds,
+            onPreviewItem = onPreviewCatalogItem,
+            onStopPreview = onStopPreview,
+            onDownloadItem = onDownloadCatalogItem,
+            onSaveRadioItem = onSaveRadioCatalogItem,
+            onDownloadManualUrl = onDownloadUrl,
+            onAddManualRadio = onAddRadioStream,
+            onDismiss = onDismissUrlDialog
         )
     }
 }
