@@ -4,12 +4,16 @@ import java.nio.ByteBuffer
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.ln
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 data class VisFrame(
-    val bands: FloatArray,      // 16 frequency bands in 0f..1f
-    val waveform: FloatArray,   // 64 normalized PCM samples in -1f..1f
+    val bands: FloatArray,      // 16 frequency bands in 0f..1f (for mini LCD)
+    val waveform: FloatArray,   // 64 normalized mono PCM samples in -1f..1f
+    val spectrum64: FloatArray, // 64 log-spaced FFT bins in 0f..1f (for GPU shaders)
+    val waveLeft: FloatArray,   // 64 normalized Left-channel PCM samples in -1f..1f
+    val waveRight: FloatArray,  // 64 normalized Right-channel PCM samples in -1f..1f
     val bass: Float,            // 0f..1f
     val mid: Float,             // 0f..1f
     val treble: Float,          // 0f..1f
@@ -18,57 +22,74 @@ data class VisFrame(
 )
 
 /**
- * Lock-free real-time PCM & 64-point FFT audio analyzer fed directly from ExoPlayer's
- * EqualizerAudioProcessor. Requires zero RECORD_AUDIO permissions and works on all
- * local audio, video audio, Archive.org, podcasts, and Internet Radio streams.
+ * Lock-free real-time Stereo PCM & 256-point FFT audio analyzer fed directly from
+ * ExoPlayer's EqualizerAudioProcessor. Requires zero RECORD_AUDIO permissions and
+ * works on all local audio, video audio, Archive.org, podcasts, and Internet Radio streams.
  */
 object AudioVisAnalyzer {
 
-    private const val FFT_SIZE = 64
+    private const val FFT_SIZE = 256
     private const val HALF_FFT = FFT_SIZE / 2
+    private const val WAVE_OUT_SIZE = 64
+    private const val SPEC_OUT_SIZE = 64
 
     @Volatile
-    var latestFrame: VisFrame = VisFrame(
-        bands = FloatArray(16) { 0f },
-        waveform = FloatArray(FFT_SIZE) { 0f },
-        bass = 0f,
-        mid = 0f,
-        treble = 0f,
-        beat = 0f,
-        timestampMs = 0L
-    )
+    var latestFrame: VisFrame = emptyFrame()
         private set
 
-    // Pre-allocated FFT working buffers (audio thread only)
-    private val ring = FloatArray(FFT_SIZE)
+    // Pre-allocated stereo ring & FFT working buffers (audio thread only)
+    private val ringL = FloatArray(FFT_SIZE)
+    private val ringR = FloatArray(FFT_SIZE)
     private var ringIdx = 0
     private val real = FloatArray(FFT_SIZE)
     private val imag = FloatArray(FFT_SIZE)
     private val window = FloatArray(FFT_SIZE) { i ->
         (0.5 * (1.0 - cos(2.0 * PI * i / (FFT_SIZE - 1)))).toFloat()
     }
-    private val smoothBands = FloatArray(16)
+    private val smoothSpec64 = FloatArray(SPEC_OUT_SIZE)
+    private val binStart = IntArray(SPEC_OUT_SIZE)
+    private val binEnd = IntArray(SPEC_OUT_SIZE)
     private var bassAvg = 0.12f
+    private var beatEnvelope = 0f
     private var lastComputeMs = 0L
 
+    init {
+        // Precompute logarithmic frequency bin ranges mapping 128 FFT bins -> 64 visual bins
+        for (i in 0 until SPEC_OUT_SIZE) {
+            val t0 = i.toDouble() / SPEC_OUT_SIZE.toDouble()
+            val t1 = (i + 1).toDouble() / SPEC_OUT_SIZE.toDouble()
+            val b0 = (1.0 * (HALF_FFT - 1).toDouble().pow(t0)).toInt().coerceIn(1, HALF_FFT - 1)
+            val b1 = (1.0 * (HALF_FFT - 1).toDouble().pow(t1)).toInt().coerceIn(b0, HALF_FFT - 1)
+            binStart[i] = b0
+            binEnd[i] = b1
+        }
+    }
+
+    private fun emptyFrame(): VisFrame = VisFrame(
+        bands = FloatArray(16) { 0f },
+        waveform = FloatArray(WAVE_OUT_SIZE) { 0f },
+        spectrum64 = FloatArray(SPEC_OUT_SIZE) { 0f },
+        waveLeft = FloatArray(WAVE_OUT_SIZE) { 0f },
+        waveRight = FloatArray(WAVE_OUT_SIZE) { 0f },
+        bass = 0f,
+        mid = 0f,
+        treble = 0f,
+        beat = 0f,
+        timestampMs = 0L
+    )
+
     fun reset() {
-        ring.fill(0f)
+        ringL.fill(0f)
+        ringR.fill(0f)
         ringIdx = 0
-        smoothBands.fill(0f)
+        smoothSpec64.fill(0f)
         bassAvg = 0.12f
-        latestFrame = VisFrame(
-            bands = FloatArray(16) { 0f },
-            waveform = FloatArray(FFT_SIZE) { 0f },
-            bass = 0f,
-            mid = 0f,
-            treble = 0f,
-            beat = 0f,
-            timestampMs = 0L
-        )
+        beatEnvelope = 0f
+        latestFrame = emptyFrame()
     }
 
     /**
-     * Reads mono-mixed PCM16 samples from [buffer] without mutating its position or limit.
+     * Reads stereo PCM16 samples from [buffer] without mutating its position or limit.
      */
     fun pushPcm16(buffer: ByteBuffer, channels: Int) {
         val chCount = channels.coerceAtLeast(1)
@@ -78,72 +99,116 @@ object AudioVisAnalyzer {
         val totalFrames = (limit - start) / frameBytes
         if (totalFrames <= 0) return
 
-        // Stride so we sample ~64 evenly distributed points across the buffer (~15-30ms window)
+        // Stride so we sample evenly across the audio buffer without over-advancing
         val stride = (totalFrames / FFT_SIZE).coerceAtLeast(1)
         var pos = start
         while (pos + frameBytes <= limit) {
-            var sum = 0f
-            for (c in 0 until chCount) {
-                sum += buffer.getShort(pos + c * 2).toFloat() / 32768f
+            val l = (buffer.getShort(pos).toFloat() / 32768f).coerceIn(-1f, 1f)
+            val r = if (chCount >= 2) {
+                (buffer.getShort(pos + 2).toFloat() / 32768f).coerceIn(-1f, 1f)
+            } else {
+                l
             }
-            ring[ringIdx] = (sum / chCount).coerceIn(-1f, 1f)
+            ringL[ringIdx] = l
+            ringR[ringIdx] = r
             ringIdx = (ringIdx + 1) % FFT_SIZE
             pos += frameBytes * stride
         }
 
         val now = System.currentTimeMillis()
-        if (now - lastComputeMs < 24L) return // ~40 Hz analysis cap
+        if (now - lastComputeMs < 16L) return // ~60 Hz analysis cap
         lastComputeMs = now
 
-        val waveOut = FloatArray(FFT_SIZE)
+        val waveMono = FloatArray(WAVE_OUT_SIZE)
+        val waveL = FloatArray(WAVE_OUT_SIZE)
+        val waveR = FloatArray(WAVE_OUT_SIZE)
+
         for (i in 0 until FFT_SIZE) {
-            val sample = ring[(ringIdx + i) % FFT_SIZE]
-            waveOut[i] = sample
-            real[i] = sample * window[i]
+            val idx = (ringIdx + i) % FFT_SIZE
+            val l = ringL[idx]
+            val r = ringR[idx]
+            val mono = (l + r) * 0.5f
+            real[i] = mono * window[i]
             imag[i] = 0f
+            if (i and 3 == 0) {
+                val outIdx = i ushr 2
+                waveMono[outIdx] = mono
+                waveL[outIdx] = l
+                waveR[outIdx] = r
+            }
         }
 
-        fft64(real, imag)
+        fft(real, imag)
 
-        // Group 32 FFT bins into 16 visual bands with mild log scaling
+        val outSpec64 = FloatArray(SPEC_OUT_SIZE)
+        for (i in 0 until SPEC_OUT_SIZE) {
+            val b0 = binStart[i]
+            val b1 = binEnd[i]
+            var peak = 0f
+            var sum = 0f
+            val count = (b1 - b0 + 1).coerceAtLeast(1)
+            for (k in b0..b1) {
+                val mag = sqrt(real[k] * real[k] + imag[k] * imag[k])
+                sum += mag
+                if (mag > peak) peak = mag
+            }
+            // Slight treble lift so high hats & synths stay lively alongside sub-bass
+            val freqBoost = 1.0f + (i.toFloat() / SPEC_OUT_SIZE.toFloat()) * 1.15f
+            val combined = ((sum / count) * 0.55f + peak * 0.45f) * freqBoost
+            val scaled = (ln(1.0 + combined * 2.2) / 3.2).toFloat().coerceIn(0f, 1f)
+            val prev = smoothSpec64[i]
+            val smoothed = if (scaled >= prev) {
+                prev * 0.28f + scaled * 0.72f
+            } else {
+                (prev * 0.80f + scaled * 0.20f).coerceAtLeast(0f)
+            }
+            smoothSpec64[i] = smoothed
+            outSpec64[i] = smoothed
+        }
+
+        // Downsample 64 bins into 16 visual bands for the classic mini LCD
         val outBands = FloatArray(16)
         for (b in 0 until 16) {
-            val bin0 = b * 2
-            val bin1 = (bin0 + 1).coerceAtMost(HALF_FFT - 1)
-            val m0 = sqrt(real[bin0] * real[bin0] + imag[bin0] * imag[bin0])
-            val m1 = sqrt(real[bin1] * real[bin1] + imag[bin1] * imag[bin1])
-            val mag = (m0 + m1) * 0.5f
-            val scaled = (ln(1.0 + mag * 4.2) / 2.6).toFloat().coerceIn(0f, 1f)
-            val prev = smoothBands[b]
-            val smoothed = if (scaled >= prev) {
-                prev * 0.35f + scaled * 0.65f
-            } else {
-                (prev * 0.78f + scaled * 0.22f).coerceAtLeast(0f)
-            }
-            smoothBands[b] = smoothed
-            outBands[b] = smoothed
+            val base = b * 4
+            outBands[b] = (outSpec64[base] + outSpec64[base + 1] + outSpec64[base + 2] + outSpec64[base + 3]) * 0.25f
         }
 
-        val bass = (outBands[0] + outBands[1] + outBands[2]) / 3f
-        val mid = (outBands[4] + outBands[5] + outBands[6] + outBands[7] + outBands[8]) / 5f
-        val treble = (outBands[10] + outBands[11] + outBands[12] + outBands[13] + outBands[14] + outBands[15]) / 6f
+        var bassSum = 0f
+        for (i in 0 until 12) bassSum += outSpec64[i]
+        val bass = (bassSum / 12f).coerceIn(0f, 1f)
 
-        bassAvg = bassAvg * 0.92f + bass * 0.08f
-        val beatRatio = if (bassAvg > 0.03f) bass / bassAvg else 0f
-        val beat = ((beatRatio - 1.15f) * 1.8f).coerceIn(0f, 1f)
+        var midSum = 0f
+        for (i in 12 until 36) midSum += outSpec64[i]
+        val mid = (midSum / 24f).coerceIn(0f, 1f)
+
+        var trebleSum = 0f
+        for (i in 36 until 64) trebleSum += outSpec64[i]
+        val treble = (trebleSum / 28f).coerceIn(0f, 1f)
+
+        bassAvg = bassAvg * 0.93f + bass * 0.07f
+        val beatRatio = if (bassAvg > 0.025f) bass / bassAvg else 0f
+        val instantBeat = ((beatRatio - 1.12f) * 2.0f).coerceIn(0f, 1f)
+        beatEnvelope = if (instantBeat > beatEnvelope) {
+            instantBeat
+        } else {
+            (beatEnvelope * 0.84f).coerceAtLeast(0f)
+        }
 
         latestFrame = VisFrame(
             bands = outBands,
-            waveform = waveOut,
+            waveform = waveMono,
+            spectrum64 = outSpec64,
+            waveLeft = waveL,
+            waveRight = waveR,
             bass = bass,
             mid = mid,
             treble = treble,
-            beat = beat,
+            beat = beatEnvelope,
             timestampMs = now
         )
     }
 
-    private fun fft64(re: FloatArray, im: FloatArray) {
+    private fun fft(re: FloatArray, im: FloatArray) {
         val n = FFT_SIZE
         var j = 0
         for (i in 1 until n) {
