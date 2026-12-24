@@ -41,7 +41,8 @@ val VIS_PRESET_NAMES = listOf(
     "SOLAR CORONA",
     "LASER MATRIX",
     "STEREO SCOPE",
-    "CYBER RAIN"
+    "CYBER RAIN",
+    "COSMIC NEBULA"
 )
 
 @Composable

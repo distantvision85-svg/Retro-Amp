@@ -585,10 +585,16 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                 } else if (pid < 10.5) {
                     // 10: STEREO SCOPE — authentic crisp CRT phosphor persistence
                     return vec3(c * 0.997 + 0.5, 0.84);
-                } else {
+                } else if (pid < 11.5) {
                     // 11: CYBER RAIN — crisp gentle downward rain trail
                     float drip = 0.005 + a.z * 0.003;
                     return vec3(uv.x, uv.y + drip, 0.82);
+                } else {
+                    // 12: COSMIC NEBULA — gentle gravitational swirl around the quasar core
+                    float zoom = 0.992 - a.x * 0.005 - a.w * 0.003;
+                    float swirl = 0.004 + a.y * 0.004 + 0.002 / (r + 0.45);
+                    vec2 w = rot2d(c * zoom, swirl);
+                    return vec3(w + 0.5, 0.845);
                 }
             }
 
@@ -892,7 +898,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     vec3 phosphor = mix(vec3(0.0, 0.98, 0.38), vec3(0.10, 0.92, 1.0), treb * 0.7);
                     acc += phosphor * (beam + traces) + vec3(0.75, 1.0, 0.85) * core;
                     return acc;
-                } else {
+                } else if (pid < 11.5) {
                     // 11: CYBER RAIN — crisp thin digital rain streams with glowing emerald heads
                     float cols = 42.0;
                     float colId = floor(uv.x * cols);
@@ -908,6 +914,71 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     float glyph = step(0.38, fract(sin(floor(uv.y * 56.0) * 19.1 + colId * 7.3 + floor(t * 5.0)) * 4375.5));
                     vec3 rainCol = mix(vec3(0.0, 0.92, 0.32), vec3(0.0, 0.78, 0.98), sp);
                     return vec3(0.72, 1.0, 0.82) * head * (0.85 + beat * 0.25) + rainCol * trail * (0.22 + glyph * 0.55) * (0.50 + sp * 0.65);
+                } else {
+                    // 12: COSMIC NEBULA — reactive emission nebulae, quasar accretion disk, twin jets & supernova ring
+                    vec3 acc = vec3(0.0);
+
+                    // 1. Multi-octave domain-warped emission nebula clouds + crisp ionized gas filaments
+                    vec2 q = rot2d(p, t * 0.06) * 1.9;
+                    float n1 = sin(q.x * 1.5 + t * 0.35 + sin(q.y * 1.7 - t * 0.28));
+                    float n2 = cos(q.y * 1.8 - t * 0.30 + cos(q.x * 1.6 + t * 0.24));
+                    float n3 = sin((q.x + q.y) * 2.4 + n1 * 1.4 - t * 0.42);
+                    float cloud = clamp(0.5 + 0.5 * (n1 * 0.45 + n2 * 0.35 + n3 * 0.20), 0.0, 1.0);
+                    float dustLane = smoothstep(0.30, 0.72, cloud);
+                    float filament = exp(-abs(fract(cloud * 2.4 + mid * 0.35) - 0.5) * 16.0) * (0.45 + treb * 0.55);
+
+                    vec3 nebDeep = mix(vec3(0.14, 0.02, 0.34), vec3(0.02, 0.24, 0.42), clamp(0.5 + 0.5 * n2, 0.0, 1.0));
+                    vec3 nebGlow = mix(vec3(0.88, 0.14, 0.58), vec3(0.10, 0.86, 0.95), clamp(0.5 + 0.5 * n3, 0.0, 1.0));
+                    acc += nebDeep * dustLane * (0.42 + mid * 0.32) + nebGlow * filament * 0.58;
+
+                    // 2. Tilted quasar accretion disk & twin relativistic jets reacting to bass/spectrum
+                    vec2 dp = rot2d(p, 0.42 + sin(t * 0.18) * 0.14);
+                    vec2 diskP = vec2(dp.x, dp.y * 3.1);
+                    float diskR = length(diskP);
+                    float diskAng = atan(diskP.y, diskP.x);
+                    float sp = specAt(clamp((diskR - 0.14) * 1.15, 0.0, 1.0));
+                    float swirlBands = 0.5 + 0.5 * sin(diskR * 28.0 - t * 2.2 + diskAng * 2.0);
+                    float diskMask = smoothstep(0.15, 0.21, diskR) * smoothstep(0.95, 0.28, diskR);
+                    float diskLine = exp(-abs(dp.y) * (24.0 - bass * 6.0)) * diskMask * (0.52 + sp * 0.65 + swirlBands * 0.32);
+                    vec3 diskCol = mix(vec3(1.0, 0.68, 0.18), vec3(0.95, 0.16, 0.62), clamp((diskR - 0.18) * 1.4, 0.0, 1.0));
+                    acc += diskCol * diskLine;
+
+                    // Twin relativistic quasar jets perpendicular to the disk
+                    float jetCore = exp(-abs(dp.x) * (58.0 + abs(dp.y) * 28.0));
+                    float jetLen = 0.45 + bass * 0.42 + beat * 0.30;
+                    float jetMask = smoothstep(0.12, 0.20, abs(dp.y)) * smoothstep(jetLen + 0.25, 0.18, abs(dp.y));
+                    acc += vec3(0.22, 0.88, 1.0) * jetCore * jetMask * (0.65 + beat * 0.55);
+
+                    // 3. Expanding supernova shockwave ring pulsing on beats
+                    float shockR = fract(t * 0.15) * 1.25 + 0.16;
+                    float shock = exp(-abs(r - shockR) * 85.0) * smoothstep(1.30, 0.35, shockR) * (0.42 + beat * 0.65);
+                    vec3 shockCol = hsv2rgb(vec3(fract(0.54 + shockR * 0.35 + t * 0.04), 0.85, 0.92));
+                    acc += shockCol * shock;
+
+                    // 4. Crisp background star cluster & twinkling pulsars
+                    for (int i = 0; i < 4; i++) {
+                        float fi = float(i) + 1.0;
+                        float sectors = 18.0 + fi * 4.0;
+                        float shifted = angNorm * sectors + fi * 3.1;
+                        float cellAng = floor(shifted);
+                        float h = fract(sin(cellAng * 127.1 + fi * 311.7) * 43758.5453);
+                        float h2 = fract(sin(cellAng * 269.5 + fi * 183.3) * 43758.5453);
+                        float starR = 0.24 + h * 1.05;
+                        float starA = ((cellAng - fi * 3.1) + 0.5) / sectors * TAU - PI;
+                        vec2 starPos = vec2(cos(starA), sin(starA)) * starR;
+                        float d = length(p - starPos);
+                        float twinkle = 0.65 + 0.35 * sin(t * (5.0 + h2 * 6.0) + h * 30.0) + treb * 0.35;
+                        float pt = exp(-d / (0.0045 + h2 * 0.005)) * twinkle;
+                        vec3 sCol = hsv2rgb(vec3(fract(0.55 + h2 * 0.42), 0.35, 0.95));
+                        acc += sCol * pt * 0.85;
+                    }
+
+                    // 5. Jet-black event horizon + razor-sharp photon ring (prevents center white-out)
+                    float ehR = 0.13 + bass * 0.025;
+                    float outsideHole = smoothstep(ehR - 0.007, ehR + 0.006, r);
+                    float photonRing = exp(-abs(r - ehR) * 120.0) * (0.95 + beat * 0.45);
+                    acc = acc * outsideHole + vec3(1.0, 0.82, 0.38) * photonRing;
+                    return acc;
                 }
             }
 

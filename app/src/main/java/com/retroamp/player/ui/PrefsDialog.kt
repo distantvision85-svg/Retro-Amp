@@ -184,7 +184,7 @@ fun PrefsDialog(
                 )
 
                 // SECTION 3: VISUALIZER
-                PrefsSectionLabel("VISUALIZER ENGINE (12 PRESETS)")
+                PrefsSectionLabel("VISUALIZER ENGINE (${VIS_PRESET_NAMES.size} PRESETS)")
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
