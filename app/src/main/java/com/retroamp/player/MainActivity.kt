@@ -2,7 +2,11 @@ package com.retroamp.player
 
 import android.Manifest
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.core.content.ContextCompat
 import androidx.activity.OnBackPressedCallback
 import android.net.Uri
 import android.os.Build
@@ -83,6 +87,7 @@ class MainActivity : ComponentActivity() {
     private var resumeLastTrack by mutableStateOf(true)
     private var offlineStorageMb by mutableStateOf("0.0")
     private var showPrefsDialog by mutableStateOf(false)
+    private var batteryUnrestricted by mutableStateOf(false)
     private var eqEnabled by mutableStateOf(false)
     private var eqPresetIndex by mutableIntStateOf(0)
     private var eqBandLabels by mutableStateOf(AudioEqController.bandLabels)
@@ -182,9 +187,12 @@ class MainActivity : ComponentActivity() {
         playlists = db.getPlaylists()
         tracks = valid
 
+        batteryUnrestricted = isBatteryUnrestricted()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+        ensurePlaybackServiceStarted()
+        connectMediaController()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -273,6 +281,7 @@ class MainActivity : ComponentActivity() {
                 keepScreenAwake = keepScreenAwake,
                 resumeLastTrack = resumeLastTrack,
                 offlineStorageMb = offlineStorageMb,
+                batteryUnrestricted = batteryUnrestricted,
                 showPrefsDialog = showPrefsDialog,
                 eqEnabled = eqEnabled,
                 eqPresetName = presetNames.getOrElse(eqPresetIndex) { "FLAT" },
@@ -398,6 +407,7 @@ class MainActivity : ComponentActivity() {
                     RetroAmpPrefs.setVisEcoFps(this@MainActivity, visEcoFps)
                 },
                 onVerifyLibrary = { verifyLibraryFiles() },
+                onRequestBatteryUnrestricted = { requestBatteryUnrestricted() },
                 onResetEq = {
                     eqPresetIndex = 0
                     eqBandLevels = AudioEqController.applyPreset("FLAT").toList()
@@ -486,8 +496,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onStart() {
-        super.onStart()
+    override fun onResume() {
+        super.onResume()
+        batteryUnrestricted = isBatteryUnrestricted()
+        if (controller == null && controllerFuture == null) {
+            connectMediaController()
+        } else {
+            syncPlayerIndices(autoOpenVideo = false)
+        }
+    }
+
+    private fun connectMediaController() {
+        if (controllerFuture != null) return
         val sessionToken = SessionToken(this, ComponentName(this, PlaybackService::class.java))
         controllerFuture = MediaController.Builder(this, sessionToken).buildAsync()
         controllerFuture?.addListener({
@@ -521,6 +541,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        // Save playback progress without unbinding MediaController so audio continues
+        // seamlessly when screen turns off, Back is pressed, or switching apps.
         controller?.let { c ->
             val activeHash = c.currentMediaItem?.mediaId
             if (!activeHash.isNullOrBlank()) {
@@ -528,14 +550,14 @@ class MainActivity : ComponentActivity() {
             }
         }
         stopPreview()
-        controller?.removeListener(playerListener)
-        controllerFuture?.let { MediaController.releaseFuture(it) }
-        controllerFuture = null
-        controller = null
         super.onStop()
     }
 
     override fun onDestroy() {
+        controller?.removeListener(playerListener)
+        controllerFuture?.let { MediaController.releaseFuture(it) }
+        controllerFuture = null
+        controller = null
         db.close()
         super.onDestroy()
     }
@@ -887,9 +909,37 @@ class MainActivity : ComponentActivity() {
 
     private fun ensurePlaybackServiceStarted() {
         try {
-            startService(Intent(this, PlaybackService::class.java))
-        } catch (_: IllegalStateException) {
-            // Ignored if background start restriction applies; MediaController binding still handles playback.
+            ContextCompat.startForegroundService(this, Intent(this, PlaybackService::class.java))
+        } catch (_: Exception) {
+            // Safe fallback if background start restriction applies; MediaController binding still handles playback.
+        }
+    }
+
+    private fun isBatteryUnrestricted(): Boolean {
+        return try {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            pm.isIgnoringBatteryOptimizations(packageName)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun requestBatteryUnrestricted() {
+        if (isBatteryUnrestricted()) {
+            Toast.makeText(this, "Retro-Amp already set to Unrestricted battery", Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                data = Uri.parse("package:$packageName")
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (_: Exception) {
+                Toast.makeText(this, "Open Settings > Apps > Retro-Amp > Battery > Unrestricted", Toast.LENGTH_LONG).show()
+            }
         }
     }
 

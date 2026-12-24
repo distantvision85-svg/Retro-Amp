@@ -34,6 +34,7 @@ fun PrefsDialog(
     visSensitivity: Float,
     visEcoFps: Boolean,
     offlineStorageMb: String,
+    batteryUnrestricted: Boolean,
     totalLibraryTracks: Int,
     onSelectSkin: (Int) -> Unit,
     onSelectSpeed: (Float) -> Unit,
@@ -45,6 +46,7 @@ fun PrefsDialog(
     onToggleVisEcoFps: () -> Unit,
     onVerifyLibrary: () -> Unit,
     onResetEq: () -> Unit,
+    onRequestBatteryUnrestricted: () -> Unit,
     onDismiss: () -> Unit
 ) {
     Dialog(
@@ -164,6 +166,14 @@ fun PrefsDialog(
                         fontSize = 9.sp
                     )
                 }
+
+                RetroAmpButton(
+                    label = if (batteryUnrestricted) "BACKGROUND PLAY: UNRESTRICTED ✓" else "ALLOW BACKGROUND PLAY (BATTERY)",
+                    active = batteryUnrestricted,
+                    onClick = onRequestBatteryUnrestricted,
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 9.sp
+                )
 
                 // SECTION 3: VISUALIZER
                 PrefsSectionLabel("VISUALIZER ENGINE (12 PRESETS)")

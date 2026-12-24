@@ -85,6 +85,7 @@ fun RetroAmpScreen(
     keepScreenAwake: Boolean,
     resumeLastTrack: Boolean,
     offlineStorageMb: String,
+    batteryUnrestricted: Boolean,
     showPrefsDialog: Boolean,
     eqEnabled: Boolean,
     eqPresetName: String,
@@ -136,6 +137,7 @@ fun RetroAmpScreen(
     onToggleVisEcoFps: () -> Unit,
     onVerifyLibrary: () -> Unit,
     onResetEq: () -> Unit,
+    onRequestBatteryUnrestricted: () -> Unit,
     onToggleEqEnabled: () -> Unit,
     onCycleEqPreset: () -> Unit,
     onEqBandChange: (Int, Float) -> Unit,
@@ -197,7 +199,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v1.6.1$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v1.6.2$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
@@ -771,6 +773,7 @@ fun RetroAmpScreen(
             visSensitivity = visSensitivity,
             visEcoFps = visEcoFps,
             offlineStorageMb = offlineStorageMb,
+            batteryUnrestricted = batteryUnrestricted,
             totalLibraryTracks = allTracks.size,
             onSelectSkin = onSelectSkin,
             onSelectSpeed = onSelectSpeed,
@@ -782,6 +785,7 @@ fun RetroAmpScreen(
             onToggleVisEcoFps = onToggleVisEcoFps,
             onVerifyLibrary = onVerifyLibrary,
             onResetEq = onResetEq,
+            onRequestBatteryUnrestricted = onRequestBatteryUnrestricted,
             onDismiss = onDismissPrefs
         )
     }
