@@ -74,6 +74,9 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Build
+import android.view.Surface
+import android.view.WindowManager
 import android.view.TextureView
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.requiredSize
@@ -1579,16 +1582,54 @@ private fun FullscreenVideoOverlay(
                     val sens = currentTiltSens.value.coerceIn(0.4f, 1.6f)
                     // Full pan at ~72 deg (LOW), ~47 deg (MED), ~30 deg (HIGH) — no gimbal lock when upright
                     val fullTiltSin = (0.62f / sens).coerceIn(0.35f, 0.95f)
-                    val rawX: Float
-                    val rawY: Float
+                    val gx: Float
+                    val gy: Float
                     if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
-                        rawX = (event.values[0] / 9.81f).coerceIn(-1f, 1f)
-                        rawY = ((event.values[1] / 9.81f) - 0.65f).coerceIn(-1f, 1f)
+                        gx = (event.values[0] / 9.81f).coerceIn(-1f, 1f)
+                        gy = (event.values[1] / 9.81f).coerceIn(-1f, 1f)
                     } else {
                         SensorManager.getRotationMatrixFromVector(rotMatrix, event.values)
-                        rawX = rotMatrix[6].coerceIn(-1f, 1f)
-                        rawY = (rotMatrix[7] - 0.65f).coerceIn(-1f, 1f)
+                        gx = rotMatrix[6].coerceIn(-1f, 1f)
+                        gy = rotMatrix[7].coerceIn(-1f, 1f)
                     }
+                    val displayRot = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        try {
+                            context.display?.rotation ?: Surface.ROTATION_0
+                        } catch (_: Throwable) {
+                            @Suppress("DEPRECATION")
+                            (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.rotation ?: Surface.ROTATION_0
+                        }
+                    } else {
+                        @Suppress("DEPRECATION")
+                        (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.rotation ?: Surface.ROTATION_0
+                    }
+                    val screenGx: Float
+                    val screenGy: Float
+                    val pitchRest: Float
+                    when (displayRot) {
+                        Surface.ROTATION_90 -> {
+                            screenGx = -gy
+                            screenGy = gx
+                            pitchRest = 0.55f
+                        }
+                        Surface.ROTATION_270 -> {
+                            screenGx = gy
+                            screenGy = -gx
+                            pitchRest = 0.55f
+                        }
+                        Surface.ROTATION_180 -> {
+                            screenGx = -gx
+                            screenGy = -gy
+                            pitchRest = 0.65f
+                        }
+                        else -> {
+                            screenGx = gx
+                            screenGy = gy
+                            pitchRest = 0.65f
+                        }
+                    }
+                    val rawX = screenGx.coerceIn(-1f, 1f)
+                    val rawY = (screenGy - pitchRest).coerceIn(-1f, 1f)
                     if (currentIsTouchPanning.value) {
                         smoothedX = currentTouchX.value
                         smoothedY = currentTouchY.value

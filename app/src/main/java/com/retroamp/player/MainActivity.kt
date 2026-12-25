@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
     private var tilt3dSensitivity by mutableFloatStateOf(0.85f)
     private var video3dCurve by mutableFloatStateOf(1.0f)
     private var video3dFillMode by mutableIntStateOf(1)
-    private var allow3dAutoRotate by mutableStateOf(false)
+    private var allow3dAutoRotate by mutableStateOf(true)
     private var bassHapticEnabled by mutableStateOf(false)
     private var bassHapticIntensity by mutableFloatStateOf(0.85f)
     private var bassHapticMode by mutableIntStateOf(1)

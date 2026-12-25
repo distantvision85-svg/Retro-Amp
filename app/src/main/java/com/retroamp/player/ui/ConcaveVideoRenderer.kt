@@ -322,16 +322,20 @@ private class ConcaveVideoGlRenderer(
                 float normYaw = rayYaw / halfFovX; // [-1, 1] with true cylindrical curvature
                 float cylCos = cos(rayYaw);
 
+                // Detect landscape vs portrait viewport so 3D tilt has full panning & depth headroom in both orientations
+                float isLand = step(1.1, uViewAspect);
+
                 // Concave vertical pinch: center recedes slightly, edges wrap closer (always <= 1.0 -> zero top/bottom gap)
-                // uFillMode: 0=NORMAL (0.94), 1=STRETCH (0.72, clears baked-in 2.35:1 black bars), 2=WIDE (0.70 + wider FOV)
+                // uFillMode: 0=NORMAL, 1=STRETCH (clears baked-in 2.35:1 bars), 2=WIDE (wider FOV)
                 float vPinch = mix(1.0, cylCos, 0.52 * min(curve, 1.5));
-                float vZoom = (uFillMode < 0.5) ? 0.94 : ((uFillMode < 1.5) ? 0.72 : 0.70);
-                float vShift = -uTilt.y * 0.042 * min(curve, 1.4);
+                float vZoom = (uFillMode < 0.5) ? mix(0.94, 0.88, isLand) : ((uFillMode < 1.5) ? mix(0.72, 0.80, isLand) : mix(0.70, 0.76, isLand));
+                float vShift = -uTilt.y * mix(0.042, 0.055, isLand) * min(curve, 1.4);
                 float baseV = 0.5 + ndc.y * 0.5 * vPinch * vZoom + vShift;
 
-                // Edge-to-edge widescreen horizontal pan across the concave arc
+                // Edge-to-edge horizontal pan across the concave arc (reserve 16% pan headroom in landscape)
                 float hExpand = (uFillMode > 1.5) ? 1.35 : 1.0;
-                float visibleFrac = clamp((uViewAspect / max(uVideoAspect, 0.25)) * hExpand, 0.16, 1.0);
+                float maxVis = mix(0.94, 0.84, isLand);
+                float visibleFrac = clamp((uViewAspect / max(uVideoAspect, 0.25)) * hExpand, 0.16, maxVis);
                 float maxPanU = max(0.0, (1.0 - visibleFrac) * 0.5);
                 float centerU = 0.5 - uTilt.x * maxPanU;
                 float baseU = centerU + normYaw * (visibleFrac * 0.5) * 0.985;
@@ -348,7 +352,7 @@ private class ConcaveVideoGlRenderer(
                 float relief = smoothDepth - 0.42;
 
                 // Tilt-driven 2.5D relief parallax shift inside the curved video surface
-                float pAmt = 0.014 * curve;
+                float pAmt = mix(0.014, 0.020, isLand) * curve;
                 vec2 pUv = baseUv + vec2(uTilt.x * relief * pAmt, uTilt.y * relief * pAmt * 0.65);
 
                 // 3. Subtle edge optical lens dispersion on outer curved wings

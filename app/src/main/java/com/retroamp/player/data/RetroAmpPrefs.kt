@@ -292,7 +292,7 @@ object RetroAmpPrefs {
     }
 
     fun getAllow3dAutoRotate(context: Context): Boolean =
-        prefs(context).getBoolean("allow_3d_auto_rotate", false)
+        prefs(context).getBoolean("allow_3d_auto_rotate", true)
 
     fun setAllow3dAutoRotate(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean("allow_3d_auto_rotate", enabled).apply()
