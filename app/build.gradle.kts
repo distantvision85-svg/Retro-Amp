@@ -12,8 +12,8 @@ android {
         applicationId = "com.retroamp.player"
         minSdk = 26
         targetSdk = 35
-        versionCode = 37
-        versionName = "1.9.13"
+        versionCode = 38
+        versionName = "1.9.14"
     }
 
     signingConfigs {
