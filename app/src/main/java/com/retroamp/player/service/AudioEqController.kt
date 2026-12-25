@@ -129,11 +129,13 @@ object AudioEqController {
         override fun onFlush() {
             resetFilters()
             AudioVisAnalyzer.reset()
+            BassHapticEngine.reset()
         }
 
         override fun onReset() {
             resetFilters()
             AudioVisAnalyzer.reset()
+            BassHapticEngine.reset()
         }
 
         override fun queueInput(inputBuffer: ByteBuffer) {
@@ -147,8 +149,9 @@ object AudioEqController {
             }
             val isFloat = inputEncoding == C.ENCODING_PCM_FLOAT
 
-            // Tap live PCM (16/24/32/Float) for real-time FFT / oscilloscope / GPU visualizer
+            // Tap live PCM (16/24/32/Float) for real-time FFT / GPU visualizer & Harmonic Bass Haptics
             AudioVisAnalyzer.pushPcm(inputBuffer, channels, bps, isFloat)
+            BassHapticEngine.pushPcm(inputBuffer, sampleRateHz, channels, bps, isFloat)
 
             val out = replaceOutputBuffer(remaining)
             val levels = normalizedLevels

@@ -48,6 +48,10 @@ fun PrefsDialog(
     bassHapticEnabled: Boolean,
     bassHapticIntensity: Float,
     bassHapticMode: Int,
+    bassHapticDelayMs: Int,
+    bassHapticResonance: Int,
+    bassHapticNativeDsp: Boolean,
+    bassHapticNativeAvailable: Boolean,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
@@ -77,6 +81,9 @@ fun PrefsDialog(
     onToggleBassHaptic: () -> Unit,
     onSelectBassHapticIntensity: (Float) -> Unit,
     onSelectBassHapticMode: (Int) -> Unit,
+    onChangeBassHapticDelayMs: (Int) -> Unit,
+    onSelectBassHapticResonance: (Int) -> Unit,
+    onToggleBassHapticNativeDsp: () -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
     onToggleKeepAwake: () -> Unit,
@@ -542,9 +549,62 @@ fun PrefsDialog(
                         )
                     }
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "RESONANCE:",
+                        color = Color(0xFFB7BED6),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 9.sp
+                    )
+                    RetroAmpPrefs.bassHapticResonanceOptions.forEachIndexed { idx, label ->
+                        RetroAmpButton(
+                            label = label,
+                            active = bassHapticResonance == idx,
+                            onClick = { onSelectBassHapticResonance(idx) },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 8.sp
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "SYNC DELAY: ${bassHapticDelayMs}ms",
+                        color = Color(0xFFB7BED6),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 9.sp
+                    )
+                    Slider(
+                        value = bassHapticDelayMs.toFloat(),
+                        onValueChange = { onChangeBassHapticDelayMs(((it / 10f).toInt() * 10).coerceIn(0, 300)) },
+                        valueRange = 0f..300f,
+                        modifier = Modifier.weight(1f).height(26.dp),
+                        colors = SliderDefaults.colors(
+                            thumbColor = RetroAmpColors.NeonGreen,
+                            activeTrackColor = RetroAmpColors.NeonGreen,
+                            inactiveTrackColor = RetroAmpColors.ChassisMid
+                        )
+                    )
+                }
+                if (bassHapticNativeAvailable) {
+                    RetroAmpButton(
+                        label = if (bassHapticNativeDsp) "NATIVE MIXER DSP: ON" else "NATIVE MIXER DSP: OFF",
+                        active = bassHapticNativeDsp,
+                        onClick = onToggleBassHapticNativeDsp,
+                        modifier = Modifier.fillMaxWidth(),
+                        fontSize = 9.sp
+                    )
+                }
                 if (bassHapticEnabled) {
                     Text(
-                        text = "SYNCED TO LIVE SUB-BASS: Place phone flat on a table or wood surface to conduct tactile bass.",
+                        text = "HARMONIC BASS (30-110Hz LPF): Adjust Sync Delay (~90ms speaker, ~200ms BT) & Resonance for your surface.",
                         color = RetroAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp

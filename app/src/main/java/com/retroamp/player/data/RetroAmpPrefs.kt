@@ -23,6 +23,7 @@ object RetroAmpPrefs {
     val video3dFillModes = listOf("NORMAL", "STRETCH", "WIDE")
     val bassHapticIntensityOptions = listOf(0.55f to "LOW", 0.85f to "MED", 1.25f to "MAX")
     val bassHapticModes = listOf("KICK", "SUB-BASS", "FULL")
+    val bassHapticResonanceOptions = listOf("AUTO", "WOOD", "DESK", "TIGHT")
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -316,5 +317,26 @@ object RetroAmpPrefs {
 
     fun setBassHapticMode(context: Context, mode: Int) {
         prefs(context).edit().putInt("bass_haptic_mode", mode.coerceIn(0, bassHapticModes.lastIndex)).apply()
+    }
+
+    fun getBassHapticDelayMs(context: Context): Int =
+        prefs(context).getInt("bass_haptic_delay_ms", 90).coerceIn(0, 300)
+
+    fun setBassHapticDelayMs(context: Context, delayMs: Int) {
+        prefs(context).edit().putInt("bass_haptic_delay_ms", delayMs.coerceIn(0, 300)).apply()
+    }
+
+    fun getBassHapticResonance(context: Context): Int =
+        prefs(context).getInt("bass_haptic_resonance", 0).coerceIn(0, bassHapticResonanceOptions.lastIndex)
+
+    fun setBassHapticResonance(context: Context, mode: Int) {
+        prefs(context).edit().putInt("bass_haptic_resonance", mode.coerceIn(0, bassHapticResonanceOptions.lastIndex)).apply()
+    }
+
+    fun getBassHapticNativeDsp(context: Context): Boolean =
+        prefs(context).getBoolean("bass_haptic_native_dsp", false)
+
+    fun setBassHapticNativeDsp(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean("bass_haptic_native_dsp", enabled).apply()
     }
 }

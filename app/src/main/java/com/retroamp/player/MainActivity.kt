@@ -135,6 +135,10 @@ class MainActivity : ComponentActivity() {
     private var bassHapticEnabled by mutableStateOf(false)
     private var bassHapticIntensity by mutableFloatStateOf(0.85f)
     private var bassHapticMode by mutableIntStateOf(1)
+    private var bassHapticDelayMs by mutableIntStateOf(90)
+    private var bassHapticResonance by mutableIntStateOf(0)
+    private var bassHapticNativeDsp by mutableStateOf(false)
+    private val bassHapticNativeAvailable: Boolean by lazy { BassHapticEngine.isNativeDspSupported() }
     private var playbackSpeed by mutableFloatStateOf(1.0f)
     private var sleepTimerEndMs by mutableLongStateOf(0L)
     private var sleepTimerMinutesRemaining by mutableIntStateOf(0)
@@ -232,7 +236,18 @@ class MainActivity : ComponentActivity() {
         bassHapticEnabled = RetroAmpPrefs.getBassHapticEnabled(this)
         bassHapticIntensity = RetroAmpPrefs.getBassHapticIntensity(this)
         bassHapticMode = RetroAmpPrefs.getBassHapticMode(this)
-        BassHapticEngine.init(this, bassHapticEnabled, bassHapticIntensity, bassHapticMode)
+        bassHapticDelayMs = RetroAmpPrefs.getBassHapticDelayMs(this)
+        bassHapticResonance = RetroAmpPrefs.getBassHapticResonance(this)
+        bassHapticNativeDsp = RetroAmpPrefs.getBassHapticNativeDsp(this)
+        BassHapticEngine.init(
+            this,
+            bassHapticEnabled,
+            bassHapticIntensity,
+            bassHapticMode,
+            bassHapticDelayMs,
+            bassHapticResonance,
+            bassHapticNativeDsp
+        )
         RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
         playbackSpeed = RetroAmpPrefs.getPlaybackSpeed(this)
         shuffleEnabled = RetroAmpPrefs.getShuffleEnabled(this)
@@ -426,6 +441,10 @@ class MainActivity : ComponentActivity() {
                 bassHapticEnabled = bassHapticEnabled,
                 bassHapticIntensity = bassHapticIntensity,
                 bassHapticMode = bassHapticMode,
+                bassHapticDelayMs = bassHapticDelayMs,
+                bassHapticResonance = bassHapticResonance,
+                bassHapticNativeDsp = bassHapticNativeDsp,
+                bassHapticNativeAvailable = bassHapticNativeAvailable,
                 playbackSpeed = playbackSpeed,
                 sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
                 keepScreenAwake = keepScreenAwake,
@@ -637,18 +656,33 @@ class MainActivity : ComponentActivity() {
                 onToggleBassHaptic = {
                     bassHapticEnabled = !bassHapticEnabled
                     RetroAmpPrefs.setBassHapticEnabled(this@MainActivity, bassHapticEnabled)
-                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode)
+                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticResonance, bassHapticNativeDsp)
                     BassHapticEngine.setPlaying(isPlaying)
                 },
                 onSelectBassHapticIntensity = { intensity ->
                     bassHapticIntensity = intensity
                     RetroAmpPrefs.setBassHapticIntensity(this@MainActivity, intensity)
-                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode)
+                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticResonance, bassHapticNativeDsp)
                 },
                 onSelectBassHapticMode = { mode ->
                     bassHapticMode = mode
                     RetroAmpPrefs.setBassHapticMode(this@MainActivity, mode)
-                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode)
+                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticResonance, bassHapticNativeDsp)
+                },
+                onChangeBassHapticDelayMs = { delayVal ->
+                    bassHapticDelayMs = delayVal
+                    RetroAmpPrefs.setBassHapticDelayMs(this@MainActivity, delayVal)
+                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticResonance, bassHapticNativeDsp)
+                },
+                onSelectBassHapticResonance = { resMode ->
+                    bassHapticResonance = resMode
+                    RetroAmpPrefs.setBassHapticResonance(this@MainActivity, resMode)
+                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticResonance, bassHapticNativeDsp)
+                },
+                onToggleBassHapticNativeDsp = {
+                    bassHapticNativeDsp = !bassHapticNativeDsp
+                    RetroAmpPrefs.setBassHapticNativeDsp(this@MainActivity, bassHapticNativeDsp)
+                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticResonance, bassHapticNativeDsp)
                 },
                 onSelectSpeed = { sp ->
                     playbackSpeed = sp

@@ -134,6 +134,10 @@ fun RetroAmpScreen(
     bassHapticEnabled: Boolean,
     bassHapticIntensity: Float,
     bassHapticMode: Int,
+    bassHapticDelayMs: Int,
+    bassHapticResonance: Int,
+    bassHapticNativeDsp: Boolean,
+    bassHapticNativeAvailable: Boolean,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
@@ -198,6 +202,9 @@ fun RetroAmpScreen(
     onToggleBassHaptic: () -> Unit,
     onSelectBassHapticIntensity: (Float) -> Unit,
     onSelectBassHapticMode: (Int) -> Unit,
+    onChangeBassHapticDelayMs: (Int) -> Unit,
+    onSelectBassHapticResonance: (Int) -> Unit,
+    onToggleBassHapticNativeDsp: () -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
     onToggleKeepAwake: () -> Unit,
@@ -328,7 +335,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v1.9.14$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v1.9.15$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
@@ -1045,6 +1052,10 @@ fun RetroAmpScreen(
             bassHapticEnabled = bassHapticEnabled,
             bassHapticIntensity = bassHapticIntensity,
             bassHapticMode = bassHapticMode,
+            bassHapticDelayMs = bassHapticDelayMs,
+            bassHapticResonance = bassHapticResonance,
+            bassHapticNativeDsp = bassHapticNativeDsp,
+            bassHapticNativeAvailable = bassHapticNativeAvailable,
             playbackSpeed = playbackSpeed,
             sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
             keepScreenAwake = keepScreenAwake,
@@ -1074,6 +1085,9 @@ fun RetroAmpScreen(
             onToggleBassHaptic = onToggleBassHaptic,
             onSelectBassHapticIntensity = onSelectBassHapticIntensity,
             onSelectBassHapticMode = onSelectBassHapticMode,
+            onChangeBassHapticDelayMs = onChangeBassHapticDelayMs,
+            onSelectBassHapticResonance = onSelectBassHapticResonance,
+            onToggleBassHapticNativeDsp = onToggleBassHapticNativeDsp,
             onSelectSpeed = onSelectSpeed,
             onSetSleepTimer = onSetSleepTimer,
             onToggleKeepAwake = onToggleKeepAwake,
