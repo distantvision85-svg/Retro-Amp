@@ -538,13 +538,13 @@ fun PrefsDialog(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         text = "PROFILE:",
                         color = Color(0xFFB7BED6),
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 8.sp
+                        fontSize = 9.sp
                     )
                     RetroAmpPrefs.bassHapticModes.forEachIndexed { idx, label ->
                         RetroAmpButton(
@@ -552,58 +552,9 @@ fun PrefsDialog(
                             active = bassHapticMode == idx,
                             onClick = { onSelectBassHapticMode(idx) },
                             modifier = Modifier.weight(1f),
-                            fontSize = 7.sp
+                            fontSize = 9.sp
                         )
                     }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Text(
-                        text = "RESONANCE:",
-                        color = Color(0xFFB7BED6),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 8.sp
-                    )
-                    RetroAmpPrefs.bassHapticResonanceOptions.forEachIndexed { idx, label ->
-                        RetroAmpButton(
-                            label = label,
-                            active = bassHapticResonance == idx,
-                            onClick = { onSelectBassHapticResonance(idx) },
-                            modifier = Modifier.weight(1f),
-                            fontSize = 7.sp
-                        )
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    val hzLabel = if (bassHapticResonance == 0) {
-                        "SWEEP: AUTO"
-                    } else {
-                        "SWEEP: ${bassHapticResonanceHz}Hz"
-                    }
-                    Text(
-                        text = hzLabel,
-                        color = Color(0xFFB7BED6),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 9.sp
-                    )
-                    Slider(
-                        value = bassHapticResonanceHz.toFloat(),
-                        onValueChange = { onChangeBassHapticResonanceHz(it.toInt().coerceIn(15, 75)) },
-                        valueRange = 15f..75f,
-                        modifier = Modifier.weight(1f).height(26.dp),
-                        colors = SliderDefaults.colors(
-                            thumbColor = RetroAmpColors.NeonGreen,
-                            activeTrackColor = RetroAmpColors.NeonGreen,
-                            inactiveTrackColor = RetroAmpColors.ChassisMid
-                        )
-                    )
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -628,15 +579,6 @@ fun PrefsDialog(
                         )
                     )
                 }
-                if (bassHapticThudAvailable) {
-                    RetroAmpButton(
-                        label = if (bassHapticThudPunch) "LRA THUD PUNCH (PRIMITIVE_THUD): ON" else "LRA THUD PUNCH (PRIMITIVE_THUD): OFF",
-                        active = bassHapticThudPunch,
-                        onClick = onToggleBassHapticThudPunch,
-                        modifier = Modifier.fillMaxWidth(),
-                        fontSize = 9.sp
-                    )
-                }
                 if (bassHapticNativeAvailable) {
                     RetroAmpButton(
                         label = if (bassHapticNativeDsp) "NATIVE MIXER DSP: ON" else "NATIVE MIXER DSP: OFF",
@@ -648,7 +590,7 @@ fun PrefsDialog(
                 }
                 if (bassHapticEnabled) {
                     Text(
-                        text = "FULL-VOLTAGE ALARM RAIL: Try INVERT (continuous power + crisp beat-cut breaks) or CONT (always-on surge). Works even in Silent/DND.",
+                        text = "HI-FI 70Hz ANALOG ENGINE: CONT traces the live groove (0->255); INVERT carves proportional sidechain valleys (255->0). Tune Sync Delay for speaker/BT.",
                         color = RetroAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp

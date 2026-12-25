@@ -23,7 +23,7 @@ object RetroAmpPrefs {
     val video3dCurveOptions = listOf(0.55f to "SUBTLE", 1.0f to "MED", 1.55f to "DEEP")
     val video3dFillModes = listOf("NORMAL", "STRETCH", "WIDE")
     val bassHapticIntensityOptions = listOf(0.55f to "LOW", 0.85f to "MED", 1.25f to "MAX")
-    val bassHapticModes = listOf("KICK", "SUB", "FULL", "INVERT", "CONT")
+    val bassHapticModes = listOf("CONT", "INVERT")
     val bassHapticResonanceOptions = listOf("AUTO", "WOOD", "DESK", "TIGHT", "MANUAL")
 
     private fun prefs(context: Context) =
@@ -319,7 +319,7 @@ object RetroAmpPrefs {
     }
 
     fun getBassHapticMode(context: Context): Int =
-        prefs(context).getInt("bass_haptic_mode", 1).coerceIn(0, bassHapticModes.lastIndex)
+        prefs(context).getInt("bass_haptic_mode", 0).coerceIn(0, bassHapticModes.lastIndex)
 
     fun setBassHapticMode(context: Context, mode: Int) {
         prefs(context).edit().putInt("bass_haptic_mode", mode.coerceIn(0, bassHapticModes.lastIndex)).apply()
