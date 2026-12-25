@@ -268,7 +268,7 @@ fun FullscreenVisOverlay(
                                 change.consume()
                                 val w = size.width.coerceAtLeast(1).toFloat()
                                 val h = size.height.coerceAtLeast(1).toFloat()
-                                touchTiltX = (touchTiltX + dragAmount.x / (w * 0.45f)).coerceIn(-1f, 1f)
+                                touchTiltX = (touchTiltX - dragAmount.x / (w * 0.45f)).coerceIn(-1f, 1f)
                                 touchTiltY = (touchTiltY + dragAmount.y / (h * 0.45f)).coerceIn(-1f, 1f)
                             },
                             onDragEnd = { isTouchPanning = false },
