@@ -311,7 +311,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v1.9.4$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v1.9.5$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
