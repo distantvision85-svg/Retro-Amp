@@ -214,7 +214,7 @@ fun RetroAmpChatPanel(
                                         )
                                         Text(
                                             text = msg.senderHandle,
-                                            color = if (isMine) RetroAmpColors.GoldText else RetroAmpColors.NeonGreen,
+                                            color = if (isMine) RetroAmpColors.TitleBarGold else RetroAmpColors.NeonGreen,
                                             fontFamily = FontFamily.Monospace,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 10.sp,
@@ -225,7 +225,7 @@ fun RetroAmpChatPanel(
                                     if (msg.text.isNotBlank()) {
                                         Text(
                                             text = msg.text,
-                                            color = RetroAmpColors.TextWhite,
+                                            color = RetroAmpColors.PlaylistActiveText,
                                             fontFamily = FontFamily.Monospace,
                                             fontSize = 11.sp
                                         )
@@ -245,7 +245,7 @@ fun RetroAmpChatPanel(
                                         ) {
                                             Text(
                                                 text = if (hasUrl) "▶ ${msg.trackTitle} [TAP TO ADD]" else "♫ NOW PLAYING: ${msg.trackTitle}",
-                                                color = if (hasUrl) RetroAmpColors.GoldText else RetroAmpColors.NeonGreen,
+                                                color = if (hasUrl) RetroAmpColors.TitleBarGold else RetroAmpColors.NeonGreen,
                                                 fontFamily = FontFamily.Monospace,
                                                 fontSize = 9.sp,
                                                 maxLines = 1,
@@ -286,7 +286,7 @@ fun RetroAmpChatPanel(
                         ),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = RetroAmpColors.NeonGreen,
-                            unfocusedBorderColor = RetroAmpColors.BevelShadow,
+                            unfocusedBorderColor = RetroAmpColors.BevelDark,
                             focusedContainerColor = RetroAmpColors.LcdBlack,
                             unfocusedContainerColor = RetroAmpColors.LcdBlack
                         ),
@@ -350,13 +350,13 @@ fun RetroAmpChatPanel(
                             },
                             singleLine = true,
                             textStyle = TextStyle(
-                                color = RetroAmpColors.GoldText,
+                                color = RetroAmpColors.TitleBarGold,
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 10.sp
                             ),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = RetroAmpColors.GoldText,
-                                unfocusedBorderColor = RetroAmpColors.BevelShadow,
+                                focusedBorderColor = RetroAmpColors.TitleBarGold,
+                                unfocusedBorderColor = RetroAmpColors.BevelDark,
                                 focusedContainerColor = RetroAmpColors.ChassisDark,
                                 unfocusedContainerColor = RetroAmpColors.ChassisDark
                             ),
@@ -384,7 +384,7 @@ fun RetroAmpChatPanel(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(if (selected) RetroAmpColors.SelectionBlue else Color(0xFF101820))
+                                    .background(if (selected) RetroAmpColors.PlaylistActiveBg else Color(0xFF101820))
                                     .clickable {
                                         onSelectRoom(room.code, room.code)
                                         activeTab = 0
@@ -395,7 +395,7 @@ fun RetroAmpChatPanel(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "${room.code} — ${room.name}",
-                                        color = if (selected) RetroAmpColors.GoldText else RetroAmpColors.NeonGreen,
+                                        color = if (selected) RetroAmpColors.TitleBarGold else RetroAmpColors.NeonGreen,
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp
@@ -413,7 +413,7 @@ fun RetroAmpChatPanel(
                                 }
                                 Text(
                                     text = "${room.onlineCount} online",
-                                    color = RetroAmpColors.GoldText,
+                                    color = RetroAmpColors.TitleBarGold,
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 9.sp
                                 )
@@ -437,7 +437,7 @@ fun RetroAmpChatPanel(
                     item {
                         Text(
                             text = "ONLINE LISTENERS (TAP TO DM)",
-                            color = RetroAmpColors.GoldText,
+                            color = RetroAmpColors.TitleBarGold,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp
@@ -469,7 +469,7 @@ fun RetroAmpChatPanel(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = if (isMe) "${user.handle} (YOU) • ${user.room}" else "● ${user.handle} • ${user.room}",
-                                        color = if (isMe) RetroAmpColors.GoldText else RetroAmpColors.NeonGreen,
+                                        color = if (isMe) RetroAmpColors.TitleBarGold else RetroAmpColors.NeonGreen,
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 10.sp
@@ -488,7 +488,7 @@ fun RetroAmpChatPanel(
                                 if (!isMe) {
                                     Text(
                                         text = "DM ›",
-                                        color = RetroAmpColors.GoldText,
+                                        color = RetroAmpColors.TitleBarGold,
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 10.sp
                                     )
@@ -502,7 +502,7 @@ fun RetroAmpChatPanel(
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = "DIRECT MESSAGES",
-                                color = RetroAmpColors.GoldText,
+                                color = RetroAmpColors.TitleBarGold,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.sp
@@ -512,7 +512,7 @@ fun RetroAmpChatPanel(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(if (activeRoom == dm.room) RetroAmpColors.SelectionBlue else Color(0xFF121A18))
+                                    .background(if (activeRoom == dm.room) RetroAmpColors.PlaylistActiveBg else Color(0xFF121A18))
                                     .clickable {
                                         onOpenDmThread(dm)
                                         activeTab = 0
@@ -530,7 +530,7 @@ fun RetroAmpChatPanel(
                                     )
                                     Text(
                                         text = dm.lastText,
-                                        color = RetroAmpColors.TextWhite,
+                                        color = RetroAmpColors.PlaylistActiveText,
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 9.sp,
                                         maxLines = 1,
@@ -539,7 +539,7 @@ fun RetroAmpChatPanel(
                                 }
                                 Text(
                                     text = "OPEN ›",
-                                    color = RetroAmpColors.GoldText,
+                                    color = RetroAmpColors.TitleBarGold,
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 9.sp
                                 )
@@ -558,7 +558,7 @@ fun RetroAmpChatPanel(
             title = {
                 Text(
                     "SET CHAT HANDLE",
-                    color = RetroAmpColors.GoldText,
+                    color = RetroAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
@@ -573,7 +573,7 @@ fun RetroAmpChatPanel(
                     textStyle = TextStyle(color = RetroAmpColors.NeonGreen, fontFamily = FontFamily.Monospace),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = RetroAmpColors.NeonGreen,
-                        unfocusedBorderColor = RetroAmpColors.BevelShadow,
+                        unfocusedBorderColor = RetroAmpColors.BevelDark,
                         focusedContainerColor = RetroAmpColors.LcdBlack,
                         unfocusedContainerColor = RetroAmpColors.LcdBlack
                     )

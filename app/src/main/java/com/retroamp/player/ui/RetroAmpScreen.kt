@@ -407,7 +407,7 @@ fun RetroAmpScreen(
                     ) {
                         Text(
                             text = if (volume <= 0.001f) "MUTE" else "VOL",
-                            color = if (volume <= 0.001f) RetroAmpColors.GoldText else Color(0xFFB7BED6),
+                            color = if (volume <= 0.001f) RetroAmpColors.TitleBarGold else Color(0xFFB7BED6),
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp,

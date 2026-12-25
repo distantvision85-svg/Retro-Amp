@@ -1424,12 +1424,12 @@ class MainActivity : ComponentActivity() {
                 is ImportResult.Added -> {
                     appendTracksToQueue(listOf(res.track))
                     val idx = tracks.indexOfFirst { it.sha256 == res.track.sha256 }
-                    if (idx >= 0) playTrackAt(idx)
+                    if (idx >= 0) playAtIndex(idx)
                     Toast.makeText(this@MainActivity, "Playing shared stream: ${res.track.title}", Toast.LENGTH_SHORT).show()
                 }
                 is ImportResult.Duplicate -> {
                     val idx = tracks.indexOfFirst { it.filePath == url }
-                    if (idx >= 0) playTrackAt(idx)
+                    if (idx >= 0) playAtIndex(idx)
                     Toast.makeText(this@MainActivity, "Playing: $title", Toast.LENGTH_SHORT).show()
                 }
                 is ImportResult.Failed -> {
