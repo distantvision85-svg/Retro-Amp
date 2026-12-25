@@ -62,7 +62,12 @@ val VIS_PRESET_NAMES = listOf(
     "LASER MATRIX",
     "STEREO SCOPE",
     "CYBER RAIN",
-    "COSMIC NEBULA"
+    "COSMIC NEBULA",
+    "ACID TRIP",
+    "OCEAN WAVES",
+    "CLOUD ISLAND",
+    "AURORA FJORD",
+    "FRACTAL LOTUS"
 )
 
 @Composable
@@ -100,7 +105,7 @@ fun RetroAmpVisWindow(
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Box(modifier = Modifier.weight(1f)) {
-                RetroAmpTitleBar("VIS ${presetIndex + 1}/${VIS_PRESET_NAMES.size}: $presetName")
+                RetroAmpTitleBar("${presetIndex + 1}/${VIS_PRESET_NAMES.size} $presetName")
             }
             RetroAmpButton(label = "<", onClick = onPrevPreset, fontSize = 9.sp)
             RetroAmpButton(label = ">", onClick = onCyclePreset, fontSize = 9.sp)

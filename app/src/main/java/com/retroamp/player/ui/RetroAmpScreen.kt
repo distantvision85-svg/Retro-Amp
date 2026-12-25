@@ -60,6 +60,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -1305,14 +1307,14 @@ fun RetroAmpTitleBar(title: String) {
             .fillMaxWidth()
             .height(20.dp)
             .retroAmpLiveTitleBackground()
-            .padding(horizontal = 6.dp),
+            .padding(horizontal = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        // Left classic double horizontal line
+        // Compact left classic double horizontal line
         Box(
             modifier = Modifier
-                .width(14.dp)
+                .width(10.dp)
                 .height(8.dp)
                 .drawBehind {
                     val stroke = 1.1.dp.toPx()
@@ -1320,30 +1322,47 @@ fun RetroAmpTitleBar(title: String) {
                     drawLine(lineColor, Offset(0f, size.height * 0.72f), Offset(size.width, size.height * 0.72f), stroke)
                 }
         )
-        Text(
-            text = title,
-            color = RetroAmpColors.TitleBarGold,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            fontSize = 10.sp,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false)
-        )
-        // Right flexible double horizontal line (fills remaining space cleanly, never wraps)
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .height(8.dp)
-                .drawBehind {
-                    if (size.width >= 6.dp.toPx()) {
-                        val stroke = 1.1.dp.toPx()
-                        drawLine(lineColor, Offset(0f, size.height * 0.28f), Offset(size.width, size.height * 0.28f), stroke)
-                        drawLine(lineColor, Offset(0f, size.height * 0.72f), Offset(size.width, size.height * 0.72f), stroke)
-                    }
+        // Priority layout: title text expands up to full available width; right double-line takes only remaining space
+        Layout(
+            modifier = Modifier.weight(1f),
+            content = {
+                Text(
+                    text = title,
+                    color = RetroAmpColors.TitleBarGold,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Box(
+                    modifier = Modifier
+                        .height(8.dp)
+                        .drawBehind {
+                            if (size.width >= 6.dp.toPx()) {
+                                val stroke = 1.1.dp.toPx()
+                                drawLine(lineColor, Offset(0f, size.height * 0.28f), Offset(size.width, size.height * 0.28f), stroke)
+                                drawLine(lineColor, Offset(0f, size.height * 0.72f), Offset(size.width, size.height * 0.72f), stroke)
+                            }
+                        }
+                )
+            }
+        ) { measurables, constraints ->
+            val gapPx = 4.dp.roundToPx()
+            val textPlaceable = measurables[0].measure(constraints.copy(minWidth = 0))
+            val leftover = (constraints.maxWidth - textPlaceable.width - gapPx).coerceAtLeast(0)
+            val linePlaceable = measurables[1].measure(
+                Constraints.fixedWidth(leftover)
+            )
+            val h = maxOf(textPlaceable.height, linePlaceable.height)
+            layout(constraints.maxWidth, h) {
+                textPlaceable.placeRelative(0, (h - textPlaceable.height) / 2)
+                if (leftover >= 6.dp.roundToPx()) {
+                    linePlaceable.placeRelative(textPlaceable.width + gapPx, (h - linePlaceable.height) / 2)
                 }
-        )
+            }
+        }
         Text(
             text = "■",
             color = RetroAmpColors.BevelLight,

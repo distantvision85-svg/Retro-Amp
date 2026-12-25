@@ -633,12 +633,37 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     // 11: CYBER RAIN — crisp gentle downward rain trail
                     float drip = 0.005 + a.z * 0.003;
                     return vec3(uv.x, uv.y + drip, 0.82);
-                } else {
+                } else if (pid < 12.5) {
                     // 12: COSMIC NEBULA — gentle gravitational swirl around the quasar core
                     float zoom = 0.992 - a.x * 0.005 - a.w * 0.003;
                     float swirl = 0.004 + a.y * 0.004 + 0.002 / (r + 0.45);
                     vec2 w = rot2d(c * zoom, swirl);
                     return vec3(w + 0.5, 0.845);
+                } else if (pid < 13.5) {
+                    // 13: ACID TRIP — melting psychedelic liquid warp + beat swirl
+                    vec2 melt = vec2(
+                        sin(uv.y * 14.0 + t * 1.4 + a.x * 2.0),
+                        cos(uv.x * 14.0 - t * 1.2 + a.y * 2.0)
+                    ) * (0.0045 + a.w * 0.0035);
+                    vec2 w = rot2d(c * (0.990 - a.x * 0.005), 0.008 * sin(t * 0.6)) + melt;
+                    return vec3(w + 0.5, 0.865);
+                } else if (pid < 14.5) {
+                    // 14: OCEAN WAVES — rolling horizontal swell drift
+                    float swellX = sin(uv.y * 18.0 - t * 1.8) * (0.003 + a.x * 0.0025);
+                    return vec3(uv.x + swellX, uv.y - 0.0015, 0.72);
+                } else if (pid < 15.5) {
+                    // 15: CLOUD ISLAND — dreamy slow wind drift across the sky
+                    float breeze = 0.0022 + a.y * 0.0015;
+                    return vec3(uv.x - breeze, uv.y + 0.0005 * sin(t * 0.8), 0.74);
+                } else if (pid < 16.5) {
+                    // 16: AURORA FJORD — gentle upward shimmering curtain lift
+                    float shimmer = sin(uv.x * 16.0 + t * 1.1) * 0.0018;
+                    return vec3(uv.x + shimmer, uv.y + 0.0035 + a.z * 0.002, 0.80);
+                } else {
+                    // 17: FRACTAL LOTUS — breathing sacred-geometry expansion
+                    float breathe = 0.991 - a.x * 0.006 - a.w * 0.004;
+                    vec2 w = rot2d(c * breathe, 0.005 * cos(t * 0.45));
+                    return vec3(w + 0.5, 0.85);
                 }
             }
 
@@ -1009,7 +1034,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     float glyph = step(0.38, fract(sin(floor(uv.y * 56.0) * 19.1 + colId * 7.3 + floor(t * 5.0)) * 4375.5));
                     vec3 rainCol = mix(vec3(0.0, 0.92, 0.32), vec3(0.0, 0.78, 0.98), sp);
                     return vec3(0.72, 1.0, 0.82) * head * (0.85 + beat * 0.25) + rainCol * trail * (0.22 + glyph * 0.55) * (0.50 + sp * 0.65);
-                } else {
+                } else if (pid < 12.5) {
                     // 12: COSMIC NEBULA — reactive emission nebulae, quasar accretion disk, twin jets & supernova ring
                     vec3 acc = vec3(0.0);
 
@@ -1074,6 +1099,273 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     float photonRing = exp(-abs(r - ehR) * 120.0) * (0.95 + beat * 0.45);
                     acc = acc * outsideHole + vec3(1.0, 0.82, 0.38) * photonRing;
                     return acc;
+                } else if (pid < 13.5) {
+                    // 13: ACID TRIP — psychedelic domain-warped liquid tie-dye & kaleidoscopic mandala
+                    vec2 q = rot2d(p, t * 0.18 + bass * 0.35);
+                    float qAng = atan(q.y, q.x);
+                    float qRad = length(q);
+                    // 6-fold kaleidoscope mirror fold blended with organic domain warp
+                    float seg = TAU / 6.0;
+                    float mAng = abs(mod(qAng + PI, seg) - seg * 0.5);
+                    vec2 kp = vec2(cos(mAng), sin(mAng)) * qRad;
+
+                    // Multi-octave liquid domain warp
+                    vec2 w1 = vec2(
+                        sin(kp.y * 4.5 + t * 1.1 + bass * 2.2),
+                        cos(kp.x * 4.5 - t * 0.9 + mid * 2.0)
+                    );
+                    vec2 w2 = vec2(
+                        sin((kp.x + w1.x * 0.55) * 6.0 - t * 1.5),
+                        cos((kp.y + w1.y * 0.55) * 6.0 + t * 1.3)
+                    );
+                    float field = sin((kp.x + w2.x * 0.45) * 7.5 + t * 1.6)
+                                + cos((kp.y + w2.y * 0.45) * 7.5 - t * 1.4)
+                                + sin(qRad * 9.0 - t * 2.6 - bass * 3.5);
+                    float n = fbmFog(kp * 2.8 + w2 * 0.7, t * 0.9);
+                    float bands = 0.5 + 0.5 * sin(field * 2.6 + n * 5.0 + t * 1.8);
+                    float contour = pow(1.0 - abs(fract(field * 0.75 + n * 1.4) * 2.0 - 1.0), 4.0);
+
+                    float sp = specAt(fract(qRad * 0.65 + n * 0.3));
+                    float hue = fract(field * 0.18 + n * 0.55 + t * 0.09 + beat * 0.12);
+                    vec3 col = hsv2rgb(vec3(hue, 0.96, 0.32 + bands * 0.55 + sp * 0.28));
+                    vec3 neonEdge = hsv2rgb(vec3(fract(hue + 0.38), 0.92, 1.0));
+                    col += neonEdge * contour * (0.48 + bass * 0.55 + beat * 0.35);
+
+                    // Pulsing psychedelic eye / mandala core
+                    float eye = exp(-abs(qRad - (0.28 + bass * 0.12 + 0.05 * sin(qAng * 6.0 + t * 3.0))) * 26.0);
+                    col += hsv2rgb(vec3(fract(t * 0.15 + 0.5), 0.88, 1.0)) * eye * (0.75 + beat * 0.5);
+                    return col;
+                } else if (pid < 14.5) {
+                    // 14: OCEAN WAVES — moonlit bioluminescent deep ocean swells & shimmering horizon
+                    float horizon = 0.06 + 0.04 * sin(t * 0.35) + bass * 0.03;
+                    vec3 col = vec3(0.0);
+
+                    if (p.y > horizon) {
+                        // Deep midnight-to-teal twilight sky
+                        float skyT = clamp((p.y - horizon) / 1.1, 0.0, 1.0);
+                        vec3 skyLow = vec3(0.05, 0.24, 0.38) + vec3(0.06, 0.14, 0.18) * mid;
+                        vec3 skyHigh = vec3(0.01, 0.03, 0.11);
+                        col = mix(skyLow, skyHigh, pow(skyT, 0.7));
+
+                        // Glowing harvest/silver moon pulsing subtly to bass
+                        vec2 moonPos = vec2(0.0, horizon + 0.42);
+                        float md = length(p - moonPos);
+                        float moonDisc = smoothstep(0.165, 0.148, md);
+                        float moonHalo = exp(-md * 4.5) * (0.55 + bass * 0.35);
+                        col += vec3(0.45, 0.78, 0.95) * moonHalo;
+                        col = mix(col, vec3(0.92, 0.97, 1.0), moonDisc);
+
+                        // Subtle sky clouds lit by moonlight
+                        float cl = fbmFog(vec2(p.x * 1.4 + t * 0.08, p.y * 3.2), t * 0.3);
+                        col += vec3(0.18, 0.38, 0.52) * smoothstep(0.52, 0.85, cl) * (1.0 - skyT) * 0.45;
+
+                        // Twinkling stars
+                        vec2 sGrid = floor(p * 26.0);
+                        float sh = hash21(sGrid);
+                        if (sh > 0.93) {
+                            vec2 sLocal = fract(p * 26.0) - 0.5;
+                            float tw = 0.5 + 0.5 * sin(t * 5.0 + sh * 40.0) + treb * 0.4;
+                            col += vec3(0.75, 0.92, 1.0) * exp(-length(sLocal) * 14.0) * tw * skyT;
+                        }
+                    } else {
+                        // Perspective ocean plane below horizon
+                        float depth = max(horizon - p.y, 0.008);
+                        float z = 0.32 / depth;
+                        float wx = p.x * z;
+
+                        // Layered rolling ocean waves driven by bass & live spectrum
+                        float sp = specAt(clamp(abs(p.x) * 0.5, 0.0, 1.0));
+                        float w1 = sin(wx * 1.9 + z * 1.4 - t * 2.2) * (0.45 + bass * 0.45);
+                        float w2 = sin(wx * 3.8 - z * 2.1 - t * 3.1 + 1.3) * (0.28 + mid * 0.30);
+                        float w3 = sin(wx * 7.2 + z * 4.0 - t * 4.4) * (0.14 + treb * 0.22);
+                        float waveH = w1 + w2 + w3;
+                        float slope = cos(wx * 1.9 + z * 1.4 - t * 2.2) * 0.6 + cos(wx * 3.8 - z * 2.1 - t * 3.1 + 1.3) * 0.4;
+
+                        // Deep ocean gradient + bioluminescent wave troughs
+                        float distFade = exp(-depth * 1.2);
+                        vec3 deepWater = vec3(0.01, 0.08, 0.19);
+                        vec3 surfTeal = vec3(0.03, 0.38, 0.55);
+                        col = mix(deepWater, surfTeal, clamp(0.35 + waveH * 0.35 + sp * 0.25, 0.0, 1.0));
+
+                        // Crisp glowing bioluminescent foam crests
+                        float crest = smoothstep(0.55, 0.98, waveH + bass * 0.22);
+                        col += vec3(0.18, 0.92, 0.98) * crest * (0.55 + beat * 0.45) * (0.35 + 0.65 * (1.0 - distFade));
+
+                        // Shimmering moonlight reflection pillar across rippling water
+                        float glitter = exp(-abs(p.x + slope * 0.14) * (8.5 + depth * 6.0));
+                        float sparkle = pow(max(0.0, sin(wx * 12.0 + t * 5.0 + slope * 4.0)), 4.0);
+                        col += vec3(0.75, 0.94, 1.0) * glitter * (0.45 + sparkle * 0.75 + beat * 0.25);
+
+                        // Soft horizon mist seam
+                        col = mix(col, vec3(0.10, 0.32, 0.48), exp(-depth * 24.0) * 0.75);
+                    }
+
+                    // 4 layered foreground parallax wave silhouettes for rich depth
+                    for (int i = 0; i < 4; i++) {
+                        float fi = float(i);
+                        float baseY = -0.18 - fi * 0.22;
+                        float freq = 3.2 + fi * 1.1;
+                        float spd = (1.6 + fi * 0.45) * (mod(fi, 2.0) < 0.5 ? 1.0 : -1.0);
+                        float wCurve = baseY
+                            + sin(p.x * freq + t * spd + fi * 2.1) * (0.045 + bass * 0.035)
+                            + cos(p.x * (freq * 2.1) - t * spd * 1.4) * (0.018 + mid * 0.02);
+                        float rim = exp(-abs(p.y - wCurve) * (58.0 - fi * 6.0));
+                        vec3 rimCol = mix(vec3(0.12, 0.82, 0.98), vec3(0.55, 0.98, 1.0), fi / 3.0);
+                        col += rimCol * rim * (0.50 + beat * 0.35);
+                    }
+                    return col;
+                } else if (pid < 15.5) {
+                    // 15: CLOUD ISLAND — dreamy floating sky island above glowing cumulus clouds & waterfall
+                    // Golden-hour to twilight pastel sky gradient
+                    float skyY = clamp((p.y + 1.0) * 0.5, 0.0, 1.0);
+                    vec3 zenith = vec3(0.07, 0.11, 0.34);
+                    vec3 midSky = vec3(0.32, 0.22, 0.52);
+                    vec3 warmHoriz = vec3(0.96, 0.52, 0.36);
+                    vec3 col = mix(warmHoriz, midSky, smoothstep(0.05, 0.55, skyY));
+                    col = mix(col, zenith, smoothstep(0.50, 1.0, skyY));
+
+                    // Radiant sun behind the floating island + volumetric crepuscular rays
+                    vec2 sunPos = vec2(0.0, 0.16 + bass * 0.03);
+                    vec2 toSun = p - sunPos;
+                    float sunD = length(toSun);
+                    float sunAng = atan(toSun.y, toSun.x);
+                    float rays = 0.5 + 0.5 * sin(sunAng * 10.0 + t * 0.45);
+                    float rayGlow = pow(rays, 3.0) * exp(-sunD * 1.4) * (0.35 + mid * 0.35);
+                    col += vec3(1.0, 0.84, 0.52) * (exp(-sunD * 3.8) * 0.72 + rayGlow);
+
+                    // Floating sky island bobbing gently to the music
+                    float bob = sin(t * 1.15) * 0.035 + bass * 0.03;
+                    vec2 ip = p - vec2(0.0, 0.12 + bob);
+                    // Top grassy plateau dome + rocky tapered underside
+                    float islandW = 0.44;
+                    float topCurve = 0.11 * cos(clamp(ip.x / islandW, -1.0, 1.0) * 1.57)
+                                   + 0.03 * sin(ip.x * 16.0);
+                    float botCurve = -0.34 * pow(max(0.0, 1.0 - abs(ip.x) / islandW), 1.35)
+                                   + 0.03 * sin(ip.x * 24.0 + 1.2);
+                    float inIsland = step(abs(ip.x), islandW) * smoothstep(botCurve - 0.015, botCurve + 0.01, ip.y)
+                                   * smoothstep(topCurve + 0.015, topCurve - 0.01, ip.y);
+                    // Island coloring: emerald top crown + warm violet-slate cliff underside
+                    vec3 cliffCol = mix(vec3(0.14, 0.10, 0.24), vec3(0.32, 0.24, 0.38), smoothstep(botCurve, topCurve, ip.y));
+                    vec3 grassCol = vec3(0.12, 0.68, 0.46) + vec3(0.15, 0.30, 0.12) * beat;
+                    vec3 islandCol = mix(cliffCol, grassCol, smoothstep(topCurve - 0.045, topCurve - 0.01, ip.y));
+                    // Glowing crystal / sanctuary spire on top of island
+                    float spire = smoothstep(0.045, 0.0, abs(ip.x)) * smoothstep(topCurve - 0.01, topCurve + 0.01, ip.y)
+                                * smoothstep(topCurve + 0.22 + bass * 0.05, topCurve + 0.02, ip.y);
+                    col = mix(col, islandCol, inIsland);
+                    col += vec3(0.55, 0.96, 1.0) * spire * (0.85 + beat * 0.55);
+
+                    // Cascading luminescent waterfall pouring off the island edge into the cloud sea
+                    float wfX = ip.x - 0.10;
+                    float wfWidth = 0.028 + 0.010 * sin(ip.y * 22.0 + t * 7.0);
+                    float wfMask = smoothstep(wfWidth, 0.0, abs(wfX)) * smoothstep(0.05, -0.02, ip.y) * smoothstep(-0.95, -0.55, ip.y);
+                    float wfFlow = 0.65 + 0.35 * sin(ip.y * 34.0 + t * 9.5);
+                    col += vec3(0.50, 0.92, 1.0) * wfMask * wfFlow * (0.75 + treb * 0.4);
+
+                    // Floating audio-reactive halo ring orbiting the island
+                    vec2 ringP = vec2(ip.x, ip.y * 3.4 + 0.18);
+                    float ringD = abs(length(ringP) - (0.64 + bass * 0.08));
+                    col += vec3(1.0, 0.78, 0.42) * exp(-ringD * 42.0) * (0.55 + beat * 0.45);
+
+                    // Sea of billowing backlit cumulus clouds below the island
+                    for (int i = 0; i < 3; i++) {
+                        float fi = float(i);
+                        float cSpeed = (0.14 + fi * 0.09) * t;
+                        float cBase = -0.34 - fi * 0.20;
+                        float cNoise = fbmFog(vec2(p.x * (1.8 + fi * 0.5) + cSpeed, fi * 3.1), t * 0.25);
+                        float cTop = cBase + cNoise * (0.34 + bass * 0.06);
+                        float cMask = smoothstep(cTop + 0.05, cTop - 0.06, p.y);
+                        float rim = exp(-abs(p.y - cTop) * 26.0);
+                        vec3 cBody = mix(vec3(0.22, 0.18, 0.38), vec3(0.88, 0.70, 0.78), 0.35 + fi * 0.25);
+                        vec3 cLit = cBody + vec3(1.0, 0.84, 0.62) * rim * (0.75 + mid * 0.35);
+                        col = mix(col, cLit, cMask * (0.72 + fi * 0.12));
+                    }
+                    return col;
+                } else if (pid < 16.5) {
+                    // 16: AURORA FJORD — northern lights curtains over mountain silhouettes & mirror lake
+                    float waterLine = -0.24;
+                    float isWater = step(p.y, waterLine);
+                    vec2 spPos = p;
+                    if (isWater > 0.5) {
+                        // Mirror reflection with bass-driven water ripples
+                        float distW = max(waterLine - p.y, 0.005);
+                        spPos.y = waterLine + distW;
+                        spPos.x += sin(distW * 55.0 - t * 4.2) * (0.014 + bass * 0.020);
+                    }
+
+                    // Starry arctic midnight sky
+                    float skyT = clamp((spPos.y - waterLine) / 1.25, 0.0, 1.0);
+                    vec3 col = mix(vec3(0.02, 0.07, 0.14), vec3(0.01, 0.02, 0.07), skyT);
+
+                    // 3 undulating vertical aurora borealis curtains
+                    for (int i = 0; i < 3; i++) {
+                        float fi = float(i);
+                        float waveX = spPos.x * (1.6 + fi * 0.55) + sin(spPos.y * 2.2 + t * (0.55 + fi * 0.18) + fi * 2.0) * 0.65;
+                        float curtain = sin(waveX * 3.1 + t * (0.7 + fi * 0.22)) * 0.5 + 0.5;
+                        float fold = pow(curtain, 3.2);
+                        float bandBase = waterLine + 0.20 + fi * 0.16 + 0.08 * sin(spPos.x * 2.4 + t * 0.6 + fi);
+                        float verticalMask = smoothstep(bandBase - 0.08, bandBase + 0.12, spPos.y)
+                                           * exp(-max(spPos.y - bandBase, 0.0) * (2.6 - bass * 0.6));
+                        float spEnergy = specAt(clamp((spPos.x + 1.2) * 0.42, 0.0, 1.0));
+                        vec3 aCol = mix(
+                            vec3(0.04, 0.96, 0.56),
+                            mix(vec3(0.10, 0.72, 1.0), vec3(0.76, 0.22, 0.98), fi * 0.45),
+                            clamp((spPos.y - bandBase) * 1.6 + mid * 0.3, 0.0, 1.0)
+                        );
+                        col += aCol * fold * verticalMask * (0.62 + spEnergy * 0.75 + beat * 0.35);
+                    }
+
+                    // Crisp alpine fjord mountain ridge silhouette
+                    float mtn = waterLine + 0.04
+                              + abs(sin(spPos.x * 2.3 + 0.6)) * 0.22
+                              + abs(cos(spPos.x * 5.1 - 0.4)) * 0.09
+                              + noise2d(vec2(spPos.x * 8.0, 1.5)) * 0.04;
+                    float inMtn = smoothstep(mtn + 0.012, mtn - 0.008, spPos.y);
+                    col = mix(col, vec3(0.015, 0.025, 0.055), inMtn);
+
+                    if (isWater > 0.5) {
+                        // Darken & tint lake reflection + shoreline shimmer
+                        col *= vec3(0.68, 0.80, 0.92);
+                        col += vec3(0.12, 0.78, 0.68) * exp(-abs(p.y - waterLine) * 85.0) * (0.45 + bass * 0.4);
+                    } else {
+                        // Crisp arctic stars above the mountains
+                        vec2 sCell = floor(spPos * 28.0);
+                        float h = hash21(sCell);
+                        if (h > 0.94 && inMtn < 0.2) {
+                            float d = length(fract(spPos * 28.0) - 0.5);
+                            col += vec3(0.82, 0.95, 1.0) * exp(-d * 15.0) * (0.55 + 0.45 * sin(t * 6.0 + h * 50.0) + treb * 0.4);
+                        }
+                    }
+                    return col;
+                } else {
+                    // 17: FRACTAL LOTUS — sacred-geometry blooming mandala with recursive petals
+                    vec3 col = vec3(0.01, 0.005, 0.03);
+                    float pulseR = 1.0 + bass * 0.16 + beat * 0.08;
+
+                    for (int i = 0; i < 5; i++) {
+                        float fi = float(i);
+                        float petals = 6.0 + fi * 4.0;
+                        float dir = mod(fi, 2.0) < 0.5 ? 1.0 : -1.0;
+                        vec2 lp = rot2d(p, t * (0.14 + fi * 0.05) * dir + bass * 0.15 * dir);
+                        float a = atan(lp.y, lp.x);
+                        float rad = length(lp);
+
+                        float sp = specAt(clamp(fi / 5.0 + abs(sin(a * petals * 0.5)) * 0.18, 0.0, 1.0));
+                        float targetR = (0.17 + fi * 0.175) * pulseR * (0.82 + 0.24 * cos(a * petals) + sp * 0.18);
+                        float d = abs(rad - targetR);
+                        float petalGlow = exp(-d * (42.0 - fi * 3.5));
+                        float innerFill = smoothstep(targetR + 0.015, targetR - 0.06, rad) * 0.09;
+
+                        float hue = fract(0.76 + fi * 0.14 + t * 0.05 + sin(a * petals * 0.5) * 0.06);
+                        vec3 pCol = hsv2rgb(vec3(hue, 0.88, 1.0));
+                        col += pCol * (petalGlow * (0.72 + beat * 0.45) + innerFill);
+                    }
+
+                    // Golden-ratio sacred core jewel + outward harmonic ripple
+                    float core = exp(-r * 11.0) * (0.85 + bass * 0.55);
+                    float ripple = exp(-abs(r - fract(t * 0.45) * 1.45) * 32.0) * (0.42 + beat * 0.55);
+                    col += vec3(1.0, 0.86, 0.45) * core;
+                    col += hsv2rgb(vec3(fract(t * 0.12 + 0.52), 0.85, 1.0)) * ripple;
+                    return col;
                 }
             }
 
