@@ -42,23 +42,30 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+private val PUBLIC_LOUNGE_CODES = setOf("#lounge", "#synthwave", "#rock", "#chill", "#vinyl")
+
 @Composable
 fun RetroAmpChatPanel(
     myClientId: String,
     myHandle: String,
     activeRoom: String,
     activeRoomLabel: String,
+    activeRoomPassphrase: String,
+    isE2eeActive: Boolean,
     isOnline: Boolean,
     statusError: String?,
     rooms: List<ChatRoom>,
     messages: List<ChatMessage>,
     onlineUsers: List<ChatUser>,
     dmThreads: List<ChatDmThread>,
+    mutedUserIds: Set<String>,
     canShareNowPlaying: Boolean,
     onSelectRoom: (String, String) -> Unit,
     onCreatePrivateRoom: () -> Unit,
+    onSetRoomPassphrase: (String, String) -> Unit,
     onOpenDm: (ChatUser) -> Unit,
     onOpenDmThread: (ChatDmThread) -> Unit,
+    onToggleMuteUser: (String) -> Unit,
     onSendMessage: (String) -> Unit,
     onShareNowPlaying: () -> Unit,
     onPlaySharedTrack: (String, String) -> Unit,
@@ -72,11 +79,18 @@ fun RetroAmpChatPanel(
     var joinCodeText by remember { mutableStateOf("") }
     var showHandleDialog by remember { mutableStateOf(false) }
     var handleDraft by remember(myHandle) { mutableStateOf(myHandle) }
+    var showKeyDialog by remember { mutableStateOf(false) }
+    var keyDraft by remember(activeRoom, activeRoomPassphrase) { mutableStateOf(activeRoomPassphrase) }
+
+    val isPrivateRoom = !activeRoom.startsWith("dm:") && activeRoom.lowercase() !in PUBLIC_LOUNGE_CODES
+    val visibleMessages = remember(messages, mutedUserIds) {
+        messages.filter { it.senderId !in mutedUserIds }
+    }
 
     val listState = rememberLazyListState()
-    LaunchedEffect(messages.size, activeRoom, activeTab) {
-        if (activeTab == 0 && messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.lastIndex)
+    LaunchedEffect(visibleMessages.size, activeRoom, activeTab) {
+        if (activeTab == 0 && visibleMessages.isNotEmpty()) {
+            listState.animateScrollToItem(visibleMessages.lastIndex)
         }
     }
 
@@ -96,8 +110,20 @@ fun RetroAmpChatPanel(
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Box(modifier = Modifier.weight(1f)) {
-                val badge = if (isOnline) "● ONLINE" else "○ OFFLINE"
-                RetroAmpTitleBar("CHAT $activeRoomLabel [$badge]")
+                val lock = if (isE2eeActive) "🔒 " else ""
+                val badge = if (isOnline) "● ON" else "○ OFF"
+                RetroAmpTitleBar("${lock}CHAT $activeRoomLabel [$badge]")
+            }
+            if (isPrivateRoom) {
+                RetroAmpButton(
+                    label = if (activeRoomPassphrase.isNotBlank()) "KEY*" else "KEY",
+                    onClick = {
+                        keyDraft = activeRoomPassphrase
+                        showKeyDialog = true
+                    },
+                    active = activeRoomPassphrase.isNotBlank(),
+                    fontSize = 9.sp
+                )
             }
             RetroAmpButton(
                 label = "NAME",
@@ -177,10 +203,16 @@ fun RetroAmpChatPanel(
                         .retroAmpBevel(recessed = true)
                         .padding(5.dp)
                 ) {
-                    if (messages.isEmpty()) {
+                    if (visibleMessages.isEmpty()) {
+                        val encNote = when {
+                            activeRoom.startsWith("dm:") && isE2eeActive -> "\n🔒 End-to-End Encrypted DM (ECDH P-256 + AES-256-GCM)"
+                            isPrivateRoom && activeRoomPassphrase.isNotBlank() -> "\n🔒 E2EE Private Room (KEY: $activeRoomPassphrase)"
+                            isPrivateRoom -> "\nTap KEY above to set a shared E2EE passphrase."
+                            else -> "\nSay hi or tap ♫ to share your current track!"
+                        }
                         Text(
                             text = if (isOnline) {
-                                "Connected to $activeRoomLabel as $myHandle.\nSay hi or tap SHARE to post your current track!"
+                                "Connected to $activeRoomLabel as $myHandle.$encNote"
                             } else {
                                 "Connecting to Retro-Amp Online Lounge...\n(Requires internet connection)"
                             },
@@ -193,7 +225,7 @@ fun RetroAmpChatPanel(
                             state = listState,
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            items(messages, key = { it.id }) { msg ->
+                            items(visibleMessages, key = { it.id }) { msg ->
                                 val isMine = msg.senderId == myClientId
                                 val ts = if (msg.createdAtMs > 0L) timeFmt.format(Date(msg.createdAtMs)) else ""
                                 Column(
@@ -207,7 +239,7 @@ fun RetroAmpChatPanel(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "[$ts] ",
+                                            text = "[$ts] ${if (msg.encrypted) "🔒 " else ""}",
                                             color = RetroAmpColors.DimGreen,
                                             fontFamily = FontFamily.Monospace,
                                             fontSize = 9.sp
@@ -272,7 +304,7 @@ fun RetroAmpChatPanel(
                         onValueChange = { if (it.length <= 500) draftText = it },
                         placeholder = {
                             Text(
-                                "Message $activeRoomLabel...",
+                                if (isE2eeActive) "🔒 Encrypted message..." else "Message $activeRoomLabel...",
                                 color = RetroAmpColors.DimGreen,
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 10.sp
@@ -330,7 +362,7 @@ fun RetroAmpChatPanel(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RetroAmpButton(
-                            label = "+ PRIVATE ROOM",
+                            label = "+ 🔒 ROOM",
                             onClick = {
                                 onCreatePrivateRoom()
                                 activeTab = 0
@@ -436,7 +468,7 @@ fun RetroAmpChatPanel(
                 ) {
                     item {
                         Text(
-                            text = "ONLINE LISTENERS (TAP TO DM)",
+                            text = "ONLINE LISTENERS (TAP FOR 🔒 E2EE DM)",
                             color = RetroAmpColors.TitleBarGold,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
@@ -455,6 +487,7 @@ fun RetroAmpChatPanel(
                     } else {
                         items(onlineUsers, key = { "u_${it.clientId}" }) { user ->
                             val isMe = user.clientId == myClientId
+                            val isMuted = user.clientId in mutedUserIds
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -464,7 +497,8 @@ fun RetroAmpChatPanel(
                                         activeTab = 0
                                     }
                                     .padding(horizontal = 6.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
@@ -486,11 +520,17 @@ fun RetroAmpChatPanel(
                                     }
                                 }
                                 if (!isMe) {
+                                    RetroAmpButton(
+                                        label = if (isMuted) "UNMUTE" else "MUTE",
+                                        onClick = { onToggleMuteUser(user.clientId) },
+                                        active = isMuted,
+                                        fontSize = 8.sp
+                                    )
                                     Text(
-                                        text = "DM ›",
+                                        text = "🔒DM ›",
                                         color = RetroAmpColors.TitleBarGold,
                                         fontFamily = FontFamily.Monospace,
-                                        fontSize = 10.sp
+                                        fontSize = 9.sp
                                     )
                                 }
                             }
@@ -501,7 +541,7 @@ fun RetroAmpChatPanel(
                         item {
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "DIRECT MESSAGES",
+                                text = "🔒 ENCRYPTED DIRECT MESSAGES",
                                 color = RetroAmpColors.TitleBarGold,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
@@ -593,6 +633,57 @@ fun RetroAmpChatPanel(
             },
             dismissButton = {
                 RetroAmpButton(label = "CANCEL", onClick = { showHandleDialog = false })
+            }
+        )
+    }
+
+    if (showKeyDialog) {
+        AlertDialog(
+            onDismissRequest = { showKeyDialog = false },
+            containerColor = RetroAmpColors.ChassisDark,
+            title = {
+                Text(
+                    "🔒 ROOM E2EE KEY ($activeRoom)",
+                    color = RetroAmpColors.TitleBarGold,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Share this room code & passphrase with friends. Messages are AES-256-GCM encrypted on-device.",
+                        color = RetroAmpColors.PlaylistActiveText,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp
+                    )
+                    OutlinedTextField(
+                        value = keyDraft,
+                        onValueChange = { if (it.length <= 48) keyDraft = it },
+                        singleLine = true,
+                        label = { Text("Room Passphrase", fontFamily = FontFamily.Monospace, fontSize = 11.sp) },
+                        textStyle = TextStyle(color = RetroAmpColors.TitleBarGold, fontFamily = FontFamily.Monospace),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = RetroAmpColors.TitleBarGold,
+                            unfocusedBorderColor = RetroAmpColors.BevelDark,
+                            focusedContainerColor = RetroAmpColors.LcdBlack,
+                            unfocusedContainerColor = RetroAmpColors.LcdBlack
+                        )
+                    )
+                }
+            },
+            confirmButton = {
+                RetroAmpButton(
+                    label = "SAVE KEY",
+                    onClick = {
+                        onSetRoomPassphrase(activeRoom, keyDraft.trim())
+                        showKeyDialog = false
+                    }
+                )
+            },
+            dismissButton = {
+                RetroAmpButton(label = "CANCEL", onClick = { showKeyDialog = false })
             }
         )
     }

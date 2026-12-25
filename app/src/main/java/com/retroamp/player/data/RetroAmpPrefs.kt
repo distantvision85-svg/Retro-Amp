@@ -166,4 +166,49 @@ object RetroAmpPrefs {
         val clean = url.trim().trimEnd('/').ifBlank { DEFAULT_CHAT_SERVER_URL }
         prefs(context).edit().putString("chat_server_url", clean).apply()
     }
+
+    fun getChatSessionToken(context: Context): String =
+        prefs(context).getString("chat_session_token", "") ?: ""
+
+    fun setChatSessionToken(context: Context, token: String) {
+        prefs(context).edit().putString("chat_session_token", token.trim()).apply()
+    }
+
+    fun getChatEcPublicKey(context: Context): String =
+        prefs(context).getString("chat_ec_public_key", "") ?: ""
+
+    fun getChatEcPrivateKey(context: Context): String =
+        prefs(context).getString("chat_ec_private_key", "") ?: ""
+
+    fun saveChatEcKeyPair(context: Context, publicKeyB64: String, privateKeyB64: String) {
+        prefs(context).edit()
+            .putString("chat_ec_public_key", publicKeyB64)
+            .putString("chat_ec_private_key", privateKeyB64)
+            .apply()
+    }
+
+    fun getChatRoomPassphrase(context: Context, roomCode: String): String {
+        val key = "chat_room_key_${roomCode.trim().lowercase()}"
+        return prefs(context).getString(key, "") ?: ""
+    }
+
+    fun setChatRoomPassphrase(context: Context, roomCode: String, passphrase: String) {
+        val key = "chat_room_key_${roomCode.trim().lowercase()}"
+        val clean = passphrase.trim()
+        val editor = prefs(context).edit()
+        if (clean.isBlank()) editor.remove(key) else editor.putString(key, clean)
+        editor.apply()
+    }
+
+    fun getMutedChatUsers(context: Context): Set<String> =
+        HashSet(prefs(context).getStringSet("chat_muted_users", emptySet()) ?: emptySet())
+
+    fun toggleMutedChatUser(context: Context, userId: String): Set<String> {
+        val updated = getMutedChatUsers(context).toMutableSet()
+        if (!updated.add(userId)) {
+            updated.remove(userId)
+        }
+        prefs(context).edit().putStringSet("chat_muted_users", HashSet(updated)).apply()
+        return updated
+    }
 }

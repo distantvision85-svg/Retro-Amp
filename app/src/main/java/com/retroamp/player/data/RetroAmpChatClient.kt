@@ -20,7 +20,8 @@ data class ChatUser(
     val clientId: String,
     val handle: String,
     val room: String,
-    val nowPlaying: String
+    val nowPlaying: String,
+    val publicKey: String = ""
 )
 
 data class ChatMessage(
@@ -31,13 +32,15 @@ data class ChatMessage(
     val text: String,
     val trackTitle: String,
     val trackUrl: String,
-    val createdAtMs: Long
+    val createdAtMs: Long,
+    val encrypted: Boolean = false
 )
 
 data class ChatDmThread(
     val room: String,
     val peerId: String,
     val peerHandle: String,
+    val peerPublicKey: String,
     val peerOnline: Boolean,
     val lastText: String,
     val lastSenderHandle: String,
@@ -50,7 +53,8 @@ data class ChatMessagesBatch(
     val messages: List<ChatMessage>,
     val latestId: Long,
     val onlineInRoom: List<ChatUser>,
-    val onlineUsers: List<ChatUser>
+    val onlineUsers: List<ChatUser>,
+    val peerPublicKey: String = ""
 )
 
 data class ChatRoomsBatch(
@@ -58,9 +62,11 @@ data class ChatRoomsBatch(
     val onlineUsers: List<ChatUser>
 )
 
+class ChatSessionExpiredException(message: String) : IllegalStateException(message)
+
 object RetroAmpChatClient {
 
-    private const val USER_AGENT = "Retro-Amp/1.8.0 (Android)"
+    private const val USER_AGENT = "Retro-Amp/1.8.2 (Android)"
     private const val CONNECT_TIMEOUT_MS = 10_000
     private const val READ_TIMEOUT_MS = 12_000
 
@@ -73,7 +79,12 @@ object RetroAmpChatClient {
 
     private fun enc(v: String): String = URLEncoder.encode(v, "UTF-8")
 
-    private fun requestJson(method: String, fullUrl: String, body: JSONObject? = null): JSONObject {
+    private fun requestJson(
+        method: String,
+        fullUrl: String,
+        sessionToken: String = "",
+        body: JSONObject? = null
+    ): JSONObject {
         var conn: HttpURLConnection? = null
         try {
             conn = (URL(fullUrl).openConnection() as HttpURLConnection).apply {
@@ -82,6 +93,9 @@ object RetroAmpChatClient {
                 readTimeout = READ_TIMEOUT_MS
                 setRequestProperty("User-Agent", USER_AGENT)
                 setRequestProperty("Accept", "application/json")
+                if (sessionToken.isNotBlank()) {
+                    setRequestProperty("X-Chat-Token", sessionToken)
+                }
                 if (body != null) {
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -96,6 +110,9 @@ object RetroAmpChatClient {
             val stream = if (code in 200..299) conn.inputStream else (conn.errorStream ?: conn.inputStream)
             val text = BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { it.readText() }
             val json = if (text.isNotBlank()) JSONObject(text) else JSONObject()
+            if (code == 401) {
+                throw ChatSessionExpiredException(json.optString("error", "session_expired"))
+            }
             if (code !in 200..299) {
                 val err = json.optString("error", "HTTP $code")
                 throw IllegalStateException(err)
@@ -119,7 +136,8 @@ object RetroAmpChatClient {
                     clientId = o.optString("client_id", ""),
                     handle = o.optString("handle", "Listener"),
                     room = o.optString("room", "#lounge"),
-                    nowPlaying = o.optString("now_playing", "")
+                    nowPlaying = o.optString("now_playing", ""),
+                    publicKey = o.optString("public_key", "")
                 )
             )
         }
@@ -144,35 +162,35 @@ object RetroAmpChatClient {
         return out
     }
 
-    private fun parseMessage(o: JSONObject): ChatMessage = ChatMessage(
-        id = o.optLong("id", 0L),
-        room = o.optString("room", "#lounge"),
-        senderId = o.optString("sender_id", ""),
-        senderHandle = o.optString("sender_handle", "Listener"),
-        text = o.optString("text", ""),
-        trackTitle = o.optString("track_title", ""),
-        trackUrl = o.optString("track_url", ""),
-        createdAtMs = o.optLong("created_at", 0L)
-    )
+    private fun parseMessage(o: JSONObject): ChatMessage {
+        val raw = o.optString("text", "")
+        return ChatMessage(
+            id = o.optLong("id", 0L),
+            room = o.optString("room", "#lounge"),
+            senderId = o.optString("sender_id", ""),
+            senderHandle = o.optString("sender_handle", "Listener"),
+            text = raw,
+            trackTitle = o.optString("track_title", ""),
+            trackUrl = o.optString("track_url", ""),
+            createdAtMs = o.optLong("created_at", 0L),
+            encrypted = RetroAmpChatCrypto.isEncrypted(raw)
+        )
+    }
 
-    fun sendPresence(
+    fun register(
         baseUrl: String,
         clientId: String,
         handle: String,
-        room: String,
-        nowPlaying: String
-    ): ChatRoomsBatch {
-        val url = "${cleanBase(baseUrl)}/api/retro-amp/chat/presence"
+        publicKey: String,
+        existingToken: String = ""
+    ): String {
+        val url = "${cleanBase(baseUrl)}/api/retro-amp/chat/register"
         val payload = JSONObject()
             .put("client_id", clientId)
             .put("handle", handle)
-            .put("room", room)
-            .put("now_playing", nowPlaying)
-        val res = requestJson("POST", url, payload)
-        return ChatRoomsBatch(
-            rooms = parseRooms(res.optJSONArray("rooms")),
-            onlineUsers = parseUsers(res.optJSONArray("online_users"))
-        )
+            .put("public_key", publicKey)
+        val res = requestJson("POST", url, sessionToken = existingToken, body = payload)
+        return res.optString("session_token", existingToken)
     }
 
     fun fetchRooms(baseUrl: String): ChatRoomsBatch {
@@ -184,12 +202,17 @@ object RetroAmpChatClient {
         )
     }
 
-    fun createPrivateRoom(baseUrl: String, clientId: String, handle: String): String {
+    fun createPrivateRoom(
+        baseUrl: String,
+        clientId: String,
+        sessionToken: String,
+        handle: String
+    ): String {
         val url = "${cleanBase(baseUrl)}/api/retro-amp/chat/rooms/create"
         val payload = JSONObject()
             .put("client_id", clientId)
             .put("handle", handle)
-        val res = requestJson("POST", url, payload)
+        val res = requestJson("POST", url, sessionToken = sessionToken, body = payload)
         return res.optString("room", "#lounge")
     }
 
@@ -198,6 +221,7 @@ object RetroAmpChatClient {
         room: String,
         sinceId: Long,
         clientId: String,
+        sessionToken: String,
         handle: String,
         nowPlaying: String
     ): ChatMessagesBatch {
@@ -210,7 +234,7 @@ object RetroAmpChatClient {
             if (nowPlaying.isNotBlank()) append("&now_playing=").append(enc(nowPlaying))
         }
         val url = "${cleanBase(baseUrl)}/api/retro-amp/chat/messages?$q"
-        val res = requestJson("GET", url)
+        val res = requestJson("GET", url, sessionToken = sessionToken)
         val msgArr = res.optJSONArray("messages")
         val msgs = ArrayList<ChatMessage>(msgArr?.length() ?: 0)
         if (msgArr != null) {
@@ -224,13 +248,15 @@ object RetroAmpChatClient {
             messages = msgs,
             latestId = res.optLong("latest_id", sinceId),
             onlineInRoom = parseUsers(res.optJSONArray("online_in_room")),
-            onlineUsers = parseUsers(res.optJSONArray("online_users"))
+            onlineUsers = parseUsers(res.optJSONArray("online_users")),
+            peerPublicKey = res.optString("peer_public_key", "")
         )
     }
 
     fun sendMessage(
         baseUrl: String,
         clientId: String,
+        sessionToken: String,
         handle: String,
         room: String,
         text: String,
@@ -247,14 +273,14 @@ object RetroAmpChatClient {
             .put("track_title", trackTitle)
             .put("track_url", trackUrl)
             .put("now_playing", nowPlaying)
-        val res = requestJson("POST", url, payload)
+        val res = requestJson("POST", url, sessionToken = sessionToken, body = payload)
         val msgObj = res.optJSONObject("message") ?: throw IllegalStateException("Missing message in response")
         return parseMessage(msgObj)
     }
 
-    fun fetchDms(baseUrl: String, clientId: String): List<ChatDmThread> {
+    fun fetchDms(baseUrl: String, clientId: String, sessionToken: String): List<ChatDmThread> {
         val url = "${cleanBase(baseUrl)}/api/retro-amp/chat/dms?client_id=${enc(clientId)}"
-        val res = requestJson("GET", url)
+        val res = requestJson("GET", url, sessionToken = sessionToken)
         val arr = res.optJSONArray("threads") ?: return emptyList()
         val out = ArrayList<ChatDmThread>(arr.length())
         for (i in 0 until arr.length()) {
@@ -264,6 +290,7 @@ object RetroAmpChatClient {
                     room = o.optString("room", ""),
                     peerId = o.optString("peer_id", ""),
                     peerHandle = o.optString("peer_handle", "Listener"),
+                    peerPublicKey = o.optString("peer_public_key", ""),
                     peerOnline = o.optBoolean("peer_online", false),
                     lastText = o.optString("last_text", ""),
                     lastSenderHandle = o.optString("last_sender_handle", ""),

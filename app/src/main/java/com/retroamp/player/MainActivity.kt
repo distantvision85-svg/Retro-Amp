@@ -51,8 +51,11 @@ import com.retroamp.player.data.RetroAmpPrefs
 import com.retroamp.player.data.ChatDmThread
 import com.retroamp.player.data.ChatMessage
 import com.retroamp.player.data.ChatRoom
+import com.retroamp.player.data.ChatEcKeyPair
+import com.retroamp.player.data.ChatSessionExpiredException
 import com.retroamp.player.data.ChatUser
 import com.retroamp.player.data.RetroAmpChatClient
+import com.retroamp.player.data.RetroAmpChatCrypto
 import com.retroamp.player.data.Track
 import com.retroamp.player.service.AudioEqController
 import com.retroamp.player.service.PlaybackService
@@ -96,6 +99,11 @@ class MainActivity : ComponentActivity() {
     private var chatMessages by mutableStateOf<List<ChatMessage>>(emptyList())
     private var chatOnlineUsers by mutableStateOf<List<ChatUser>>(emptyList())
     private var chatDmThreads by mutableStateOf<List<ChatDmThread>>(emptyList())
+    private var chatSessionToken by mutableStateOf("")
+    private var chatKeyPair: ChatEcKeyPair? = null
+    private var chatPeerPublicKey by mutableStateOf("")
+    private var chatRoomPassphrase by mutableStateOf("")
+    private var chatMutedUserIds by mutableStateOf<Set<String>>(emptySet())
     private var chatLatestId = 0L
     private var fullscreenVideo by mutableStateOf(false)
     private var showEq by mutableStateOf(false)
@@ -243,6 +251,10 @@ class MainActivity : ComponentActivity() {
         chatServerUrl = RetroAmpPrefs.getChatServerUrl(this)
         chatRoom = RetroAmpPrefs.getChatRoom(this)
         chatRoomLabel = if (chatRoom.startsWith("dm:")) "DM" else chatRoom
+        chatSessionToken = RetroAmpPrefs.getChatSessionToken(this)
+        chatKeyPair = RetroAmpChatCrypto.ensureKeyPair(this)
+        chatRoomPassphrase = RetroAmpPrefs.getChatRoomPassphrase(this, chatRoom)
+        chatMutedUserIds = RetroAmpPrefs.getMutedChatUsers(this)
 
         connectMediaController()
 
@@ -659,12 +671,15 @@ class MainActivity : ComponentActivity() {
                 chatHandle = chatHandle,
                 chatRoom = chatRoom,
                 chatRoomLabel = chatRoomLabel,
+                chatRoomPassphrase = chatRoomPassphrase,
+                chatE2eeActive = isChatE2eeActive(),
                 chatOnline = chatOnline,
                 chatError = chatError,
                 chatRooms = chatRooms,
                 chatMessages = chatMessages,
                 chatOnlineUsers = chatOnlineUsers,
                 chatDmThreads = chatDmThreads,
+                chatMutedUserIds = chatMutedUserIds,
                 onToggleChat = {
                     showChat = !showChat
                     if (showChat) {
@@ -675,6 +690,8 @@ class MainActivity : ComponentActivity() {
                 onSelectChatRoom = { code, label ->
                     chatRoom = code
                     chatRoomLabel = label
+                    chatPeerPublicKey = ""
+                    chatRoomPassphrase = RetroAmpPrefs.getChatRoomPassphrase(this@MainActivity, code)
                     if (!code.startsWith("dm:")) {
                         RetroAmpPrefs.setChatRoom(this@MainActivity, code)
                     }
@@ -682,18 +699,35 @@ class MainActivity : ComponentActivity() {
                     chatMessages = emptyList()
                 },
                 onCreatePrivateChatRoom = { createPrivateChatRoom() },
+                onSetChatRoomPassphrase = { roomCode, passphrase ->
+                    RetroAmpPrefs.setChatRoomPassphrase(this@MainActivity, roomCode, passphrase)
+                    chatRoomPassphrase = passphrase.trim()
+                    chatLatestId = 0L
+                    chatMessages = emptyList()
+                    lifecycleScope.launch { pollChatOnce(fetchDirectory = false) }
+                },
                 onOpenChatDm = { user ->
                     val dmRoom = RetroAmpChatClient.dmRoomId(chatClientId, user.clientId)
                     chatRoom = dmRoom
                     chatRoomLabel = "@${user.handle}"
+                    chatPeerPublicKey = user.publicKey
+                    chatRoomPassphrase = ""
                     chatLatestId = 0L
                     chatMessages = emptyList()
                 },
                 onOpenChatDmThread = { dm ->
                     chatRoom = dm.room
                     chatRoomLabel = "@${dm.peerHandle}"
+                    chatPeerPublicKey = dm.peerPublicKey
+                    chatRoomPassphrase = ""
                     chatLatestId = 0L
                     chatMessages = emptyList()
+                },
+                onToggleMuteChatUser = { userId ->
+                    val updated = RetroAmpPrefs.toggleMutedChatUser(this@MainActivity, userId)
+                    chatMutedUserIds = updated
+                    val msg = if (userId in updated) "User muted locally" else "User unmuted"
+                    Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
                 },
                 onSendChatMessage = { text -> sendChatMessage(text) },
                 onShareNowPlayingToChat = { shareNowPlayingToChat() },
@@ -1296,6 +1330,84 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun isPublicLoungeRoom(room: String): Boolean =
+        room.lowercase() in setOf("#lounge", "#synthwave", "#rock", "#chill", "#vinyl")
+
+    private fun isChatE2eeActive(): Boolean = when {
+        chatRoom.startsWith("dm:") -> chatPeerPublicKey.isNotBlank() && chatKeyPair != null
+        !isPublicLoungeRoom(chatRoom) -> chatRoomPassphrase.isNotBlank()
+        else -> false
+    }
+
+    private fun ensureChatSessionSync(forceReRegister: Boolean = false): String {
+        val kp = chatKeyPair ?: RetroAmpChatCrypto.ensureKeyPair(this).also { chatKeyPair = it }
+        val currentToken = chatSessionToken
+        if (!forceReRegister && currentToken.isNotBlank()) return currentToken
+        val token = RetroAmpChatClient.register(
+            baseUrl = chatServerUrl,
+            clientId = chatClientId,
+            handle = chatHandle,
+            publicKey = kp.publicKeyB64,
+            existingToken = if (forceReRegister) "" else currentToken
+        )
+        if (token.isNotBlank()) {
+            RetroAmpPrefs.setChatSessionToken(this, token)
+            chatSessionToken = token
+        }
+        return token
+    }
+
+    private suspend fun <T> withChatSession(block: (String) -> T): T {
+        return withContext(Dispatchers.IO) {
+            val token = ensureChatSessionSync(forceReRegister = false)
+            try {
+                block(token)
+            } catch (_: ChatSessionExpiredException) {
+                val freshToken = ensureChatSessionSync(forceReRegister = true)
+                block(freshToken)
+            }
+        }
+    }
+
+    private fun decryptChatMessage(
+        msg: ChatMessage,
+        room: String,
+        peerPub: String,
+        roomPass: String
+    ): ChatMessage {
+        if (!RetroAmpChatCrypto.isEncrypted(msg.text)) return msg
+        val plain = when {
+            msg.text.startsWith(RetroAmpChatCrypto.PREFIX_DM) -> {
+                RetroAmpChatCrypto.decryptDm(
+                    privateKeyB64 = chatKeyPair?.privateKeyB64.orEmpty(),
+                    peerPublicKeyB64 = peerPub,
+                    dmRoom = room,
+                    rawText = msg.text
+                )
+            }
+            msg.text.startsWith(RetroAmpChatCrypto.PREFIX_ROOM) -> {
+                RetroAmpChatCrypto.decryptRoom(room, roomPass, msg.text)
+            }
+            else -> msg.text
+        }
+        return msg.copy(text = plain, encrypted = true)
+    }
+
+    private fun encryptOutgoingText(room: String, plaintext: String): Pair<String, Boolean> {
+        if (room.startsWith("dm:")) {
+            val priv = chatKeyPair?.privateKeyB64.orEmpty()
+            val peerPub = chatPeerPublicKey
+            if (priv.isNotBlank() && peerPub.isNotBlank()) {
+                return RetroAmpChatCrypto.encryptDm(priv, peerPub, room, plaintext) to true
+            }
+            return plaintext to false
+        }
+        if (!isPublicLoungeRoom(room) && chatRoomPassphrase.isNotBlank()) {
+            return RetroAmpChatCrypto.encryptRoom(room, chatRoomPassphrase, plaintext) to true
+        }
+        return plaintext to false
+    }
+
     private suspend fun pollChatOnce(fetchDirectory: Boolean) {
         val baseUrl = chatServerUrl
         val cid = chatClientId
@@ -1303,15 +1415,22 @@ class MainActivity : ComponentActivity() {
         val room = chatRoom
         val np = currentNowPlayingTitle()
         try {
-            val batch = withContext(Dispatchers.IO) {
-                RetroAmpChatClient.fetchMessages(baseUrl, room, chatLatestId, cid, handle, np)
+            val batch = withChatSession { token ->
+                RetroAmpChatClient.fetchMessages(baseUrl, room, chatLatestId, cid, token, handle, np)
             }
             if (batch.room == chatRoom) {
+                if (batch.peerPublicKey.isNotBlank() && batch.peerPublicKey != chatPeerPublicKey) {
+                    chatPeerPublicKey = batch.peerPublicKey
+                }
+                val effectivePeerPub = batch.peerPublicKey.ifBlank { chatPeerPublicKey }
+                val decrypted = batch.messages.map {
+                    decryptChatMessage(it, room, effectivePeerPub, chatRoomPassphrase)
+                }
                 if (chatLatestId == 0L) {
-                    chatMessages = batch.messages
-                } else if (batch.messages.isNotEmpty()) {
+                    chatMessages = decrypted
+                } else if (decrypted.isNotEmpty()) {
                     val existingIds = chatMessages.mapTo(HashSet()) { it.id }
-                    val fresh = batch.messages.filter { it.id !in existingIds }
+                    val fresh = decrypted.filter { it.id !in existingIds }
                     if (fresh.isNotEmpty()) {
                         chatMessages = (chatMessages + fresh).takeLast(120)
                     }
@@ -1322,11 +1441,18 @@ class MainActivity : ComponentActivity() {
             }
             chatOnlineUsers = batch.onlineUsers
             if (fetchDirectory) {
-                val (roomsBatch, dms) = withContext(Dispatchers.IO) {
-                    RetroAmpChatClient.fetchRooms(baseUrl) to RetroAmpChatClient.fetchDms(baseUrl, cid)
-                }
+                val roomsBatch = withContext(Dispatchers.IO) { RetroAmpChatClient.fetchRooms(baseUrl) }
+                val rawDms = withChatSession { token -> RetroAmpChatClient.fetchDms(baseUrl, cid, token) }
+                val myPriv = chatKeyPair?.privateKeyB64.orEmpty()
                 chatRooms = roomsBatch.rooms
-                chatDmThreads = dms
+                chatDmThreads = rawDms.map { dm ->
+                    if (RetroAmpChatCrypto.isEncrypted(dm.lastText)) {
+                        val preview = RetroAmpChatCrypto.decryptDm(myPriv, dm.peerPublicKey, dm.room, dm.lastText)
+                        dm.copy(lastText = preview)
+                    } else {
+                        dm
+                    }
+                }
             }
             chatOnline = true
             chatError = null
@@ -1339,15 +1465,23 @@ class MainActivity : ComponentActivity() {
     private fun createPrivateChatRoom() {
         lifecycleScope.launch {
             try {
-                val code = withContext(Dispatchers.IO) {
-                    RetroAmpChatClient.createPrivateRoom(chatServerUrl, chatClientId, chatHandle)
+                val code = withChatSession { token ->
+                    RetroAmpChatClient.createPrivateRoom(chatServerUrl, chatClientId, token, chatHandle)
                 }
+                val passphrase = RetroAmpChatCrypto.generateRoomPassphrase()
+                RetroAmpPrefs.setChatRoomPassphrase(this@MainActivity, code, passphrase)
                 chatRoom = code
                 chatRoomLabel = code
+                chatPeerPublicKey = ""
+                chatRoomPassphrase = passphrase
                 RetroAmpPrefs.setChatRoom(this@MainActivity, code)
                 chatLatestId = 0L
                 chatMessages = emptyList()
-                Toast.makeText(this@MainActivity, "Private room $code created — share code with friends!", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    this@MainActivity,
+                    "Private room $code created — E2EE KEY: $passphrase",
+                    Toast.LENGTH_LONG
+                ).show()
                 pollChatOnce(fetchDirectory = true)
             } catch (e: Exception) {
                 Toast.makeText(this@MainActivity, "Could not create room: ${e.message}", Toast.LENGTH_SHORT).show()
@@ -1360,19 +1494,24 @@ class MainActivity : ComponentActivity() {
         val np = currentNowPlayingTitle()
         lifecycleScope.launch {
             try {
-                val msg = withContext(Dispatchers.IO) {
+                val (wireText, wasEncrypted) = withContext(Dispatchers.Default) {
+                    encryptOutgoingText(room, text)
+                }
+                val msg = withChatSession { token ->
                     RetroAmpChatClient.sendMessage(
                         baseUrl = chatServerUrl,
                         clientId = chatClientId,
+                        sessionToken = token,
                         handle = chatHandle,
                         room = room,
-                        text = text,
+                        text = wireText,
                         nowPlaying = np
                     )
                 }
-                if (room == chatRoom && chatMessages.none { it.id == msg.id }) {
-                    chatMessages = (chatMessages + msg).takeLast(120)
-                    if (msg.id > chatLatestId) chatLatestId = msg.id
+                val displayMsg = msg.copy(text = text, encrypted = wasEncrypted)
+                if (room == chatRoom && chatMessages.none { it.id == displayMsg.id }) {
+                    chatMessages = (chatMessages + displayMsg).takeLast(120)
+                    if (displayMsg.id > chatLatestId) chatLatestId = displayMsg.id
                 }
                 chatOnline = true
                 chatError = null
@@ -1388,23 +1527,29 @@ class MainActivity : ComponentActivity() {
         val title = currentNowPlayingTitle()
         val url = if (t.isStream) t.filePath else ""
         val room = chatRoom
+        val plain = if (url.isNotBlank()) "Listening to a live stream:" else "Currently spinning:"
         lifecycleScope.launch {
             try {
-                val msg = withContext(Dispatchers.IO) {
+                val (wireText, wasEncrypted) = withContext(Dispatchers.Default) {
+                    encryptOutgoingText(room, plain)
+                }
+                val msg = withChatSession { token ->
                     RetroAmpChatClient.sendMessage(
                         baseUrl = chatServerUrl,
                         clientId = chatClientId,
+                        sessionToken = token,
                         handle = chatHandle,
                         room = room,
-                        text = if (url.isNotBlank()) "Listening to a live stream:" else "Currently spinning:",
+                        text = wireText,
                         trackTitle = title,
                         trackUrl = url,
                         nowPlaying = title
                     )
                 }
-                if (room == chatRoom && chatMessages.none { it.id == msg.id }) {
-                    chatMessages = (chatMessages + msg).takeLast(120)
-                    if (msg.id > chatLatestId) chatLatestId = msg.id
+                val displayMsg = msg.copy(text = plain, encrypted = wasEncrypted)
+                if (room == chatRoom && chatMessages.none { it.id == displayMsg.id }) {
+                    chatMessages = (chatMessages + displayMsg).takeLast(120)
+                    if (displayMsg.id > chatLatestId) chatLatestId = displayMsg.id
                 }
                 chatOnline = true
                 chatError = null
