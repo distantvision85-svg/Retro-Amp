@@ -21,6 +21,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -358,157 +359,16 @@ class MainActivity : ComponentActivity() {
         })
 
         setContent {
-            LaunchedEffect(visAutoCycle, visCycleSeconds, isPlaying, showVis, fullscreenVis) {
-                while (visAutoCycle && isPlaying && (showVis || fullscreenVis)) {
-                    delay(visCycleSeconds * 1000L)
-                    visPresetIndex = (visPresetIndex + 1) % VIS_PRESET_NAMES.size
-                    RetroAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
-                }
-            }
+            BindLifecycleEffects()
+            RenderRetroAmpScreen()
+        }
+    }
 
-            LaunchedEffect(keepScreenAwake, showVis, showVideo, fullscreenVis, fullscreenVideo, isPlaying) {
-                val shouldKeep = keepScreenAwake && isPlaying && (showVis || showVideo || fullscreenVis || fullscreenVideo)
-                if (shouldKeep) {
-                    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                } else {
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                }
-            }
-
-            LaunchedEffect(fullscreenVis, fullscreenVideo, fullscreenHudVisible) {
-                val inFullscreen = fullscreenVis || fullscreenVideo
-                setImmersiveSystemBars(inFullscreen && !fullscreenHudVisible)
-            }
-
-            LaunchedEffect(isActivityStarted, skinId, liveSkinEffect, liveSkinSpeed) {
-                if (!isActivityStarted || skinId != RetroAmpColors.SKIN_LIVE) return@LaunchedEffect
-                var phase = RetroAmpColors.livePhase
-                while (isActivityStarted && skinId == RetroAmpColors.SKIN_LIVE) {
-                    RetroAmpColors.applyLiveFrame(liveSkinEffect, phase)
-                    delay(45L)
-                    phase = (phase + 0.0045f * liveSkinSpeed) % 1f
-                }
-            }
-
-            LaunchedEffect(fullscreenVideo, videoFitMode, fullscreenVis, vis3dMode, allow3dAutoRotate) {
-                val in3dView = (fullscreenVideo && videoFitMode == 3) || (fullscreenVis && vis3dMode)
-                requestedOrientation = when {
-                    in3dView && !allow3dAutoRotate -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                    in3dView && allow3dAutoRotate -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
-                    fullscreenVideo || fullscreenVis -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
-                    else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                }
-            }
-
-            LaunchedEffect(isActivityStarted, showChat, chatRoom, chatHandle) {
-                if (!isActivityStarted || !showChat) return@LaunchedEffect
-                chatLatestId = 0L
-                chatMessages = emptyList()
-                while (isActivityStarted && showChat) {
-                    pollChatOnce(fetchDirectory = chatRooms.isEmpty())
-                    delay(3500L)
-                }
-            }
-
-            LaunchedEffect(isActivityStarted) {
-                if (!isActivityStarted) return@LaunchedEffect
-                while (isActivityStarted) {
-                    val remSec = PlaybackService.getSleepTimerRemainingSec()
-                    sleepTimerMinutesRemaining = if (remSec > 0) ((remSec + 59) / 60).coerceAtLeast(1) else 0
-                    delay(5000L)
-                }
-            }
-
-            LaunchedEffect(controller, isPlaying) {
-                while (true) {
-                    val c = controller
-                    if (c != null) {
-                        positionMs = c.currentPosition.coerceAtLeast(0L)
-                        durationMs = c.duration.coerceAtLeast(0L)
-                        isPlaying = c.isPlaying
-                    }
-                    delay(350L)
-                }
-            }
-
-            RetroAmpScreen(
-                tracks = tracks,
-                currentIndex = currentIndex,
-                selectedIndex = selectedIndex,
-                isPlaying = isPlaying,
-                positionMs = positionMs,
-                durationMs = durationMs,
-                volume = volume,
-                shuffleEnabled = shuffleEnabled,
-                repeatOneEnabled = repeatOneEnabled,
-                showVideo = showVideo,
-                fullscreenVideo = fullscreenVideo,
-                showEq = showEq,
-                showVis = showVis,
-                fullscreenVis = fullscreenVis,
-                visPresetIndex = visPresetIndex,
-                visAutoCycle = visAutoCycle,
-                visCycleSeconds = visCycleSeconds,
-                visSensitivity = visSensitivity,
-                visEcoFps = visEcoFps,
-                visBrightness = visBrightness,
-                visSpeed = visSpeed,
-                visTrails = visTrails,
-                visColorMode = visColorMode,
-                visParticlesMode = visParticlesMode,
-                vis3dMode = vis3dMode,
-                skinId = skinId,
-                customPrimaryHue = customPrimaryHue,
-                customAccentHue = customAccentHue,
-                customSaturation = customSaturation,
-                liveSkinEffect = liveSkinEffect,
-                liveSkinSpeed = liveSkinSpeed,
-                videoFitMode = videoFitMode,
-                tilt3dSensitivity = tilt3dSensitivity,
-                video3dCurve = video3dCurve,
-                video3dFillMode = video3dFillMode,
-                allow3dAutoRotate = allow3dAutoRotate,
-                bassHapticEnabled = bassHapticEnabled,
-                bassHapticIntensity = bassHapticIntensity,
-                bassHapticMode = bassHapticMode,
-                bassHapticDelayMs = bassHapticDelayMs,
-                bassHapticNativeDsp = bassHapticNativeDsp,
-                bassHapticNativeAvailable = bassHapticNativeAvailable,
-                playbackSpeed = playbackSpeed,
-                sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
-                keepScreenAwake = keepScreenAwake,
-                resumeLastTrack = resumeLastTrack,
-                copyLocalFiles = copyLocalFiles,
-                offlineStorageMb = offlineStorageMb,
-                batteryUnrestricted = batteryUnrestricted,
-                showPrefsDialog = showPrefsDialog,
-                eqEnabled = eqEnabled,
-                eqPresetName = presetNames.getOrElse(eqPresetIndex) { "FLAT" },
-                eqBandLabels = eqBandLabels,
-                eqBandLevels = eqBandLevels,
-                eqPreamp = eqPreamp,
-                stereoBalance = stereoBalance,
-                playlistSortMode = playlistSortMode,
-                isImporting = isImporting,
-                pendingDeleteTrack = pendingDeleteTrack,
-                showUrlDialog = showUrlDialog,
-                previewingItemId = previewingItemId,
-                previewingTitle = previewingTitle,
-                downloadingItemIds = downloadingItemIds,
-                savedItemIds = savedItemIds,
-                playlists = playlists,
-                activePlaylistId = activePlaylistId,
-                activePlaylistName = playlists.firstOrNull { it.id == activePlaylistId }?.name ?: "ALL TRACKS",
-                allTracks = allTracks,
-                showPlaylistDialog = showPlaylistDialog,
-                showDeviceScannerDialog = showDeviceScannerDialog,
-                deviceMediaFiles = deviceMediaFiles,
-                isScanningDevice = isScanningDevice,
-                player = controller,
-                onSelectTrack = { idx -> selectedIndex = idx },
-                onPlayTrack = { idx -> playAtIndex(idx) },
-                onPrev = {
-                    val c = controller ?: return@RetroAmpScreen
+    private inner class ScreenCallbacks {
+        val onSelectTrack: (Int) -> Unit = { idx -> selectedIndex = idx }
+        val onPlayTrack: (Int) -> Unit = { idx -> playAtIndex(idx) }
+        val onPrev: () -> Unit = l@{
+                    val c = controller ?: return@l
                     if (c.currentPosition > 3000L) {
                         c.seekTo(0)
                     } else if (c.hasPreviousMediaItem()) {
@@ -516,9 +376,9 @@ class MainActivity : ComponentActivity() {
                     } else {
                         c.seekTo(0)
                     }
-                },
-                onPlayPause = {
-                    val c = controller ?: return@RetroAmpScreen
+                }
+        val onPlayPause: () -> Unit = l@{
+                    val c = controller ?: return@l
                     if (selectedIndex in tracks.indices && selectedIndex != currentIndex) {
                         playAtIndex(selectedIndex)
                     } else if (c.isPlaying) {
@@ -534,91 +394,91 @@ class MainActivity : ComponentActivity() {
                         ensurePlaybackServiceStarted()
                         c.play()
                     }
-                },
-                onStop = {
+                }
+        val onStop: () -> Unit = {
                     controller?.let { c ->
                         c.pause()
                         c.seekTo(0)
                         positionMs = 0L
                     }
-                },
-                onNext = {
-                    val c = controller ?: return@RetroAmpScreen
+                }
+        val onNext: () -> Unit = l@{
+                    val c = controller ?: return@l
                     if (c.hasNextMediaItem()) {
                         c.seekToNextMediaItem()
                     } else if (c.mediaItemCount > 0) {
                         c.seekToDefaultPosition(0)
                     }
-                },
-                onSeek = { targetMs ->
+                }
+        val onSeek: (Long) -> Unit = { targetMs ->
                     controller?.seekTo(targetMs)
                     positionMs = targetMs
-                },
-                onVolumeChange = { v ->
+                }
+        val onVolumeChange: (Float) -> Unit = { v ->
                     volume = v.coerceIn(0f, 1f)
                     controller?.volume = volume
-                },
-                onToggleShuffle = {
+                }
+        val onToggleShuffle: () -> Unit = {
                     shuffleEnabled = !shuffleEnabled
                     RetroAmpPrefs.setShuffleEnabled(this@MainActivity, shuffleEnabled)
                     controller?.shuffleModeEnabled = shuffleEnabled
                     if (shuffleEnabled) {
                         PlaybackService.reshuffle(currentIndex)
                     }
-                },
-                onToggleRepeat = {
+                }
+        val onToggleRepeat: () -> Unit = {
                     repeatOneEnabled = !repeatOneEnabled
                     RetroAmpPrefs.setRepeatOne(this@MainActivity, repeatOneEnabled)
                     controller?.repeatMode = if (repeatOneEnabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_ALL
-                },
-                onToggleVideo = {
+                }
+        val onToggleVideo: () -> Unit = {
                     showVideo = !showVideo
                     if (showVideo) {
                         showVis = false
                         showChat = false
                     }
-                },
-                onOpenFullscreenVideo = {
+                }
+        val onOpenFullscreenVideo: () -> Unit = {
                     fullscreenHudVisible = true
                     fullscreenVis = false
                     fullscreenVideo = true
-                },
-                onDismissFullscreenVideo = {
+                }
+        val onDismissFullscreenVideo: () -> Unit = {
                     fullscreenVideo = false
                     fullscreenHudVisible = true
-                },
-                onToggleVisWindow = {
+                }
+        val onToggleVisWindow: () -> Unit = {
                     showVis = !showVis
                     if (showVis) {
                         showVideo = false
                         showChat = false
                     }
-                },
-                onPrevVisPreset = {
+                }
+        val onPrevVisPreset: () -> Unit = {
                     visPresetIndex = (visPresetIndex - 1 + VIS_PRESET_NAMES.size) % VIS_PRESET_NAMES.size
                     RetroAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
-                },
-                onCycleVisPreset = {
+                }
+        val onCycleVisPreset: () -> Unit = {
                     visPresetIndex = (visPresetIndex + 1) % VIS_PRESET_NAMES.size
                     RetroAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
-                },
-                onToggleVisAutoCycle = {
+                }
+        val onToggleVisAutoCycle: () -> Unit = {
                     visAutoCycle = !visAutoCycle
                     RetroAmpPrefs.setVisAutoCycle(this@MainActivity, visAutoCycle)
-                },
-                onOpenFullscreenVis = {
+                }
+        val onOpenFullscreenVis: () -> Unit = {
                     fullscreenHudVisible = true
                     fullscreenVideo = false
                     fullscreenVis = true
-                },
-                onDismissFullscreenVis = {
+                }
+        val onDismissFullscreenVis: () -> Unit = {
                     fullscreenVis = false
                     fullscreenHudVisible = true
-                },
-                onFullscreenHudVisibilityChanged = { visible ->
+                }
+        val onFullscreenHudVisibilityChanged: (Boolean) -> Unit = { visible ->
                     fullscreenHudVisible = visible
-                },
-                onOpenPrefs = {
+                }
+        val onOpenPrefs: () -> Unit = {
                     batteryUnrestricted = isBatteryUnrestricted()
                     showPrefsDialog = true
                     lifecycleScope.launch {
@@ -627,97 +487,97 @@ class MainActivity : ComponentActivity() {
                         }
                         offlineStorageMb = "%.1f".format(bytes / (1024.0 * 1024.0))
                     }
-                },
-                onDismissPrefs = { showPrefsDialog = false },
-                onSelectSkin = { id ->
+                }
+        val onDismissPrefs: () -> Unit = { showPrefsDialog = false }
+        val onSelectSkin: (Int) -> Unit = { id ->
                     skinId = id
                     RetroAmpColors.applySkin(id, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
                     RetroAmpPrefs.setSkinId(this@MainActivity, id)
-                },
-                onChangeCustomPrimaryHue = { hue ->
+                }
+        val onChangeCustomPrimaryHue: (Float) -> Unit = { hue ->
                     customPrimaryHue = hue
                     RetroAmpPrefs.setCustomPrimaryHue(this@MainActivity, hue)
                     if (skinId == RetroAmpColors.SKIN_CUSTOM) {
                         RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
                     }
-                },
-                onChangeCustomAccentHue = { hue ->
+                }
+        val onChangeCustomAccentHue: (Float) -> Unit = { hue ->
                     customAccentHue = hue
                     RetroAmpPrefs.setCustomAccentHue(this@MainActivity, hue)
                     if (skinId == RetroAmpColors.SKIN_CUSTOM) {
                         RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
                     }
-                },
-                onChangeCustomSaturation = { sat ->
+                }
+        val onChangeCustomSaturation: (Float) -> Unit = { sat ->
                     customSaturation = sat
                     RetroAmpPrefs.setCustomSaturation(this@MainActivity, sat)
                     if (skinId == RetroAmpColors.SKIN_CUSTOM) {
                         RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
                     }
-                },
-                onSelectLiveSkinEffect = { effect ->
+                }
+        val onSelectLiveSkinEffect: (Int) -> Unit = { effect ->
                     liveSkinEffect = effect
                     RetroAmpPrefs.setLiveSkinEffect(this@MainActivity, effect)
                     if (skinId == RetroAmpColors.SKIN_LIVE) {
                         RetroAmpColors.applyLiveFrame(effect, RetroAmpColors.livePhase)
                     }
-                },
-                onSelectLiveSkinSpeed = { spd ->
+                }
+        val onSelectLiveSkinSpeed: (Float) -> Unit = { spd ->
                     liveSkinSpeed = spd
                     RetroAmpPrefs.setLiveSkinSpeed(this@MainActivity, spd)
-                },
-                onSelectVideoFitMode = { mode ->
+                }
+        val onSelectVideoFitMode: (Int) -> Unit = { mode ->
                     videoFitMode = mode
                     RetroAmpPrefs.setVideoFitMode(this@MainActivity, mode)
-                },
-                onSelectTilt3dSensitivity = { sens ->
+                }
+        val onSelectTilt3dSensitivity: (Float) -> Unit = { sens ->
                     tilt3dSensitivity = sens
                     RetroAmpPrefs.setTilt3dSensitivity(this@MainActivity, sens)
-                },
-                onSelectVideo3dCurve = { curve ->
+                }
+        val onSelectVideo3dCurve: (Float) -> Unit = { curve ->
                     video3dCurve = curve
                     RetroAmpPrefs.setVideo3dCurve(this@MainActivity, curve)
-                },
-                onSelectVideo3dFillMode = { mode ->
+                }
+        val onSelectVideo3dFillMode: (Int) -> Unit = { mode ->
                     video3dFillMode = mode
                     RetroAmpPrefs.setVideo3dFillMode(this@MainActivity, mode)
-                },
-                onToggleAllow3dAutoRotate = {
+                }
+        val onToggleAllow3dAutoRotate: () -> Unit = {
                     allow3dAutoRotate = !allow3dAutoRotate
                     RetroAmpPrefs.setAllow3dAutoRotate(this@MainActivity, allow3dAutoRotate)
-                },
-                onToggleBassHaptic = {
+                }
+        val onToggleBassHaptic: () -> Unit = {
                     bassHapticEnabled = !bassHapticEnabled
                     RetroAmpPrefs.setBassHapticEnabled(this@MainActivity, bassHapticEnabled)
                     BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticNativeDsp)
                     BassHapticEngine.setPlaying(isPlaying)
-                },
-                onSelectBassHapticIntensity = { intensity ->
+                }
+        val onSelectBassHapticIntensity: (Float) -> Unit = { intensity ->
                     bassHapticIntensity = intensity
                     RetroAmpPrefs.setBassHapticIntensity(this@MainActivity, intensity)
                     BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticNativeDsp)
-                },
-                onSelectBassHapticMode = { mode ->
+                }
+        val onSelectBassHapticMode: (Int) -> Unit = { mode ->
                     bassHapticMode = mode
                     RetroAmpPrefs.setBassHapticMode(this@MainActivity, mode)
                     BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticNativeDsp)
-                },
-                onChangeBassHapticDelayMs = { delayVal ->
+                }
+        val onChangeBassHapticDelayMs: (Int) -> Unit = { delayVal ->
                     bassHapticDelayMs = delayVal
                     RetroAmpPrefs.setBassHapticDelayMs(this@MainActivity, delayVal)
                     BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticNativeDsp)
-                },
-                onToggleBassHapticNativeDsp = {
+                }
+        val onToggleBassHapticNativeDsp: () -> Unit = {
                     bassHapticNativeDsp = !bassHapticNativeDsp
                     RetroAmpPrefs.setBassHapticNativeDsp(this@MainActivity, bassHapticNativeDsp)
                     BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticNativeDsp)
-                },
-                onSelectSpeed = { sp ->
+                }
+        val onSelectSpeed: (Float) -> Unit = { sp ->
                     playbackSpeed = sp
                     RetroAmpPrefs.setPlaybackSpeed(this@MainActivity, sp)
                     controller?.setPlaybackSpeed(sp)
-                },
-                onSetSleepTimer = { mins ->
+                }
+        val onSetSleepTimer: (Int) -> Unit = { mins ->
                     PlaybackService.setSleepTimerMinutes(mins)
                     if (mins <= 0) {
                         sleepTimerMinutesRemaining = 0
@@ -726,58 +586,58 @@ class MainActivity : ComponentActivity() {
                         sleepTimerMinutesRemaining = mins
                         Toast.makeText(this@MainActivity, "Sleep timer set for $mins min", Toast.LENGTH_SHORT).show()
                     }
-                },
-                onToggleKeepAwake = {
+                }
+        val onToggleKeepAwake: () -> Unit = {
                     keepScreenAwake = !keepScreenAwake
                     RetroAmpPrefs.setKeepScreenAwake(this@MainActivity, keepScreenAwake)
-                },
-                onToggleResumeLast = {
+                }
+        val onToggleResumeLast: () -> Unit = {
                     resumeLastTrack = !resumeLastTrack
                     RetroAmpPrefs.setResumeLastTrack(this@MainActivity, resumeLastTrack)
-                },
-                onSelectVisCycleSeconds = { sec ->
+                }
+        val onSelectVisCycleSeconds: (Int) -> Unit = { sec ->
                     visCycleSeconds = sec
                     RetroAmpPrefs.setVisCycleSeconds(this@MainActivity, sec)
-                },
-                onSelectVisSensitivity = { sens ->
+                }
+        val onSelectVisSensitivity: (Float) -> Unit = { sens ->
                     visSensitivity = sens
                     RetroAmpPrefs.setVisSensitivity(this@MainActivity, sens)
-                },
-                onToggleVisEcoFps = {
+                }
+        val onToggleVisEcoFps: () -> Unit = {
                     visEcoFps = !visEcoFps
                     RetroAmpPrefs.setVisEcoFps(this@MainActivity, visEcoFps)
-                },
-                onSelectVisBrightness = { b ->
+                }
+        val onSelectVisBrightness: (Float) -> Unit = { b ->
                     visBrightness = b
                     RetroAmpPrefs.setVisBrightness(this@MainActivity, b)
-                },
-                onSelectVisSpeed = { s ->
+                }
+        val onSelectVisSpeed: (Float) -> Unit = { s ->
                     visSpeed = s
                     RetroAmpPrefs.setVisSpeed(this@MainActivity, s)
-                },
-                onSelectVisTrails = { tr ->
+                }
+        val onSelectVisTrails: (Float) -> Unit = { tr ->
                     visTrails = tr
                     RetroAmpPrefs.setVisTrails(this@MainActivity, tr)
-                },
-                onSelectVisColorMode = { mode ->
+                }
+        val onSelectVisColorMode: (Int) -> Unit = { mode ->
                     visColorMode = mode
                     RetroAmpPrefs.setVisColorMode(this@MainActivity, mode)
-                },
-                onSelectVisParticlesMode = { mode ->
+                }
+        val onSelectVisParticlesMode: (Int) -> Unit = { mode ->
                     visParticlesMode = mode
                     RetroAmpPrefs.setVisParticlesMode(this@MainActivity, mode)
-                },
-                onToggleVis3dMode = {
+                }
+        val onToggleVis3dMode: () -> Unit = {
                     vis3dMode = !vis3dMode
                     RetroAmpPrefs.setVis3dMode(this@MainActivity, vis3dMode)
-                },
-                onToggleCopyLocalFiles = {
+                }
+        val onToggleCopyLocalFiles: () -> Unit = {
                     copyLocalFiles = !copyLocalFiles
                     RetroAmpPrefs.setCopyLocalFiles(this@MainActivity, copyLocalFiles)
-                },
-                onVerifyLibrary = { verifyLibraryFiles() },
-                onRequestBatteryUnrestricted = { requestBatteryUnrestricted() },
-                onResetEq = {
+                }
+        val onVerifyLibrary: () -> Unit = { verifyLibraryFiles() }
+        val onRequestBatteryUnrestricted: () -> Unit = { requestBatteryUnrestricted() }
+        val onResetEq: () -> Unit = {
                     eqPresetIndex = 0
                     eqBandLevels = AudioEqController.applyPreset("FLAT").toList()
                     eqPreamp = 0f
@@ -790,21 +650,21 @@ class MainActivity : ComponentActivity() {
                     RetroAmpPrefs.setEqBalance(this@MainActivity, 0f)
                     RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
                     Toast.makeText(this@MainActivity, "EQ & Balance reset to FLAT", Toast.LENGTH_SHORT).show()
-                },
-                onToggleEqWindow = {
+                }
+        val onToggleEqWindow: () -> Unit = {
                     showEq = !showEq
                     eqBandLabels = AudioEqController.bandLabels
                     eqBandLevels = AudioEqController.normalizedLevels.toList()
                     eqPreamp = AudioEqController.preampNormalized
                     stereoBalance = AudioEqController.stereoBalance
                     eqEnabled = AudioEqController.eqEnabled
-                },
-                onToggleEqEnabled = {
+                }
+        val onToggleEqEnabled: () -> Unit = {
                     eqEnabled = !eqEnabled
                     AudioEqController.setEnabled(eqEnabled)
                     RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
-                },
-                onCycleEqPreset = {
+                }
+        val onCycleEqPreset: () -> Unit = {
                     eqPresetIndex = (eqPresetIndex + 1) % presetNames.size
                     val name = presetNames[eqPresetIndex]
                     if (name == "CUSTOM") {
@@ -819,8 +679,8 @@ class MainActivity : ComponentActivity() {
                         AudioEqController.setEnabled(true)
                     }
                     RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
-                },
-                onEqBandChange = { bandIdx, value ->
+                }
+        val onEqBandChange: (Int, Float) -> Unit = { bandIdx, value ->
                     AudioEqController.setBandNormalized(bandIdx, value)
                     eqBandLevels = AudioEqController.normalizedLevels.toList()
                     if (!eqEnabled) {
@@ -828,8 +688,8 @@ class MainActivity : ComponentActivity() {
                         AudioEqController.setEnabled(true)
                     }
                     RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
-                },
-                onEqPreampChange = { value ->
+                }
+        val onEqPreampChange: (Float) -> Unit = { value ->
                     eqPreamp = value
                     AudioEqController.setPreampNormalized(value)
                     if (!eqEnabled) {
@@ -838,51 +698,51 @@ class MainActivity : ComponentActivity() {
                     }
                     RetroAmpPrefs.setEqPreamp(this@MainActivity, value)
                     RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
-                },
-                onStereoBalanceChange = { value ->
+                }
+        val onStereoBalanceChange: (Float) -> Unit = { value ->
                     stereoBalance = value
                     AudioEqController.setStereoBalance(value)
                     RetroAmpPrefs.setEqBalance(this@MainActivity, value)
-                },
-                onSaveCustomEqPreset = {
+                }
+        val onSaveCustomEqPreset: () -> Unit = {
                     RetroAmpPrefs.saveCustomEqBands(this@MainActivity, eqBandLevels)
                     eqPresetIndex = presetNames.indexOf("CUSTOM").coerceAtLeast(0)
                     RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
                     Toast.makeText(this@MainActivity, "Saved CUSTOM 10-band EQ preset", Toast.LENGTH_SHORT).show()
-                },
-                onCyclePlaylistSort = {
+                }
+        val onCyclePlaylistSort: () -> Unit = {
                     playlistSortMode = (playlistSortMode + 1) % RetroAmpPrefs.playlistSortModes.size
                     RetroAmpPrefs.setPlaylistSortMode(this@MainActivity, playlistSortMode)
                     tracks = applyPlaylistSort(tracks)
                     syncControllerQueueToActiveTracks(preserveCurrentIfPresent = true)
                     syncPlayerIndices(autoOpenVideo = false)
-                },
-                onToggleFavorite = { track -> toggleFavoriteTrack(track) },
-                onAddFiles = {
+                }
+        val onToggleFavorite: (Track) -> Unit = { track -> toggleFavoriteTrack(track) }
+        val onAddFiles: () -> Unit = {
                     if (!isImporting) {
                         filePickerLauncher.launch(arrayOf("audio/*", "video/*"))
                     }
-                },
-                onOpenUrlDialog = { showUrlDialog = true },
-                onDismissUrlDialog = {
+                }
+        val onOpenUrlDialog: () -> Unit = { showUrlDialog = true }
+        val onDismissUrlDialog: () -> Unit = {
                     stopPreview()
                     showUrlDialog = false
-                },
-                onPreviewCatalogItem = { item -> togglePreview(item) },
-                onStopPreview = { stopPreview() },
-                onDownloadCatalogItem = { item -> downloadCatalogItem(item) },
-                onSaveRadioCatalogItem = { item -> saveRadioCatalogItem(item) },
-                onDownloadUrl = { url, title ->
+                }
+        val onPreviewCatalogItem: (CatalogItem) -> Unit = { item -> togglePreview(item) }
+        val onStopPreview: () -> Unit = { stopPreview() }
+        val onDownloadCatalogItem: (CatalogItem) -> Unit = { item -> downloadCatalogItem(item) }
+        val onSaveRadioCatalogItem: (CatalogItem) -> Unit = { item -> saveRadioCatalogItem(item) }
+        val onDownloadUrl: (String, String) -> Unit = { url, title ->
                     stopPreview()
                     showUrlDialog = false
                     downloadFromUrl(url, title)
-                },
-                onAddRadioStream = { url, name ->
+                }
+        val onAddRadioStream: (String, String) -> Unit = { url, name ->
                     stopPreview()
                     showUrlDialog = false
                     addRadioStation(url, name)
-                },
-                onOpenPlaylistDialog = {
+                }
+        val onOpenPlaylistDialog: () -> Unit = {
                     showPlaylistDialog = true
                     lifecycleScope.launch {
                         val (all, pls) = withContext(Dispatchers.IO) {
@@ -891,44 +751,30 @@ class MainActivity : ComponentActivity() {
                         allTracks = all
                         playlists = pls
                     }
-                },
-                onDismissPlaylistDialog = { showPlaylistDialog = false },
-                onSelectPlaylist = { id -> switchPlaylist(id) },
-                onCreatePlaylist = { name -> createAndSelectPlaylist(name) },
-                onDeletePlaylist = { id -> deleteCustomPlaylist(id) },
-                onAddLibraryTracksToActive = { hashes -> addLibraryTracksToActive(hashes) },
-                onOpenDeviceScanner = { openDeviceScanner() },
-                onDismissDeviceScanner = { showDeviceScannerDialog = false },
-                onRescanDevice = { scanDeviceStorage() },
-                onImportDeviceMedia = { chosen ->
+                }
+        val onDismissPlaylistDialog: () -> Unit = { showPlaylistDialog = false }
+        val onSelectPlaylist: (Long?) -> Unit = { id -> switchPlaylist(id) }
+        val onCreatePlaylist: (String) -> Unit = { name -> createAndSelectPlaylist(name) }
+        val onDeletePlaylist: (Long) -> Unit = { id -> deleteCustomPlaylist(id) }
+        val onAddLibraryTracksToActive: (List<String>) -> Unit = { hashes -> addLibraryTracksToActive(hashes) }
+        val onOpenDeviceScanner: () -> Unit = { openDeviceScanner() }
+        val onDismissDeviceScanner: () -> Unit = { showDeviceScannerDialog = false }
+        val onRescanDevice: () -> Unit = { scanDeviceStorage() }
+        val onImportDeviceMedia: (List<DeviceMediaFile>) -> Unit = { chosen ->
                     showDeviceScannerDialog = false
                     importSelectedFiles(chosen.map { it.uri })
-                },
-                onMoveSelectedUp = { moveSelectedTrack(-1) },
-                onMoveSelectedDown = { moveSelectedTrack(1) },
-                onToggleMute = { toggleMute() },
-                showChat = showChat,
-                chatClientId = chatClientId,
-                chatHandle = chatHandle,
-                chatRoom = chatRoom,
-                chatRoomLabel = chatRoomLabel,
-                chatRoomPassphrase = chatRoomPassphrase,
-                chatE2eeActive = isChatE2eeActive(),
-                chatOnline = chatOnline,
-                chatError = chatError,
-                chatRooms = chatRooms,
-                chatMessages = chatMessages,
-                chatOnlineUsers = chatOnlineUsers,
-                chatDmThreads = chatDmThreads,
-                chatMutedUserIds = chatMutedUserIds,
-                onToggleChat = {
+                }
+        val onMoveSelectedUp: () -> Unit = { moveSelectedTrack(-1) }
+        val onMoveSelectedDown: () -> Unit = { moveSelectedTrack(1) }
+        val onToggleMute: () -> Unit = { toggleMute() }
+        val onToggleChat: () -> Unit = {
                     showChat = !showChat
                     if (showChat) {
                         showVis = false
                         showVideo = false
                     }
-                },
-                onSelectChatRoom = { code, label ->
+                }
+        val onSelectChatRoom: (String, String) -> Unit = { code, label ->
                     chatRoom = code
                     chatRoomLabel = label
                     chatPeerPublicKey = ""
@@ -938,16 +784,16 @@ class MainActivity : ComponentActivity() {
                     }
                     chatLatestId = 0L
                     chatMessages = emptyList()
-                },
-                onCreatePrivateChatRoom = { createPrivateChatRoom() },
-                onSetChatRoomPassphrase = { roomCode, passphrase ->
+                }
+        val onCreatePrivateChatRoom: () -> Unit = { createPrivateChatRoom() }
+        val onSetChatRoomPassphrase: (String, String) -> Unit = { roomCode, passphrase ->
                     RetroAmpPrefs.setChatRoomPassphrase(this@MainActivity, roomCode, passphrase)
                     chatRoomPassphrase = passphrase.trim()
                     chatLatestId = 0L
                     chatMessages = emptyList()
                     lifecycleScope.launch { pollChatOnce(fetchDirectory = false) }
-                },
-                onOpenChatDm = { user ->
+                }
+        val onOpenChatDm: (ChatUser) -> Unit = { user ->
                     val dmRoom = RetroAmpChatClient.dmRoomId(chatClientId, user.clientId)
                     chatRoom = dmRoom
                     chatRoomLabel = "@${user.handle}"
@@ -955,38 +801,309 @@ class MainActivity : ComponentActivity() {
                     chatRoomPassphrase = ""
                     chatLatestId = 0L
                     chatMessages = emptyList()
-                },
-                onOpenChatDmThread = { dm ->
+                }
+        val onOpenChatDmThread: (ChatDmThread) -> Unit = { dm ->
                     chatRoom = dm.room
                     chatRoomLabel = "@${dm.peerHandle}"
                     chatPeerPublicKey = dm.peerPublicKey
                     chatRoomPassphrase = ""
                     chatLatestId = 0L
                     chatMessages = emptyList()
-                },
-                onToggleMuteChatUser = { userId ->
+                }
+        val onToggleMuteChatUser: (String) -> Unit = { userId ->
                     val updated = RetroAmpPrefs.toggleMutedChatUser(this@MainActivity, userId)
                     chatMutedUserIds = updated
                     val msg = if (userId in updated) "User muted locally" else "User unmuted"
                     Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
-                },
-                onSendChatMessage = { text -> sendChatMessage(text) },
-                onShareNowPlayingToChat = { shareNowPlayingToChat() },
-                onPlaySharedTrackFromChat = { title, url -> playSharedTrackFromChat(title, url) },
-                onUpdateChatHandle = { newHandle ->
+                }
+        val onSendChatMessage: (String) -> Unit = { text -> sendChatMessage(text) }
+        val onShareNowPlayingToChat: () -> Unit = { shareNowPlayingToChat() }
+        val onPlaySharedTrackFromChat: (String, String) -> Unit = { title, url -> playSharedTrackFromChat(title, url) }
+        val onUpdateChatHandle: (String) -> Unit = { newHandle ->
                     chatHandle = newHandle
                     RetroAmpPrefs.setChatHandle(this@MainActivity, newHandle)
                     lifecycleScope.launch { pollChatOnce(fetchDirectory = true) }
-                },
-                onRefreshChat = {
+                }
+        val onRefreshChat: () -> Unit = {
                     lifecycleScope.launch { pollChatOnce(fetchDirectory = true) }
-                },
-                onDeleteSelected = { requestDeleteSelectedTrack() },
-                onConfirmDelete = { track -> confirmDeleteTrack(track) },
-                onDismissDelete = { pendingDeleteTrack = null }
-            )
+                }
+        val onDeleteSelected: () -> Unit = { requestDeleteSelectedTrack() }
+        val onConfirmDelete: (Track) -> Unit = { track -> confirmDeleteTrack(track) }
+        val onDismissDelete: () -> Unit = { pendingDeleteTrack = null }
+    }
+
+    private val screenCallbacks by lazy { ScreenCallbacks() }
+
+    @Composable
+    private fun BindLifecycleEffects() {
+        LaunchedEffect(visAutoCycle, visCycleSeconds, isPlaying, showVis, fullscreenVis) {
+            while (visAutoCycle && isPlaying && (showVis || fullscreenVis)) {
+                delay(visCycleSeconds * 1000L)
+                visPresetIndex = (visPresetIndex + 1) % VIS_PRESET_NAMES.size
+                RetroAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
+            }
+        }
+
+        LaunchedEffect(keepScreenAwake, showVis, showVideo, fullscreenVis, fullscreenVideo, isPlaying) {
+            val shouldKeep = keepScreenAwake && isPlaying && (showVis || showVideo || fullscreenVis || fullscreenVideo)
+            if (shouldKeep) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+
+        LaunchedEffect(fullscreenVis, fullscreenVideo, fullscreenHudVisible) {
+            val inFullscreen = fullscreenVis || fullscreenVideo
+            setImmersiveSystemBars(inFullscreen && !fullscreenHudVisible)
+        }
+
+        LaunchedEffect(isActivityStarted, skinId, liveSkinEffect, liveSkinSpeed) {
+            if (!isActivityStarted || skinId != RetroAmpColors.SKIN_LIVE) return@LaunchedEffect
+            var phase = RetroAmpColors.livePhase
+            while (isActivityStarted && skinId == RetroAmpColors.SKIN_LIVE) {
+                RetroAmpColors.applyLiveFrame(liveSkinEffect, phase)
+                delay(45L)
+                phase = (phase + 0.0045f * liveSkinSpeed) % 1f
+            }
+        }
+
+        LaunchedEffect(fullscreenVideo, videoFitMode, fullscreenVis, vis3dMode, allow3dAutoRotate) {
+            val in3dView = (fullscreenVideo && videoFitMode == 3) || (fullscreenVis && vis3dMode)
+            requestedOrientation = when {
+                in3dView && !allow3dAutoRotate -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                in3dView && allow3dAutoRotate -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                fullscreenVideo || fullscreenVis -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        }
+
+        LaunchedEffect(isActivityStarted, showChat, chatRoom, chatHandle) {
+            if (!isActivityStarted || !showChat) return@LaunchedEffect
+            chatLatestId = 0L
+            chatMessages = emptyList()
+            while (isActivityStarted && showChat) {
+                pollChatOnce(fetchDirectory = chatRooms.isEmpty())
+                delay(3500L)
+            }
+        }
+
+        LaunchedEffect(isActivityStarted) {
+            if (!isActivityStarted) return@LaunchedEffect
+            while (isActivityStarted) {
+                val remSec = PlaybackService.getSleepTimerRemainingSec()
+                sleepTimerMinutesRemaining = if (remSec > 0) ((remSec + 59) / 60).coerceAtLeast(1) else 0
+                delay(5000L)
+            }
+        }
+
+        LaunchedEffect(controller, isPlaying) {
+            while (true) {
+                val c = controller
+                if (c != null) {
+                    positionMs = c.currentPosition.coerceAtLeast(0L)
+                    durationMs = c.duration.coerceAtLeast(0L)
+                    isPlaying = c.isPlaying
+                }
+                delay(350L)
+            }
         }
     }
+
+    @Composable
+    private fun RenderRetroAmpScreen() {
+        RetroAmpScreen(
+            tracks = tracks,
+            currentIndex = currentIndex,
+            selectedIndex = selectedIndex,
+            isPlaying = isPlaying,
+            positionMs = positionMs,
+            durationMs = durationMs,
+            volume = volume,
+            shuffleEnabled = shuffleEnabled,
+            repeatOneEnabled = repeatOneEnabled,
+            showVideo = showVideo,
+            fullscreenVideo = fullscreenVideo,
+            showEq = showEq,
+            showVis = showVis,
+            fullscreenVis = fullscreenVis,
+            visPresetIndex = visPresetIndex,
+            visAutoCycle = visAutoCycle,
+            visCycleSeconds = visCycleSeconds,
+            visSensitivity = visSensitivity,
+            visEcoFps = visEcoFps,
+            visBrightness = visBrightness,
+            visSpeed = visSpeed,
+            visTrails = visTrails,
+            visColorMode = visColorMode,
+            visParticlesMode = visParticlesMode,
+            vis3dMode = vis3dMode,
+            skinId = skinId,
+            customPrimaryHue = customPrimaryHue,
+            customAccentHue = customAccentHue,
+            customSaturation = customSaturation,
+            liveSkinEffect = liveSkinEffect,
+            liveSkinSpeed = liveSkinSpeed,
+            videoFitMode = videoFitMode,
+            tilt3dSensitivity = tilt3dSensitivity,
+            video3dCurve = video3dCurve,
+            video3dFillMode = video3dFillMode,
+            allow3dAutoRotate = allow3dAutoRotate,
+            bassHapticEnabled = bassHapticEnabled,
+            bassHapticIntensity = bassHapticIntensity,
+            bassHapticMode = bassHapticMode,
+            bassHapticDelayMs = bassHapticDelayMs,
+            bassHapticNativeDsp = bassHapticNativeDsp,
+            bassHapticNativeAvailable = bassHapticNativeAvailable,
+            playbackSpeed = playbackSpeed,
+            sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
+            keepScreenAwake = keepScreenAwake,
+            resumeLastTrack = resumeLastTrack,
+            copyLocalFiles = copyLocalFiles,
+            offlineStorageMb = offlineStorageMb,
+            batteryUnrestricted = batteryUnrestricted,
+            showPrefsDialog = showPrefsDialog,
+            eqEnabled = eqEnabled,
+            eqPresetName = presetNames.getOrElse(eqPresetIndex) { "FLAT" },
+            eqBandLabels = eqBandLabels,
+            eqBandLevels = eqBandLevels,
+            eqPreamp = eqPreamp,
+            stereoBalance = stereoBalance,
+            playlistSortMode = playlistSortMode,
+            isImporting = isImporting,
+            pendingDeleteTrack = pendingDeleteTrack,
+            showUrlDialog = showUrlDialog,
+            previewingItemId = previewingItemId,
+            previewingTitle = previewingTitle,
+            downloadingItemIds = downloadingItemIds,
+            savedItemIds = savedItemIds,
+            playlists = playlists,
+            activePlaylistId = activePlaylistId,
+            activePlaylistName = playlists.firstOrNull { it.id == activePlaylistId }?.name ?: "ALL TRACKS",
+            allTracks = allTracks,
+            showPlaylistDialog = showPlaylistDialog,
+            showDeviceScannerDialog = showDeviceScannerDialog,
+            deviceMediaFiles = deviceMediaFiles,
+            isScanningDevice = isScanningDevice,
+            player = controller,
+            onSelectTrack = screenCallbacks.onSelectTrack,
+            onPlayTrack = screenCallbacks.onPlayTrack,
+            onPrev = screenCallbacks.onPrev,
+            onPlayPause = screenCallbacks.onPlayPause,
+            onStop = screenCallbacks.onStop,
+            onNext = screenCallbacks.onNext,
+            onSeek = screenCallbacks.onSeek,
+            onVolumeChange = screenCallbacks.onVolumeChange,
+            onToggleShuffle = screenCallbacks.onToggleShuffle,
+            onToggleRepeat = screenCallbacks.onToggleRepeat,
+            onToggleVideo = screenCallbacks.onToggleVideo,
+            onOpenFullscreenVideo = screenCallbacks.onOpenFullscreenVideo,
+            onDismissFullscreenVideo = screenCallbacks.onDismissFullscreenVideo,
+            onToggleVisWindow = screenCallbacks.onToggleVisWindow,
+            onPrevVisPreset = screenCallbacks.onPrevVisPreset,
+            onCycleVisPreset = screenCallbacks.onCycleVisPreset,
+            onToggleVisAutoCycle = screenCallbacks.onToggleVisAutoCycle,
+            onOpenFullscreenVis = screenCallbacks.onOpenFullscreenVis,
+            onDismissFullscreenVis = screenCallbacks.onDismissFullscreenVis,
+            onFullscreenHudVisibilityChanged = screenCallbacks.onFullscreenHudVisibilityChanged,
+            onOpenPrefs = screenCallbacks.onOpenPrefs,
+            onDismissPrefs = screenCallbacks.onDismissPrefs,
+            onSelectSkin = screenCallbacks.onSelectSkin,
+            onChangeCustomPrimaryHue = screenCallbacks.onChangeCustomPrimaryHue,
+            onChangeCustomAccentHue = screenCallbacks.onChangeCustomAccentHue,
+            onChangeCustomSaturation = screenCallbacks.onChangeCustomSaturation,
+            onSelectLiveSkinEffect = screenCallbacks.onSelectLiveSkinEffect,
+            onSelectLiveSkinSpeed = screenCallbacks.onSelectLiveSkinSpeed,
+            onSelectVideoFitMode = screenCallbacks.onSelectVideoFitMode,
+            onSelectTilt3dSensitivity = screenCallbacks.onSelectTilt3dSensitivity,
+            onSelectVideo3dCurve = screenCallbacks.onSelectVideo3dCurve,
+            onSelectVideo3dFillMode = screenCallbacks.onSelectVideo3dFillMode,
+            onToggleAllow3dAutoRotate = screenCallbacks.onToggleAllow3dAutoRotate,
+            onToggleBassHaptic = screenCallbacks.onToggleBassHaptic,
+            onSelectBassHapticIntensity = screenCallbacks.onSelectBassHapticIntensity,
+            onSelectBassHapticMode = screenCallbacks.onSelectBassHapticMode,
+            onChangeBassHapticDelayMs = screenCallbacks.onChangeBassHapticDelayMs,
+            onToggleBassHapticNativeDsp = screenCallbacks.onToggleBassHapticNativeDsp,
+            onSelectSpeed = screenCallbacks.onSelectSpeed,
+            onSetSleepTimer = screenCallbacks.onSetSleepTimer,
+            onToggleKeepAwake = screenCallbacks.onToggleKeepAwake,
+            onToggleResumeLast = screenCallbacks.onToggleResumeLast,
+            onSelectVisCycleSeconds = screenCallbacks.onSelectVisCycleSeconds,
+            onSelectVisSensitivity = screenCallbacks.onSelectVisSensitivity,
+            onToggleVisEcoFps = screenCallbacks.onToggleVisEcoFps,
+            onSelectVisBrightness = screenCallbacks.onSelectVisBrightness,
+            onSelectVisSpeed = screenCallbacks.onSelectVisSpeed,
+            onSelectVisTrails = screenCallbacks.onSelectVisTrails,
+            onSelectVisColorMode = screenCallbacks.onSelectVisColorMode,
+            onSelectVisParticlesMode = screenCallbacks.onSelectVisParticlesMode,
+            onToggleVis3dMode = screenCallbacks.onToggleVis3dMode,
+            onToggleCopyLocalFiles = screenCallbacks.onToggleCopyLocalFiles,
+            onVerifyLibrary = screenCallbacks.onVerifyLibrary,
+            onRequestBatteryUnrestricted = screenCallbacks.onRequestBatteryUnrestricted,
+            onResetEq = screenCallbacks.onResetEq,
+            onToggleEqWindow = screenCallbacks.onToggleEqWindow,
+            onToggleEqEnabled = screenCallbacks.onToggleEqEnabled,
+            onCycleEqPreset = screenCallbacks.onCycleEqPreset,
+            onEqBandChange = screenCallbacks.onEqBandChange,
+            onEqPreampChange = screenCallbacks.onEqPreampChange,
+            onStereoBalanceChange = screenCallbacks.onStereoBalanceChange,
+            onSaveCustomEqPreset = screenCallbacks.onSaveCustomEqPreset,
+            onCyclePlaylistSort = screenCallbacks.onCyclePlaylistSort,
+            onToggleFavorite = screenCallbacks.onToggleFavorite,
+            onAddFiles = screenCallbacks.onAddFiles,
+            onOpenUrlDialog = screenCallbacks.onOpenUrlDialog,
+            onDismissUrlDialog = screenCallbacks.onDismissUrlDialog,
+            onPreviewCatalogItem = screenCallbacks.onPreviewCatalogItem,
+            onStopPreview = screenCallbacks.onStopPreview,
+            onDownloadCatalogItem = screenCallbacks.onDownloadCatalogItem,
+            onSaveRadioCatalogItem = screenCallbacks.onSaveRadioCatalogItem,
+            onDownloadUrl = screenCallbacks.onDownloadUrl,
+            onAddRadioStream = screenCallbacks.onAddRadioStream,
+            onOpenPlaylistDialog = screenCallbacks.onOpenPlaylistDialog,
+            onDismissPlaylistDialog = screenCallbacks.onDismissPlaylistDialog,
+            onSelectPlaylist = screenCallbacks.onSelectPlaylist,
+            onCreatePlaylist = screenCallbacks.onCreatePlaylist,
+            onDeletePlaylist = screenCallbacks.onDeletePlaylist,
+            onAddLibraryTracksToActive = screenCallbacks.onAddLibraryTracksToActive,
+            onOpenDeviceScanner = screenCallbacks.onOpenDeviceScanner,
+            onDismissDeviceScanner = screenCallbacks.onDismissDeviceScanner,
+            onRescanDevice = screenCallbacks.onRescanDevice,
+            onImportDeviceMedia = screenCallbacks.onImportDeviceMedia,
+            onMoveSelectedUp = screenCallbacks.onMoveSelectedUp,
+            onMoveSelectedDown = screenCallbacks.onMoveSelectedDown,
+            onToggleMute = screenCallbacks.onToggleMute,
+            showChat = showChat,
+            chatClientId = chatClientId,
+            chatHandle = chatHandle,
+            chatRoom = chatRoom,
+            chatRoomLabel = chatRoomLabel,
+            chatRoomPassphrase = chatRoomPassphrase,
+            chatE2eeActive = isChatE2eeActive(),
+            chatOnline = chatOnline,
+            chatError = chatError,
+            chatRooms = chatRooms,
+            chatMessages = chatMessages,
+            chatOnlineUsers = chatOnlineUsers,
+            chatDmThreads = chatDmThreads,
+            chatMutedUserIds = chatMutedUserIds,
+            onToggleChat = screenCallbacks.onToggleChat,
+            onSelectChatRoom = screenCallbacks.onSelectChatRoom,
+            onCreatePrivateChatRoom = screenCallbacks.onCreatePrivateChatRoom,
+            onSetChatRoomPassphrase = screenCallbacks.onSetChatRoomPassphrase,
+            onOpenChatDm = screenCallbacks.onOpenChatDm,
+            onOpenChatDmThread = screenCallbacks.onOpenChatDmThread,
+            onToggleMuteChatUser = screenCallbacks.onToggleMuteChatUser,
+            onSendChatMessage = screenCallbacks.onSendChatMessage,
+            onShareNowPlayingToChat = screenCallbacks.onShareNowPlayingToChat,
+            onPlaySharedTrackFromChat = screenCallbacks.onPlaySharedTrackFromChat,
+            onUpdateChatHandle = screenCallbacks.onUpdateChatHandle,
+            onRefreshChat = screenCallbacks.onRefreshChat,
+            onDeleteSelected = screenCallbacks.onDeleteSelected,
+            onConfirmDelete = screenCallbacks.onConfirmDelete,
+            onDismissDelete = screenCallbacks.onDismissDelete
+        )
+    }
+
 
     override fun onResume() {
         super.onResume()
@@ -1550,7 +1667,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun Track.toMediaItem(): MediaItem {
-        val uri = if (isStream) Uri.parse(streamUrl) else Uri.fromFile(File(filePath))
+        val uri = when {
+            isStream -> Uri.parse(streamUrl)
+            isExternalUri || filePath.startsWith("content://") -> Uri.parse(filePath)
+            else -> Uri.fromFile(File(filePath))
+        }
         return MediaItem.Builder()
             .setMediaId(sha256)
             .setUri(uri)
