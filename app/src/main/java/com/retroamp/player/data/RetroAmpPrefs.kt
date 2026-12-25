@@ -17,6 +17,7 @@ object RetroAmpPrefs {
     val visSpeedOptions = listOf(0.65f to "CHILL", 1.0f to "MED", 1.45f to "FAST")
     val visTrailOptions = listOf(0.84f to "CRISP", 1.0f to "MED", 1.08f to "LIQUID")
     val visColorModes = listOf("RAINBOW", "BEAT", "CYBER", "FIRE", "PHOSPHOR")
+    val videoFitModes = listOf("FIT", "FILL", "STRETCH", "3D TILT")
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -247,5 +248,12 @@ object RetroAmpPrefs {
 
     fun setLiveSkinSpeed(context: Context, speed: Float) {
         prefs(context).edit().putFloat("live_skin_speed", speed.coerceIn(0.25f, 2.5f)).apply()
+    }
+
+    fun getVideoFitMode(context: Context): Int =
+        prefs(context).getInt("video_fit_mode", 0).coerceIn(0, videoFitModes.lastIndex)
+
+    fun setVideoFitMode(context: Context, mode: Int) {
+        prefs(context).edit().putInt("video_fit_mode", mode.coerceIn(0, videoFitModes.lastIndex)).apply()
     }
 }

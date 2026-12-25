@@ -64,6 +64,18 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.view.TextureView
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.media3.common.VideoSize
 import com.retroamp.player.data.CatalogItem
 import com.retroamp.player.data.DeviceMediaFile
 import com.retroamp.player.data.Playlist
@@ -109,6 +121,7 @@ fun RetroAmpScreen(
     customSaturation: Float,
     liveSkinEffect: Int,
     liveSkinSpeed: Float,
+    videoFitMode: Int,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
@@ -165,6 +178,7 @@ fun RetroAmpScreen(
     onChangeCustomSaturation: (Float) -> Unit,
     onSelectLiveSkinEffect: (Int) -> Unit,
     onSelectLiveSkinSpeed: (Float) -> Unit,
+    onSelectVideoFitMode: (Int) -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
     onToggleKeepAwake: () -> Unit,
@@ -294,7 +308,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v1.9.0$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v1.9.1$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
@@ -972,6 +986,8 @@ fun RetroAmpScreen(
             isStream = activeTrack?.isStream == true,
             positionMs = displayPositionMs,
             durationMs = safeDuration,
+            videoFitMode = videoFitMode,
+            onCycleVideoFitMode = { onSelectVideoFitMode((videoFitMode + 1) % RetroAmpPrefs.videoFitModes.size) },
             onPrev = onPrev,
             onPlayPause = onPlayPause,
             onNext = onNext,
@@ -990,6 +1006,7 @@ fun RetroAmpScreen(
             customSaturation = customSaturation,
             liveSkinEffect = liveSkinEffect,
             liveSkinSpeed = liveSkinSpeed,
+            videoFitMode = videoFitMode,
             playbackSpeed = playbackSpeed,
             sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
             keepScreenAwake = keepScreenAwake,
@@ -1010,6 +1027,7 @@ fun RetroAmpScreen(
             onChangeCustomSaturation = onChangeCustomSaturation,
             onSelectLiveSkinEffect = onSelectLiveSkinEffect,
             onSelectLiveSkinSpeed = onSelectLiveSkinSpeed,
+            onSelectVideoFitMode = onSelectVideoFitMode,
             onSelectSpeed = onSelectSpeed,
             onSetSleepTimer = onSetSleepTimer,
             onToggleKeepAwake = onToggleKeepAwake,
@@ -1386,6 +1404,8 @@ private fun FullscreenVideoOverlay(
     isStream: Boolean,
     positionMs: Long,
     durationMs: Long,
+    videoFitMode: Int,
+    onCycleVideoFitMode: () -> Unit,
     onPrev: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
@@ -1395,11 +1415,78 @@ private fun FullscreenVideoOverlay(
 ) {
     var hudVisible by remember { mutableStateOf(true) }
     var hudTick by remember { mutableIntStateOf(0) }
-    var fillScreen by remember { mutableStateOf(false) }
     var isDragging by remember { mutableStateOf(false) }
     var dragFrac by remember { mutableFloatStateOf(0f) }
+    var tiltPanNorm by remember { mutableFloatStateOf(0f) } // -1f (left side) .. +1f (right side)
+    var videoAspect by remember { mutableFloatStateOf(16f / 9f) }
 
+    val context = LocalContext.current
+    val density = LocalDensity.current.density
     val currentOnHudVis = rememberUpdatedState(onHudVisibilityChanged)
+    val is3dTiltMode = videoFitMode == 3
+    val fitLabel = RetroAmpPrefs.videoFitModes.getOrElse(videoFitMode) { "FIT" }
+
+    // Track actual video aspect ratio for accurate 3D Tilt widescreen panning
+    DisposableEffect(player) {
+        if (player != null) {
+            val vs = player.videoSize
+            if (vs.width > 0 && vs.height > 0) {
+                videoAspect = (vs.width * vs.pixelWidthHeightRatio) / vs.height.toFloat()
+            }
+            val listener = object : Player.Listener {
+                override fun onVideoSizeChanged(videoSize: VideoSize) {
+                    if (videoSize.width > 0 && videoSize.height > 0) {
+                        videoAspect = (videoSize.width * videoSize.pixelWidthHeightRatio) / videoSize.height.toFloat()
+                    }
+                }
+            }
+            player.addListener(listener)
+            onDispose { player.removeListener(listener) }
+        } else {
+            onDispose { }
+        }
+    }
+
+    // Gyroscope / Rotation-Vector sensor for 3D Portrait Tilt panning
+    DisposableEffect(is3dTiltMode) {
+        if (!is3dTiltMode) {
+            tiltPanNorm = 0f
+            onDispose { }
+        } else {
+            val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+            val rotSensor = sm?.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+                ?: sm?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+            val accelSensor = if (rotSensor == null) sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) else null
+            val activeSensor = rotSensor ?: accelSensor
+            val rotMatrix = FloatArray(9)
+            val orientation = FloatArray(3)
+            var smoothed = 0f
+
+            val sensorListener = object : SensorEventListener {
+                override fun onSensorChanged(event: SensorEvent) {
+                    val rawNorm = if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
+                        (event.values[0] / 6.2f).coerceIn(-1f, 1f)
+                    } else {
+                        SensorManager.getRotationMatrixFromVector(rotMatrix, event.values)
+                        SensorManager.getOrientation(rotMatrix, orientation)
+                        val rollRad = orientation[2]
+                        (-rollRad / 0.58f).coerceIn(-1f, 1f)
+                    }
+                    smoothed += (rawNorm - smoothed) * 0.14f
+                    tiltPanNorm = smoothed
+                }
+
+                override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+            }
+
+            if (sm != null && activeSensor != null) {
+                sm.registerListener(sensorListener, activeSensor, SensorManager.SENSOR_DELAY_GAME)
+            }
+            onDispose {
+                sm?.unregisterListener(sensorListener)
+            }
+        }
+    }
 
     LaunchedEffect(hudVisible) {
         currentOnHudVis.value(hudVisible)
@@ -1418,38 +1505,88 @@ private fun FullscreenVideoOverlay(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
     ) {
+        val boxW = maxWidth
+        val boxH = maxHeight
+        val boxWPx = with(LocalDensity.current) { boxW.toPx() }
+
         if (player != null) {
-            var playerViewRef by remember { mutableStateOf<PlayerView?>(null) }
-            DisposableEffect(player) {
-                onDispose {
-                    playerViewRef?.player = null
+            if (is3dTiltMode) {
+                // Full-height TextureView sized to true widescreen aspect ratio;
+                // tilting phone left/right smoothly pans across the full width with subtle 3D perspective.
+                val safeAspect = videoAspect.coerceIn(0.5f, 3.0f)
+                val fullWidthDp = (boxH * safeAspect).coerceAtLeast(boxW)
+                val fullWidthPx = with(LocalDensity.current) { fullWidthDp.toPx() }
+                val maxPanPx = ((fullWidthPx - boxWPx) / 2f).coerceAtLeast(0f)
+
+                var textureViewRef by remember { mutableStateOf<TextureView?>(null) }
+                DisposableEffect(player) {
+                    onDispose {
+                        textureViewRef?.let { tv -> player.clearVideoTextureView(tv) }
+                    }
                 }
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AndroidView(
+                        factory = { ctx ->
+                            TextureView(ctx).apply {
+                                textureViewRef = this
+                                player.setVideoTextureView(this)
+                            }
+                        },
+                        update = { tv ->
+                            if (textureViewRef !== tv) {
+                                textureViewRef = tv
+                                player.setVideoTextureView(tv)
+                            }
+                        },
+                        modifier = Modifier
+                            .requiredSize(width = fullWidthDp, height = boxH)
+                            .graphicsLayer {
+                                translationX = tiltPanNorm * maxPanPx
+                                rotationY = -tiltPanNorm * 12f
+                                cameraDistance = 16f * density
+                            }
+                    )
+                }
+            } else {
+                val targetResize = when (videoFitMode) {
+                    1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    2 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+                    else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+                }
+                var playerViewRef by remember { mutableStateOf<PlayerView?>(null) }
+                DisposableEffect(player) {
+                    onDispose {
+                        playerViewRef?.player = null
+                    }
+                }
+                AndroidView(
+                    factory = { ctx ->
+                        PlayerView(ctx).apply {
+                            useController = false
+                            resizeMode = targetResize
+                            this.player = player
+                            playerViewRef = this
+                        }
+                    },
+                    update = { view ->
+                        if (view.player !== player) {
+                            view.player = player
+                        }
+                        if (view.resizeMode != targetResize) {
+                            view.resizeMode = targetResize
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
             }
-            AndroidView(
-                factory = { ctx ->
-                    PlayerView(ctx).apply {
-                        useController = false
-                        resizeMode = if (fillScreen) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
-                        this.player = player
-                        playerViewRef = this
-                    }
-                },
-                update = { view ->
-                    if (view.player !== player) {
-                        view.player = player
-                    }
-                    val targetResize = if (fillScreen) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    if (view.resizeMode != targetResize) {
-                        view.resizeMode = targetResize
-                    }
-                },
-                modifier = Modifier.fillMaxSize()
-            )
         } else {
             Text(
                 text = "NO VIDEO ACTIVE",
@@ -1494,7 +1631,7 @@ private fun FullscreenVideoOverlay(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "RETRO-AMP VIDEO",
+                        text = if (is3dTiltMode) "RETRO-AMP VIDEO [3D TILT]" else "RETRO-AMP VIDEO",
                         color = RetroAmpColors.TitleBarGold,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
@@ -1511,9 +1648,9 @@ private fun FullscreenVideoOverlay(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     RetroAmpButton(
-                        label = if (fillScreen) "FILL" else "FIT",
-                        onClick = { hudTick++; fillScreen = !fillScreen },
-                        active = fillScreen,
+                        label = fitLabel,
+                        onClick = { hudTick++; onCycleVideoFitMode() },
+                        active = videoFitMode != 0,
                         fontSize = 9.sp
                     )
                     RetroAmpButton(label = "EXIT", onClick = onDismiss, fontSize = 9.sp)
@@ -1538,6 +1675,27 @@ private fun FullscreenVideoOverlay(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (is3dTiltMode) {
+                    val panPct = ((1f - (tiltPanNorm + 1f) / 2f) * 100f).toInt().coerceIn(0, 100)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "◀ TILT PHONE TO PAN 3D VIEW ▶",
+                            color = RetroAmpColors.TitleBarGold,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 9.sp
+                        )
+                        Text(
+                            text = "PAN $panPct%",
+                            color = RetroAmpColors.NeonGreen,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 9.sp
+                        )
+                    }
+                }
                 val safeDur = durationMs.coerceAtLeast(1L)
                 val prog = if (isDragging) dragFrac else (positionMs.toFloat() / safeDur.toFloat()).coerceIn(0f, 1f)
                 Row(
@@ -1565,27 +1723,34 @@ private fun FullscreenVideoOverlay(
                 }
                 RetroAmpSeekBar(
                     progress = prog,
-                    enabled = !isStream,
+                    enabled = durationMs > 0L && !isStream,
                     onDrag = { frac ->
                         isDragging = true
                         dragFrac = frac
                         hudTick++
                     },
                     onCommit = { frac ->
-                        onSeek((frac * safeDur).toLong())
                         isDragging = false
                         hudTick++
+                        if (durationMs > 0L && !isStream) {
+                            onSeek((frac * durationMs).toLong())
+                        }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(22.dp)
+                        .height(14.dp)
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     RetroAmpButton("|<", { hudTick++; onPrev() }, Modifier.weight(1f))
-                    RetroAmpButton(if (isPlaying) "||" else "▶", { hudTick++; onPlayPause() }, Modifier.weight(1.4f), active = isPlaying)
+                    RetroAmpButton(
+                        label = if (isPlaying) "|| PAUSE" else "▶ PLAY",
+                        onClick = { hudTick++; onPlayPause() },
+                        modifier = Modifier.weight(1.4f),
+                        active = isPlaying
+                    )
                     RetroAmpButton(">|", { hudTick++; onNext() }, Modifier.weight(1f))
                 }
             }

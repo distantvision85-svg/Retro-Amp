@@ -40,6 +40,7 @@ fun PrefsDialog(
     customSaturation: Float,
     liveSkinEffect: Int,
     liveSkinSpeed: Float,
+    videoFitMode: Int,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
@@ -60,6 +61,7 @@ fun PrefsDialog(
     onChangeCustomSaturation: (Float) -> Unit,
     onSelectLiveSkinEffect: (Int) -> Unit,
     onSelectLiveSkinSpeed: (Float) -> Unit,
+    onSelectVideoFitMode: (Int) -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
     onToggleKeepAwake: () -> Unit,
@@ -378,7 +380,32 @@ fun PrefsDialog(
                     }
                 }
 
-                // SECTION 2: PLAYBACK
+                // SECTION 2: VIDEO FIT & 3D PORTRAIT TILT
+                PrefsSectionLabel("FULLSCREEN VIDEO FIT")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    RetroAmpPrefs.videoFitModes.forEachIndexed { idx, label ->
+                        RetroAmpButton(
+                            label = label,
+                            active = videoFitMode == idx,
+                            onClick = { onSelectVideoFitMode(idx) },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 8.sp
+                        )
+                    }
+                }
+                if (videoFitMode == 3) {
+                    Text(
+                        text = "3D TILT: Tilt phone left/right in portrait fullscreen to pan across the full widescreen video.",
+                        color = RetroAmpColors.NeonGreen,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 9.sp
+                    )
+                }
+
+                // SECTION 3: PLAYBACK
                 PrefsSectionLabel("PLAYBACK & SLEEP TIMER")
                 Row(
                     modifier = Modifier.fillMaxWidth(),

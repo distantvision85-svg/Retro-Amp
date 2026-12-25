@@ -125,6 +125,7 @@ class MainActivity : ComponentActivity() {
     private var customSaturation by mutableFloatStateOf(0.85f)
     private var liveSkinEffect by mutableIntStateOf(0)
     private var liveSkinSpeed by mutableFloatStateOf(1.0f)
+    private var videoFitMode by mutableIntStateOf(0)
     private var playbackSpeed by mutableFloatStateOf(1.0f)
     private var sleepTimerEndMs by mutableLongStateOf(0L)
     private var sleepTimerMinutesRemaining by mutableIntStateOf(0)
@@ -214,6 +215,7 @@ class MainActivity : ComponentActivity() {
         customSaturation = RetroAmpPrefs.getCustomSaturation(this)
         liveSkinEffect = RetroAmpPrefs.getLiveSkinEffect(this)
         liveSkinSpeed = RetroAmpPrefs.getLiveSkinSpeed(this)
+        videoFitMode = RetroAmpPrefs.getVideoFitMode(this)
         RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
         playbackSpeed = RetroAmpPrefs.getPlaybackSpeed(this)
         shuffleEnabled = RetroAmpPrefs.getShuffleEnabled(this)
@@ -317,11 +319,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(fullscreenVideo) {
-                requestedOrientation = if (fullscreenVideo) {
-                    ActivityInfo.SCREEN_ORIENTATION_SENSOR
-                } else {
-                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            LaunchedEffect(fullscreenVideo, videoFitMode) {
+                requestedOrientation = when {
+                    fullscreenVideo && videoFitMode == 3 -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    fullscreenVideo -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                    else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 }
             }
 
@@ -395,6 +397,7 @@ class MainActivity : ComponentActivity() {
                 customSaturation = customSaturation,
                 liveSkinEffect = liveSkinEffect,
                 liveSkinSpeed = liveSkinSpeed,
+                videoFitMode = videoFitMode,
                 playbackSpeed = playbackSpeed,
                 sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
                 keepScreenAwake = keepScreenAwake,
@@ -582,6 +585,10 @@ class MainActivity : ComponentActivity() {
                 onSelectLiveSkinSpeed = { spd ->
                     liveSkinSpeed = spd
                     RetroAmpPrefs.setLiveSkinSpeed(this@MainActivity, spd)
+                },
+                onSelectVideoFitMode = { mode ->
+                    videoFitMode = mode
+                    RetroAmpPrefs.setVideoFitMode(this@MainActivity, mode)
                 },
                 onSelectSpeed = { sp ->
                     playbackSpeed = sp
