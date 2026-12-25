@@ -393,6 +393,7 @@ class MainActivity : ComponentActivity() {
                 visSpeed = visSpeed,
                 visTrails = visTrails,
                 visColorMode = visColorMode,
+                vis3dMode = vis3dMode,
                 skinId = skinId,
                 customPrimaryHue = customPrimaryHue,
                 customAccentHue = customAccentHue,

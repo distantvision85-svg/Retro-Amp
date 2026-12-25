@@ -116,6 +116,7 @@ fun RetroAmpScreen(
     visSpeed: Float,
     visTrails: Float,
     visColorMode: Int,
+    vis3dMode: Boolean,
     skinId: Int,
     customPrimaryHue: Float,
     customAccentHue: Float,
@@ -310,7 +311,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v1.9.3$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v1.9.4$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
