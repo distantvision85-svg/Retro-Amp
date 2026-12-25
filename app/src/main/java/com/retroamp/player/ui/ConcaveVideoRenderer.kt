@@ -10,7 +10,9 @@ import android.os.Looper
 import android.view.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -42,13 +44,23 @@ fun ConcaveVideoView(
 ) {
     val context = LocalContext.current
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    val currentPlayer = rememberUpdatedState(player)
     val renderer = remember {
         ConcaveVideoGlRenderer(
             onSurfaceCreatedOnMain = { surface ->
-                player.setVideoSurface(surface)
+                currentPlayer.value.setVideoSurface(surface)
             },
             mainHandler = mainHandler
         )
+    }
+
+    val glView = remember {
+        GLSurfaceView(context).apply {
+            setEGLContextClientVersion(2)
+            setRenderer(renderer)
+            renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
+            renderer.onRequestRender = { requestRender() }
+        }
     }
 
     renderer.videoAspect = videoAspect
@@ -56,33 +68,43 @@ fun ConcaveVideoView(
     renderer.tiltY = tiltY
     renderer.curveDepth = curveDepth
     renderer.fillMode = fillMode
-
-    val glView = remember {
-        GLSurfaceView(context).apply {
-            setEGLContextClientVersion(2)
-            setRenderer(renderer)
-            renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-        }
+    LaunchedEffect(videoAspect, tiltX, tiltY, curveDepth, fillMode) {
+        glView.requestRender()
     }
 
     @Suppress("DEPRECATION")
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(player, glView, lifecycleOwner) {
+        renderer.attachExistingSurfaceIfReady { surface ->
+            player.setVideoSurface(surface)
+        }
+        var isResumed = false
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> glView.onResume()
-                Lifecycle.Event.ON_PAUSE -> glView.onPause()
+                Lifecycle.Event.ON_RESUME -> {
+                    if (!isResumed) {
+                        isResumed = true
+                        glView.onResume()
+                        glView.requestRender()
+                    }
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    if (isResumed) {
+                        isResumed = false
+                        glView.onPause()
+                    }
+                }
                 else -> {}
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-            glView.onResume()
-        }
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            glView.onPause()
+            if (isResumed) {
+                isResumed = false
+                glView.onPause()
+            }
             renderer.detachAndRelease { surface ->
                 player.clearVideoSurface(surface)
             }
@@ -105,6 +127,7 @@ private class ConcaveVideoGlRenderer(
     @Volatile var tiltY: Float = 0f
     @Volatile var curveDepth: Float = 1.0f
     @Volatile var fillMode: Int = 1
+    @Volatile var onRequestRender: (() -> Unit)? = null
 
     private var viewWidth: Int = 1080
     private var viewHeight: Int = 1920
@@ -143,6 +166,15 @@ private class ConcaveVideoGlRenderer(
             )
             position(0)
         }
+
+    fun attachExistingSurfaceIfReady(attach: (Surface) -> Unit) {
+        released.set(false)
+        val s = videoSurface
+        if (s != null && s.isValid) {
+            try { attach(s) } catch (_: Throwable) {}
+            onRequestRender?.invoke()
+        }
+    }
 
     fun detachAndRelease(clearOnPlayer: (Surface) -> Unit) {
         released.set(true)
@@ -215,6 +247,7 @@ private class ConcaveVideoGlRenderer(
         val st = SurfaceTexture(oesTexId)
         st.setOnFrameAvailableListener {
             frameAvailable.set(true)
+            onRequestRender?.invoke()
         }
         val surface = Surface(st)
         surfaceTexture = st
@@ -289,7 +322,11 @@ private class ConcaveVideoGlRenderer(
     private fun buildProgram(vsSrc: String, fsSrc: String): Int {
         val vs = compileShader(GLES20.GL_VERTEX_SHADER, vsSrc)
         val fs = compileShader(GLES20.GL_FRAGMENT_SHADER, fsSrc)
-        if (vs == 0 || fs == 0) return 0
+        if (vs == 0 || fs == 0) {
+            if (vs != 0) GLES20.glDeleteShader(vs)
+            if (fs != 0) GLES20.glDeleteShader(fs)
+            return 0
+        }
         val prog = GLES20.glCreateProgram()
         GLES20.glAttachShader(prog, vs)
         GLES20.glAttachShader(prog, fs)

@@ -49,6 +49,7 @@ object BassHapticEngine {
     @Volatile private var nativeDspEnabled: Boolean = false
     @Volatile private var isPlaying: Boolean = false
     @Volatile private var audioSessionId: Int = 0
+    @Volatile private var attachedNativeSessionId: Int = 0
 
     @Volatile private var vibrator: Vibrator? = null
     @Volatile private var hasAmpControl: Boolean = false
@@ -183,13 +184,18 @@ object BassHapticEngine {
         synchronized(lock) {
             val wantNative = enabled && nativeDspEnabled && isPlaying && audioSessionId > 0 && isNativeDspSupported()
             if (wantNative && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (nativeGenerator != null && attachedNativeSessionId != audioSessionId) {
+                    releaseNativeDspLocked()
+                }
                 if (nativeGenerator == null) {
                     try {
                         nativeGenerator = HapticGenerator.create(audioSessionId)?.apply {
                             enabled = true
                         }
+                        attachedNativeSessionId = if (nativeGenerator != null) audioSessionId else 0
                     } catch (_: Throwable) {
                         nativeGenerator = null
+                        attachedNativeSessionId = 0
                     }
                 } else {
                     try {
@@ -208,6 +214,7 @@ object BassHapticEngine {
             nativeGenerator?.release()
         } catch (_: Throwable) {}
         nativeGenerator = null
+        attachedNativeSessionId = 0
     }
 
     private fun updateFilterCoeffs(effectiveRateHz: Int) {
@@ -263,10 +270,17 @@ object BassHapticEngine {
 
         var pos = start
         val stepBytes = frameBytes * decimate
-        while (pos + frameBytes <= limit) {
-            val l = readSampleNorm(buffer, pos, bps, isFloat)
-            val r = if (chCount >= 2) readSampleNorm(buffer, pos + bps, bps, isFloat) else l
-            val mono = ((l + r) * 0.5).toDouble()
+        while (pos + stepBytes <= limit) {
+            // 4-sample boxcar anti-aliasing before 4x decimation so hi-hats/cymbals don't alias into sub-bass
+            var monoSum = 0.0
+            var p = pos
+            for (k in 0 until decimate) {
+                val l = readSampleNorm(buffer, p, bps, isFloat)
+                val r = if (chCount >= 2) readSampleNorm(buffer, p + bps, bps, isFloat) else l
+                monoSum += (l + r) * 0.5
+                p += frameBytes
+            }
+            val mono = monoSum * 0.25
 
             // 25 Hz DC blocker
             val dcOut = mono - dcPrevX + 0.985 * dcPrevY
@@ -392,6 +406,8 @@ object BassHapticEngine {
 
         val maxBatch = 6
         val envBatch = FloatArray(maxBatch)
+        val timingsPool = Array(maxBatch + 1) { sz -> LongArray(sz + 2) }
+        val ampsPool = Array(maxBatch + 1) { sz -> IntArray(sz + 2) }
         var batchCount = 0
         var batchMaxFull = 0f
         var lastDispatchMs = 0L
@@ -423,8 +439,8 @@ object BassHapticEngine {
                         lastAudioMs = now
                         val curMode = mode
                         val n = batchCount
-                        val timings = LongArray(n + 2)
-                        val amps = IntArray(n + 2)
+                        val timings = timingsPool[n]
+                        val amps = ampsPool[n]
                         timings[0] = 0L
                         amps[0] = 0
 
@@ -481,7 +497,7 @@ object BassHapticEngine {
                     motorActive = false
                 }
 
-                Thread.sleep(7L)
+                Thread.sleep(SLICE_MS)
             } catch (_: InterruptedException) {
                 break
             } catch (_: Throwable) {

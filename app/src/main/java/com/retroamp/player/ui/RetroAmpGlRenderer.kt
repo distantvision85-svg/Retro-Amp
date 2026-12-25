@@ -1,6 +1,7 @@
 package com.retroamp.player.ui
 
 import android.opengl.GLES20
+import android.os.SystemClock
 import android.opengl.GLSurfaceView
 import com.retroamp.player.service.AudioVisAnalyzer
 import java.nio.ByteBuffer
@@ -223,7 +224,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
 
         val sens = sensitivity.coerceIn(0.4f, 2.0f)
         val frame = AudioVisAnalyzer.latestFrame
-        val fresh = isPlaying && (System.currentTimeMillis() - frame.timestampMs < 350L)
+        val fresh = isPlaying && (SystemClock.elapsedRealtime() - frame.timestampMs < 350L)
 
         val bass: Float
         val mid: Float
@@ -665,7 +666,11 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
     private fun buildProgram(vsSrc: String, fsSrc: String): Int {
         val vs = compileShader(GLES20.GL_VERTEX_SHADER, vsSrc)
         val fs = compileShader(GLES20.GL_FRAGMENT_SHADER, fsSrc)
-        if (vs == 0 || fs == 0) return 0
+        if (vs == 0 || fs == 0) {
+            if (vs != 0) GLES20.glDeleteShader(vs)
+            if (fs != 0) GLES20.glDeleteShader(fs)
+            return 0
+        }
         val prog = GLES20.glCreateProgram()
         GLES20.glAttachShader(prog, vs)
         GLES20.glAttachShader(prog, fs)

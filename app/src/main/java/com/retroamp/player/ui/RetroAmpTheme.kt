@@ -175,9 +175,15 @@ object RetroAmpColors {
     var livePhase by mutableFloatStateOf(0f)
         private set
 
+    private val hsvBuf = ThreadLocal.withInitial { FloatArray(3) }
+
     fun hsvColor(hue: Float, sat: Float, value: Float): Color {
         val h = ((hue % 360f) + 360f) % 360f
-        return Color(AndroidColor.HSVToColor(floatArrayOf(h, sat.coerceIn(0f, 1f), value.coerceIn(0f, 1f))))
+        val buf = hsvBuf.get() ?: FloatArray(3)
+        buf[0] = h
+        buf[1] = sat.coerceIn(0f, 1f)
+        buf[2] = value.coerceIn(0f, 1f)
+        return Color(AndroidColor.HSVToColor(buf))
     }
 
     fun buildCustomPalette(primaryHue: Float, accentHue: Float, saturation: Float): RetroAmpSkinPalette {

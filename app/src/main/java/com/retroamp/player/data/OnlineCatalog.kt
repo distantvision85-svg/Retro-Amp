@@ -1,11 +1,13 @@
 package com.retroamp.player.data
 
 import android.util.Xml
+import com.retroamp.player.BuildConfig
 import org.json.JSONArray
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayOutputStream
-import java.io.StringReader
+import java.io.FilterInputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -30,7 +32,7 @@ data class CatalogCollection(
 
 object OnlineCatalog {
 
-    private const val USER_AGENT = "Retro-Amp/2.0.0 (Android)"
+    private val USER_AGENT = "Retro-Amp/${BuildConfig.VERSION_NAME} (Android)"
     private const val MAX_HTTP_BYTES = 4 * 1024 * 1024 // 4 MB safety cap
 
     private val radioMirrors = listOf(
@@ -299,12 +301,69 @@ object OnlineCatalog {
         }
     }
 
+    private class CappedInputStream(
+        input: InputStream,
+        private val maxBytes: Int
+    ) : FilterInputStream(input) {
+        private var readSoFar = 0
+        override fun read(): Int {
+            if (readSoFar >= maxBytes) return -1
+            val b = super.read()
+            if (b >= 0) readSoFar++
+            return b
+        }
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            val rem = maxBytes - readSoFar
+            if (rem <= 0) return -1
+            val n = super.read(b, off, len.coerceAtMost(rem))
+            if (n > 0) readSoFar += n
+            return n
+        }
+    }
+
+    private fun openHttpConnection(urlString: String): HttpURLConnection? {
+        var currentUrl = urlString
+        for (hop in 0 until 5) {
+            var conn: HttpURLConnection? = null
+            try {
+                val parsed = URL(currentUrl)
+                if (parsed.protocol != "http" && parsed.protocol != "https") return null
+                conn = (parsed.openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10000
+                    readTimeout = 15000
+                    instanceFollowRedirects = false
+                    setRequestProperty("User-Agent", USER_AGENT)
+                }
+                val code = conn.responseCode
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                    val loc = conn.getHeaderField("Location")
+                    conn.disconnect()
+                    if (loc == null) return null
+                    val nextUrl = URL(parsed, loc)
+                    if (nextUrl.protocol != "http" && nextUrl.protocol != "https") return null
+                    currentUrl = nextUrl.toString()
+                    continue
+                }
+                if (code !in 200..299) {
+                    conn.disconnect()
+                    return null
+                }
+                return conn
+            } catch (_: Exception) {
+                conn?.disconnect()
+                return null
+            }
+        }
+        return null
+    }
+
     fun fetchPodcastEpisodes(feedUrl: String, showTitle: String): List<CatalogItem> {
-        val xml = httpGet(feedUrl) ?: return emptyList()
+        val conn = openHttpConnection(feedUrl) ?: return emptyList()
         return try {
-            val parser = Xml.newPullParser()
-            parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
-            parser.setInput(StringReader(xml))
+            conn.inputStream.use { rawIn ->
+                val parser = Xml.newPullParser()
+                parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
+                parser.setInput(CappedInputStream(rawIn, MAX_HTTP_BYTES), "UTF-8")
 
             val out = mutableListOf<CatalogItem>()
             var inItem = false
@@ -385,8 +444,11 @@ object OnlineCatalog {
                 eventType = parser.next()
             }
             out
+            }
         } catch (_: Exception) {
             emptyList()
+        } finally {
+            conn.disconnect()
         }
     }
 
@@ -401,46 +463,25 @@ object OnlineCatalog {
     private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8")
 
     private fun httpGet(urlString: String): String? {
-        var currentUrl = urlString
-        for (hop in 0 until 5) {
-            var conn: HttpURLConnection? = null
-            try {
-                val parsed = URL(currentUrl)
-                if (parsed.protocol != "http" && parsed.protocol != "https") return null
-                conn = (parsed.openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 10000
-                    readTimeout = 15000
-                    instanceFollowRedirects = false
-                    setRequestProperty("User-Agent", USER_AGENT)
+        val conn = openHttpConnection(urlString) ?: return null
+        return try {
+            conn.inputStream.use { input ->
+                val out = ByteArrayOutputStream()
+                val buf = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val r = input.read(buf)
+                    if (r <= 0) break
+                    total += r
+                    if (total > MAX_HTTP_BYTES) break
+                    out.write(buf, 0, r)
                 }
-                val code = conn.responseCode
-                if (code in 301..308) {
-                    val loc = conn.getHeaderField("Location") ?: return null
-                    val nextUrl = URL(parsed, loc)
-                    if (nextUrl.protocol != "http" && nextUrl.protocol != "https") return null
-                    currentUrl = nextUrl.toString()
-                    continue
-                }
-                if (code !in 200..299) return null
-                conn.inputStream.use { input ->
-                    val out = ByteArrayOutputStream()
-                    val buf = ByteArray(8192)
-                    var total = 0
-                    while (true) {
-                        val r = input.read(buf)
-                        if (r <= 0) break
-                        total += r
-                        if (total > MAX_HTTP_BYTES) break
-                        out.write(buf, 0, r)
-                    }
-                    return out.toString("UTF-8")
-                }
-            } catch (_: Exception) {
-                return null
-            } finally {
-                conn?.disconnect()
+                out.toString("UTF-8")
             }
+        } catch (_: Exception) {
+            null
+        } finally {
+            conn.disconnect()
         }
-        return null
     }
 }

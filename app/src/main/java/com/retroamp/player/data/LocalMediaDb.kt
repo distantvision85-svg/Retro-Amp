@@ -16,6 +16,7 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
         db.setForeignKeyConstraintsEnabled(true)
+        db.enableWriteAheadLogging()
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -79,7 +80,9 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
                 playlist_id INTEGER NOT NULL,
                 track_sha256 TEXT NOT NULL,
                 position INTEGER NOT NULL,
-                PRIMARY KEY (playlist_id, track_sha256)
+                PRIMARY KEY (playlist_id, track_sha256),
+                FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE,
+                FOREIGN KEY (track_sha256) REFERENCES tracks(sha256) ON DELETE CASCADE
             )
             """.trimIndent()
         )
@@ -101,35 +104,43 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
     }
 
     fun insertTrack(track: Track): Boolean {
-        val nextOrder = getNextGlobalSortOrder()
-        val values = ContentValues().apply {
-            put("sha256", track.sha256)
-            put("title", track.title)
-            put("artist", track.artist)
-            put("duration_ms", track.durationMs)
-            put("file_path", track.filePath)
-            put("mime_type", track.mimeType)
-            put("is_video", if (track.isVideo) 1 else 0)
-            put("bitrate_kbps", track.bitrateKbps)
-            put("sample_rate_khz", track.sampleRateKhz)
-            put("added_at", track.addedAt)
-            put("is_stream", if (track.isStream) 1 else 0)
-            put("stream_url", track.streamUrl)
-            put("sort_order", nextOrder)
-            put("album", track.album)
-            put("is_favorite", if (track.isFavorite) 1 else 0)
-            put("is_external_uri", if (track.isExternalUri) 1 else 0)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val nextOrder = getNextGlobalSortOrder(db)
+            val values = ContentValues().apply {
+                put("sha256", track.sha256)
+                put("title", track.title)
+                put("artist", track.artist)
+                put("duration_ms", track.durationMs)
+                put("file_path", track.filePath)
+                put("mime_type", track.mimeType)
+                put("is_video", if (track.isVideo) 1 else 0)
+                put("bitrate_kbps", track.bitrateKbps)
+                put("sample_rate_khz", track.sampleRateKhz)
+                put("added_at", track.addedAt)
+                put("is_stream", if (track.isStream) 1 else 0)
+                put("stream_url", track.streamUrl)
+                put("sort_order", nextOrder)
+                put("album", track.album)
+                put("is_favorite", if (track.isFavorite) 1 else 0)
+                put("is_external_uri", if (track.isExternalUri) 1 else 0)
+            }
+            val inserted = db.insertWithOnConflict(
+                "tracks",
+                null,
+                values,
+                SQLiteDatabase.CONFLICT_IGNORE
+            ) != -1L
+            db.setTransactionSuccessful()
+            return inserted
+        } finally {
+            db.endTransaction()
         }
-        return writableDatabase.insertWithOnConflict(
-            "tracks",
-            null,
-            values,
-            SQLiteDatabase.CONFLICT_IGNORE
-        ) != -1L
     }
 
-    private fun getNextGlobalSortOrder(): Long {
-        readableDatabase.rawQuery("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM tracks", null).use { c ->
+    private fun getNextGlobalSortOrder(db: SQLiteDatabase = readableDatabase): Long {
+        db.rawQuery("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM tracks", null).use { c ->
             return if (c.moveToFirst()) c.getLong(0) else 1L
         }
     }
@@ -176,18 +187,25 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
     }
 
     fun toggleFavorite(sha256: String): Boolean {
-        var nextFav = false
-        readableDatabase.rawQuery(
-            "SELECT is_favorite FROM tracks WHERE sha256 = ? LIMIT 1",
-            arrayOf(sha256)
-        ).use { c ->
-            if (c.moveToFirst()) {
-                nextFav = c.getInt(0) == 0
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.execSQL(
+                "UPDATE tracks SET is_favorite = CASE WHEN is_favorite = 0 THEN 1 ELSE 0 END WHERE sha256 = ?",
+                arrayOf(sha256)
+            )
+            var nowFav = false
+            db.rawQuery(
+                "SELECT is_favorite FROM tracks WHERE sha256 = ? LIMIT 1",
+                arrayOf(sha256)
+            ).use { c ->
+                if (c.moveToFirst()) nowFav = c.getInt(0) == 1
             }
+            db.setTransactionSuccessful()
+            return nowFav
+        } finally {
+            db.endTransaction()
         }
-        val cv = ContentValues().apply { put("is_favorite", if (nextFav) 1 else 0) }
-        writableDatabase.update("tracks", cv, "sha256 = ?", arrayOf(sha256))
-        return nextFav
     }
 
     private fun readTrackRow(cursor: android.database.Cursor): Track {
@@ -211,8 +229,16 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
     }
 
     fun deleteTrackByHash(sha256: String): Boolean {
-        writableDatabase.delete("playlist_tracks", "track_sha256 = ?", arrayOf(sha256))
-        return writableDatabase.delete("tracks", "sha256 = ?", arrayOf(sha256)) > 0
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("playlist_tracks", "track_sha256 = ?", arrayOf(sha256))
+            val deleted = db.delete("tracks", "sha256 = ?", arrayOf(sha256)) > 0
+            db.setTransactionSuccessful()
+            return deleted
+        } finally {
+            db.endTransaction()
+        }
     }
 
     fun getPlaylists(): List<Playlist> {
@@ -244,8 +270,16 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
     }
 
     fun deletePlaylist(playlistId: Long): Boolean {
-        writableDatabase.delete("playlist_tracks", "playlist_id = ?", arrayOf(playlistId.toString()))
-        return writableDatabase.delete("playlists", "id = ?", arrayOf(playlistId.toString())) > 0
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("playlist_tracks", "playlist_id = ?", arrayOf(playlistId.toString()))
+            val deleted = db.delete("playlists", "id = ?", arrayOf(playlistId.toString())) > 0
+            db.setTransactionSuccessful()
+            return deleted
+        } finally {
+            db.endTransaction()
+        }
     }
 
     fun addTracksToPlaylist(playlistId: Long, sha256List: List<String>) {
@@ -293,16 +327,14 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
         val db = writableDatabase
         db.beginTransaction()
         try {
-            val lo = minOf(fromIndex, toIndex)
-            val hi = maxOf(fromIndex, toIndex)
             if (playlistId == null) {
-                // Only update affected range if sort_order is already normalized, else normalize all once
                 for (idx in current.indices) {
                     val cv = ContentValues().apply { put("sort_order", (idx + 1).toLong()) }
                     db.update("tracks", cv, "sha256 = ?", arrayOf(current[idx].sha256))
                 }
             } else {
-                for (idx in lo..hi) {
+                // Normalize full playlist positions so prior deletions never cause position collisions
+                for (idx in current.indices) {
                     val cv = ContentValues().apply { put("position", idx + 1) }
                     db.update(
                         "playlist_tracks",

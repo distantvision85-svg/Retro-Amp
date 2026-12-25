@@ -116,6 +116,7 @@ object AudioEqController {
 
         private var sampleRateHz = 44100
         private var channels = 2
+        private var rawChannelCount = 2
 
         @Volatile
         private var coeffsDirty = true
@@ -177,7 +178,8 @@ object AudioEqController {
             }
             inputEncoding = inputAudioFormat.encoding
             sampleRateHz = inputAudioFormat.sampleRate
-            channels = inputAudioFormat.channelCount.coerceAtMost(8)
+            rawChannelCount = inputAudioFormat.channelCount.coerceAtLeast(1)
+            channels = rawChannelCount.coerceAtMost(8)
             resetFilters()
             return inputAudioFormat
         }
@@ -213,6 +215,11 @@ object AudioEqController {
             val isFloat = inputEncoding == C.ENCODING_PCM_FLOAT
 
             val out = replaceOutputBuffer(remaining)
+            val wasDirty = coeffsDirty
+            if (wasDirty) {
+                // Clear dirty flag BEFORE reading volatile params so concurrent UI slider moves are never lost
+                coeffsDirty = false
+            }
             val levels = normalizedLevels
             val preamp = preampNormalized
             val bal = stereoBalance
@@ -220,9 +227,8 @@ object AudioEqController {
             val balanceActive = abs(bal) > 0.005f
             val needsProcessing = eqActive || balanceActive
 
-            if (coeffsDirty) {
+            if (wasDirty) {
                 recomputeTargetCoefficients(levels, eqActive, preamp, bal)
-                coeffsDirty = false
             }
 
             // Fast zero-copy passthrough when EQ & Balance are idle and ramped to unity
@@ -236,7 +242,7 @@ object AudioEqController {
                 return
             }
 
-            val chCount = channels.coerceAtLeast(1)
+            val chCount = rawChannelCount.coerceAtLeast(1)
             val rampAlpha = 1.0 - exp(-1.0 / (sampleRateHz.toDouble().coerceAtLeast(8000.0) * 0.018))
 
             val limit = inputBuffer.limit()
@@ -309,7 +315,8 @@ object AudioEqController {
 
                 val cIdx = ch % chCount
                 var mixed = rawNorm
-                if (smoothWetMix > 0.0005 || eqActive) {
+                val eqPathActive = smoothWetMix > 0.0005 || eqActive
+                if (eqPathActive && cIdx < 8) {
                     var x = rawNorm * smoothPreGain
                     val chZ1 = z1[cIdx]
                     val chZ2 = z2[cIdx]
@@ -333,7 +340,8 @@ object AudioEqController {
                     else if (cIdx == 1) mixed *= smoothBalR
                 }
 
-                val shaped = softClip(mixed)
+                // Only soft-clip when EQ/preamp can boost above 0 dBFS; keep pure balance bit-transparent
+                val shaped = if (eqPathActive) softClip(mixed) else mixed.coerceIn(-1.0, 1.0)
 
                 when {
                     isFloat -> out.putFloat(shaped.toFloat().coerceIn(-1f, 1f))

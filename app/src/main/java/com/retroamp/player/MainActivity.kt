@@ -87,6 +87,7 @@ class MainActivity : ComponentActivity() {
     private var repeatOneEnabled by mutableStateOf(false)
     private var showVideo by mutableStateOf(false)
     private var lastNonZeroVolume = 0.85f
+    private var pendingPlayTrackHash: String? = null
 
     // Online Chat Room & Direct Messenger state
     private var showChat by mutableStateOf(false)
@@ -335,10 +336,22 @@ class MainActivity : ComponentActivity() {
         chatServerUrl = RetroAmpPrefs.getChatServerUrl(this)
         chatRoom = RetroAmpPrefs.getChatRoom(this)
         chatRoomLabel = if (chatRoom.startsWith("dm:")) "DM" else chatRoom
-        chatSessionToken = RetroAmpPrefs.getChatSessionToken(this)
-        chatKeyPair = RetroAmpChatCrypto.ensureKeyPair(this)
-        chatRoomPassphrase = RetroAmpPrefs.getChatRoomPassphrase(this, chatRoom)
         chatMutedUserIds = RetroAmpPrefs.getMutedChatUsers(this)
+        val initialRoom = chatRoom
+        lifecycleScope.launch {
+            val (tok, kp, pass) = withContext(Dispatchers.IO) {
+                Triple(
+                    RetroAmpPrefs.getChatSessionToken(applicationContext),
+                    RetroAmpChatCrypto.ensureKeyPair(applicationContext),
+                    RetroAmpPrefs.getChatRoomPassphrase(applicationContext, initialRoom)
+                )
+            }
+            chatSessionToken = tok
+            chatKeyPair = kp
+            if (chatRoom == initialRoom) {
+                chatRoomPassphrase = pass
+            }
+        }
 
         connectMediaController()
 
@@ -863,8 +876,8 @@ class MainActivity : ComponentActivity() {
             var phase = RetroAmpColors.livePhase
             while (isActivityStarted && skinId == RetroAmpColors.SKIN_LIVE) {
                 RetroAmpColors.applyLiveFrame(liveSkinEffect, phase)
-                delay(45L)
-                phase = (phase + 0.0045f * liveSkinSpeed) % 1f
+                delay(66L)
+                phase = (phase + 0.0066f * liveSkinSpeed) % 1f
             }
         }
 
@@ -897,8 +910,9 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        LaunchedEffect(controller, isPlaying) {
-            while (true) {
+        LaunchedEffect(isActivityStarted, controller, isPlaying) {
+            if (!isActivityStarted) return@LaunchedEffect
+            while (isActivityStarted) {
                 val c = controller
                 if (c != null) {
                     positionMs = c.currentPosition.coerceAtLeast(0L)
@@ -1149,6 +1163,14 @@ class MainActivity : ComponentActivity() {
                 PlaybackService.reshuffle(c.currentMediaItemIndex)
             }
             syncPlayerIndices(autoOpenVideo = false)
+            val pendingHash = pendingPlayTrackHash
+            if (pendingHash != null) {
+                val pendingIdx = tracks.indexOfFirst { it.sha256 == pendingHash }
+                if (pendingIdx >= 0) {
+                    pendingPlayTrackHash = null
+                    playAtIndex(pendingIdx)
+                }
+            }
         }, MoreExecutors.directExecutor())
     }
 
@@ -1200,8 +1222,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun playAtIndex(index: Int) {
-        val c = controller ?: return
         if (index !in tracks.indices) return
+        val c = controller
+        if (c == null) {
+            pendingPlayTrackHash = tracks[index].sha256
+            return
+        }
+        pendingPlayTrackHash = null
         val target = tracks[index]
         val queueMatches = c.mediaItemCount == tracks.size &&
             c.getMediaItemAt(index).mediaId == target.sha256
@@ -1327,10 +1354,15 @@ class MainActivity : ComponentActivity() {
             allTracks = all
             tracks = applyPlaylistSort(active)
             if (newlyAdded.isNotEmpty()) {
-                controller?.let { c ->
-                    val wasEmpty = c.mediaItemCount == 0
-                    c.addMediaItems(newlyAdded.map { it.toMediaItem() })
-                    if (wasEmpty) c.prepare()
+                if (playlistSortMode != 0) {
+                    syncControllerQueueToActiveTracks(preserveCurrentIfPresent = true)
+                    syncPlayerIndices(autoOpenVideo = false)
+                } else {
+                    controller?.let { c ->
+                        val wasEmpty = c.mediaItemCount == 0
+                        c.addMediaItems(newlyAdded.map { it.toMediaItem() })
+                        if (wasEmpty) c.prepare()
+                    }
                 }
             }
         }
@@ -1354,7 +1386,7 @@ class MainActivity : ComponentActivity() {
                     db.removeTrackFromPlaylist(plId, target.sha256)
                     db.getTracksForPlaylist(plId)
                 }
-                tracks = updated
+                tracks = applyPlaylistSort(updated)
                 selectedIndex = -1
                 controller?.let { c ->
                     for (i in 0 until c.mediaItemCount) {
@@ -1489,7 +1521,7 @@ class MainActivity : ComponentActivity() {
                 db.getAllTracks() to db.getTracksForPlaylist(playlistId)
             }
             allTracks = all
-            tracks = active
+            tracks = applyPlaylistSort(active)
             syncControllerQueueToActiveTracks(preserveCurrentIfPresent = true)
             syncPlayerIndices(autoOpenVideo = false)
         }
@@ -1528,7 +1560,7 @@ class MainActivity : ComponentActivity() {
             if (wasActive) {
                 activePlaylistId = null
                 allTracks = all
-                tracks = all
+                tracks = applyPlaylistSort(all)
                 selectedIndex = -1
                 syncControllerQueueToActiveTracks(preserveCurrentIfPresent = true)
             }
@@ -1543,13 +1575,17 @@ class MainActivity : ComponentActivity() {
                 db.addTracksToPlaylist(plId, hashes)
                 db.getTracksForPlaylist(plId)
             }
-            tracks = updated
+            tracks = applyPlaylistSort(updated)
             syncControllerQueueToActiveTracks(preserveCurrentIfPresent = true)
             Toast.makeText(this@MainActivity, "Added ${hashes.size} track(s) to playlist", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun moveSelectedTrack(delta: Int) {
+        if (playlistSortMode != 0) {
+            Toast.makeText(this, "Switch sort to ORD to manually reorder", Toast.LENGTH_SHORT).show()
+            return
+        }
         val from = selectedIndex
         val to = from + delta
         if (from !in tracks.indices || to !in tracks.indices) {
@@ -1620,7 +1656,7 @@ class MainActivity : ComponentActivity() {
                 Quad(rm, a, act, b)
             }
             allTracks = all
-            tracks = active
+            tracks = applyPlaylistSort(active)
             offlineStorageMb = "%.1f".format(bytes / (1024.0 * 1024.0))
             if (removed > 0) {
                 syncControllerQueueToActiveTracks(preserveCurrentIfPresent = true)
@@ -1778,7 +1814,18 @@ class MainActivity : ComponentActivity() {
         peerPub: String,
         roomPass: String
     ): ChatMessage {
-        if (!RetroAmpChatCrypto.isEncrypted(msg.text)) return msg
+        if (!RetroAmpChatCrypto.isEncrypted(msg.text)) {
+            if (room.startsWith("dm:") && msg.text.isNotBlank()) {
+                val flagged = RetroAmpChatCrypto.decryptDm(
+                    privateKeyB64 = chatKeyPair?.privateKeyB64.orEmpty(),
+                    peerPublicKeyB64 = peerPub,
+                    dmRoom = room,
+                    rawText = msg.text
+                )
+                return msg.copy(text = flagged, encrypted = false)
+            }
+            return msg
+        }
         val plain = when {
             msg.text.startsWith(RetroAmpChatCrypto.PREFIX_DM) -> {
                 RetroAmpChatCrypto.decryptDm(
@@ -1998,9 +2045,29 @@ class MainActivity : ComponentActivity() {
                     Toast.makeText(this@MainActivity, "Playing shared stream: ${res.track.title}", Toast.LENGTH_SHORT).show()
                 }
                 is ImportResult.Duplicate -> {
-                    val idx = tracks.indexOfFirst { it.streamUrl == url }
-                    if (idx >= 0) playAtIndex(idx)
-                    Toast.makeText(this@MainActivity, "Playing: $title", Toast.LENGTH_SHORT).show()
+                    var idx = tracks.indexOfFirst { it.streamUrl == url }
+                    if (idx < 0) {
+                        val existing = allTracks.firstOrNull { it.streamUrl == url }
+                        if (existing != null) {
+                            val plId = activePlaylistId
+                            if (plId != null) {
+                                val updated = withContext(Dispatchers.IO) {
+                                    db.addTracksToPlaylist(plId, listOf(existing.sha256))
+                                    db.getTracksForPlaylist(plId)
+                                }
+                                tracks = applyPlaylistSort(updated)
+                            } else {
+                                tracks = applyPlaylistSort(allTracks)
+                            }
+                            idx = tracks.indexOfFirst { it.sha256 == existing.sha256 }
+                        }
+                    }
+                    if (idx >= 0) {
+                        playAtIndex(idx)
+                        Toast.makeText(this@MainActivity, "Playing: $title", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this@MainActivity, "Station already in library", Toast.LENGTH_SHORT).show()
+                    }
                 }
                 is ImportResult.Failed -> {
                     Toast.makeText(this@MainActivity, "Invalid shared stream URL", Toast.LENGTH_SHORT).show()
@@ -2026,6 +2093,10 @@ class MainActivity : ComponentActivity() {
             }
             allTracks = all
             tracks = applyPlaylistSort(active)
+            if (playlistSortMode == 4) {
+                syncControllerQueueToActiveTracks(preserveCurrentIfPresent = true)
+                syncPlayerIndices(autoOpenVideo = false)
+            }
             Toast.makeText(
                 this@MainActivity,
                 if (newFav) "★ Favorited: ${track.title}" else "Removed favorite: ${track.title}",

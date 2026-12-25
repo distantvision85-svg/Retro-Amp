@@ -6,6 +6,7 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
+import com.retroamp.player.BuildConfig
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -20,7 +21,7 @@ sealed class ImportResult {
 
 object MediaImporter {
 
-    private const val USER_AGENT = "Retro-Amp/2.0.0 (Android)"
+    private val USER_AGENT = "Retro-Amp/${BuildConfig.VERSION_NAME} (Android)"
 
     fun importUri(
         context: Context,
@@ -32,14 +33,20 @@ object MediaImporter {
         val rawName = queryDisplayName(context, uri) ?: "Track_${System.currentTimeMillis()}"
         val mimeType = resolver.getType(uri) ?: "audio/*"
 
-        // Direct non-copying mode: persist read permission and reference content:// URI in-place
+        // Direct non-copying mode: persist read permission and reference content:// URI in-place.
+        // Temporary third-party FileProvider URIs (e.g. ACTION_VIEW from Gmail/WhatsApp) that reject
+        // persistable grants fall back to a local copy so playback survives app restarts.
         if (!copyToLocal && uri.scheme == "content") {
-            try {
-                try {
+            var canPersist = uri.authority == "media"
+            if (!canPersist) {
+                canPersist = try {
                     resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    true
                 } catch (_: SecurityException) {
-                    // MediaStore URIs covered by READ_MEDIA_* do not require persistable SAF grant
+                    false
                 }
+            }
+            if (canPersist) try {
                 val hashBytes = MessageDigest.getInstance("SHA-256")
                     .digest("uri:${uri}".toByteArray(Charsets.UTF_8))
                 val sha256 = hashBytes.joinToString("") { "%02x".format(it) }
@@ -153,7 +160,7 @@ object MediaImporter {
                     setRequestProperty("User-Agent", USER_AGENT)
                 }
                 val code = conn.responseCode
-                if (code in 301..308) {
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
                     val loc = conn.getHeaderField("Location") ?: break
                     val nextUrl = URL(URL(currentUrl), loc).toString()
                     if (!nextUrl.startsWith("http://") && !nextUrl.startsWith("https://")) {

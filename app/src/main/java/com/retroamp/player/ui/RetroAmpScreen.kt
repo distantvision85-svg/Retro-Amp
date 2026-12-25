@@ -77,7 +77,15 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
+import android.os.SystemClock
 import android.view.Surface
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import android.view.WindowManager
 import android.view.TextureView
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -952,6 +960,10 @@ fun RetroAmpScreen(
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 13.sp,
                                     modifier = Modifier
+                                        .semantics {
+                                            contentDescription = if (track.isFavorite) "Unfavorite ${track.title}" else "Favorite ${track.title}"
+                                            role = Role.Button
+                                        }
                                         .clickable { onToggleFavorite(track) }
                                         .padding(end = 6.dp)
                                 )
@@ -1637,8 +1649,11 @@ private fun FullscreenVideoOverlay(
     val currentTouchX = rememberUpdatedState(touchPanX)
     val currentTouchY = rememberUpdatedState(touchPanY)
 
+    @Suppress("DEPRECATION")
+    val lifecycleOwner = LocalLifecycleOwner.current
+
     // Gimbal-lock-free Rotation-Vector / Gravity sensor for calm 3D Portrait Tilt panning
-    DisposableEffect(is3dTiltMode) {
+    DisposableEffect(is3dTiltMode, lifecycleOwner) {
         if (!is3dTiltMode) {
             tiltPanNorm = 0f
             tiltPitchNorm = 0f
@@ -1652,6 +1667,26 @@ private fun FullscreenVideoOverlay(
             val rotMatrix = FloatArray(9)
             var smoothedX = 0f
             var smoothedY = 0f
+            var cachedDisplayRot = Surface.ROTATION_0
+            var lastRotCheckMs = 0L
+
+            fun readDisplayRotation(): Int {
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastRotCheckMs < 500L) return cachedDisplayRot
+                lastRotCheckMs = now
+                cachedDisplayRot = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    try {
+                        context.display?.rotation ?: Surface.ROTATION_0
+                    } catch (_: Throwable) {
+                        @Suppress("DEPRECATION")
+                        (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.rotation ?: Surface.ROTATION_0
+                    }
+                } else {
+                    @Suppress("DEPRECATION")
+                    (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.rotation ?: Surface.ROTATION_0
+                }
+                return cachedDisplayRot
+            }
 
             fun mapAxis(raw: Float, fullSpan: Float): Float {
                 val deadzone = 0.05f
@@ -1676,17 +1711,7 @@ private fun FullscreenVideoOverlay(
                         gx = rotMatrix[6].coerceIn(-1f, 1f)
                         gy = rotMatrix[7].coerceIn(-1f, 1f)
                     }
-                    val displayRot = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        try {
-                            context.display?.rotation ?: Surface.ROTATION_0
-                        } catch (_: Throwable) {
-                            @Suppress("DEPRECATION")
-                            (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.rotation ?: Surface.ROTATION_0
-                        }
-                    } else {
-                        @Suppress("DEPRECATION")
-                        (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.rotation ?: Surface.ROTATION_0
-                    }
+                    val displayRot = readDisplayRotation()
                     val screenGx: Float
                     val screenGy: Float
                     val pitchRest: Float
@@ -1728,11 +1753,31 @@ private fun FullscreenVideoOverlay(
                 override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
             }
 
-            if (sm != null && activeSensor != null) {
-                sm.registerListener(sensorListener, activeSensor, SensorManager.SENSOR_DELAY_GAME)
+            var isRegistered = false
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> {
+                        if (!isRegistered && sm != null && activeSensor != null) {
+                            isRegistered = true
+                            sm.registerListener(sensorListener, activeSensor, SensorManager.SENSOR_DELAY_GAME)
+                        }
+                    }
+                    Lifecycle.Event.ON_PAUSE -> {
+                        if (isRegistered) {
+                            isRegistered = false
+                            sm?.unregisterListener(sensorListener)
+                        }
+                    }
+                    else -> {}
+                }
             }
+            lifecycleOwner.lifecycle.addObserver(observer)
             onDispose {
-                sm?.unregisterListener(sensorListener)
+                lifecycleOwner.lifecycle.removeObserver(observer)
+                if (isRegistered) {
+                    isRegistered = false
+                    sm?.unregisterListener(sensorListener)
+                }
             }
         }
     }

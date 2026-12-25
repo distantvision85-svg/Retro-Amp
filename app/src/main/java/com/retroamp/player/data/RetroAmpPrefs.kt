@@ -227,7 +227,14 @@ object RetroAmpPrefs {
 
     fun getChatSessionToken(context: Context): String {
         val raw = prefs(context).getString("chat_session_token", "") ?: ""
-        return RetroAmpChatCrypto.unprotectSecret(raw)
+        val plain = RetroAmpChatCrypto.unprotectSecret(raw)
+        if (raw.isNotBlank() && plain == raw) {
+            val wrapped = RetroAmpChatCrypto.protectSecret(plain)
+            if (wrapped != raw) {
+                prefs(context).edit().putString("chat_session_token", wrapped).apply()
+            }
+        }
+        return plain
     }
 
     fun setChatSessionToken(context: Context, token: String) {
@@ -259,19 +266,38 @@ object RetroAmpPrefs {
             .apply()
     }
 
-    fun getKnownPeerPublicKey(context: Context, dmRoom: String): String =
-        prefs(context).getString("chat_tofu_pk_${dmRoom.hashCode()}", "") ?: ""
+    fun getKnownPeerPublicKey(context: Context, dmRoom: String): String {
+        val p = prefs(context)
+        val shaKey = "chat_tofu_sha_${RetroAmpChatCrypto.sha256Hex(dmRoom).take(32)}"
+        val modern = p.getString(shaKey, "") ?: ""
+        if (modern.isNotBlank()) return modern
+        // Migrate legacy 32-bit hashCode key if present
+        val legacyKey = "chat_tofu_pk_${dmRoom.hashCode()}"
+        val legacy = p.getString(legacyKey, "") ?: ""
+        if (legacy.isNotBlank()) {
+            p.edit().putString(shaKey, legacy).remove(legacyKey).apply()
+        }
+        return legacy
+    }
 
     fun setKnownPeerPublicKey(context: Context, dmRoom: String, pubKey: String) {
         if (pubKey.isNotBlank()) {
-            prefs(context).edit().putString("chat_tofu_pk_${dmRoom.hashCode()}", pubKey).apply()
+            val shaKey = "chat_tofu_sha_${RetroAmpChatCrypto.sha256Hex(dmRoom).take(32)}"
+            prefs(context).edit().putString(shaKey, pubKey).apply()
         }
     }
 
     fun getChatRoomPassphrase(context: Context, roomCode: String): String {
         val key = "chat_room_key_${roomCode.trim().lowercase()}"
         val raw = prefs(context).getString(key, "") ?: ""
-        return RetroAmpChatCrypto.unprotectSecret(raw)
+        val plain = RetroAmpChatCrypto.unprotectSecret(raw)
+        if (raw.isNotBlank() && plain == raw) {
+            val wrapped = RetroAmpChatCrypto.protectSecret(plain)
+            if (wrapped != raw) {
+                prefs(context).edit().putString(key, wrapped).apply()
+            }
+        }
+        return plain
     }
 
     fun setChatRoomPassphrase(context: Context, roomCode: String, passphrase: String) {
@@ -379,10 +405,10 @@ object RetroAmpPrefs {
     }
 
     fun getBassHapticIntensity(context: Context): Float =
-        prefs(context).getFloat("bass_haptic_intensity", 0.85f).coerceIn(0.4f, 1.4f)
+        prefs(context).getFloat("bass_haptic_intensity", 0.85f).coerceIn(0.4f, 1.5f)
 
     fun setBassHapticIntensity(context: Context, intensity: Float) {
-        prefs(context).edit().putFloat("bass_haptic_intensity", intensity.coerceIn(0.4f, 1.4f)).apply()
+        prefs(context).edit().putFloat("bass_haptic_intensity", intensity.coerceIn(0.4f, 1.5f)).apply()
     }
 
     fun getBassHapticMode(context: Context): Int =

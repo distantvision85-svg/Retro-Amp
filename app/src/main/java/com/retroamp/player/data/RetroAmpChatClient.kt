@@ -1,9 +1,9 @@
 package com.retroamp.player.data
 
+import com.retroamp.player.BuildConfig
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.InputStreamReader
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -66,9 +66,10 @@ class ChatSessionExpiredException(message: String) : IllegalStateException(messa
 
 object RetroAmpChatClient {
 
-    private const val USER_AGENT = "Retro-Amp/2.0.0 (Android)"
+    private val USER_AGENT = "Retro-Amp/${BuildConfig.VERSION_NAME} (Android)"
     private const val CONNECT_TIMEOUT_MS = 10_000
     private const val READ_TIMEOUT_MS = 12_000
+    private const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 
     fun dmRoomId(myId: String, peerId: String): String {
         return if (myId < peerId) "dm:$myId:$peerId" else "dm:$peerId:$myId"
@@ -108,8 +109,29 @@ object RetroAmpChatClient {
             }
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else (conn.errorStream ?: conn.inputStream)
-            val text = BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { it.readText() }
-            val json = if (text.isNotBlank()) JSONObject(text) else JSONObject()
+            val text = stream.use { input ->
+                val out = ByteArrayOutputStream()
+                val buf = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val r = input.read(buf)
+                    if (r <= 0) break
+                    total += r
+                    if (total > MAX_RESPONSE_BYTES) break
+                    out.write(buf, 0, r)
+                }
+                out.toString("UTF-8")
+            }
+            val json = if (text.isNotBlank()) {
+                try {
+                    JSONObject(text)
+                } catch (_: Exception) {
+                    if (code !in 200..299) throw IllegalStateException("HTTP $code")
+                    throw IllegalStateException("Invalid server response")
+                }
+            } else {
+                JSONObject()
+            }
             if (code == 401) {
                 throw ChatSessionExpiredException(json.optString("error", "session_expired"))
             }

@@ -50,6 +50,11 @@ object RetroAmpChatCrypto {
     fun isEncrypted(text: String): Boolean =
         text.startsWith(PREFIX_DM) || text.startsWith(PREFIX_ROOM)
 
+    fun sha256Hex(input: String): String {
+        val bytes = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
+        return bytes.joinToString("") { "%02x".format(it) }
+    }
+
     private fun getOrCreateKeystoreWrapKey(): SecretKey? {
         return try {
             val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -71,23 +76,26 @@ object RetroAmpChatCrypto {
         }
     }
 
-    /** Encrypts a sensitive preference value with AndroidKeyStore AES-256-GCM. */
+    /** Encrypts a sensitive preference value with AndroidKeyStore AES-256-GCM (retries once on transient keystore failure). */
     fun protectSecret(plaintext: String): String {
         if (plaintext.isBlank() || plaintext.startsWith(KS_PREFIX)) return plaintext
-        val key = getOrCreateKeystoreWrapKey() ?: return plaintext
-        return try {
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, key)
-            val iv = cipher.iv
-            val ct = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
-            val combined = ByteArray(1 + iv.size + ct.size)
-            combined[0] = iv.size.toByte()
-            System.arraycopy(iv, 0, combined, 1, iv.size)
-            System.arraycopy(ct, 0, combined, 1 + iv.size, ct.size)
-            KS_PREFIX + Base64.encodeToString(combined, Base64.NO_WRAP)
-        } catch (_: Throwable) {
-            plaintext
+        repeat(2) {
+            val key = getOrCreateKeystoreWrapKey() ?: return@repeat
+            try {
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.ENCRYPT_MODE, key)
+                val iv = cipher.iv
+                val ct = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
+                val combined = ByteArray(1 + iv.size + ct.size)
+                combined[0] = iv.size.toByte()
+                System.arraycopy(iv, 0, combined, 1, iv.size)
+                System.arraycopy(ct, 0, combined, 1 + iv.size, ct.size)
+                return KS_PREFIX + Base64.encodeToString(combined, Base64.NO_WRAP)
+            } catch (_: Throwable) {
+                // Retry once before falling back
+            }
         }
+        return plaintext
     }
 
     /** Decrypts an AndroidKeyStore-wrapped secret (pass-through for legacy plaintext). */
@@ -132,7 +140,7 @@ object RetroAmpChatCrypto {
     }
 
     private fun deriveDmAesKey(privateKeyB64: String, peerPublicKeyB64: String, dmRoom: String): SecretKeySpec {
-        val cacheKey = "${peerPublicKeyB64.hashCode()}:$dmRoom:${privateKeyB64.hashCode()}"
+        val cacheKey = sha256Hex("dm:$dmRoom:$peerPublicKeyB64:$privateKeyB64")
         dmKeyCache[cacheKey]?.let { return it }
         if (dmKeyCache.size > 64) dmKeyCache.clear()
         val kf = KeyFactory.getInstance("EC")
@@ -155,7 +163,7 @@ object RetroAmpChatCrypto {
     private fun deriveRoomAesKey(roomCode: String, passphrase: String): SecretKeySpec {
         val normRoom = roomCode.trim().uppercase()
         val normPass = passphrase.trim()
-        val cacheKey = "$normRoom:${normPass.hashCode()}"
+        val cacheKey = sha256Hex("rm:$normRoom:$normPass")
         roomKeyCache[cacheKey]?.let { return it }
         if (roomKeyCache.size > 32) roomKeyCache.clear()
         val salt = "retroamp-e2ee-room-v1:$normRoom".toByteArray(Charsets.UTF_8)

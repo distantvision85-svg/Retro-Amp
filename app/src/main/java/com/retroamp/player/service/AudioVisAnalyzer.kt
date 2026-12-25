@@ -1,5 +1,6 @@
 package com.retroamp.player.service
 
+import android.os.SystemClock
 import java.nio.ByteBuffer
 import kotlin.math.PI
 import kotlin.math.cos
@@ -137,41 +138,20 @@ object AudioVisAnalyzer {
 
         configureBinsForSampleRate(sampleRateHz)
 
-        val stride = (totalFrames / FFT_SIZE).coerceAtLeast(1)
-        if (stride == 1) {
-            var pos = start
-            while (pos + frameBytes <= limit) {
-                val l = readSampleNorm(buffer, pos, bps, isFloat)
-                val r = if (chCount >= 2) readSampleNorm(buffer, pos + bps, bps, isFloat) else l
-                ringL[ringIdx] = l
-                ringR[ringIdx] = r
-                ringIdx = (ringIdx + 1) % FFT_SIZE
-                pos += frameBytes
-            }
-        } else {
-            // Boxcar anti-aliased decimation when a large buffer exceeds FFT_SIZE
-            var pos = start
-            val groupBytes = frameBytes * stride
-            val invStride = 1f / stride.toFloat()
-            while (pos + groupBytes <= limit) {
-                var sumL = 0f
-                var sumR = 0f
-                var p = pos
-                for (s in 0 until stride) {
-                    val l = readSampleNorm(buffer, p, bps, isFloat)
-                    val r = if (chCount >= 2) readSampleNorm(buffer, p + bps, bps, isFloat) else l
-                    sumL += l
-                    sumR += r
-                    p += frameBytes
-                }
-                ringL[ringIdx] = sumL * invStride
-                ringR[ringIdx] = sumR * invStride
-                ringIdx = (ringIdx + 1) % FFT_SIZE
-                pos += groupBytes
-            }
+        // Always ingest contiguous native-rate frames (taking the latest FFT_SIZE frames if buffer is larger)
+        // so ringL/ringR never mix decimated and native sample rates in the same FFT window.
+        val skipFrames = (totalFrames - FFT_SIZE).coerceAtLeast(0)
+        var pos = start + skipFrames * frameBytes
+        while (pos + frameBytes <= limit) {
+            val l = readSampleNorm(buffer, pos, bps, isFloat)
+            val r = if (chCount >= 2) readSampleNorm(buffer, pos + bps, bps, isFloat) else l
+            ringL[ringIdx] = l
+            ringR[ringIdx] = r
+            ringIdx = (ringIdx + 1) % FFT_SIZE
+            pos += frameBytes
         }
 
-        val now = System.currentTimeMillis()
+        val now = SystemClock.elapsedRealtime()
         if (now - lastComputeMs < 16L) return // ~60 Hz analysis cap
         lastComputeMs = now
 
@@ -188,12 +168,17 @@ object AudioVisAnalyzer {
             val mono = (l + r) * 0.5f
             real[i] = mono * window[i]
             imag[i] = 0f
-            if (i and 15 == 0) {
-                val outIdx = i ushr 4
-                waveMono[outIdx] = mono
-                waveL[outIdx] = l
-                waveR[outIdx] = r
-            }
+        }
+        // Contiguous 128->64 (2x averaged) recent slice for clean, alias-free oscilloscope rendering
+        val waveBase = FFT_SIZE - WAVE_OUT_SIZE * 2
+        for (outIdx in 0 until WAVE_OUT_SIZE) {
+            val idx0 = (ringIdx + waveBase + outIdx * 2) % FFT_SIZE
+            val idx1 = (idx0 + 1) % FFT_SIZE
+            val l = (ringL[idx0] + ringL[idx1]) * 0.5f
+            val r = (ringR[idx0] + ringR[idx1]) * 0.5f
+            waveL[outIdx] = l
+            waveR[outIdx] = r
+            waveMono[outIdx] = (l + r) * 0.5f
         }
 
         fft(real, imag)

@@ -6,6 +6,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
+import android.os.SystemClock
 import android.view.Surface
 import android.view.WindowManager
 import android.opengl.GLSurfaceView
@@ -416,7 +417,7 @@ fun RetroAmpGlVisualizer(
             var lastRotCheckMs = 0L
 
             fun readDisplayRotation(): Int {
-                val now = System.currentTimeMillis()
+                val now = SystemClock.elapsedRealtime()
                 if (now - lastRotCheckMs < 500L) return cachedDisplayRot
                 lastRotCheckMs = now
                 cachedDisplayRot = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -501,28 +502,31 @@ fun RetroAmpGlVisualizer(
                 override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
             }
 
+            var isRegistered = false
             val observer = LifecycleEventObserver { _, event ->
                 when (event) {
                     Lifecycle.Event.ON_RESUME -> {
-                        if (sm != null && activeSensor != null) {
+                        if (!isRegistered && sm != null && activeSensor != null) {
+                            isRegistered = true
                             sm.registerListener(listener, activeSensor, SensorManager.SENSOR_DELAY_GAME)
                         }
                     }
                     Lifecycle.Event.ON_PAUSE -> {
-                        sm?.unregisterListener(listener)
+                        if (isRegistered) {
+                            isRegistered = false
+                            sm?.unregisterListener(listener)
+                        }
                     }
                     else -> {}
                 }
             }
             lifecycleOwner.lifecycle.addObserver(observer)
-            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                if (sm != null && activeSensor != null) {
-                    sm.registerListener(listener, activeSensor, SensorManager.SENSOR_DELAY_GAME)
-                }
-            }
             onDispose {
                 lifecycleOwner.lifecycle.removeObserver(observer)
-                sm?.unregisterListener(listener)
+                if (isRegistered) {
+                    isRegistered = false
+                    sm?.unregisterListener(listener)
+                }
                 renderer.tiltX = 0f
                 renderer.tiltY = 0f
             }
@@ -530,20 +534,31 @@ fun RetroAmpGlVisualizer(
     }
 
     DisposableEffect(glView, lifecycleOwner) {
+        var isResumed = false
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> glView.onResume()
-                Lifecycle.Event.ON_PAUSE -> glView.onPause()
+                Lifecycle.Event.ON_RESUME -> {
+                    if (!isResumed) {
+                        isResumed = true
+                        glView.onResume()
+                    }
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    if (isResumed) {
+                        isResumed = false
+                        glView.onPause()
+                    }
+                }
                 else -> {}
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-            glView.onResume()
-        }
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            glView.onPause()
+            if (isResumed) {
+                isResumed = false
+                glView.onPause()
+            }
         }
     }
 

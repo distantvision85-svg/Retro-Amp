@@ -12,6 +12,7 @@ import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -39,6 +40,17 @@ class PlaybackService : MediaSessionService() {
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
             BassHapticEngine.attachAudioSession(audioSessionId)
         }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            updateWakeModeForItem(mediaItem)
+        }
+    }
+
+    private fun updateWakeModeForItem(mediaItem: MediaItem?) {
+        val player = exoPlayer ?: return
+        val scheme = mediaItem?.localConfiguration?.uri?.scheme?.lowercase()
+        val mode = if (scheme == "http" || scheme == "https") C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL
+        player.setWakeMode(mode)
     }
 
     @OptIn(UnstableApi::class)
@@ -80,7 +92,7 @@ class PlaybackService : MediaSessionService() {
         val player = ExoPlayer.Builder(this, renderersFactory)
             .setAudioAttributes(audioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
 
         // Default to continuous playlist looping; user's REP button toggles single-track repeat
@@ -163,12 +175,22 @@ class PlaybackService : MediaSessionService() {
         private val sleepHandler = Handler(Looper.getMainLooper())
         @Volatile
         private var sleepDeadlineElapsedMs: Long = 0L
-        private val sleepExpireRunnable = Runnable {
-            sleepDeadlineElapsedMs = 0L
-            val player = activePlayerRef
-            if (player != null) {
-                Handler(player.applicationLooper).post {
-                    player.pause()
+        private val sleepExpireRunnable: Runnable = object : Runnable {
+            override fun run() {
+                val deadline = sleepDeadlineElapsedMs
+                if (deadline <= 0L) return
+                val remMs = deadline - SystemClock.elapsedRealtime()
+                if (remMs <= 250L) {
+                    sleepDeadlineElapsedMs = 0L
+                    val player = activePlayerRef
+                    if (player != null) {
+                        Handler(player.applicationLooper).post {
+                            player.pause()
+                        }
+                    }
+                } else {
+                    // Re-check in <= 30s slices against monotonic elapsedRealtime to avoid uptimeMillis drift
+                    sleepHandler.postDelayed(this, remMs.coerceAtMost(30_000L))
                 }
             }
         }
@@ -181,7 +203,7 @@ class PlaybackService : MediaSessionService() {
             }
             val delayMs = minutes.toLong() * 60_000L
             sleepDeadlineElapsedMs = SystemClock.elapsedRealtime() + delayMs
-            sleepHandler.postDelayed(sleepExpireRunnable, delayMs)
+            sleepHandler.postDelayed(sleepExpireRunnable, delayMs.coerceAtMost(30_000L))
         }
 
         fun cancelSleepTimer() {
