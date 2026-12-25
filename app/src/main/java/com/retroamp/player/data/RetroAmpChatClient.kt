@@ -86,12 +86,17 @@ object RetroAmpChatClient {
         sessionToken: String = "",
         body: JSONObject? = null
     ): JSONObject {
+        val parsed = URL(fullUrl)
+        if (!parsed.protocol.equals("https", ignoreCase = true)) {
+            throw IllegalArgumentException("Chat server must use HTTPS")
+        }
         var conn: HttpURLConnection? = null
         try {
-            conn = (URL(fullUrl).openConnection() as HttpURLConnection).apply {
+            conn = (parsed.openConnection() as HttpURLConnection).apply {
                 requestMethod = method
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS
+                instanceFollowRedirects = false
                 setRequestProperty("User-Agent", USER_AGENT)
                 setRequestProperty("Accept", "application/json")
                 if (sessionToken.isNotBlank()) {
@@ -108,19 +113,23 @@ object RetroAmpChatClient {
                 }
             }
             val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else (conn.errorStream ?: conn.inputStream)
-            val text = stream.use { input ->
-                val out = ByteArrayOutputStream()
-                val buf = ByteArray(8192)
-                var total = 0
-                while (true) {
-                    val r = input.read(buf)
-                    if (r <= 0) break
-                    total += r
-                    if (total > MAX_RESPONSE_BYTES) break
-                    out.write(buf, 0, r)
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val text = if (stream != null) {
+                stream.use { input ->
+                    val out = ByteArrayOutputStream()
+                    val buf = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val r = input.read(buf)
+                        if (r <= 0) break
+                        total += r
+                        if (total > MAX_RESPONSE_BYTES) break
+                        out.write(buf, 0, r)
+                    }
+                    out.toString("UTF-8")
                 }
-                out.toString("UTF-8")
+            } else {
+                ""
             }
             val json = if (text.isNotBlank()) {
                 try {

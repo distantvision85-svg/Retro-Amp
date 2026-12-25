@@ -3,6 +3,7 @@ package com.retroamp.player.data
 import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 
 data class DeviceMediaFile(
@@ -32,10 +33,15 @@ object DeviceMediaScanner {
                 MediaStore.Audio.Media.MIME_TYPE,
                 MediaStore.Audio.Media.SIZE
             )
+            val audioSelection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                "${MediaStore.Audio.Media.DURATION} >= ? AND ${MediaStore.Audio.Media.IS_PENDING} = 0"
+            } else {
+                "${MediaStore.Audio.Media.DURATION} >= ?"
+            }
             resolver.query(
                 MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 audioProjection,
-                "${MediaStore.Audio.Media.DURATION} >= ?",
+                audioSelection,
                 arrayOf("5000"),
                 "${MediaStore.Audio.Media.DATE_ADDED} DESC"
             )?.use { cursor ->
@@ -83,16 +89,21 @@ object DeviceMediaScanner {
                 MediaStore.Video.Media.MIME_TYPE,
                 MediaStore.Video.Media.SIZE
             )
+            val videoSelection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                "${MediaStore.Video.Media.DURATION} >= ? AND ${MediaStore.Video.Media.IS_PENDING} = 0"
+            } else {
+                "${MediaStore.Video.Media.DURATION} >= ?"
+            }
             resolver.query(
                 MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
                 videoProjection,
-                "${MediaStore.Video.Media.DURATION} >= ?",
+                videoSelection,
                 arrayOf("5000"),
                 "${MediaStore.Video.Media.DATE_ADDED} DESC"
             )?.use { cursor ->
                 val idCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
                 val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.TITLE)
-                val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.ARTIST)
+                val artistCol = cursor.getColumnIndex(MediaStore.Video.Media.ARTIST)
                 val durCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
                 val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.MIME_TYPE)
                 val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
@@ -101,7 +112,7 @@ object DeviceMediaScanner {
                     val id = cursor.getLong(idCol)
                     val uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
                     val title = cursor.getString(titleCol)?.takeIf { it.isNotBlank() } ?: "Video #$id"
-                    val rawArtist = cursor.getString(artistCol).orEmpty()
+                    val rawArtist = if (artistCol >= 0) cursor.getString(artistCol).orEmpty() else ""
                     val artist = if (rawArtist.isBlank() || rawArtist == "<unknown>") "Local Video" else rawArtist
                     val dur = cursor.getLong(durCol).coerceAtLeast(0L)
                     val mime = cursor.getString(mimeCol) ?: "video/mp4"

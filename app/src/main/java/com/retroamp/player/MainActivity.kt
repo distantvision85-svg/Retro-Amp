@@ -90,6 +90,7 @@ class MainActivity : ComponentActivity() {
     private var pendingPlayTrackHash: String? = null
 
     // Online Chat Room & Direct Messenger state
+    private val chatSessionLock = Any()
     private var showChat by mutableStateOf(false)
     private var chatClientId by mutableStateOf("")
     private var chatHandle by mutableStateOf("Listener")
@@ -1200,6 +1201,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        stopPreview()
         controller?.removeListener(playerListener)
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
@@ -1443,6 +1445,22 @@ class MainActivity : ComponentActivity() {
                 true
             )
             .build()
+            .apply {
+                addListener(object : Player.Listener {
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (playbackState == Player.STATE_ENDED) {
+                            previewingItemId = null
+                            previewingTitle = null
+                        }
+                    }
+
+                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                        previewingItemId = null
+                        previewingTitle = null
+                        Toast.makeText(this@MainActivity, "Preview unavailable", Toast.LENGTH_SHORT).show()
+                    }
+                })
+            }
             .also { previewPlayer = it }
 
         p.setMediaItem(MediaItem.fromUri(Uri.parse(item.streamUrl)))
@@ -1778,22 +1796,29 @@ class MainActivity : ComponentActivity() {
         else -> false
     }
 
-    private fun ensureChatSessionSync(forceReRegister: Boolean = false): String {
-        val kp = chatKeyPair ?: RetroAmpChatCrypto.ensureKeyPair(this).also { chatKeyPair = it }
-        val currentToken = chatSessionToken
-        if (!forceReRegister && currentToken.isNotBlank()) return currentToken
-        val token = RetroAmpChatClient.register(
-            baseUrl = chatServerUrl,
-            clientId = chatClientId,
-            handle = chatHandle,
-            publicKey = kp.publicKeyB64,
-            existingToken = if (forceReRegister) "" else currentToken
-        )
-        if (token.isNotBlank()) {
-            RetroAmpPrefs.setChatSessionToken(this, token)
-            runOnUiThread { chatSessionToken = token }
+    private fun ensureChatSessionSync(forceReRegister: Boolean = false, failedToken: String = ""): String {
+        synchronized(chatSessionLock) {
+            val kp = chatKeyPair ?: RetroAmpChatCrypto.ensureKeyPair(this).also { freshKp ->
+                runOnUiThread { chatKeyPair = freshKp }
+            }
+            val currentToken = chatSessionToken
+            if (!forceReRegister && currentToken.isNotBlank()) return currentToken
+            if (forceReRegister && failedToken.isNotBlank() && currentToken.isNotBlank() && currentToken != failedToken) {
+                return currentToken
+            }
+            val token = RetroAmpChatClient.register(
+                baseUrl = chatServerUrl,
+                clientId = chatClientId,
+                handle = chatHandle,
+                publicKey = kp.publicKeyB64,
+                existingToken = if (forceReRegister) "" else currentToken
+            )
+            if (token.isNotBlank()) {
+                RetroAmpPrefs.setChatSessionToken(this, token)
+                runOnUiThread { chatSessionToken = token }
+            }
+            return token
         }
-        return token
     }
 
     private suspend fun <T> withChatSession(block: (String) -> T): T {
@@ -1802,7 +1827,7 @@ class MainActivity : ComponentActivity() {
             try {
                 block(token)
             } catch (_: ChatSessionExpiredException) {
-                val freshToken = ensureChatSessionSync(forceReRegister = true)
+                val freshToken = ensureChatSessionSync(forceReRegister = true, failedToken = token)
                 block(freshToken)
             }
         }
@@ -1890,17 +1915,19 @@ class MainActivity : ComponentActivity() {
                         decryptChatMessage(it, room, effectivePeerPub, roomPassSnapshot)
                     }
                 }
-                if (chatLatestId == 0L) {
-                    chatMessages = decrypted
-                } else if (decrypted.isNotEmpty()) {
-                    val existingIds = chatMessages.mapTo(HashSet()) { it.id }
-                    val fresh = decrypted.filter { it.id !in existingIds }
-                    if (fresh.isNotEmpty()) {
-                        chatMessages = (chatMessages + fresh).takeLast(120)
+                if (batch.room == chatRoom) {
+                    if (chatLatestId == 0L) {
+                        chatMessages = decrypted
+                    } else if (decrypted.isNotEmpty()) {
+                        val existingIds = chatMessages.mapTo(HashSet()) { it.id }
+                        val fresh = decrypted.filter { it.id !in existingIds }
+                        if (fresh.isNotEmpty()) {
+                            chatMessages = (chatMessages + fresh).takeLast(120)
+                        }
                     }
-                }
-                if (batch.latestId > chatLatestId) {
-                    chatLatestId = batch.latestId
+                    if (batch.latestId > chatLatestId) {
+                        chatLatestId = batch.latestId
+                    }
                 }
             }
             chatOnlineUsers = batch.onlineUsers
@@ -1911,7 +1938,7 @@ class MainActivity : ComponentActivity() {
                 chatRooms = roomsBatch.rooms
                 chatDmThreads = withContext(Dispatchers.Default) {
                     rawDms.map { dm ->
-                        if (RetroAmpChatCrypto.isEncrypted(dm.lastText)) {
+                        if (dm.lastText.isNotBlank()) {
                             val preview = RetroAmpChatCrypto.decryptDm(myPriv, dm.peerPublicKey, dm.room, dm.lastText)
                             dm.copy(lastText = preview)
                         } else {

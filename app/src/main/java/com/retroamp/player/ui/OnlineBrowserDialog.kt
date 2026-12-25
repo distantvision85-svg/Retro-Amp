@@ -43,6 +43,7 @@ import com.retroamp.player.data.CatalogCollection
 import com.retroamp.player.data.CatalogItem
 import com.retroamp.player.data.OnlineCatalog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -90,62 +91,101 @@ fun OnlineBrowserDialog(
     var manualUrl by remember { mutableStateOf("") }
     var manualTitle by remember { mutableStateOf("") }
 
+    var radioJob by remember { mutableStateOf<Job?>(null) }
+    var archiveJob by remember { mutableStateOf<Job?>(null) }
+    var podcastJob by remember { mutableStateOf<Job?>(null) }
+
     fun loadRadio(q: String, tag: String = "", country: String = "") {
-        scope.launch {
+        radioJob?.cancel()
+        lateinit var job: Job
+        job = scope.launch {
             radioLoading = true
-            radioResults = withContext(Dispatchers.IO) {
-                OnlineCatalog.searchRadio(q, tag, country)
+            try {
+                val res = withContext(Dispatchers.IO) {
+                    OnlineCatalog.searchRadio(q, tag, country)
+                }
+                if (radioJob === job) radioResults = res
+            } finally {
+                if (radioJob === job) radioLoading = false
             }
-            radioLoading = false
         }
+        radioJob = job
     }
 
     fun loadArchive(q: String, preset: String) {
+        archiveJob?.cancel()
         selectedArchive = null
         archiveTracks = emptyList()
-        scope.launch {
+        lateinit var job: Job
+        job = scope.launch {
             archiveLoading = true
-            archiveCollections = withContext(Dispatchers.IO) {
-                OnlineCatalog.searchArchive(q, preset)
+            try {
+                val res = withContext(Dispatchers.IO) {
+                    OnlineCatalog.searchArchive(q, preset)
+                }
+                if (archiveJob === job) archiveCollections = res
+            } finally {
+                if (archiveJob === job) archiveLoading = false
             }
-            archiveLoading = false
         }
+        archiveJob = job
     }
 
     fun openArchiveCollection(col: CatalogCollection) {
+        archiveJob?.cancel()
         selectedArchive = col
         archiveTracks = emptyList()
-        scope.launch {
+        lateinit var job: Job
+        job = scope.launch {
             archiveLoading = true
-            archiveTracks = withContext(Dispatchers.IO) {
-                OnlineCatalog.fetchArchiveTracks(col.feedOrArchiveId)
+            try {
+                val res = withContext(Dispatchers.IO) {
+                    OnlineCatalog.fetchArchiveTracks(col.feedOrArchiveId)
+                }
+                if (archiveJob === job) archiveTracks = res
+            } finally {
+                if (archiveJob === job) archiveLoading = false
             }
-            archiveLoading = false
         }
+        archiveJob = job
     }
 
     fun loadPodcasts(q: String) {
+        podcastJob?.cancel()
         selectedPodcast = null
         podcastEpisodes = emptyList()
-        scope.launch {
+        lateinit var job: Job
+        job = scope.launch {
             podcastLoading = true
-            podcastShows = withContext(Dispatchers.IO) {
-                OnlineCatalog.searchPodcasts(q)
+            try {
+                val res = withContext(Dispatchers.IO) {
+                    OnlineCatalog.searchPodcasts(q)
+                }
+                if (podcastJob === job) podcastShows = res
+            } finally {
+                if (podcastJob === job) podcastLoading = false
             }
-            podcastLoading = false
         }
+        podcastJob = job
     }
 
     fun openPodcastShow(show: CatalogCollection) {
+        podcastJob?.cancel()
         selectedPodcast = show
         podcastEpisodes = emptyList()
-        scope.launch {
+        lateinit var job: Job
+        job = scope.launch {
             podcastLoading = true
-            podcastEpisodes = withContext(Dispatchers.IO) {
-                OnlineCatalog.fetchPodcastEpisodes(show.feedOrArchiveId, show.title)
+            try {
+                val res = withContext(Dispatchers.IO) {
+                    OnlineCatalog.fetchPodcastEpisodes(show.feedOrArchiveId, show.title)
+                }
+                if (podcastJob === job) podcastEpisodes = res
+            } finally {
+                if (podcastJob === job) podcastLoading = false
             }
-            podcastLoading = false
         }
+        podcastJob = job
     }
 
     LaunchedEffect(activeTab) {

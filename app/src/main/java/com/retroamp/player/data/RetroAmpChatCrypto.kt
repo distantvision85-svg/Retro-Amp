@@ -150,12 +150,17 @@ object RetroAmpChatCrypto {
         ka.init(priv)
         ka.doPhase(pub, true)
         val shared = ka.generateSecret()
-        val md = MessageDigest.getInstance("SHA-256")
-        md.update("retroamp-e2ee-dm-v1:".toByteArray(Charsets.UTF_8))
-        md.update(shared)
-        md.update(":".toByteArray(Charsets.UTF_8))
-        md.update(dmRoom.toByteArray(Charsets.UTF_8))
-        val derived = SecretKeySpec(md.digest(), "AES")
+        val digest = try {
+            val md = MessageDigest.getInstance("SHA-256")
+            md.update("retroamp-e2ee-dm-v1:".toByteArray(Charsets.UTF_8))
+            md.update(shared)
+            md.update(":".toByteArray(Charsets.UTF_8))
+            md.update(dmRoom.toByteArray(Charsets.UTF_8))
+            md.digest()
+        } finally {
+            shared.fill(0)
+        }
+        val derived = SecretKeySpec(digest, "AES")
         dmKeyCache[cacheKey] = derived
         return derived
     }
@@ -168,8 +173,12 @@ object RetroAmpChatCrypto {
         if (roomKeyCache.size > 32) roomKeyCache.clear()
         val salt = "retroamp-e2ee-room-v1:$normRoom".toByteArray(Charsets.UTF_8)
         val spec = PBEKeySpec(normPass.toCharArray(), salt, 65536, 256)
-        val skf = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        val keyBytes = skf.generateSecret(spec).encoded
+        val keyBytes = try {
+            val skf = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            skf.generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
         val derived = SecretKeySpec(keyBytes, "AES")
         roomKeyCache[cacheKey] = derived
         return derived
