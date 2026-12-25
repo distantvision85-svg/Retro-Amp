@@ -648,7 +648,7 @@ fun PrefsDialog(
                 }
                 if (bassHapticEnabled) {
                     Text(
-                        text = "RINGTONE-RAIL HAPTICS: Try INVERT (full-power continuous + beat-cut breaks) or CONT (always-on surge). Adjust Sync Delay for speaker/BT.",
+                        text = "FULL-VOLTAGE ALARM RAIL: Try INVERT (continuous power + crisp beat-cut breaks) or CONT (always-on surge). Works even in Silent/DND.",
                         color = RetroAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp

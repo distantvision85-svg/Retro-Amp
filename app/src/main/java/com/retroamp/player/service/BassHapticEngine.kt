@@ -398,7 +398,7 @@ object BassHapticEngine {
     private fun runLoop() {
         val highPowerVibAttrs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             VibrationAttributes.Builder()
-                .setUsage(VibrationAttributes.USAGE_RINGTONE)
+                .setUsage(VibrationAttributes.USAGE_ALARM)
                 .build()
         } else {
             null
@@ -406,7 +406,7 @@ object BassHapticEngine {
         @Suppress("DEPRECATION")
         val legacyAlarmAttrs = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
         } else {
@@ -482,8 +482,8 @@ object BassHapticEngine {
                                     val cutMs = (55L + (hit * 40f).toLong()).coerceIn(55L, 95L)
                                     vibrateWaveformRepeat(
                                         vib,
-                                        longArrayOf(cutMs, 600L),
-                                        intArrayOf(0, carrierAmp),
+                                        longArrayOf(cutMs, 600L, 600L),
+                                        intArrayOf(0, carrierAmp, carrierAmp),
                                         1,
                                         highPowerVibAttrs,
                                         legacyAlarmAttrs
@@ -494,9 +494,9 @@ object BassHapticEngine {
                                 } else if (!continuousActive || (now >= busyUntilMs && lastContAmp != carrierAmp)) {
                                     vibrateWaveformRepeat(
                                         vib,
-                                        longArrayOf(600L),
-                                        intArrayOf(carrierAmp),
-                                        0,
+                                        longArrayOf(0L, 600L, 600L),
+                                        intArrayOf(0, carrierAmp, carrierAmp),
+                                        1,
                                         highPowerVibAttrs,
                                         legacyAlarmAttrs
                                     )
@@ -519,9 +519,9 @@ object BassHapticEngine {
                                     val surgeMs = (85L + (hit * 45f).toLong()).coerceIn(85L, 130L)
                                     vibrateWaveformRepeat(
                                         vib,
-                                        longArrayOf(surgeMs, 600L),
-                                        intArrayOf(fullAmp, modAmp),
-                                        1,
+                                        longArrayOf(0L, surgeMs, 600L, 600L),
+                                        intArrayOf(0, fullAmp, modAmp, modAmp),
+                                        2,
                                         highPowerVibAttrs,
                                         legacyAlarmAttrs
                                     )
@@ -533,9 +533,9 @@ object BassHapticEngine {
                                 } else if (!continuousActive || (now >= busyUntilMs && (now - lastContModMs) >= 110L && abs(modAmp - lastContAmp) >= 14)) {
                                     vibrateWaveformRepeat(
                                         vib,
-                                        longArrayOf(600L),
-                                        intArrayOf(modAmp),
-                                        0,
+                                        longArrayOf(0L, 600L, 600L),
+                                        intArrayOf(0, modAmp, modAmp),
+                                        1,
                                         highPowerVibAttrs,
                                         legacyAlarmAttrs
                                     )
