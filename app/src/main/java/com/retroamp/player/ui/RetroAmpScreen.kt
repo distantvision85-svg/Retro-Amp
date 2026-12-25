@@ -79,6 +79,7 @@ import androidx.media3.common.VideoSize
 import com.retroamp.player.data.CatalogItem
 import com.retroamp.player.data.DeviceMediaFile
 import com.retroamp.player.data.Playlist
+import com.retroamp.player.data.RetroAmpPrefs
 import com.retroamp.player.data.ChatDmThread
 import com.retroamp.player.data.ChatMessage
 import com.retroamp.player.data.ChatRoom
@@ -308,7 +309,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v1.9.1$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v1.9.2$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
