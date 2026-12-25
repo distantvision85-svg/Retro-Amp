@@ -6,6 +6,7 @@ import java.io.File
 object RetroAmpPrefs {
 
     private const val PREFS_NAME = "retro_amp_prefs"
+    const val DEFAULT_CHAT_SERVER_URL = "https://apps-backend-659234514529.us-west1.run.app"
 
     val skinNames = listOf("CLASSIC", "MATRIX", "AMBER", "MIDNIGHT", "CRIMSON")
     val speedOptions = listOf(0.75f, 1.0f, 1.25f, 1.5f)
@@ -122,5 +123,47 @@ object RetroAmpPrefs {
         val mediaDir = File(context.filesDir, "media")
         if (!mediaDir.exists()) return 0L
         return mediaDir.listFiles()?.sumOf { if (it.isFile) it.length() else 0L } ?: 0L
+    }
+
+    fun getChatClientId(context: Context): String {
+        val existing = prefs(context).getString("chat_client_id", null)
+        if (!existing.isNullOrBlank() && existing.length >= 12) return existing
+        val chars = "abcdefghijklmnopqrstuvwxyz0123456789"
+        val rnd = java.security.SecureRandom()
+        val generated = "ra_" + (1..16).map { chars[rnd.nextInt(chars.length)] }.joinToString("")
+        prefs(context).edit().putString("chat_client_id", generated).apply()
+        return generated
+    }
+
+    fun getChatHandle(context: Context): String {
+        val saved = prefs(context).getString("chat_handle", null)?.trim()
+        if (!saved.isNullOrBlank() && saved.length >= 2) return saved
+        val id = getChatClientId(context)
+        return "Listener-${id.takeLast(4).uppercase()}"
+    }
+
+    fun setChatHandle(context: Context, handle: String) {
+        val clean = handle.trim().take(24)
+        if (clean.length >= 2) {
+            prefs(context).edit().putString("chat_handle", clean).apply()
+        }
+    }
+
+    fun getChatRoom(context: Context): String =
+        prefs(context).getString("chat_room", "#lounge")?.takeIf { it.isNotBlank() } ?: "#lounge"
+
+    fun setChatRoom(context: Context, room: String) {
+        if (room.isNotBlank()) {
+            prefs(context).edit().putString("chat_room", room.trim()).apply()
+        }
+    }
+
+    fun getChatServerUrl(context: Context): String =
+        prefs(context).getString("chat_server_url", DEFAULT_CHAT_SERVER_URL)
+            ?.trim()?.ifBlank { DEFAULT_CHAT_SERVER_URL } ?: DEFAULT_CHAT_SERVER_URL
+
+    fun setChatServerUrl(context: Context, url: String) {
+        val clean = url.trim().trimEnd('/').ifBlank { DEFAULT_CHAT_SERVER_URL }
+        prefs(context).edit().putString("chat_server_url", clean).apply()
     }
 }

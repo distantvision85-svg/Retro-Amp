@@ -105,13 +105,20 @@ object AudioEqController {
             }
         }
 
+        private var inputEncoding = C.ENCODING_PCM_16BIT
+
         override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
-            if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT ||
+            val supported = inputAudioFormat.encoding == C.ENCODING_PCM_16BIT ||
+                inputAudioFormat.encoding == C.ENCODING_PCM_24BIT ||
+                inputAudioFormat.encoding == C.ENCODING_PCM_32BIT ||
+                inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
+            if (!supported ||
                 inputAudioFormat.sampleRate <= 0 ||
                 inputAudioFormat.channelCount <= 0
             ) {
                 return AudioProcessor.AudioFormat.NOT_SET
             }
+            inputEncoding = inputAudioFormat.encoding
             sampleRateHz = inputAudioFormat.sampleRate
             channels = inputAudioFormat.channelCount.coerceAtMost(8)
             coeffsDirty = true
@@ -133,8 +140,15 @@ object AudioEqController {
             val remaining = inputBuffer.remaining()
             if (remaining <= 0) return
 
-            // Tap live PCM for real-time FFT / oscilloscope / MilkDrop visualizer
-            AudioVisAnalyzer.pushPcm16(inputBuffer, channels)
+            val bps = when (inputEncoding) {
+                C.ENCODING_PCM_24BIT -> 3
+                C.ENCODING_PCM_32BIT, C.ENCODING_PCM_FLOAT -> 4
+                else -> 2
+            }
+            val isFloat = inputEncoding == C.ENCODING_PCM_FLOAT
+
+            // Tap live PCM (16/24/32/Float) for real-time FFT / oscilloscope / GPU visualizer
+            AudioVisAnalyzer.pushPcm(inputBuffer, channels, bps, isFloat)
 
             val out = replaceOutputBuffer(remaining)
             val levels = normalizedLevels
@@ -153,16 +167,25 @@ object AudioEqController {
 
             val chCount = channels.coerceAtLeast(1)
             val maxBoost = levels.maxOrNull()?.coerceAtLeast(0f) ?: 0f
-            // Gentle headroom trim when boosting so high gain never clips harshly
             val preGain = if (maxBoost > 0.1f) 1.0 / (1.0 + maxBoost * 0.45) else 1.0
 
             val limit = inputBuffer.limit()
             var pos = inputBuffer.position()
             var ch = 0
 
-            while (pos + 1 < limit) {
-                val sampleShort = inputBuffer.getShort(pos)
-                var x = (sampleShort.toDouble() / 32768.0) * preGain
+            while (pos + bps <= limit) {
+                val rawNorm: Double = when {
+                    isFloat -> inputBuffer.getFloat(pos).toDouble()
+                    bps == 2 -> inputBuffer.getShort(pos).toDouble() / 32768.0
+                    bps == 3 -> {
+                        val b0 = inputBuffer.get(pos).toInt() and 0xFF
+                        val b1 = inputBuffer.get(pos + 1).toInt() and 0xFF
+                        val b2 = inputBuffer.get(pos + 2).toInt()
+                        ((b2 shl 16) or (b1 shl 8) or b0).toDouble() / 8388608.0
+                    }
+                    else -> inputBuffer.getInt(pos).toDouble() / 2147483648.0
+                }
+                var x = rawNorm * preGain
 
                 val cIdx = ch % chCount
                 val chZ1 = z1[cIdx]
@@ -179,12 +202,20 @@ object AudioEqController {
                     }
                 }
 
-                // Soft-clip only if signal exceeds ±0.95
                 val shaped = if (abs(x) > 0.95) tanh(x) else x
-                val pcmOut = (shaped * 32767.0).toInt().coerceIn(-32768, 32767).toShort()
-                out.putShort(pcmOut)
+                when {
+                    isFloat -> out.putFloat(shaped.toFloat().coerceIn(-1f, 1f))
+                    bps == 2 -> out.putShort((shaped * 32767.0).toInt().coerceIn(-32768, 32767).toShort())
+                    bps == 3 -> {
+                        val s24 = (shaped * 8388607.0).toInt().coerceIn(-8388608, 8388607)
+                        out.put((s24 and 0xFF).toByte())
+                        out.put(((s24 shr 8) and 0xFF).toByte())
+                        out.put(((s24 shr 16) and 0xFF).toByte())
+                    }
+                    else -> out.putInt((shaped * 2147483647.0).toLong().coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())
+                }
 
-                pos += 2
+                pos += bps
                 ch++
                 if (ch >= chCount) ch = 0
             }

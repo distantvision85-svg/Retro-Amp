@@ -48,6 +48,11 @@ import com.retroamp.player.data.DeviceMediaFile
 import com.retroamp.player.data.DeviceMediaScanner
 import com.retroamp.player.data.Playlist
 import com.retroamp.player.data.RetroAmpPrefs
+import com.retroamp.player.data.ChatDmThread
+import com.retroamp.player.data.ChatMessage
+import com.retroamp.player.data.ChatRoom
+import com.retroamp.player.data.ChatUser
+import com.retroamp.player.data.RetroAmpChatClient
 import com.retroamp.player.data.Track
 import com.retroamp.player.service.AudioEqController
 import com.retroamp.player.service.PlaybackService
@@ -76,6 +81,22 @@ class MainActivity : ComponentActivity() {
     private var shuffleEnabled by mutableStateOf(false)
     private var repeatOneEnabled by mutableStateOf(false)
     private var showVideo by mutableStateOf(false)
+    private var lastNonZeroVolume = 0.85f
+
+    // Online Chat Room & Direct Messenger state
+    private var showChat by mutableStateOf(false)
+    private var chatClientId by mutableStateOf("")
+    private var chatHandle by mutableStateOf("Listener")
+    private var chatServerUrl by mutableStateOf(RetroAmpPrefs.DEFAULT_CHAT_SERVER_URL)
+    private var chatRoom by mutableStateOf("#lounge")
+    private var chatRoomLabel by mutableStateOf("#lounge")
+    private var chatOnline by mutableStateOf(false)
+    private var chatError by mutableStateOf<String?>(null)
+    private var chatRooms by mutableStateOf<List<ChatRoom>>(emptyList())
+    private var chatMessages by mutableStateOf<List<ChatMessage>>(emptyList())
+    private var chatOnlineUsers by mutableStateOf<List<ChatUser>>(emptyList())
+    private var chatDmThreads by mutableStateOf<List<ChatDmThread>>(emptyList())
+    private var chatLatestId = 0L
     private var fullscreenVideo by mutableStateOf(false)
     private var showEq by mutableStateOf(false)
     private var showVis by mutableStateOf(false)
@@ -217,6 +238,12 @@ class MainActivity : ComponentActivity() {
             notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         ensurePlaybackServiceStarted()
+        chatClientId = RetroAmpPrefs.getChatClientId(this)
+        chatHandle = RetroAmpPrefs.getChatHandle(this)
+        chatServerUrl = RetroAmpPrefs.getChatServerUrl(this)
+        chatRoom = RetroAmpPrefs.getChatRoom(this)
+        chatRoomLabel = if (chatRoom.startsWith("dm:")) "DM" else chatRoom
+
         connectMediaController()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -229,6 +256,7 @@ class MainActivity : ComponentActivity() {
                     showPlaylistDialog -> showPlaylistDialog = false
                     showDeviceScannerDialog -> showDeviceScannerDialog = false
                     showUrlDialog -> { stopPreview(); showUrlDialog = false }
+                    showChat -> showChat = false
                     else -> moveTaskToBack(true)
                 }
             }
@@ -262,6 +290,16 @@ class MainActivity : ComponentActivity() {
                     ActivityInfo.SCREEN_ORIENTATION_SENSOR
                 } else {
                     ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                }
+            }
+
+            LaunchedEffect(showChat, chatRoom, chatHandle) {
+                if (!showChat) return@LaunchedEffect
+                chatLatestId = 0L
+                chatMessages = emptyList()
+                while (showChat) {
+                    pollChatOnce(fetchDirectory = chatRooms.isEmpty())
+                    delay(3500L)
                 }
             }
 
@@ -415,7 +453,10 @@ class MainActivity : ComponentActivity() {
                 },
                 onToggleVideo = {
                     showVideo = !showVideo
-                    if (showVideo) showVis = false
+                    if (showVideo) {
+                        showVis = false
+                        showChat = false
+                    }
                 },
                 onOpenFullscreenVideo = {
                     fullscreenHudVisible = true
@@ -428,7 +469,10 @@ class MainActivity : ComponentActivity() {
                 },
                 onToggleVisWindow = {
                     showVis = !showVis
-                    if (showVis) showVideo = false
+                    if (showVis) {
+                        showVideo = false
+                        showChat = false
+                    }
                 },
                 onPrevVisPreset = {
                     visPresetIndex = (visPresetIndex - 1 + VIS_PRESET_NAMES.size) % VIS_PRESET_NAMES.size
@@ -455,9 +499,14 @@ class MainActivity : ComponentActivity() {
                     fullscreenHudVisible = visible
                 },
                 onOpenPrefs = {
-                    val bytes = RetroAmpPrefs.computeOfflineStorageBytes(this@MainActivity)
-                    offlineStorageMb = "%.1f".format(bytes / (1024.0 * 1024.0))
+                    batteryUnrestricted = isBatteryUnrestricted()
                     showPrefsDialog = true
+                    lifecycleScope.launch {
+                        val bytes = withContext(Dispatchers.IO) {
+                            RetroAmpPrefs.computeOfflineStorageBytes(this@MainActivity)
+                        }
+                        offlineStorageMb = "%.1f".format(bytes / (1024.0 * 1024.0))
+                    }
                 },
                 onDismissPrefs = { showPrefsDialog = false },
                 onSelectSkin = { id ->
@@ -581,9 +630,14 @@ class MainActivity : ComponentActivity() {
                     addRadioStation(url, name)
                 },
                 onOpenPlaylistDialog = {
-                    allTracks = db.getAllTracks()
-                    playlists = db.getPlaylists()
                     showPlaylistDialog = true
+                    lifecycleScope.launch {
+                        val (all, pls) = withContext(Dispatchers.IO) {
+                            db.getAllTracks() to db.getPlaylists()
+                        }
+                        allTracks = all
+                        playlists = pls
+                    }
                 },
                 onDismissPlaylistDialog = { showPlaylistDialog = false },
                 onSelectPlaylist = { id -> switchPlaylist(id) },
@@ -599,6 +653,59 @@ class MainActivity : ComponentActivity() {
                 },
                 onMoveSelectedUp = { moveSelectedTrack(-1) },
                 onMoveSelectedDown = { moveSelectedTrack(1) },
+                onToggleMute = { toggleMute() },
+                showChat = showChat,
+                chatClientId = chatClientId,
+                chatHandle = chatHandle,
+                chatRoom = chatRoom,
+                chatRoomLabel = chatRoomLabel,
+                chatOnline = chatOnline,
+                chatError = chatError,
+                chatRooms = chatRooms,
+                chatMessages = chatMessages,
+                chatOnlineUsers = chatOnlineUsers,
+                chatDmThreads = chatDmThreads,
+                onToggleChat = {
+                    showChat = !showChat
+                    if (showChat) {
+                        showVis = false
+                        showVideo = false
+                    }
+                },
+                onSelectChatRoom = { code, label ->
+                    chatRoom = code
+                    chatRoomLabel = label
+                    if (!code.startsWith("dm:")) {
+                        RetroAmpPrefs.setChatRoom(this@MainActivity, code)
+                    }
+                    chatLatestId = 0L
+                    chatMessages = emptyList()
+                },
+                onCreatePrivateChatRoom = { createPrivateChatRoom() },
+                onOpenChatDm = { user ->
+                    val dmRoom = RetroAmpChatClient.dmRoomId(chatClientId, user.clientId)
+                    chatRoom = dmRoom
+                    chatRoomLabel = "@${user.handle}"
+                    chatLatestId = 0L
+                    chatMessages = emptyList()
+                },
+                onOpenChatDmThread = { dm ->
+                    chatRoom = dm.room
+                    chatRoomLabel = "@${dm.peerHandle}"
+                    chatLatestId = 0L
+                    chatMessages = emptyList()
+                },
+                onSendChatMessage = { text -> sendChatMessage(text) },
+                onShareNowPlayingToChat = { shareNowPlayingToChat() },
+                onPlaySharedTrackFromChat = { title, url -> playSharedTrackFromChat(title, url) },
+                onUpdateChatHandle = { newHandle ->
+                    chatHandle = newHandle
+                    RetroAmpPrefs.setChatHandle(this@MainActivity, newHandle)
+                    lifecycleScope.launch { pollChatOnce(fetchDirectory = true) }
+                },
+                onRefreshChat = {
+                    lifecycleScope.launch { pollChatOnce(fetchDirectory = true) }
+                },
                 onDeleteSelected = { requestDeleteSelectedTrack() },
                 onConfirmDelete = { track -> confirmDeleteTrack(track) },
                 onDismissDelete = { pendingDeleteTrack = null }
@@ -822,17 +929,30 @@ class MainActivity : ComponentActivity() {
             else -> -1
         }
         if (targetIdx !in tracks.indices) {
-            Toast.makeText(this, "Tap a track in the playlist first", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Long-press a track in the playlist first", Toast.LENGTH_SHORT).show()
             return
         }
         val target = tracks[targetIdx]
         val plId = activePlaylistId
         if (plId != null) {
-            db.removeTrackFromPlaylist(plId, target.sha256)
-            tracks = db.getTracksForPlaylist(plId)
-            selectedIndex = -1
-            syncPlayerIndices(autoOpenVideo = false)
-            Toast.makeText(this, "Removed from playlist: ${target.title}", Toast.LENGTH_SHORT).show()
+            lifecycleScope.launch {
+                val updated = withContext(Dispatchers.IO) {
+                    db.removeTrackFromPlaylist(plId, target.sha256)
+                    db.getTracksForPlaylist(plId)
+                }
+                tracks = updated
+                selectedIndex = -1
+                controller?.let { c ->
+                    for (i in 0 until c.mediaItemCount) {
+                        if (c.getMediaItemAt(i).mediaId == target.sha256) {
+                            c.removeMediaItem(i)
+                            break
+                        }
+                    }
+                }
+                syncPlayerIndices(autoOpenVideo = false)
+                Toast.makeText(this@MainActivity, "Removed from playlist: ${target.title}", Toast.LENGTH_SHORT).show()
+            }
         } else {
             pendingDeleteTrack = target
         }
@@ -938,11 +1058,17 @@ class MainActivity : ComponentActivity() {
 
     private fun switchPlaylist(playlistId: Long?) {
         activePlaylistId = playlistId
-        allTracks = db.getAllTracks()
-        tracks = db.getTracksForPlaylist(playlistId)
         selectedIndex = -1
         showPlaylistDialog = false
-        syncPlayerIndices(autoOpenVideo = false)
+        lifecycleScope.launch {
+            val (all, active) = withContext(Dispatchers.IO) {
+                db.getAllTracks() to db.getTracksForPlaylist(playlistId)
+            }
+            allTracks = all
+            tracks = active
+            syncControllerQueueToActiveTracks(preserveCurrentIfPresent = true)
+            syncPlayerIndices(autoOpenVideo = false)
+        }
     }
 
     private fun createAndSelectPlaylist(name: String) {
@@ -959,44 +1085,67 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun deleteCustomPlaylist(playlistId: Long) {
-        db.deletePlaylist(playlistId)
-        playlists = db.getPlaylists()
-        if (activePlaylistId == playlistId) {
-            activePlaylistId = null
-            tracks = db.getAllTracks()
-            selectedIndex = -1
+        lifecycleScope.launch {
+            val wasActive = activePlaylistId == playlistId
+            val (pls, all) = withContext(Dispatchers.IO) {
+                db.deletePlaylist(playlistId)
+                db.getPlaylists() to db.getAllTracks()
+            }
+            playlists = pls
+            if (wasActive) {
+                activePlaylistId = null
+                allTracks = all
+                tracks = all
+                selectedIndex = -1
+                syncControllerQueueToActiveTracks(preserveCurrentIfPresent = true)
+            }
+            Toast.makeText(this@MainActivity, "Deleted playlist", Toast.LENGTH_SHORT).show()
         }
-        Toast.makeText(this, "Deleted playlist", Toast.LENGTH_SHORT).show()
     }
 
     private fun addLibraryTracksToActive(hashes: List<String>) {
         val plId = activePlaylistId ?: return
-        db.addTracksToPlaylist(plId, hashes)
-        tracks = db.getTracksForPlaylist(plId)
-        Toast.makeText(this, "Added ${hashes.size} track(s) to playlist", Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val updated = withContext(Dispatchers.IO) {
+                db.addTracksToPlaylist(plId, hashes)
+                db.getTracksForPlaylist(plId)
+            }
+            tracks = updated
+            syncControllerQueueToActiveTracks(preserveCurrentIfPresent = true)
+            Toast.makeText(this@MainActivity, "Added ${hashes.size} track(s) to playlist", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun moveSelectedTrack(delta: Int) {
         val from = selectedIndex
         val to = from + delta
         if (from !in tracks.indices || to !in tracks.indices) {
-            Toast.makeText(this, "Tap a track first to reorder", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Long-press a track first to reorder", Toast.LENGTH_SHORT).show()
             return
         }
-        if (db.moveTrack(activePlaylistId, from, to)) {
-            val prevTracks = tracks
-            allTracks = db.getAllTracks()
-            tracks = db.getTracksForPlaylist(activePlaylistId)
-            selectedIndex = to
-            controller?.let { c ->
-                if (c.mediaItemCount == prevTracks.size &&
-                    from < c.mediaItemCount && to < c.mediaItemCount &&
-                    c.getMediaItemAt(from).mediaId == prevTracks[from].sha256
-                ) {
-                    c.moveMediaItem(from, to)
-                }
+        val plId = activePlaylistId
+        val prevTracks = tracks
+        lifecycleScope.launch {
+            val moved = withContext(Dispatchers.IO) {
+                db.moveTrack(plId, from, to)
             }
-            syncPlayerIndices(autoOpenVideo = false)
+            if (moved) {
+                val (all, active) = withContext(Dispatchers.IO) {
+                    db.getAllTracks() to db.getTracksForPlaylist(plId)
+                }
+                allTracks = all
+                tracks = active
+                selectedIndex = to
+                controller?.let { c ->
+                    if (c.mediaItemCount == prevTracks.size &&
+                        from < c.mediaItemCount && to < c.mediaItemCount &&
+                        c.getMediaItemAt(from).mediaId == prevTracks[from].sha256
+                    ) {
+                        c.moveMediaItem(from, to)
+                    }
+                }
+                syncPlayerIndices(autoOpenVideo = false)
+            }
         }
     }
 
@@ -1021,20 +1170,31 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun verifyLibraryFiles() {
-        val stored = db.getAllTracks()
-        var removed = 0
-        for (t in stored) {
-            if (!t.isStream && !File(t.filePath).exists()) {
-                db.deleteTrackByHash(t.sha256)
-                removed++
+        val plId = activePlaylistId
+        lifecycleScope.launch {
+            val (removed, all, active, bytes) = withContext(Dispatchers.IO) {
+                val stored = db.getAllTracks()
+                var rm = 0
+                for (t in stored) {
+                    if (!t.isStream && !File(t.filePath).exists()) {
+                        db.deleteTrackByHash(t.sha256)
+                        rm++
+                    }
+                }
+                val a = db.getAllTracks()
+                val act = db.getTracksForPlaylist(plId)
+                val b = RetroAmpPrefs.computeOfflineStorageBytes(this@MainActivity)
+                Quad(rm, a, act, b)
             }
+            allTracks = all
+            tracks = active
+            offlineStorageMb = "%.1f".format(bytes / (1024.0 * 1024.0))
+            if (removed > 0) {
+                syncControllerQueueToActiveTracks(preserveCurrentIfPresent = true)
+            }
+            val msg = if (removed > 0) "Cleaned $removed missing file(s)" else "Library OK (${allTracks.size} tracks verified)"
+            Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
         }
-        allTracks = db.getAllTracks()
-        tracks = db.getTracksForPlaylist(activePlaylistId)
-        val bytes = RetroAmpPrefs.computeOfflineStorageBytes(this)
-        offlineStorageMb = "%.1f".format(bytes / (1024.0 * 1024.0))
-        val msg = if (removed > 0) "Cleaned $removed missing file(s)" else "Library OK (${allTracks.size} tracks verified)"
-        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
     }
 
     private fun ensurePlaybackServiceStarted() {
@@ -1085,5 +1245,197 @@ class MainActivity : ComponentActivity() {
                     .build()
             )
             .build()
+    }
+
+    private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+
+    private fun toggleMute() {
+        if (volume > 0.001f) {
+            lastNonZeroVolume = volume
+            volume = 0f
+        } else {
+            volume = lastNonZeroVolume.coerceIn(0.15f, 1f)
+        }
+        controller?.volume = volume
+    }
+
+    private fun syncControllerQueueToActiveTracks(preserveCurrentIfPresent: Boolean) {
+        val c = controller ?: return
+        val items = tracks.map { it.toMediaItem() }
+        if (items.isEmpty()) {
+            c.clearMediaItems()
+            return
+        }
+        val activeId = c.currentMediaItem?.mediaId
+        val wasPlaying = c.isPlaying
+        val pos = c.currentPosition.coerceAtLeast(0L)
+        val matchIdx = if (preserveCurrentIfPresent && activeId != null) {
+            tracks.indexOfFirst { it.sha256 == activeId }
+        } else {
+            -1
+        }
+        if (matchIdx >= 0) {
+            c.setMediaItems(items, matchIdx, pos)
+            c.prepare()
+            if (wasPlaying) c.play()
+        } else {
+            c.setMediaItems(items, 0, 0L)
+            c.prepare()
+        }
+        if (shuffleEnabled) {
+            PlaybackService.reshuffle(if (matchIdx >= 0) matchIdx else 0)
+        }
+    }
+
+    private fun currentNowPlayingTitle(): String {
+        val t = tracks.getOrNull(currentIndex) ?: return ""
+        return if (t.artist.isNotBlank() && t.artist != "Unknown Artist") {
+            "${t.artist} - ${t.title}"
+        } else {
+            t.title
+        }
+    }
+
+    private suspend fun pollChatOnce(fetchDirectory: Boolean) {
+        val baseUrl = chatServerUrl
+        val cid = chatClientId
+        val handle = chatHandle
+        val room = chatRoom
+        val np = currentNowPlayingTitle()
+        try {
+            val batch = withContext(Dispatchers.IO) {
+                RetroAmpChatClient.fetchMessages(baseUrl, room, chatLatestId, cid, handle, np)
+            }
+            if (batch.room == chatRoom) {
+                if (chatLatestId == 0L) {
+                    chatMessages = batch.messages
+                } else if (batch.messages.isNotEmpty()) {
+                    val existingIds = chatMessages.mapTo(HashSet()) { it.id }
+                    val fresh = batch.messages.filter { it.id !in existingIds }
+                    if (fresh.isNotEmpty()) {
+                        chatMessages = (chatMessages + fresh).takeLast(120)
+                    }
+                }
+                if (batch.latestId > chatLatestId) {
+                    chatLatestId = batch.latestId
+                }
+            }
+            chatOnlineUsers = batch.onlineUsers
+            if (fetchDirectory) {
+                val (roomsBatch, dms) = withContext(Dispatchers.IO) {
+                    RetroAmpChatClient.fetchRooms(baseUrl) to RetroAmpChatClient.fetchDms(baseUrl, cid)
+                }
+                chatRooms = roomsBatch.rooms
+                chatDmThreads = dms
+            }
+            chatOnline = true
+            chatError = null
+        } catch (e: Exception) {
+            chatOnline = false
+            chatError = "OFFLINE: ${e.message?.take(60) ?: "Cannot reach chat server"}"
+        }
+    }
+
+    private fun createPrivateChatRoom() {
+        lifecycleScope.launch {
+            try {
+                val code = withContext(Dispatchers.IO) {
+                    RetroAmpChatClient.createPrivateRoom(chatServerUrl, chatClientId, chatHandle)
+                }
+                chatRoom = code
+                chatRoomLabel = code
+                RetroAmpPrefs.setChatRoom(this@MainActivity, code)
+                chatLatestId = 0L
+                chatMessages = emptyList()
+                Toast.makeText(this@MainActivity, "Private room $code created — share code with friends!", Toast.LENGTH_LONG).show()
+                pollChatOnce(fetchDirectory = true)
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, "Could not create room: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun sendChatMessage(text: String) {
+        val room = chatRoom
+        val np = currentNowPlayingTitle()
+        lifecycleScope.launch {
+            try {
+                val msg = withContext(Dispatchers.IO) {
+                    RetroAmpChatClient.sendMessage(
+                        baseUrl = chatServerUrl,
+                        clientId = chatClientId,
+                        handle = chatHandle,
+                        room = room,
+                        text = text,
+                        nowPlaying = np
+                    )
+                }
+                if (room == chatRoom && chatMessages.none { it.id == msg.id }) {
+                    chatMessages = (chatMessages + msg).takeLast(120)
+                    if (msg.id > chatLatestId) chatLatestId = msg.id
+                }
+                chatOnline = true
+                chatError = null
+            } catch (e: Exception) {
+                chatError = e.message ?: "Send failed"
+                Toast.makeText(this@MainActivity, "Send failed: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun shareNowPlayingToChat() {
+        val t = tracks.getOrNull(currentIndex) ?: return
+        val title = currentNowPlayingTitle()
+        val url = if (t.isStream) t.filePath else ""
+        val room = chatRoom
+        lifecycleScope.launch {
+            try {
+                val msg = withContext(Dispatchers.IO) {
+                    RetroAmpChatClient.sendMessage(
+                        baseUrl = chatServerUrl,
+                        clientId = chatClientId,
+                        handle = chatHandle,
+                        room = room,
+                        text = if (url.isNotBlank()) "Listening to a live stream:" else "Currently spinning:",
+                        trackTitle = title,
+                        trackUrl = url,
+                        nowPlaying = title
+                    )
+                }
+                if (room == chatRoom && chatMessages.none { it.id == msg.id }) {
+                    chatMessages = (chatMessages + msg).takeLast(120)
+                    if (msg.id > chatLatestId) chatLatestId = msg.id
+                }
+                chatOnline = true
+                chatError = null
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, "Share failed: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun playSharedTrackFromChat(title: String, url: String) {
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return
+        lifecycleScope.launch {
+            val res = withContext(Dispatchers.IO) {
+                MediaImporter.addRadioStream(db, url, title)
+            }
+            when (res) {
+                is ImportResult.Added -> {
+                    appendTracksToQueue(listOf(res.track))
+                    val idx = tracks.indexOfFirst { it.sha256 == res.track.sha256 }
+                    if (idx >= 0) playTrackAt(idx)
+                    Toast.makeText(this@MainActivity, "Playing shared stream: ${res.track.title}", Toast.LENGTH_SHORT).show()
+                }
+                is ImportResult.Duplicate -> {
+                    val idx = tracks.indexOfFirst { it.filePath == url }
+                    if (idx >= 0) playTrackAt(idx)
+                    Toast.makeText(this@MainActivity, "Playing: $title", Toast.LENGTH_SHORT).show()
+                }
+                is ImportResult.Failed -> {
+                    Toast.makeText(this@MainActivity, "Invalid shared stream URL", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 }

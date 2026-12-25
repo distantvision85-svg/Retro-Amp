@@ -93,7 +93,7 @@ object MediaImporter {
                     connectTimeout = 15000
                     readTimeout = 30000
                     instanceFollowRedirects = false
-                    setRequestProperty("User-Agent", "Retro-Amp/1.2.0 (Android)")
+                    setRequestProperty("User-Agent", "Retro-Amp/1.8.0 (Android)")
                 }
                 val code = conn.responseCode
                 if (code in 301..308) {
@@ -112,10 +112,29 @@ object MediaImporter {
             tempFile = File(mediaDir, "tmp_url_${System.nanoTime()}.$ext")
             val digest = MessageDigest.getInstance("SHA-256")
 
+            val maxDownloadBytes = 250L * 1024L * 1024L
+            val contentLen = conn.contentLengthLong
+            if (contentLen > maxDownloadBytes) {
+                return ImportResult.Failed("File exceeds 250 MB limit")
+            }
+            if (mediaDir.usableSpace < 32L * 1024L * 1024L || (contentLen > 0L && mediaDir.usableSpace < contentLen + 16L * 1024L * 1024L)) {
+                return ImportResult.Failed("Not enough free storage")
+            }
+
             conn.inputStream.use { input ->
                 DigestInputStream(input, digest).use { dis ->
                     tempFile.outputStream().use { out ->
-                        dis.copyTo(out, bufferSize = 64 * 1024)
+                        val buf = ByteArray(64 * 1024)
+                        var totalRead = 0L
+                        while (true) {
+                            val n = dis.read(buf)
+                            if (n < 0) break
+                            totalRead += n
+                            if (totalRead > maxDownloadBytes) {
+                                throw IllegalStateException("Download exceeds 250 MB limit")
+                            }
+                            out.write(buf, 0, n)
+                        }
                     }
                 }
             }

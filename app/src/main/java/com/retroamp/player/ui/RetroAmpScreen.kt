@@ -66,6 +66,10 @@ import androidx.media3.ui.PlayerView
 import com.retroamp.player.data.CatalogItem
 import com.retroamp.player.data.DeviceMediaFile
 import com.retroamp.player.data.Playlist
+import com.retroamp.player.data.ChatDmThread
+import com.retroamp.player.data.ChatMessage
+import com.retroamp.player.data.ChatRoom
+import com.retroamp.player.data.ChatUser
 import com.retroamp.player.data.Track
 import com.retroamp.player.service.AudioVisAnalyzer
 import kotlinx.coroutines.delay
@@ -188,6 +192,28 @@ fun RetroAmpScreen(
     onImportDeviceMedia: (List<DeviceMediaFile>) -> Unit,
     onMoveSelectedUp: () -> Unit,
     onMoveSelectedDown: () -> Unit,
+    onToggleMute: () -> Unit,
+    showChat: Boolean,
+    chatClientId: String,
+    chatHandle: String,
+    chatRoom: String,
+    chatRoomLabel: String,
+    chatOnline: Boolean,
+    chatError: String?,
+    chatRooms: List<ChatRoom>,
+    chatMessages: List<ChatMessage>,
+    chatOnlineUsers: List<ChatUser>,
+    chatDmThreads: List<ChatDmThread>,
+    onToggleChat: () -> Unit,
+    onSelectChatRoom: (String, String) -> Unit,
+    onCreatePrivateChatRoom: () -> Unit,
+    onOpenChatDm: (ChatUser) -> Unit,
+    onOpenChatDmThread: (ChatDmThread) -> Unit,
+    onSendChatMessage: (String) -> Unit,
+    onShareNowPlayingToChat: () -> Unit,
+    onPlaySharedTrackFromChat: (String, String) -> Unit,
+    onUpdateChatHandle: (String) -> Unit,
+    onRefreshChat: () -> Unit,
     onDeleteSelected: () -> Unit,
     onConfirmDelete: (Track) -> Unit,
     onDismissDelete: () -> Unit
@@ -380,11 +406,12 @@ fun RetroAmpScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "VOL",
-                            color = Color(0xFFB7BED6),
+                            text = if (volume <= 0.001f) "MUTE" else "VOL",
+                            color = if (volume <= 0.001f) RetroAmpColors.GoldText else Color(0xFFB7BED6),
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp
+                            fontSize = 9.sp,
+                            modifier = Modifier.clickable { onToggleMute() }
                         )
                         Spacer(Modifier.width(4.dp))
                         RetroAmpVolumeBar(
@@ -449,6 +476,7 @@ fun RetroAmpScreen(
                 RetroAmpButton("EQ", onToggleEqWindow, Modifier.weight(1f), active = showEq, fontSize = 10.sp)
                 RetroAmpButton("VIS", onToggleVisWindow, Modifier.weight(1f), active = showVis, fontSize = 10.sp)
                 RetroAmpButton("VID", onToggleVideo, Modifier.weight(1f), active = showVideo, fontSize = 10.sp)
+                RetroAmpButton("CHAT", onToggleChat, Modifier.weight(1f), active = showChat, fontSize = 10.sp)
             }
         }
 
@@ -610,6 +638,36 @@ fun RetroAmpScreen(
                 onCyclePreset = onCycleVisPreset,
                 onToggleAutoCycle = onToggleVisAutoCycle,
                 onOpenFullscreen = onOpenFullscreenVis
+            )
+        }
+
+        // ============================================================
+        // COLLAPSIBLE ONLINE CHAT ROOM & DIRECT MESSENGER DECK
+        // ============================================================
+        if (showChat) {
+            Spacer(Modifier.height(6.dp))
+            RetroAmpChatPanel(
+                myClientId = chatClientId,
+                myHandle = chatHandle,
+                activeRoom = chatRoom,
+                activeRoomLabel = chatRoomLabel,
+                isOnline = chatOnline,
+                statusError = chatError,
+                rooms = chatRooms,
+                messages = chatMessages,
+                onlineUsers = chatOnlineUsers,
+                dmThreads = chatDmThreads,
+                canShareNowPlaying = activeTrack != null,
+                onSelectRoom = onSelectChatRoom,
+                onCreatePrivateRoom = onCreatePrivateChatRoom,
+                onOpenDm = onOpenChatDm,
+                onOpenDmThread = onOpenChatDmThread,
+                onSendMessage = onSendChatMessage,
+                onShareNowPlaying = onShareNowPlayingToChat,
+                onPlaySharedTrack = onPlaySharedTrackFromChat,
+                onUpdateHandle = onUpdateChatHandle,
+                onRefresh = onRefreshChat,
+                onClose = onToggleChat
             )
         }
 
