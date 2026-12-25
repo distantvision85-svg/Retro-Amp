@@ -45,13 +45,17 @@ object BassHapticEngine {
     @Volatile private var intensity: Float = 0.85f
     @Volatile private var mode: Int = 1           // 0=KICK, 1=SUB-BASS, 2=FULL
     @Volatile private var delayMs: Int = 90       // 0..300 ms speaker/BT phase alignment
-    @Volatile private var resonanceMode: Int = 0  // 0=AUTO PITCH, 1=WOOD, 2=DESK, 3=TIGHT
+    @Volatile private var resonanceMode: Int = 0  // 0=AUTO PITCH, 1=WOOD, 2=DESK, 3=TIGHT, 4=MANUAL
+    @Volatile private var resonanceHz: Int = 28   // 15..75 Hz continuous live surface resonance sweep
+    @Volatile private var thudPunchEnabled: Boolean = true
     @Volatile private var nativeDspEnabled: Boolean = false
     @Volatile private var isPlaying: Boolean = false
     @Volatile private var audioSessionId: Int = 0
 
     @Volatile private var vibrator: Vibrator? = null
     @Volatile private var hasAmpControl: Boolean = false
+    @Volatile private var supportsThud: Boolean = false
+    @Volatile private var supportsLowTick: Boolean = false
     @Volatile private var workerThread: Thread? = null
     @Volatile private var running: Boolean = false
     @Volatile private var nativeGenerator: HapticGenerator? = null
@@ -84,6 +88,8 @@ object BassHapticEngine {
 
     fun isEnabled(): Boolean = enabled
 
+    fun isThudSupported(): Boolean = supportsThud
+
     fun isNativeDspSupported(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
@@ -103,6 +109,8 @@ object BassHapticEngine {
         initialMode: Int,
         initialDelayMs: Int,
         initialResonance: Int,
+        initialResonanceHz: Int,
+        initialThudPunch: Boolean,
         initialNativeDsp: Boolean
     ) {
         val appCtx = context.applicationContext
@@ -115,11 +123,28 @@ object BassHapticEngine {
         }
         vibrator = vib
         hasAmpControl = vib?.hasAmplitudeControl() == true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && vib != null) {
+            supportsThud = try {
+                vib.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_THUD)
+            } catch (_: Throwable) {
+                false
+            }
+            supportsLowTick = try {
+                vib.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_LOW_TICK)
+            } catch (_: Throwable) {
+                false
+            }
+        } else {
+            supportsThud = false
+            supportsLowTick = false
+        }
         enabled = initialEnabled
         intensity = initialIntensity.coerceIn(0.4f, 1.5f)
         mode = initialMode.coerceIn(0, 2)
         delayMs = initialDelayMs.coerceIn(0, 300)
-        resonanceMode = initialResonance.coerceIn(0, 3)
+        resonanceMode = initialResonance.coerceIn(0, 4)
+        resonanceHz = initialResonanceHz.coerceIn(15, 75)
+        thudPunchEnabled = initialThudPunch
         nativeDspEnabled = initialNativeDsp
         syncNativeDsp()
         updateWorkerState()
@@ -131,13 +156,17 @@ object BassHapticEngine {
         mode: Int,
         delayMs: Int,
         resonanceMode: Int,
+        resonanceHz: Int,
+        thudPunchEnabled: Boolean,
         nativeDspEnabled: Boolean
     ) {
         this.enabled = enabled
         this.intensity = intensity.coerceIn(0.4f, 1.5f)
         this.mode = mode.coerceIn(0, 2)
         this.delayMs = delayMs.coerceIn(0, 300)
-        this.resonanceMode = resonanceMode.coerceIn(0, 3)
+        this.resonanceMode = resonanceMode.coerceIn(0, 4)
+        this.resonanceHz = resonanceHz.coerceIn(15, 75)
+        this.thudPunchEnabled = thudPunchEnabled
         this.nativeDspEnabled = nativeDspEnabled
         if (!enabled) {
             reset()
@@ -419,12 +448,13 @@ object BassHapticEngine {
                         intensity <= 1.00f -> 0.86f
                         else -> 1.00f
                     }
-                    // Harmonic PWM carrier period tuned either to 1/2 sub-harmonic of live bass pitch or surface preset
+                    // Harmonic PWM carrier period tuned to 1/2 sub-harmonic of live bass pitch, surface preset, or live 15..75 Hz sweep
                     val pwmPeriodMs = when (resonanceMode) {
                         1 -> 44L // WOOD: ~22.7 Hz deep hollow table resonance
                         2 -> 34L // DESK: ~29.4 Hz solid desk resonance
                         3 -> 24L // TIGHT: ~41.6 Hz tight glass/hand punch
-                        else -> (2000f / bestPitch.coerceIn(38f, 105f)).toLong().coerceIn(22L, 52L) // AUTO PITCH
+                        4 -> (1000f / resonanceHz.coerceIn(15, 75).toFloat()).toLong().coerceIn(13L, 67L) // MANUAL 15..75 Hz sweep
+                        else -> (2000f / bestPitch.coerceIn(38f, 105f)).toLong().coerceIn(18L, 56L) // AUTO PITCH
                     }
 
                     // Hard silence contrast: require >= 135 ms between kick slams so beats pop distinctly
@@ -432,7 +462,49 @@ object BassHapticEngine {
                         val hit = ((bestSub * 0.65f + bestFlux * 1.6f).coerceIn(0.30f, 1.0f))
                         val scaled = (hit.toDouble().pow(0.55).toFloat() * dutyScale).coerceIn(0.45f, 1.0f)
 
-                        if (hasAmpControl) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && thudPunchEnabled && supportsThud) {
+                            // Galaxy S24 / X-axis LRA hardware-calibrated PRIMITIVE_THUD composition with active braking
+                            val gapMs = (pwmPeriodMs / 2L).toInt().coerceIn(8, 36)
+                            val comp = VibrationEffect.startComposition()
+                            val p1 = scaled.coerceIn(0.72f, 1.0f)
+                            comp.addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, p1, 0)
+                            if (curMode == 0) {
+                                // KICK: ultra-crisp percussive thud + optional sub-harmonic beater snap -> hard silence
+                                if (supportsLowTick && hit > 0.58f) {
+                                    comp.addPrimitive(
+                                        VibrationEffect.Composition.PRIMITIVE_LOW_TICK,
+                                        (p1 * 0.85f).coerceIn(0.50f, 1.0f),
+                                        0
+                                    )
+                                }
+                                dispatchEffect(vib, comp.compose(), highPowerVibAttrs, legacyAlarmAttrs)
+                                busyUntilMs = now + 76L
+                            } else if (curMode == 1) {
+                                // SUB-BASS: dual resonant PRIMITIVE_THUD spaced to active resonance period
+                                comp.addPrimitive(
+                                    VibrationEffect.Composition.PRIMITIVE_THUD,
+                                    (p1 * 0.72f).coerceIn(0.45f, 0.90f),
+                                    gapMs
+                                )
+                                dispatchEffect(vib, comp.compose(), highPowerVibAttrs, legacyAlarmAttrs)
+                                busyUntilMs = now + 68L + gapMs.toLong()
+                            } else {
+                                // FULL: triple resonant decay stack for maximum surface excitation
+                                comp.addPrimitive(
+                                    VibrationEffect.Composition.PRIMITIVE_THUD,
+                                    (p1 * 0.84f).coerceIn(0.55f, 0.96f),
+                                    gapMs
+                                )
+                                val tailPrim = if (supportsLowTick) {
+                                    VibrationEffect.Composition.PRIMITIVE_LOW_TICK
+                                } else {
+                                    VibrationEffect.Composition.PRIMITIVE_THUD
+                                }
+                                comp.addPrimitive(tailPrim, (p1 * 0.54f).coerceIn(0.35f, 0.72f), gapMs)
+                                dispatchEffect(vib, comp.compose(), highPowerVibAttrs, legacyAlarmAttrs)
+                                busyUntilMs = now + 92L + (gapMs * 2L)
+                            }
+                        } else if (hasAmpControl) {
                             // Harmonic Decay Envelope: 100% impact slam -> resonant decaying ring-out!
                             val a1 = (scaled * 255f).toInt().coerceIn(150, 255)
                             val a2 = (a1 * 0.78f).toInt().coerceIn(110, 225)
@@ -449,8 +521,8 @@ object BassHapticEngine {
                                 vibrateWaveform(vib, timings, amps, highPowerVibAttrs, legacyAlarmAttrs)
                                 busyUntilMs = now + slamMs + 34L // enforce crisp silence gap after kick
                             } else {
-                                val tail1 = (pwmPeriodMs * 0.75f).toLong().coerceIn(18L, 34L)
-                                val tail2 = (pwmPeriodMs * 0.65f).toLong().coerceIn(16L, 28L)
+                                val tail1 = (pwmPeriodMs * 0.75f).toLong().coerceIn(14L, 38L)
+                                val tail2 = (pwmPeriodMs * 0.65f).toLong().coerceIn(12L, 32L)
                                 val timings = longArrayOf(0L, slamMs, tail1, tail2)
                                 val amps = intArrayOf(0, a1, a2, a3)
                                 vibrateWaveform(vib, timings, amps, highPowerVibAttrs, legacyAlarmAttrs)
@@ -463,17 +535,26 @@ object BassHapticEngine {
                         }
                         lastKickMs = now
                     } else if (now >= busyUntilMs && curMode != 0) {
-                        // Sustained 808 / sub-bass drop between kicks: pitch-locked PWM carrier at full 255 amplitude
+                        // Sustained 808 / sub-bass drop between kicks: frequency-locked PWM carrier at full 255 amplitude
                         val gate = if (curMode == 2) 0.28f else 0.36f
                         if (bestSub > gate) {
                             val norm = ((bestSub - gate) / (1.0f - gate)).coerceIn(0f, 1f)
                             val duty = (norm.toDouble().pow(0.65).toFloat() * dutyScale).coerceIn(0.36f, 0.90f)
-                            val onMs = (pwmPeriodMs * duty).toLong().coerceIn(10L, pwmPeriodMs - 4L)
+                            val maxOn = (pwmPeriodMs - 4L).coerceAtLeast(7L)
+                            val onMs = (pwmPeriodMs * duty).toLong().coerceIn(7L, maxOn)
                             val offMs = (pwmPeriodMs - onMs).coerceAtLeast(4L)
-                            val timings = longArrayOf(0L, onMs, offMs, onMs)
-                            val amps = intArrayOf(0, fullAmp, 0, fullAmp)
-                            vibrateWaveform(vib, timings, amps, highPowerVibAttrs, legacyAlarmAttrs)
-                            busyUntilMs = now + onMs + offMs + onMs - 4L
+                            if (pwmPeriodMs < 22L) {
+                                // High-frequency sweep (46..75 Hz): batch 3 cycles to keep binder IPC smooth
+                                val timings = longArrayOf(0L, onMs, offMs, onMs, offMs, onMs)
+                                val amps = intArrayOf(0, fullAmp, 0, fullAmp, 0, fullAmp)
+                                vibrateWaveform(vib, timings, amps, highPowerVibAttrs, legacyAlarmAttrs)
+                                busyUntilMs = now + (onMs * 3L) + (offMs * 2L) - 4L
+                            } else {
+                                val timings = longArrayOf(0L, onMs, offMs, onMs)
+                                val amps = intArrayOf(0, fullAmp, 0, fullAmp)
+                                vibrateWaveform(vib, timings, amps, highPowerVibAttrs, legacyAlarmAttrs)
+                                busyUntilMs = now + onMs + offMs + onMs - 4L
+                            }
                         }
                     }
                 }

@@ -62,6 +62,8 @@ class PlaybackService : MediaSessionService() {
             RetroAmpPrefs.getBassHapticMode(this),
             RetroAmpPrefs.getBassHapticDelayMs(this),
             RetroAmpPrefs.getBassHapticResonance(this),
+            RetroAmpPrefs.getBassHapticResonanceHz(this),
+            RetroAmpPrefs.getBassHapticThudPunch(this),
             RetroAmpPrefs.getBassHapticNativeDsp(this)
         )
         setMediaNotificationProvider(
