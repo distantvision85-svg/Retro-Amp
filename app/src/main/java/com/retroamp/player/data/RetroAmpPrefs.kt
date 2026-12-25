@@ -256,4 +256,11 @@ object RetroAmpPrefs {
     fun setVideoFitMode(context: Context, mode: Int) {
         prefs(context).edit().putInt("video_fit_mode", mode.coerceIn(0, videoFitModes.lastIndex)).apply()
     }
+
+    fun getVis3dMode(context: Context): Boolean =
+        prefs(context).getBoolean("vis_3d_mode", false)
+
+    fun setVis3dMode(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean("vis_3d_mode", enabled).apply()
+    }
 }

@@ -191,6 +191,7 @@ fun RetroAmpScreen(
     onSelectVisSpeed: (Float) -> Unit,
     onSelectVisTrails: (Float) -> Unit,
     onSelectVisColorMode: (Int) -> Unit,
+    onToggleVis3dMode: () -> Unit,
     onVerifyLibrary: () -> Unit,
     onResetEq: () -> Unit,
     onRequestBatteryUnrestricted: () -> Unit,
@@ -309,7 +310,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v1.9.2$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v1.9.3$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
@@ -664,6 +665,8 @@ fun RetroAmpScreen(
                 speedScale = visSpeed,
                 trailLevel = visTrails,
                 colorMode = visColorMode,
+                vis3dMode = vis3dMode,
+                onToggleVis3dMode = onToggleVis3dMode,
                 onPrevPreset = onPrevVisPreset,
                 onCyclePreset = onCycleVisPreset,
                 onToggleAutoCycle = onToggleVisAutoCycle,
@@ -971,6 +974,8 @@ fun RetroAmpScreen(
             speedScale = visSpeed,
             trailLevel = visTrails,
             colorMode = visColorMode,
+            vis3dMode = vis3dMode,
+            onToggleVis3dMode = onToggleVis3dMode,
             onPrevPreset = onPrevVisPreset,
             onCyclePreset = onCycleVisPreset,
             onToggleAutoCycle = onToggleVisAutoCycle,
@@ -1019,6 +1024,7 @@ fun RetroAmpScreen(
             visSpeed = visSpeed,
             visTrails = visTrails,
             visColorMode = visColorMode,
+            vis3dMode = vis3dMode,
             offlineStorageMb = offlineStorageMb,
             batteryUnrestricted = batteryUnrestricted,
             totalLibraryTracks = allTracks.size,
@@ -1040,6 +1046,7 @@ fun RetroAmpScreen(
             onSelectVisSpeed = onSelectVisSpeed,
             onSelectVisTrails = onSelectVisTrails,
             onSelectVisColorMode = onSelectVisColorMode,
+            onToggleVis3dMode = onToggleVis3dMode,
             onVerifyLibrary = onVerifyLibrary,
             onResetEq = onResetEq,
             onRequestBatteryUnrestricted = onRequestBatteryUnrestricted,

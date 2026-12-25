@@ -1,5 +1,10 @@
 package com.retroamp.player.ui
 
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.opengl.GLSurfaceView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -67,6 +72,8 @@ fun RetroAmpVisWindow(
     speedScale: Float,
     trailLevel: Float,
     colorMode: Int,
+    vis3dMode: Boolean,
+    onToggleVis3dMode: () -> Unit,
     onPrevPreset: () -> Unit,
     onCyclePreset: () -> Unit,
     onToggleAutoCycle: () -> Unit,
@@ -91,6 +98,7 @@ fun RetroAmpVisWindow(
             }
             RetroAmpButton(label = "<", onClick = onPrevPreset, fontSize = 9.sp)
             RetroAmpButton(label = ">", onClick = onCyclePreset, fontSize = 9.sp)
+            RetroAmpButton(label = "3D", onClick = onToggleVis3dMode, active = vis3dMode, fontSize = 9.sp)
             RetroAmpButton(label = "AUTO", onClick = onToggleAutoCycle, active = autoCycle, fontSize = 9.sp)
             RetroAmpButton(label = "FULL", onClick = onOpenFullscreen, fontSize = 9.sp)
         }
@@ -114,6 +122,7 @@ fun RetroAmpVisWindow(
                 speedScale = speedScale,
                 trailLevel = trailLevel,
                 colorMode = colorMode,
+                vis3dMode = vis3dMode,
                 onTap = onCyclePreset,
                 modifier = Modifier.fillMaxSize()
             )
@@ -147,6 +156,8 @@ fun FullscreenVisOverlay(
     speedScale: Float,
     trailLevel: Float,
     colorMode: Int,
+    vis3dMode: Boolean,
+    onToggleVis3dMode: () -> Unit,
     onPrevPreset: () -> Unit,
     onCyclePreset: () -> Unit,
     onToggleAutoCycle: () -> Unit,
@@ -193,6 +204,7 @@ fun FullscreenVisOverlay(
             speedScale = speedScale,
             trailLevel = trailLevel,
             colorMode = colorMode,
+            vis3dMode = vis3dMode,
             enableClick = false,
             modifier = Modifier.fillMaxSize()
         )
@@ -262,6 +274,7 @@ fun FullscreenVisOverlay(
                 Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     RetroAmpButton(label = "<", onClick = { hudTick++; onPrevPreset() }, fontSize = 9.sp)
                     RetroAmpButton(label = ">", onClick = { hudTick++; onCyclePreset() }, fontSize = 9.sp)
+                    RetroAmpButton(label = "3D", onClick = { hudTick++; onToggleVis3dMode() }, active = vis3dMode, fontSize = 9.sp)
                     RetroAmpButton(label = "AUTO", onClick = { hudTick++; onToggleAutoCycle() }, active = autoCycle, fontSize = 9.sp)
                     RetroAmpButton(label = "EXIT", onClick = onDismiss, fontSize = 9.sp)
                 }
@@ -280,6 +293,7 @@ fun RetroAmpGlVisualizer(
     speedScale: Float = 1.0f,
     trailLevel: Float = 1.0f,
     colorMode: Int = 0,
+    vis3dMode: Boolean = false,
     enableClick: Boolean = true,
     onTap: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -307,6 +321,55 @@ fun RetroAmpGlVisualizer(
     renderer.speedScale = speedScale
     renderer.trailLevel = trailLevel
     renderer.colorMode = colorMode
+    renderer.vis3dMode = vis3dMode
+
+    DisposableEffect(vis3dMode, renderer) {
+        if (!vis3dMode) {
+            renderer.tiltX = 0f
+            renderer.tiltY = 0f
+            onDispose { }
+        } else {
+            val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+            val rotSensor = sm?.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+                ?: sm?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+            val accelSensor = if (rotSensor == null) sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) else null
+            val activeSensor = rotSensor ?: accelSensor
+            val rotMatrix = FloatArray(9)
+            val orientation = FloatArray(3)
+            var sx = 0f
+            var sy = 0f
+
+            val listener = object : SensorEventListener {
+                override fun onSensorChanged(event: SensorEvent) {
+                    val rx: Float
+                    val ry: Float
+                    if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
+                        rx = (event.values[0] / 6.5f).coerceIn(-1f, 1f)
+                        ry = ((event.values[1] - 4.5f) / 6.5f).coerceIn(-1f, 1f)
+                    } else {
+                        SensorManager.getRotationMatrixFromVector(rotMatrix, event.values)
+                        SensorManager.getOrientation(rotMatrix, orientation)
+                        rx = (-orientation[2] / 0.65f).coerceIn(-1f, 1f)
+                        ry = ((orientation[1] + 0.55f) / 0.65f).coerceIn(-1f, 1f)
+                    }
+                    sx += (rx - sx) * 0.14f
+                    sy += (ry - sy) * 0.14f
+                    renderer.tiltX = sx
+                    renderer.tiltY = sy
+                }
+
+                override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+            }
+            if (sm != null && activeSensor != null) {
+                sm.registerListener(listener, activeSensor, SensorManager.SENSOR_DELAY_GAME)
+            }
+            onDispose {
+                sm?.unregisterListener(listener)
+                renderer.tiltX = 0f
+                renderer.tiltY = 0f
+            }
+        }
+    }
 
     DisposableEffect(glView) {
         glView.onResume()

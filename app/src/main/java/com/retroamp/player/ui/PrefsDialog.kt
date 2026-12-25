@@ -52,6 +52,7 @@ fun PrefsDialog(
     visSpeed: Float,
     visTrails: Float,
     visColorMode: Int,
+    vis3dMode: Boolean,
     offlineStorageMb: String,
     batteryUnrestricted: Boolean,
     totalLibraryTracks: Int,
@@ -73,6 +74,7 @@ fun PrefsDialog(
     onSelectVisSpeed: (Float) -> Unit,
     onSelectVisTrails: (Float) -> Unit,
     onSelectVisColorMode: (Int) -> Unit,
+    onToggleVis3dMode: () -> Unit,
     onVerifyLibrary: () -> Unit,
     onResetEq: () -> Unit,
     onRequestBatteryUnrestricted: () -> Unit,
@@ -475,6 +477,13 @@ fun PrefsDialog(
 
                 // SECTION 3: VISUALIZER
                 PrefsSectionLabel("VISUALIZER ENGINE (${VIS_PRESET_NAMES.size} PRESETS)")
+                RetroAmpButton(
+                    label = if (vis3dMode) "3D GYRO PERSPECTIVE: ON" else "3D GYRO PERSPECTIVE: OFF",
+                    active = vis3dMode,
+                    onClick = onToggleVis3dMode,
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 9.sp
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,

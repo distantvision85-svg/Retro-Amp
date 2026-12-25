@@ -27,6 +27,9 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
     @Volatile var speedScale: Float = 1.0f
     @Volatile var trailLevel: Float = 1.0f
     @Volatile var colorMode: Int = 0
+    @Volatile var vis3dMode: Boolean = false
+    @Volatile var tiltX: Float = 0f
+    @Volatile var tiltY: Float = 0f
 
     private var activePreset: Int = 0
     private var prevPreset: Int = 0
@@ -78,6 +81,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
     private var fbPrevPresetLoc = -1
     private var fbBlendLoc = -1
     private var fbVisParamsLoc = -1
+    private var fbTilt3dLoc = -1
 
     // Cached uniform/attribute locations — Pass 2 (Composite)
     private var cpPosLoc = -1
@@ -88,6 +92,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
     private var cpPresetLoc = -1
     private var cpTimeLoc = -1
     private var cpVisParamsLoc = -1
+    private var cpTilt3dLoc = -1
 
     private var lastFrameNs: Long = System.nanoTime()
     private var animTimeSec: Float = 0f
@@ -114,6 +119,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             fbPrevPresetLoc = GLES20.glGetUniformLocation(feedbackProgram, "uPrevPreset")
             fbBlendLoc = GLES20.glGetUniformLocation(feedbackProgram, "uBlend")
             fbVisParamsLoc = GLES20.glGetUniformLocation(feedbackProgram, "uVisParams")
+            fbTilt3dLoc = GLES20.glGetUniformLocation(feedbackProgram, "uTilt3d")
         }
 
         if (compositeProgram != 0) {
@@ -125,6 +131,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             cpPresetLoc = GLES20.glGetUniformLocation(compositeProgram, "uPreset")
             cpTimeLoc = GLES20.glGetUniformLocation(compositeProgram, "uTime")
             cpVisParamsLoc = GLES20.glGetUniformLocation(compositeProgram, "uVisParams")
+            cpTilt3dLoc = GLES20.glGetUniformLocation(compositeProgram, "uTilt3d")
         }
 
         initAudioTexture()
@@ -236,6 +243,10 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
         GLES20.glUniform1f(fbPrevPresetLoc, prevPreset.toFloat())
         GLES20.glUniform1f(fbBlendLoc, blendProgress)
         GLES20.glUniform4f(fbVisParamsLoc, brt, trl, cMode.toFloat(), beatHue)
+        val is3dF = if (vis3dMode) 1.0f else 0.0f
+        val tx = if (vis3dMode) tiltX.coerceIn(-1f, 1f) else 0f
+        val ty = if (vis3dMode) tiltY.coerceIn(-1f, 1f) else 0f
+        GLES20.glUniform4f(fbTilt3dLoc, tx, ty, is3dF, spd)
 
         drawQuad(fbPosLoc, fbUvLoc)
 
@@ -255,6 +266,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
         GLES20.glUniform1f(cpPresetLoc, activePreset.toFloat())
         GLES20.glUniform1f(cpTimeLoc, animTimeSec)
         GLES20.glUniform4f(cpVisParamsLoc, brt, trl, cMode.toFloat(), beatHue)
+        GLES20.glUniform4f(cpTilt3dLoc, tx, ty, is3dF, spd)
 
         drawQuad(cpPosLoc, cpUvLoc)
 
@@ -434,6 +446,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             uniform float uPrevPreset;
             uniform float uBlend;
             uniform vec4 uVisParams; // x=brightness, y=trailLevel, z=colorMode, w=beatHue
+            uniform vec4 uTilt3d;    // x=tiltX, y=tiltY, z=is3dMode, w=speedScale
 
             const float PI = 3.14159265;
             const float TAU = 6.28318530;
@@ -515,6 +528,35 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                 return vec2(p.x * c - p.y * s, p.x * s + p.y * c);
             }
 
+            float hash21(vec2 p) {
+                p = fract(p * vec2(123.34, 456.21));
+                p += dot(p, p + 45.32);
+                return fract(p.x * p.y);
+            }
+
+            float noise2d(vec2 p) {
+                vec2 i = floor(p);
+                vec2 f = fract(p);
+                f = f * f * (3.0 - 2.0 * f);
+                float a = hash21(i);
+                float b = hash21(i + vec2(1.0, 0.0));
+                float c = hash21(i + vec2(0.0, 1.0));
+                float d = hash21(i + vec2(1.0, 1.0));
+                return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+            }
+
+            float fbmFog(vec2 p, float t) {
+                float v = 0.0;
+                float amp = 0.52;
+                vec2 q = p;
+                for (int i = 0; i < 3; i++) {
+                    v += amp * noise2d(q + vec2(t * 0.22, -t * 0.14));
+                    q = rot2d(q * 2.05, 0.45) + vec2(1.7, 2.3);
+                    amp *= 0.5;
+                }
+                return v;
+            }
+
             // Signed distance to regular N-sided polygon of radius r
             float sdPolygon(vec2 p, float r, float sides) {
                 float a = atan(p.y, p.x) + PI;
@@ -535,32 +577,222 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                 float r = length(p);
 
                 if (pid < 0.5) {
-                    // 0: HYPER TUNNEL — gentle smooth zoom + slow twist
-                    float zoom = 0.988 - a.x * 0.007 - a.w * 0.005;
-                    float twist = 0.006 * sin(t * 0.7) + a.y * 0.004;
-                    vec2 w = rot2d(c * zoom, twist);
-                    return vec3(w + 0.5, 0.875);
+                    // 0 (#1): HYPER TUNNEL — dance-floor fog machine + beams with preference-reactive energy waves
+                    vec3 col = vec3(0.0);
+                    float sp = specAt(abs(angNorm * 2.0 - 1.0));
+                    float wv = waveAt(angNorm);
+                    float prefBrt = uVisParams.x;
+                    float prefTrl = uVisParams.y;
+                    float prefSpd = uTilt3d.w;
+                    float prefHue = uVisParams.w;
+
+                    // Dance-floor fog machine: layered drifting mist rolling through the tunnel
+                    float fog1 = fbmFog(p * 2.2 + vec2(0.0, -t * 0.35), t * 0.9);
+                    float fog2 = fbmFog(p * 3.8 - vec2(t * 0.25, t * 0.18), t * 1.2);
+                    float fogDensity = clamp((fog1 * 0.65 + fog2 * 0.45) * (0.65 + bass * 0.55), 0.0, 1.0);
+                    float floorMist = smoothstep(0.65, -0.85, p.y) * 0.65 + 0.35;
+
+                    // 4 receding sharp octagonal rings
+                    for (int i = 0; i < 4; i++) {
+                        float fi = float(i);
+                        float depth = fract(fi * 0.25 + t * 0.38);
+                        float ringR = depth * 1.15 + 0.06;
+                        vec2 rp = rot2d(p, t * 0.35 + fi * 0.4);
+                        float polyD = abs(sdPolygon(rp, ringR, 8.0));
+                        float edge = exp(-polyD * 110.0) * smoothstep(0.05, 0.3, depth) * smoothstep(1.18, 0.75, ringR);
+                        vec3 rCol = hsv2rgb(vec3(fract(t * 0.06 + fi * 0.22 + depth * 0.3 + prefHue * 0.25), 0.90, 0.80));
+                        col += rCol * edge;
+                    }
+
+                    // 8 radial laser beams slicing through the dance-floor fog + energy waves around each beam
+                    float beamPhase = (ang + t * 0.35) * 4.0;
+                    float spoke = abs(sin(beamPhase));
+                    float beamCore = exp(-spoke * (26.0 + r * 36.0)) * smoothstep(0.06, 0.24, r);
+                    // Volumetric fog scatter halo around the beams
+                    float beamFog = exp(-spoke * (5.5 + r * 6.0)) * fogDensity * floorMist * smoothstep(0.05, 0.30, r) * (0.55 + bass * 0.45);
+                    // Preference-reactive helical energy waves rippling around each beam
+                    float waveFreq = 10.0 + prefSpd * 8.0 + prefTrl * 4.0;
+                    float waveAmp = 0.045 + 0.035 * prefBrt + sp * 0.04;
+                    float energyWaveOffset = sin(r * waveFreq - t * (3.2 + prefSpd * 2.2) + beamPhase * 2.0) * waveAmp;
+                    float energyWave = exp(-abs(spoke - abs(energyWaveOffset)) * (44.0 + r * 28.0)) * smoothstep(0.10, 0.32, r) * (0.65 + beat * 0.45);
+
+                    vec3 beamCol = hsv2rgb(vec3(fract(0.54 + prefHue * 0.65 + r * 0.18), 0.88, 0.95));
+                    vec3 waveCol = hsv2rgb(vec3(fract(0.84 + prefHue * 0.85 - r * 0.22 + t * 0.08), 0.95, 1.0));
+                    vec3 fogTint = mix(beamCol, waveCol, fog2) * 0.42;
+                    col += beamCol * beamCore * 0.72 + fogTint * beamFog + waveCol * energyWave * 0.78;
+                    // Subtle ambient dance-floor fog floor glow
+                    col += fogTint * fogDensity * floorMist * 0.18;
+
+                    // Sharp live audio ring
+                    float waveR = 0.27 + bass * 0.12 + wv * 0.11 + sp * 0.07;
+                    float waveLine = exp(-abs(r - waveR) * 120.0) * (0.85 + beat * 0.35);
+                    vec3 wCol = hsv2rgb(vec3(fract(t * 0.09 + angNorm * 0.5), 0.85, 0.95));
+                    col += wCol * waveLine;
+                    return col;
                 } else if (pid < 1.5) {
-                    // 1: LIQUID PLASMA — slow organic drift
-                    vec2 flow = vec2(sin(uv.y * 9.0 + t * 0.8), cos(uv.x * 9.0 - t * 0.7)) * 0.0025;
-                    vec2 w = rot2d(c * 0.994, 0.003 * cos(t * 0.5)) + flow;
-                    return vec3(w + 0.5, 0.84);
+                    // 1 (#2): LIQUID PLASMA — pure crisp neon topographic isolines (horizontal spectrogram removed)
+                    vec2 q = p * (2.8 + bass * 0.6);
+                    float v1 = sin(q.x * 1.4 + t * 0.9 + sin(q.y * 1.6 - t * 0.7));
+                    float v2 = cos(q.y * 1.5 - t * 0.8 + cos(q.x * 1.3 + t * 0.6));
+                    float v3 = sin(length(q) * 2.4 - t * 1.1 + mid * 2.2);
+                    float field = (v1 + v2 + v3) * 0.5;
+                    float iso = abs(fract(field * 2.8) - 0.5);
+                    float line = exp(-iso * 26.0) * (0.72 + treb * 0.38);
+                    vec3 c1 = hsv2rgb(vec3(fract(field * 0.25 + t * 0.05 + 0.55), 0.92, 0.86));
+                    vec3 fill = hsv2rgb(vec3(fract(field * 0.18 + t * 0.04 + 0.68), 0.95, 0.16));
+                    return fill + c1 * line;
                 } else if (pid < 2.5) {
-                    // 2: WARP STARFIELD — crisp gentle radial streak trails
-                    float zoom = 0.982 - a.x * 0.009 - a.w * 0.007;
-                    vec2 w = rot2d(c * zoom, 0.002 * sin(t * 0.3));
-                    return vec3(w + 0.5, 0.85);
+                    // 2 (#3): WARP STARFIELD — 10-layer starfield + spiraling outward slip-stream warp tunnel
+                    vec3 acc = vec3(0.0);
+
+                    // Spiraling slip-stream tunnel waves radiating outward from center
+                    float logR = log(max(r, 0.025));
+                    float sp = specAt(abs(angNorm * 2.0 - 1.0));
+                    float slip1 = sin(ang * 5.0 - logR * 10.5 + t * (3.2 + bass * 1.4));
+                    float slip2 = sin(ang * 3.0 - logR * 6.5 + t * (2.1 + mid * 1.1) + 1.4);
+                    float slipRibbon1 = exp(-abs(slip1) * (10.0 + r * 12.0)) * smoothstep(0.05, 0.24, r) * smoothstep(1.55, 0.35, r);
+                    float slipRibbon2 = exp(-abs(slip2) * (12.0 + r * 10.0)) * smoothstep(0.06, 0.28, r) * smoothstep(1.55, 0.40, r);
+                    // Outward-rushing slip-stream depth pulses
+                    float pulseWave = 0.5 + 0.5 * sin(logR * 14.0 - t * (4.5 + bass * 2.0));
+                    vec3 slipCol1 = hsv2rgb(vec3(fract(0.55 + logR * 0.12 - t * 0.05), 0.90, 0.78));
+                    vec3 slipCol2 = hsv2rgb(vec3(fract(0.78 + angNorm * 0.25 + t * 0.04), 0.88, 0.65));
+                    acc += slipCol1 * slipRibbon1 * (0.48 + pulseWave * 0.38 + sp * 0.35);
+                    acc += slipCol2 * slipRibbon2 * (0.34 + beat * 0.30);
+
+                    // Subtle deep-space tunnel glow
+                    float nebMask = clamp(0.5 + 0.5 * slip1 * slip2, 0.0, 1.0);
+                    vec3 nebCol = hsv2rgb(vec3(fract(0.62 + nebMask * 0.18 + t * 0.025), 0.82, 0.10 + mid * 0.08));
+                    acc += nebCol * nebMask * smoothstep(1.35, 0.10, r);
+
+                    // 10 crisp depth layers of bright stars with hyper-warp streaks
+                    for (int i = 0; i < 10; i++) {
+                        float fi = float(i) + 1.0;
+                        float sectors = 14.0 + fi * 2.0;
+                        float shifted = angNorm * sectors + fi * 2.7;
+                        float cellAng = floor(shifted);
+                        float h = fract(sin(cellAng * 127.1 + fi * 311.7) * 43758.5453);
+                        float h2 = fract(sin(cellAng * 269.5 + fi * 183.3) * 43758.5453);
+                        float starR = fract(h + t * (0.22 + h2 * 0.22 + bass * 0.14 + beat * 0.08));
+                        // Slight helical slip-stream curve as stars rush outward
+                        float starA = ((cellAng - fi * 2.7) + 0.5) / sectors * TAU - PI + starR * 0.32;
+                        vec2 radDir = vec2(cos(starA), sin(starA));
+                        vec2 starPos = radDir * starR * 1.38;
+                        vec2 rel = p - starPos;
+
+                        float d = length(rel);
+                        float sz = 0.0055 + starR * 0.011;
+                        float twinkle = 0.78 + 0.22 * sin(t * 7.5 + h2 * 28.0);
+                        float fadeIn = smoothstep(0.03, 0.22, starR);
+                        float pt = exp(-d / sz) * fadeIn * twinkle;
+
+                        float along = dot(rel, radDir);
+                        float perp = length(rel - radDir * along);
+                        float streakLen = 0.04 + starR * (0.10 + bass * 0.15 + beat * 0.12);
+                        float inStreak = smoothstep(-streakLen, 0.0, along) * smoothstep(0.012, -0.002, along);
+                        float streak = exp(-perp / (0.0028 + starR * 0.004)) * inStreak * fadeIn * (0.58 + beat * 0.45);
+
+                        float starHue = fract(0.54 + h2 * 0.36 + t * 0.02);
+                        float starSat = mix(0.22, 0.78, h);
+                        vec3 sCol = hsv2rgb(vec3(starHue, starSat, 0.96));
+                        acc += sCol * (pt * 1.15 + streak * 0.80);
+                    }
+
+                    // Crisp central slip-stream core portal
+                    float hudR = 0.13 + bass * 0.07 + sp * 0.04;
+                    float hud = exp(-abs(r - hudR) * 125.0) * (0.55 + beat * 0.45);
+                    acc += vec3(0.22, 0.92, 1.0) * hud;
+                    return acc;
                 } else if (pid < 3.5) {
-                    // 3: INFERNO EQ — delicate rising flame wisps (fast decay so flames never white-out)
-                    float turbX = sin(uv.y * 28.0 - t * 3.8 + uv.x * 10.0) * (0.0022 + a.x * 0.002);
-                    float riseY = 0.0065 + a.x * 0.004;
-                    vec2 w = vec2(uv.x + turbX, uv.y - riseY);
-                    return vec3(w, 0.835);
+                    // 3 (#4): INFERNO EQ — high dynamic range flames snapping back to bottom with live flame flicker
+                    float cols = 32.0;
+                    float colId = floor(uv.x * cols);
+                    float colFrac = fract(uv.x * cols);
+                    float sp = specAt((colId + 0.5) / cols);
+                    // High-contrast dynamic curve: drops nearly to 0 on quiet beats, shoots high on peaks
+                    float flicker = 0.82 + 0.18 * sin(t * 15.0 + colId * 2.3) * cos(t * 9.5 - uv.y * 12.0);
+                    float barH = (0.02 + pow(clamp(sp, 0.0, 1.0), 1.45) * 0.86) * flicker;
+                    // Organic flame sway narrows toward the tip
+                    float sway = sin(uv.y * 16.0 - t * 9.0 + colId * 1.7) * 0.09 * smoothstep(0.0, barH + 0.05, uv.y);
+                    float flameX = colFrac + sway;
+                    float taper = mix(0.10, 0.38, clamp(uv.y / max(barH, 0.05), 0.0, 1.0));
+                    float inFlameX = smoothstep(taper, taper + 0.10, flameX) * smoothstep(1.0 - taper, 1.0 - taper - 0.10, flameX);
+                    float seg = 0.72 + 0.28 * smoothstep(0.10, 0.24, fract(uv.y * 38.0 - t * 2.2));
+                    float bodyMask = smoothstep(barH + 0.03, barH - 0.04, uv.y) * inFlameX * seg;
+
+                    // Hot licking flame tongues & flickering crest
+                    float tongueNoise = noise2d(vec2(uv.x * 16.0, uv.y * 9.0 - t * 6.5));
+                    float tongueH = barH + 0.14 * sp * tongueNoise;
+                    float tongue = smoothstep(tongueH + 0.02, barH - 0.02, uv.y) * step(barH * 0.55, uv.y) * inFlameX * (0.55 + 0.45 * tongueNoise);
+                    float cap = exp(-abs(uv.y - barH) * 90.0) * inFlameX * smoothstep(0.03, 0.12, sp);
+
+                    // Rising glowing embers snapping off the flame tips
+                    float emberSeed = hash21(vec2(colId, floor(t * 4.5 + colId * 0.37)));
+                    float emberY = barH + fract(t * 1.4 + emberSeed) * 0.28 * sp;
+                    float ember = exp(-length(vec2((colFrac - 0.5) * 0.5, (uv.y - emberY) * 6.0)) * 22.0) * smoothstep(0.25, 0.65, sp) * 0.9;
+
+                    // Authentic fire temperature gradient: deep crimson -> bright orange -> yellow-white core
+                    float hNorm = clamp(uv.y / max(barH + 0.08, 0.12), 0.0, 1.0);
+                    vec3 fireCol = mix(
+                        vec3(0.95, 0.08, 0.02),
+                        mix(vec3(1.0, 0.48, 0.03), vec3(1.0, 0.94, 0.38), hNorm),
+                        smoothstep(0.05, 0.78, hNorm)
+                    );
+                    return fireCol * (bodyMask * 0.80 + tongue * 0.55 + cap * 0.95) + vec3(1.0, 0.86, 0.35) * ember;
                 } else if (pid < 4.5) {
-                    // 4: KALEIDOSCOPE — crisp slow geometric rotation
-                    float zoom = 0.992 - a.x * 0.004;
-                    vec2 w = rot2d(c * zoom, 0.005 + a.z * 0.004);
-                    return vec3(w + 0.5, 0.82);
+                    // 4 (#5): KALEIDOSCOPE — spiraling spin-lag rays, all rings spectrogram-reactive, dynamic IFS fractal
+                    float folds = 8.0;
+                    // Reversing spin with radial lag/delay: outer rays trail behind when spin direction changes
+                    float spinCenter = sin(t * 0.42) * 2.1;
+                    float spinDelayed = sin((t - r * 0.68) * 0.42) * 2.1;
+                    vec2 rp = rot2d(p, spinDelayed);
+                    float kAng = mod(atan(rp.y, rp.x) + PI, TAU / folds);
+                    kAng = abs(kAng - PI / folds);
+                    vec2 kp = vec2(cos(kAng), sin(kAng)) * r;
+
+                    float spAng = specAt(clamp(kAng * folds / PI, 0.0, 1.0));
+                    float spRad = specAt(clamp(r * 1.05, 0.0, 1.0));
+                    float wv = waveAt(clamp(kAng * folds / PI, 0.0, 1.0));
+                    vec3 col = vec3(0.0);
+
+                    // 1. Dynamic 3-iteration IFS recursive fractal inside each kaleidoscope wedge
+                    vec2 fp = kp * (1.85 + bass * 0.35);
+                    float fracGlow = 0.0;
+                    float fracFill = 0.0;
+                    for (int i = 0; i < 3; i++) {
+                        float fi = float(i);
+                        fp = abs(fp) - vec2(0.30 + bass * 0.08 + fi * 0.04, 0.22 + mid * 0.07);
+                        fp = rot2d(fp, spinCenter * 0.35 + fi * 0.55 + beat * 0.32);
+                        fp *= 1.42;
+                        float dEdge = abs(sdDiamond(fp, vec2(0.38 + spRad * 0.14, 0.26 + treb * 0.10)));
+                        fracGlow += exp(-dEdge * (46.0 + fi * 16.0)) * (0.58 - fi * 0.12);
+                        fracFill += smoothstep(0.03, -0.09, sdDiamond(fp, vec2(0.32, 0.22))) * (0.10 - fi * 0.02);
+                    }
+                    vec3 fractalCol = hsv2rgb(vec3(fract(r * 0.52 + t * 0.07 + kAng * 0.6 + spAng * 0.25), 0.94, 0.88));
+                    col += fractalCol * (fracGlow + fracFill) * smoothstep(1.28, 0.12, r);
+
+                    // 2. Spiraling outward rays that bend & whip with spin-reversal lag
+                    float rayLine = exp(-abs(kp.y) * (115.0 - spRad * 25.0)) * smoothstep(0.07, 0.20, r) * (0.55 + beat * 0.35);
+                    float raySub = exp(-abs(sin(kAng * 4.0 + r * 6.0 - t * 1.4)) * 34.0) * smoothstep(0.14, 0.35, r) * 0.28;
+                    vec3 rayCol = hsv2rgb(vec3(fract(0.12 + t * 0.06 + r * 0.25), 0.85, 0.96));
+                    col += rayCol * (rayLine + raySub);
+
+                    // 3. Center spectrogram star + ALL 3 concentric rings with matching live spectrogram modulation
+                    float waveMod = spAng * 0.11 + wv * 0.045 + 0.035 * cos(kAng * 8.0);
+                    float r0 = 0.14 + bass * 0.04 + waveMod * 0.95;
+                    float r1 = 0.32 + bass * 0.07 + waveMod * 1.05;
+                    float r2 = 0.54 + mid * 0.08 + waveMod * 1.15;
+                    float r3 = 0.76 + treb * 0.07 + waveMod * 1.00;
+
+                    float ring0 = exp(-abs(r - r0) * 140.0) * (0.90 + beat * 0.35);
+                    float ring1 = exp(-abs(r - r1) * 125.0) * (0.82 + beat * 0.28);
+                    float ring2 = exp(-abs(r - r2) * 115.0) * (0.76 + mid * 0.30);
+                    float ring3 = exp(-abs(r - r3) * 105.0) * (0.68 + treb * 0.30);
+
+                    col += vec3(0.25, 0.96, 1.0) * ring0;
+                    col += hsv2rgb(vec3(fract(t * 0.06 + 0.54), 0.92, 0.94)) * ring1;
+                    col += hsv2rgb(vec3(fract(t * 0.06 + 0.82), 0.92, 0.90)) * ring2;
+                    col += hsv2rgb(vec3(fract(t * 0.06 + 0.16), 0.90, 0.84)) * ring3;
+                    return col;
                 } else if (pid < 5.5) {
                     // 5: SYNTHWAVE GRID — crisp low-persistence CRT
                     return vec3(uv.x, uv.y - 0.001, 0.68);
@@ -862,10 +1094,14 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                         float proj = dot(rel, dir);
                         float perp = length(rel - dir * max(proj, 0.0));
                         float sp = specAt(fi / 6.0);
-                        // Razor-thin beam core
-                        float beam = exp(-perp * (145.0 - sp * 35.0)) * smoothstep(-0.02, 0.12, proj) * (0.55 + sp * 0.55 + beat * 0.25);
-                        vec3 bCol = hsv2rgb(vec3(fract(fi * 0.16 + t * 0.04), 0.94, 0.90));
-                        acc += bCol * beam;
+                        // Razor-thin beam core + volumetric dance-floor fog scatter + preference-reactive energy waves
+                        float fogM = fbmFog(p * 2.5 + vec2(fi * 0.7, -t * 0.35), t);
+                        float beam = exp(-perp * (145.0 - sp * 35.0)) * smoothstep(-0.02, 0.12, proj) * (0.58 + sp * 0.55 + beat * 0.25);
+                        float fogGlow = exp(-perp * 11.0) * fogM * smoothstep(-0.02, 0.18, proj) * (0.32 + bass * 0.30);
+                        float eWaveOff = sin(proj * (12.0 + uTilt3d.w * 7.0) - t * (3.5 + uTilt3d.w * 2.0) + fi) * (0.025 + uVisParams.x * 0.018);
+                        float eWave = exp(-abs(perp - abs(eWaveOff)) * 95.0) * smoothstep(0.05, 0.20, proj) * (0.48 + sp * 0.45);
+                        vec3 bCol = hsv2rgb(vec3(fract(fi * 0.16 + t * 0.04 + uVisParams.w * 0.4), 0.94, 0.92));
+                        acc += bCol * (beam + fogGlow + eWave * 0.75);
                     }
                     // Subtle horizontal scanner bar
                     float scanY = sin(t * 0.9) * 0.45;
@@ -985,9 +1221,19 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             void main() {
                 float aspect = uRes.x / max(uRes.y, 1.0);
                 vec2 p = (vUv - 0.5) * vec2(aspect, 1.0) * 2.0;
+                vec2 uvWarp = vUv;
+
+                // True 3D perspective camera tilt when 3D Mode is enabled
+                if (uTilt3d.z > 0.5) {
+                    float tx = uTilt3d.x;
+                    float ty = uTilt3d.y;
+                    float perspZ = clamp(1.0 + p.x * tx * 0.36 + p.y * ty * 0.36, 0.55, 1.75);
+                    p = (p + vec2(tx * 0.38, ty * 0.34)) / perspZ;
+                    uvWarp = clamp(vUv + vec2(tx, ty) * 0.014, vec2(0.002), vec2(0.998));
+                }
 
                 // Blend warp fields smoothly during preset crossfade
-                vec3 wNew = warpForPreset(uPreset, vUv, p, uTime, uAudio);
+                vec3 wNew = warpForPreset(uPreset, uvWarp, p, uTime, uAudio);
                 vec3 warp = wNew;
                 if (uBlend < 0.999) {
                     vec3 wOld = warpForPreset(uPrevPreset, vUv, p, uTime, uAudio);
@@ -1032,13 +1278,15 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             uniform float uPreset;
             uniform float uTime;
             uniform vec4 uVisParams; // x=brightness, y=trailLevel, z=colorMode, w=beatHue
+            uniform vec4 uTilt3d;    // x=tiltX, y=tiltY, z=is3dMode, w=speedScale
 
             void main() {
                 vec2 px = 1.0 / max(uRes, vec2(1.0));
                 float beat = uAudio.w;
 
-                // Subtle beat-driven RGB chromatic edge split
-                vec2 dir = (vUv - 0.5) * (0.001 + beat * 0.0035);
+                // Subtle beat-driven + 3D-tilt RGB chromatic depth split
+                vec2 tiltOff = uTilt3d.z > 0.5 ? vec2(uTilt3d.x, uTilt3d.y) * 0.0045 : vec2(0.0);
+                vec2 dir = (vUv - 0.5) * (0.001 + beat * 0.0035) + tiltOff;
                 float r = texture2D(uSceneTex, clamp(vUv + dir, 0.0, 1.0)).r;
                 float g = texture2D(uSceneTex, vUv).g;
                 float b = texture2D(uSceneTex, clamp(vUv - dir, 0.0, 1.0)).b;
