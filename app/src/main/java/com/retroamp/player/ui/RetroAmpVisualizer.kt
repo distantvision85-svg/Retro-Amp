@@ -12,7 +12,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -173,6 +177,10 @@ fun FullscreenVisOverlay(
     val presetName = VIS_PRESET_NAMES.getOrElse(presetIndex) { "HYPER TUNNEL" }
     var hudVisible by remember { mutableStateOf(true) }
     var hudTick by remember { mutableIntStateOf(0) }
+    var isTouchPanning by remember { mutableStateOf(false) }
+    var touchTiltX by remember { mutableFloatStateOf(0f) }
+    var touchTiltY by remember { mutableFloatStateOf(0f) }
+    val haptics = LocalHapticFeedback.current
 
     val currentOnPrev = rememberUpdatedState(onPrevPreset)
     val currentOnNext = rememberUpdatedState(onCyclePreset)
@@ -213,6 +221,9 @@ fun FullscreenVisOverlay(
             vis3dMode = vis3dMode,
             tilt3dSensitivity = tilt3dSensitivity,
             curveDepth = curveDepth,
+            touchOverrideActive = isTouchPanning,
+            touchTiltX = touchTiltX,
+            touchTiltY = touchTiltY,
             enableClick = false,
             modifier = Modifier.fillMaxSize()
         )
@@ -243,6 +254,27 @@ fun FullscreenVisOverlay(
                             }
                         }
                     )
+                }
+                .pointerInput(vis3dMode) {
+                    if (vis3dMode) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                touchTiltX = 0f
+                                touchTiltY = 0f
+                                isTouchPanning = true
+                            },
+                            onDrag = { change, dragAmount ->
+                                change.consume()
+                                val w = size.width.coerceAtLeast(1).toFloat()
+                                val h = size.height.coerceAtLeast(1).toFloat()
+                                touchTiltX = (touchTiltX + dragAmount.x / (w * 0.45f)).coerceIn(-1f, 1f)
+                                touchTiltY = (touchTiltY + dragAmount.y / (h * 0.45f)).coerceIn(-1f, 1f)
+                            },
+                            onDragEnd = { isTouchPanning = false },
+                            onDragCancel = { isTouchPanning = false }
+                        )
+                    }
                 }
         )
 
@@ -304,6 +336,9 @@ fun RetroAmpGlVisualizer(
     vis3dMode: Boolean = false,
     tilt3dSensitivity: Float = 0.85f,
     curveDepth: Float = 1.0f,
+    touchOverrideActive: Boolean = false,
+    touchTiltX: Float = 0f,
+    touchTiltY: Float = 0f,
     enableClick: Boolean = true,
     onTap: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -333,8 +368,15 @@ fun RetroAmpGlVisualizer(
     renderer.colorMode = colorMode
     renderer.vis3dMode = vis3dMode
     renderer.curveDepth = curveDepth
+    if (vis3dMode && touchOverrideActive) {
+        renderer.tiltX = touchTiltX
+        renderer.tiltY = touchTiltY
+    }
 
     val currentTiltSens = rememberUpdatedState(tilt3dSensitivity)
+    val currentTouchActive = rememberUpdatedState(touchOverrideActive)
+    val currentTouchX = rememberUpdatedState(touchTiltX)
+    val currentTouchY = rememberUpdatedState(touchTiltY)
 
     DisposableEffect(vis3dMode, renderer) {
         if (!vis3dMode) {
@@ -376,10 +418,17 @@ fun RetroAmpGlVisualizer(
                     }
                     val rx = applyDeadzoneAndScale(rawX, fullSpan)
                     val ry = applyDeadzoneAndScale(rawY, fullSpan)
-                    sx += (rx - sx) * 0.08f
-                    sy += (ry - sy) * 0.08f
-                    renderer.tiltX = sx
-                    renderer.tiltY = sy
+                    if (currentTouchActive.value) {
+                        sx = currentTouchX.value
+                        sy = currentTouchY.value
+                        renderer.tiltX = sx
+                        renderer.tiltY = sy
+                    } else {
+                        sx += (rx - sx) * 0.08f
+                        sy += (ry - sy) * 0.08f
+                        renderer.tiltX = sx
+                        renderer.tiltY = sy
+                    }
                 }
 
                 override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}

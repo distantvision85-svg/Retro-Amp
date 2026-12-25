@@ -11,7 +11,10 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -319,7 +322,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v1.9.9$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v1.9.10$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
@@ -1454,9 +1457,13 @@ private fun FullscreenVideoOverlay(
     var dragFrac by remember { mutableFloatStateOf(0f) }
     var tiltPanNorm by remember { mutableFloatStateOf(0f) } // -1f (left side) .. +1f (right side)
     var tiltPitchNorm by remember { mutableFloatStateOf(0f) } // -1f .. +1f subtle vertical depth shift
+    var isTouchPanning by remember { mutableStateOf(false) }
+    var touchPanX by remember { mutableFloatStateOf(0f) }
+    var touchPanY by remember { mutableFloatStateOf(0f) }
     var videoAspect by remember { mutableFloatStateOf(16f / 9f) }
 
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current.density
     val currentOnHudVis = rememberUpdatedState(onHudVisibilityChanged)
     val is3dTiltMode = videoFitMode == 3
@@ -1484,6 +1491,9 @@ private fun FullscreenVideoOverlay(
     }
 
     val currentTiltSens = rememberUpdatedState(tilt3dSensitivity)
+    val currentIsTouchPanning = rememberUpdatedState(isTouchPanning)
+    val currentTouchX = rememberUpdatedState(touchPanX)
+    val currentTouchY = rememberUpdatedState(touchPanY)
 
     // Gimbal-lock-free Rotation-Vector / Gravity sensor for calm 3D Portrait Tilt panning
     DisposableEffect(is3dTiltMode) {
@@ -1524,10 +1534,15 @@ private fun FullscreenVideoOverlay(
                         rawX = rotMatrix[6].coerceIn(-1f, 1f)
                         rawY = (rotMatrix[7] - 0.65f).coerceIn(-1f, 1f)
                     }
-                    smoothedX += (mapAxis(rawX, fullTiltSin) - smoothedX) * 0.08f
-                    smoothedY += (mapAxis(rawY, fullTiltSin) - smoothedY) * 0.08f
-                    tiltPanNorm = smoothedX
-                    tiltPitchNorm = smoothedY
+                    if (currentIsTouchPanning.value) {
+                        smoothedX = currentTouchX.value
+                        smoothedY = currentTouchY.value
+                    } else {
+                        smoothedX += (mapAxis(rawX, fullTiltSin) - smoothedX) * 0.08f
+                        smoothedY += (mapAxis(rawY, fullTiltSin) - smoothedY) * 0.08f
+                        tiltPanNorm = smoothedX
+                        tiltPitchNorm = smoothedY
+                    }
                 }
 
                 override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
@@ -1622,7 +1637,7 @@ private fun FullscreenVideoOverlay(
             )
         }
 
-        // Transparent gesture catcher: double-tap toggles HUD & system bars
+        // Transparent gesture catcher: double-tap toggles HUD; touch-and-hold + drag rotates 3D view
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -1633,6 +1648,29 @@ private fun FullscreenVideoOverlay(
                             hudTick++
                         }
                     )
+                }
+                .pointerInput(is3dTiltMode) {
+                    if (is3dTiltMode) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                touchPanX = tiltPanNorm
+                                touchPanY = tiltPitchNorm
+                                isTouchPanning = true
+                            },
+                            onDrag = { change, dragAmount ->
+                                change.consume()
+                                val w = size.width.coerceAtLeast(1).toFloat()
+                                val h = size.height.coerceAtLeast(1).toFloat()
+                                touchPanX = (touchPanX + dragAmount.x / (w * 0.45f)).coerceIn(-1f, 1f)
+                                touchPanY = (touchPanY + dragAmount.y / (h * 0.45f)).coerceIn(-1f, 1f)
+                                tiltPanNorm = touchPanX
+                                tiltPitchNorm = touchPanY
+                            },
+                            onDragEnd = { isTouchPanning = false },
+                            onDragCancel = { isTouchPanning = false }
+                        )
+                    }
                 }
         )
 
