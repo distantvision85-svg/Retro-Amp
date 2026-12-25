@@ -120,6 +120,7 @@ class MainActivity : ComponentActivity() {
     private var visSpeed by mutableFloatStateOf(1.0f)
     private var visTrails by mutableFloatStateOf(1.0f)
     private var visColorMode by mutableIntStateOf(0)
+    private var visParticlesMode by mutableIntStateOf(1)
     private var vis3dMode by mutableStateOf(false)
     private var skinId by mutableIntStateOf(0)
     private var customPrimaryHue by mutableFloatStateOf(215f)
@@ -271,6 +272,7 @@ class MainActivity : ComponentActivity() {
         visSpeed = RetroAmpPrefs.getVisSpeed(this)
         visTrails = RetroAmpPrefs.getVisTrails(this)
         visColorMode = RetroAmpPrefs.getVisColorMode(this)
+        visParticlesMode = RetroAmpPrefs.getVisParticlesMode(this)
         vis3dMode = RetroAmpPrefs.getVis3dMode(this)
         val savedEqEnabled = RetroAmpPrefs.getEqEnabled(this)
         val savedEqPreset = RetroAmpPrefs.getEqPresetIndex(this) % presetNames.size
@@ -434,6 +436,7 @@ class MainActivity : ComponentActivity() {
                 visSpeed = visSpeed,
                 visTrails = visTrails,
                 visColorMode = visColorMode,
+                visParticlesMode = visParticlesMode,
                 vis3dMode = vis3dMode,
                 skinId = skinId,
                 customPrimaryHue = customPrimaryHue,
@@ -762,6 +765,10 @@ class MainActivity : ComponentActivity() {
                 onSelectVisColorMode = { mode ->
                     visColorMode = mode
                     RetroAmpPrefs.setVisColorMode(this@MainActivity, mode)
+                },
+                onSelectVisParticlesMode = { mode ->
+                    visParticlesMode = mode
+                    RetroAmpPrefs.setVisParticlesMode(this@MainActivity, mode)
                 },
                 onToggleVis3dMode = {
                     vis3dMode = !vis3dMode

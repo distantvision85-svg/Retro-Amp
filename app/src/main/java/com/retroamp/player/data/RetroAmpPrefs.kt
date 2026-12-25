@@ -17,6 +17,7 @@ object RetroAmpPrefs {
     val visSpeedOptions = listOf(0.65f to "CHILL", 1.0f to "MED", 1.45f to "FAST")
     val visTrailOptions = listOf(0.84f to "CRISP", 1.0f to "MED", 1.08f to "LIQUID")
     val visColorModes = listOf("RAINBOW", "BEAT", "CYBER", "FIRE", "PHOSPHOR")
+    val visParticlesModes = listOf("OFF", "MED", "MAX")
     val videoFitModes = listOf("FIT", "FILL", "STRETCH", "3D TILT")
     val tilt3dSensitivityOptions = listOf(0.55f to "LOW", 0.85f to "MED", 1.25f to "HIGH")
     val video3dCurveOptions = listOf(0.55f to "SUBTLE", 1.0f to "MED", 1.55f to "DEEP")
@@ -110,6 +111,11 @@ object RetroAmpPrefs {
     fun getVisColorMode(context: Context): Int = prefs(context).getInt("vis_color_mode", 0).coerceIn(0, visColorModes.lastIndex)
     fun setVisColorMode(context: Context, mode: Int) {
         prefs(context).edit().putInt("vis_color_mode", mode.coerceIn(0, visColorModes.lastIndex)).apply()
+    }
+
+    fun getVisParticlesMode(context: Context): Int = prefs(context).getInt("vis_particles_mode", 1).coerceIn(0, visParticlesModes.lastIndex)
+    fun setVisParticlesMode(context: Context, mode: Int) {
+        prefs(context).edit().putInt("vis_particles_mode", mode.coerceIn(0, visParticlesModes.lastIndex)).apply()
     }
 
     fun getEqEnabled(context: Context): Boolean = prefs(context).getBoolean("eq_enabled", false)

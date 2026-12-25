@@ -84,6 +84,7 @@ fun RetroAmpVisWindow(
     speedScale: Float,
     trailLevel: Float,
     colorMode: Int,
+    particleMode: Int = 1,
     vis3dMode: Boolean,
     tilt3dSensitivity: Float = 0.85f,
     curveDepth: Float = 1.0f,
@@ -136,6 +137,7 @@ fun RetroAmpVisWindow(
                 speedScale = speedScale,
                 trailLevel = trailLevel,
                 colorMode = colorMode,
+                particleMode = particleMode,
                 vis3dMode = vis3dMode,
                 tilt3dSensitivity = tilt3dSensitivity,
                 curveDepth = curveDepth,
@@ -172,6 +174,7 @@ fun FullscreenVisOverlay(
     speedScale: Float,
     trailLevel: Float,
     colorMode: Int,
+    particleMode: Int = 1,
     vis3dMode: Boolean,
     tilt3dSensitivity: Float = 0.85f,
     curveDepth: Float = 1.0f,
@@ -226,6 +229,7 @@ fun FullscreenVisOverlay(
             speedScale = speedScale,
             trailLevel = trailLevel,
             colorMode = colorMode,
+            particleMode = particleMode,
             vis3dMode = vis3dMode,
             tilt3dSensitivity = tilt3dSensitivity,
             curveDepth = curveDepth,
@@ -374,6 +378,7 @@ fun RetroAmpGlVisualizer(
     renderer.speedScale = speedScale
     renderer.trailLevel = trailLevel
     renderer.colorMode = colorMode
+    renderer.particleMode = particleMode
     renderer.vis3dMode = vis3dMode
     renderer.curveDepth = curveDepth
     if (vis3dMode && touchOverrideActive) {

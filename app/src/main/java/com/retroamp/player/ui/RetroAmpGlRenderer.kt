@@ -27,6 +27,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
     @Volatile var speedScale: Float = 1.0f
     @Volatile var trailLevel: Float = 1.0f
     @Volatile var colorMode: Int = 0
+    @Volatile var particleMode: Int = 1 // 0=OFF, 1=MED (240), 2=MAX (420)
     @Volatile var vis3dMode: Boolean = false
     @Volatile var tiltX: Float = 0f
     @Volatile var tiltY: Float = 0f
@@ -43,6 +44,32 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
 
     private var feedbackProgram: Int = 0
     private var compositeProgram: Int = 0
+    private var particleProgram: Int = 0
+
+    // Real-time GPU Particle Physics state (zero per-frame heap allocations)
+    private val maxParticles = 420
+    private val pX = FloatArray(maxParticles)
+    private val pY = FloatArray(maxParticles)
+    private val pVx = FloatArray(maxParticles)
+    private val pVy = FloatArray(maxParticles)
+    private val pLife = FloatArray(maxParticles)
+    private val pMaxLife = FloatArray(maxParticles)
+    private val pSize = FloatArray(maxParticles)
+    private val pHue = FloatArray(maxParticles)
+    private val pSeed = FloatArray(maxParticles)
+    private val particleFloats = FloatArray(maxParticles * 6) // x, y, size, hue, alpha, twinkle
+    private val particleBuffer: FloatBuffer = ByteBuffer.allocateDirect(maxParticles * 6 * 4)
+        .order(ByteOrder.nativeOrder())
+        .asFloatBuffer()
+    private var particlesInitialized = false
+    private var rngState: Int = 0x51A7F3C1
+
+    private var ptPosLoc = -1
+    private var ptSizeLoc = -1
+    private var ptMetaLoc = -1
+    private var ptColorModeLoc = -1
+    private var ptBeatHueLoc = -1
+    private var ptAudioLoc = -1
 
     // Ping-pong FBOs and their attached RGBA textures
     private val fboIds = IntArray(2)
@@ -107,6 +134,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
 
         feedbackProgram = buildProgram(VERTEX_SHADER, FEEDBACK_FRAGMENT_SHADER)
         compositeProgram = buildProgram(VERTEX_SHADER, COMPOSITE_FRAGMENT_SHADER)
+        particleProgram = buildProgram(PARTICLE_VERTEX_SHADER, PARTICLE_FRAGMENT_SHADER)
 
         if (feedbackProgram != 0) {
             fbPosLoc = GLES20.glGetAttribLocation(feedbackProgram, "aPos")
@@ -135,6 +163,19 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             cpTilt3dLoc = GLES20.glGetUniformLocation(compositeProgram, "uTilt3d")
         }
 
+        if (particleProgram != 0) {
+            ptPosLoc = GLES20.glGetAttribLocation(particleProgram, "aPos")
+            ptSizeLoc = GLES20.glGetAttribLocation(particleProgram, "aSize")
+            ptMetaLoc = GLES20.glGetAttribLocation(particleProgram, "aMeta")
+            ptColorModeLoc = GLES20.glGetUniformLocation(particleProgram, "uColorMode")
+            ptBeatHueLoc = GLES20.glGetUniformLocation(particleProgram, "uBeatHue")
+            ptAudioLoc = GLES20.glGetUniformLocation(particleProgram, "uAudio")
+        }
+
+        if (!particlesInitialized) {
+            initParticles()
+            particlesInitialized = true
+        }
         initAudioTexture()
         lastFrameNs = System.nanoTime()
     }
@@ -252,6 +293,15 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
         drawQuad(fbPosLoc, fbUvLoc)
 
         // ============================================================
+        // PASS 1B: GPU Point-Sprite Particle Physics -> fbo[writeIdx]
+        // ============================================================
+        val pMode = particleMode.coerceIn(0, 2)
+        if (particleProgram != 0 && pMode > 0) {
+            val activeCount = if (pMode == 2) maxParticles else 240
+            stepAndDrawParticles(realDt, bass, mid, treble, beat, tx, ty, vis3dMode, activePreset, spd, cMode, beatHue, activeCount)
+        }
+
+        // ============================================================
         // PASS 2: Filmic Contrast + Subtle Highlight Bloom -> Screen
         // ============================================================
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
@@ -287,6 +337,218 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
 
         GLES20.glDisableVertexAttribArray(posLoc)
         GLES20.glDisableVertexAttribArray(uvLoc)
+    }
+
+    private fun nextRand01(): Float {
+        var x = rngState
+        x = x xor (x shl 13)
+        x = x xor (x ushr 17)
+        x = x xor (x shl 5)
+        rngState = x
+        return ((x and 0x7FFFFFFF).toFloat() / 2147483647f)
+    }
+
+    private fun initParticles() {
+        for (i in 0 until maxParticles) {
+            respawnParticle(i, preset = 0, burst = false)
+            pLife[i] = nextRand01() * pMaxLife[i]
+        }
+    }
+
+    private fun respawnParticle(i: Int, preset: Int, burst: Boolean) {
+        val r1 = nextRand01()
+        val r2 = nextRand01()
+        val r3 = nextRand01()
+        val r4 = nextRand01()
+        pMaxLife[i] = 1.1f + r3 * 2.4f
+        pLife[i] = 0f
+        pSize[i] = 2.6f + r4 * 5.8f
+        pHue[i] = when (preset) {
+            3 -> 0.02f + r1 * 0.13f       // INFERNO EQ: ember orange/gold
+            14 -> 0.50f + r1 * 0.14f      // OCEAN WAVES: bioluminescent cyan/aqua
+            15 -> 0.08f + r1 * 0.52f      // CLOUD ISLAND: warm gold & sky cyan fireflies
+            16 -> 0.42f + r1 * 0.34f      // AURORA FJORD: emerald/cyan/violet northern lights
+            17 -> 0.72f + r1 * 0.25f      // FRACTAL LOTUS: orchid/magenta/gold
+            else -> r1
+        }
+        pSeed[i] = r2 * 6.2831853f
+
+        if (burst) {
+            val ang = r1 * 6.2831853f
+            val speed = 0.45f + r2 * 0.95f
+            pX[i] = kotlin.math.cos(ang) * (0.04f + r3 * 0.10f)
+            pY[i] = kotlin.math.sin(ang) * (0.04f + r3 * 0.10f)
+            pVx[i] = kotlin.math.cos(ang) * speed
+            pVy[i] = kotlin.math.sin(ang) * speed
+            pSize[i] *= 1.25f
+        } else {
+            when (preset) {
+                3 -> { // INFERNO EQ: embers rising from bottom
+                    pX[i] = (r1 * 2f - 1f) * 1.05f
+                    pY[i] = -1.05f + r2 * 0.25f
+                    pVx[i] = (r3 - 0.5f) * 0.22f
+                    pVy[i] = 0.28f + r4 * 0.55f
+                }
+                11, 16 -> { // CYBER RAIN / AURORA FJORD: falling neon drops / arctic stardust
+                    pX[i] = (r1 * 2f - 1f) * 1.08f
+                    pY[i] = 1.05f - r2 * 0.3f
+                    pVx[i] = (r3 - 0.5f) * 0.12f
+                    pVy[i] = -(0.22f + r4 * 0.48f)
+                }
+                14 -> { // OCEAN WAVES: sea spray & bioluminescent motes drifting across horizon
+                    pX[i] = (r1 * 2f - 1f) * 1.08f
+                    pY[i] = -0.95f + r2 * 1.05f
+                    pVx[i] = 0.18f + r3 * 0.30f
+                    pVy[i] = (r4 - 0.35f) * 0.20f
+                }
+                else -> {
+                    pX[i] = (r1 * 2f - 1f) * 1.05f
+                    pY[i] = (r2 * 2f - 1f) * 1.05f
+                    val ang = r3 * 6.2831853f
+                    val spd = 0.08f + r4 * 0.26f
+                    pVx[i] = kotlin.math.cos(ang) * spd
+                    pVy[i] = kotlin.math.sin(ang) * spd
+                }
+            }
+        }
+    }
+
+    private fun stepAndDrawParticles(
+        dt: Float,
+        bass: Float,
+        mid: Float,
+        treble: Float,
+        beat: Float,
+        tx: Float,
+        ty: Float,
+        is3d: Boolean,
+        preset: Int,
+        speedScale: Float,
+        cMode: Int,
+        bHue: Float,
+        count: Int
+    ) {
+        val simDt = (dt * (0.70f + speedScale * 0.45f)).coerceIn(0.002f, 0.06f)
+        val beatBurst = beat > 0.34f
+        var burstsRemaining = if (beatBurst) (10 + (beat * 18f).toInt()).coerceAtMost(28) else 0
+        val resScale = (min(fboWidth, fboHeight).toFloat() / 720f).coerceIn(0.55f, 1.6f)
+
+        // Base gravity/drift force per preset, smoothly blended with live 3D tilt gravity
+        val baseGx: Float
+        val baseGy: Float
+        when (preset) {
+            3 -> { baseGx = 0f; baseGy = 0.58f }           // INFERNO: rising heat draft
+            11 -> { baseGx = 0f; baseGy = -0.75f }         // CYBER RAIN: downward rain
+            14 -> { baseGx = 0.22f; baseGy = -0.10f }      // OCEAN WAVES: sea breeze
+            15 -> { baseGx = -0.14f; baseGy = 0.16f }      // CLOUD ISLAND: floating sky fireflies
+            16 -> { baseGx = 0.06f; baseGy = -0.16f }      // AURORA FJORD: arctic snowfall
+            else -> { baseGx = 0f; baseGy = 0f }
+        }
+        val gx = if (is3d) baseGx * 0.4f - tx * 1.35f else baseGx
+        val gy = if (is3d) baseGy * 0.4f - ty * 1.35f else baseGy
+        val drag = (1.0f - simDt * 1.35f).coerceIn(0.75f, 0.995f)
+        val curlStrength = 0.38f + mid * 0.85f
+        val time = animTimeSec
+
+        var outIdx = 0
+        for (i in 0 until count) {
+            pLife[i] += simDt
+            if (pLife[i] >= pMaxLife[i] || kotlin.math.abs(pX[i]) > 1.25f || kotlin.math.abs(pY[i]) > 1.25f) {
+                val doBurst = burstsRemaining > 0
+                if (doBurst) burstsRemaining--
+                respawnParticle(i, preset, doBurst)
+            } else if (burstsRemaining > 0 && pLife[i] > pMaxLife[i] * 0.65f) {
+                burstsRemaining--
+                respawnParticle(i, preset, true)
+            }
+
+            var x = pX[i]
+            var y = pY[i]
+            var vx = pVx[i]
+            var vy = pVy[i]
+
+            // Smooth curl-noise turbulence + orbital swirl on vortex/nebula/lotus presets
+            val curlX = kotlin.math.sin(y * 3.4f + time * 1.1f + pSeed[i]) * curlStrength
+            val curlY = kotlin.math.cos(x * 3.4f - time * 1.0f + pSeed[i]) * curlStrength
+            vx += (gx + curlX) * simDt
+            vy += (gy + curlY) * simDt
+
+            if (preset == 0 || preset == 2 || preset == 7 || preset == 12 || preset == 13 || preset == 17) {
+                val distSq = x * x + y * y + 0.04f
+                val invD = 1f / kotlin.math.sqrt(distSq)
+                // Gentle tangential orbital swirl + beat radial shockwave
+                val swirl = (0.28f + mid * 0.55f) * simDt
+                vx += (-y * invD) * swirl
+                vy += (x * invD) * swirl
+                if (beatBurst) {
+                    val push = (0.35f + beat * 0.65f) * simDt * 2.5f
+                    vx += (x * invD) * push
+                    vy += (y * invD) * push
+                }
+            } else if (beatBurst) {
+                val distSq = x * x + y * y + 0.06f
+                val invD = 1f / kotlin.math.sqrt(distSq)
+                val push = (0.22f + beat * 0.45f) * simDt * 2.0f
+                vx += (x * invD) * push
+                vy += (y * invD) * push
+            }
+
+            vx *= drag
+            vy *= drag
+            x += vx * simDt
+            y += vy * simDt
+
+            pX[i] = x
+            pY[i] = y
+            pVx[i] = vx
+            pVy[i] = vy
+
+            val lifeNorm = (pLife[i] / pMaxLife[i]).coerceIn(0f, 1f)
+            val fadeIn = (lifeNorm * 5.0f).coerceIn(0f, 1f)
+            val fadeOut = ((1.0f - lifeNorm) * 2.2f).coerceIn(0f, 1f)
+            val alpha = fadeIn * fadeOut * (0.42f + bass * 0.32f + beat * 0.24f)
+            val twinkle = 0.65f + 0.35f * kotlin.math.sin(time * 7.5f + pSeed[i] * 3.0f) + treble * 0.55f
+            val ptSize = pSize[i] * resScale * (0.85f + bass * 0.55f + beat * 0.35f)
+
+            particleFloats[outIdx++] = x
+            particleFloats[outIdx++] = y
+            particleFloats[outIdx++] = ptSize.coerceIn(2.0f, 24.0f)
+            particleFloats[outIdx++] = pHue[i]
+            particleFloats[outIdx++] = alpha.coerceIn(0f, 0.95f)
+            particleFloats[outIdx++] = twinkle.coerceIn(0.4f, 1.8f)
+        }
+
+        particleBuffer.position(0)
+        particleBuffer.put(particleFloats, 0, count * 6)
+        particleBuffer.position(0)
+
+        GLES20.glEnable(GLES20.GL_BLEND)
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE)
+        GLES20.glUseProgram(particleProgram)
+
+        GLES20.glUniform1f(ptColorModeLoc, cMode.toFloat())
+        GLES20.glUniform1f(ptBeatHueLoc, bHue)
+        GLES20.glUniform4f(ptAudioLoc, bass, mid, treble, beat)
+
+        val stride = 6 * 4
+        particleBuffer.position(0)
+        GLES20.glEnableVertexAttribArray(ptPosLoc)
+        GLES20.glVertexAttribPointer(ptPosLoc, 2, GLES20.GL_FLOAT, false, stride, particleBuffer)
+
+        particleBuffer.position(2)
+        GLES20.glEnableVertexAttribArray(ptSizeLoc)
+        GLES20.glVertexAttribPointer(ptSizeLoc, 1, GLES20.GL_FLOAT, false, stride, particleBuffer)
+
+        particleBuffer.position(3)
+        GLES20.glEnableVertexAttribArray(ptMetaLoc)
+        GLES20.glVertexAttribPointer(ptMetaLoc, 3, GLES20.GL_FLOAT, false, stride, particleBuffer)
+
+        GLES20.glDrawArrays(GLES20.GL_POINTS, 0, count)
+
+        GLES20.glDisableVertexAttribArray(ptPosLoc)
+        GLES20.glDisableVertexAttribArray(ptSizeLoc)
+        GLES20.glDisableVertexAttribArray(ptMetaLoc)
+        GLES20.glDisable(GLES20.GL_BLEND)
     }
 
     private fun initAudioTexture() {
@@ -1479,8 +1741,12 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     sheenAdd = exp(-sheenPos * sheenPos * 3.8) * 0.03 * min(curve, 1.4) * (0.35 + 0.65 * abs(uTilt3d.x));
                 }
 
-                // Subtle beat-driven + 3D-tilt RGB chromatic depth split
-                vec2 dir = (sampleUv - 0.5) * (0.001 + beat * 0.0035) + tiltDisp;
+                // Subtle beat-driven radial shockwave + 3D-tilt RGB chromatic depth split
+                vec2 cOff = sampleUv - 0.5;
+                float cDist = length(cOff);
+                float waveRing = exp(-abs(cDist - fract(uTime * 0.65) * 0.85) * 26.0) * beat * 0.0035;
+                sampleUv = clamp(sampleUv + normalize(cOff + vec2(0.0001)) * waveRing, vec2(0.001), vec2(0.999));
+                vec2 dir = cOff * (0.001 + beat * 0.0038) + tiltDisp;
                 float r = texture2D(uSceneTex, clamp(sampleUv + dir, 0.0, 1.0)).r;
                 float g = texture2D(uSceneTex, sampleUv).g;
                 float b = texture2D(uSceneTex, clamp(sampleUv - dir, 0.0, 1.0)).b;
@@ -1510,6 +1776,61 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                 col = pow(max(clamp(col, 0.0, 1.0), vec3(0.0001)), vec3(1.10));
 
                 gl_FragColor = vec4(col, 1.0);
+            }
+        """
+
+        private const val PARTICLE_VERTEX_SHADER = """
+            attribute vec2 aPos;
+            attribute float aSize;
+            attribute vec3 aMeta; // x=hue, y=alpha, z=twinkle
+            varying vec3 vMeta;
+            void main() {
+                vMeta = aMeta;
+                gl_Position = vec4(aPos, 0.0, 1.0);
+                gl_PointSize = aSize;
+            }
+        """
+
+        private const val PARTICLE_FRAGMENT_SHADER = """
+            precision mediump float;
+            varying vec3 vMeta; // x=hue, y=alpha, z=twinkle
+            uniform float uColorMode;
+            uniform float uBeatHue;
+            uniform vec4 uAudio; // x=bass, y=mid, z=treble, w=beat
+
+            vec3 hsv2rgbPt(vec3 c) {
+                vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+                vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+                return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+            }
+
+            void main() {
+                vec2 d = gl_PointCoord - vec2(0.5);
+                float r = length(d) * 2.0;
+                if (r > 1.0) discard;
+
+                // Soft glowing plasma orb + hot core + subtle treble star-cross sparkle
+                float aura = pow(1.0 - r, 2.1);
+                float core = exp(-r * r * 9.5);
+                float crossSpark = (exp(-abs(d.x) * 18.0) + exp(-abs(d.y) * 18.0)) * (1.0 - r) * 0.25 * uAudio.z;
+                float intensity = (aura * 0.65 + core * 0.95 + crossSpark) * vMeta.z;
+
+                vec3 col;
+                if (uColorMode < 0.5) {
+                    col = hsv2rgbPt(vec3(fract(vMeta.x + uBeatHue * 0.45), 0.78, 1.0));
+                } else if (uColorMode < 1.5) {
+                    col = hsv2rgbPt(vec3(fract(vMeta.x + uBeatHue * 1.35 + uAudio.w * 0.14), 0.85, 1.0));
+                } else if (uColorMode < 2.5) {
+                    col = mix(vec3(0.08, 0.92, 1.0), vec3(1.0, 0.18, 0.82), fract(vMeta.x * 2.0));
+                } else if (uColorMode < 3.5) {
+                    col = mix(vec3(1.0, 0.32, 0.04), vec3(1.0, 0.92, 0.35), fract(vMeta.x * 2.0));
+                } else {
+                    col = mix(vec3(0.05, 0.92, 0.36), vec3(0.62, 1.0, 0.80), fract(vMeta.x * 2.0));
+                }
+
+                // Bright white-hot center highlight
+                col = mix(col, vec3(1.0), core * 0.55);
+                gl_FragColor = vec4(col * intensity, vMeta.y * (1.0 - r * r));
             }
         """
     }

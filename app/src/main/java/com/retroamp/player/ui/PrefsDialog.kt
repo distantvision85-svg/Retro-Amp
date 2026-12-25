@@ -66,6 +66,7 @@ fun PrefsDialog(
     visSpeed: Float,
     visTrails: Float,
     visColorMode: Int,
+    visParticlesMode: Int,
     vis3dMode: Boolean,
     offlineStorageMb: String,
     batteryUnrestricted: Boolean,
@@ -100,6 +101,7 @@ fun PrefsDialog(
     onSelectVisSpeed: (Float) -> Unit,
     onSelectVisTrails: (Float) -> Unit,
     onSelectVisColorMode: (Int) -> Unit,
+    onSelectVisParticlesMode: (Int) -> Unit,
     onToggleVis3dMode: () -> Unit,
     onVerifyLibrary: () -> Unit,
     onResetEq: () -> Unit,
@@ -835,6 +837,23 @@ fun PrefsDialog(
                             onClick = { onSelectVisColorMode(idx) },
                             modifier = Modifier.weight(1f),
                             fontSize = 7.sp
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text("PARTICLES:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 9.sp)
+                    RetroAmpPrefs.visParticlesModes.forEachIndexed { idx, lbl ->
+                        RetroAmpButton(
+                            label = lbl,
+                            active = visParticlesMode == idx,
+                            onClick = { onSelectVisParticlesMode(idx) },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 8.sp
                         )
                     }
                 }

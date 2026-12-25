@@ -9,14 +9,17 @@ import java.nio.ByteBuffer
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.tanh
 
 /**
  * Pure in-process 5-band biquad IIR Equalizer wired directly into ExoPlayer's AudioSink.
- * Avoids Android's native android.media.audiofx.Equalizer, which can wedge/mute AudioFlinger
- * sessions on Samsung One UI (SoundAlive) devices.
+ * Features clickless ~18 ms per-sample parameter smoothing (biquad coeffs, headroom pre-gain,
+ * and wet/dry bypass crossfade) plus a C1-continuous soft-knee limiter to eliminate slider
+ * zipper noise and digital clipping static.
  */
 @OptIn(UnstableApi::class)
 object AudioEqController {
@@ -83,12 +86,26 @@ object AudioEqController {
         @Volatile
         private var coeffsDirty = true
 
-        // 5 bands x 5 coefficients (b0, b1, b2, a1, a2)
+        // Active smoothed coefficients (5 bands x 5 coeffs)
         private val b0 = DoubleArray(5) { 1.0 }
         private val b1 = DoubleArray(5) { 0.0 }
         private val b2 = DoubleArray(5) { 0.0 }
         private val a1 = DoubleArray(5) { 0.0 }
         private val a2 = DoubleArray(5) { 0.0 }
+
+        // Target coefficients for clickless per-sample ramping
+        private val tb0 = DoubleArray(5) { 1.0 }
+        private val tb1 = DoubleArray(5) { 0.0 }
+        private val tb2 = DoubleArray(5) { 0.0 }
+        private val ta1 = DoubleArray(5) { 0.0 }
+        private val ta2 = DoubleArray(5) { 0.0 }
+
+        private var smoothPreGain = 1.0
+        private var targetPreGain = 1.0
+        private var smoothWetMix = 0.0
+        private var targetWetMix = 0.0
+        private var isRamping = false
+        private var initializedCoeffs = false
 
         // Direct Form II Transposed filter states: [channel][band]
         private var z1 = Array(8) { DoubleArray(5) }
@@ -103,6 +120,8 @@ object AudioEqController {
                 z1[ch].fill(0.0)
                 z2[ch].fill(0.0)
             }
+            initializedCoeffs = false
+            coeffsDirty = true
         }
 
         private var inputEncoding = C.ENCODING_PCM_16BIT
@@ -121,7 +140,6 @@ object AudioEqController {
             inputEncoding = inputAudioFormat.encoding
             sampleRateHz = inputAudioFormat.sampleRate
             channels = inputAudioFormat.channelCount.coerceAtMost(8)
-            coeffsDirty = true
             resetFilters()
             return inputAudioFormat
         }
@@ -136,6 +154,13 @@ object AudioEqController {
             resetFilters()
             AudioVisAnalyzer.reset()
             BassHapticEngine.reset()
+        }
+
+        private fun softClip(x: Double): Double {
+            val ax = abs(x)
+            if (ax <= 0.85) return x
+            val knee = 0.85 + 0.15 * tanh((ax - 0.85) / 0.15)
+            return if (x >= 0.0) knee else -knee
         }
 
         override fun queueInput(inputBuffer: ByteBuffer) {
@@ -157,39 +182,80 @@ object AudioEqController {
             val levels = normalizedLevels
             val active = eqEnabled && levels.any { abs(it) > 0.005f }
 
-            if (!active) {
+            if (coeffsDirty) {
+                recomputeTargetCoefficients(levels, active)
+                coeffsDirty = false
+            }
+
+            // Fast zero-copy passthrough once EQ is fully ramped down to dry
+            if (!active && !isRamping && smoothWetMix <= 0.0005) {
                 out.put(inputBuffer)
                 out.flip()
                 return
             }
 
-            if (coeffsDirty) {
-                recomputeCoefficients(levels)
-                coeffsDirty = false
-            }
-
             val chCount = channels.coerceAtLeast(1)
-            val maxBoost = levels.maxOrNull()?.coerceAtLeast(0f) ?: 0f
-            val preGain = if (maxBoost > 0.1f) 1.0 / (1.0 + maxBoost * 0.45) else 1.0
+            val rampAlpha = 1.0 - exp(-1.0 / (sampleRateHz.toDouble().coerceAtLeast(8000.0) * 0.018))
 
             val limit = inputBuffer.limit()
             var pos = inputBuffer.position()
             var ch = 0
 
             while (pos + bps <= limit) {
+                if (ch == 0 && isRamping) {
+                    var maxDiff = abs(targetPreGain - smoothPreGain)
+                    smoothPreGain += (targetPreGain - smoothPreGain) * rampAlpha
+                    val wetDiff = abs(targetWetMix - smoothWetMix)
+                    if (wetDiff > maxDiff) maxDiff = wetDiff
+                    smoothWetMix += (targetWetMix - smoothWetMix) * rampAlpha
+
+                    for (band in 0 until 5) {
+                        maxDiff = max(maxDiff, abs(tb0[band] - b0[band]))
+                        maxDiff = max(maxDiff, abs(tb1[band] - b1[band]))
+                        maxDiff = max(maxDiff, abs(tb2[band] - b2[band]))
+                        maxDiff = max(maxDiff, abs(ta1[band] - a1[band]))
+                        maxDiff = max(maxDiff, abs(ta2[band] - a2[band]))
+
+                        b0[band] += (tb0[band] - b0[band]) * rampAlpha
+                        b1[band] += (tb1[band] - b1[band]) * rampAlpha
+                        b2[band] += (tb2[band] - b2[band]) * rampAlpha
+                        a1[band] += (ta1[band] - a1[band]) * rampAlpha
+                        a2[band] += (ta2[band] - a2[band]) * rampAlpha
+                    }
+
+                    if (maxDiff < 1e-6) {
+                        smoothPreGain = targetPreGain
+                        smoothWetMix = targetWetMix
+                        for (band in 0 until 5) {
+                            b0[band] = tb0[band]
+                            b1[band] = tb1[band]
+                            b2[band] = tb2[band]
+                            a1[band] = ta1[band]
+                            a2[band] = ta2[band]
+                        }
+                        isRamping = false
+                        if (targetWetMix == 0.0) {
+                            for (c in z1.indices) {
+                                z1[c].fill(0.0)
+                                z2[c].fill(0.0)
+                            }
+                        }
+                    }
+                }
+
                 val rawNorm: Double = when {
                     isFloat -> inputBuffer.getFloat(pos).toDouble()
                     bps == 2 -> inputBuffer.getShort(pos).toDouble() / 32768.0
                     bps == 3 -> {
-                        val b0 = inputBuffer.get(pos).toInt() and 0xFF
-                        val b1 = inputBuffer.get(pos + 1).toInt() and 0xFF
-                        val b2 = inputBuffer.get(pos + 2).toInt()
-                        ((b2 shl 16) or (b1 shl 8) or b0).toDouble() / 8388608.0
+                        val b0Byte = inputBuffer.get(pos).toInt() and 0xFF
+                        val b1Byte = inputBuffer.get(pos + 1).toInt() and 0xFF
+                        val b2Byte = inputBuffer.get(pos + 2).toInt()
+                        ((b2Byte shl 16) or (b1Byte shl 8) or b0Byte).toDouble() / 8388608.0
                     }
                     else -> inputBuffer.getInt(pos).toDouble() / 2147483648.0
                 }
-                var x = rawNorm * preGain
 
+                var x = rawNorm * smoothPreGain
                 val cIdx = ch % chCount
                 val chZ1 = z1[cIdx]
                 val chZ2 = z2[cIdx]
@@ -205,7 +271,10 @@ object AudioEqController {
                     }
                 }
 
-                val shaped = if (abs(x) > 0.95) tanh(x) else x
+                // Smooth wet/dry crossfade + C1-continuous soft-knee limiter (zero discontinuity static)
+                val mixed = rawNorm + (x - rawNorm) * smoothWetMix
+                val shaped = softClip(mixed)
+
                 when {
                     isFloat -> out.putFloat(shaped.toFloat().coerceIn(-1f, 1f))
                     bps == 2 -> out.putShort((shaped * 32767.0).toInt().coerceIn(-32768, 32767).toShort())
@@ -227,18 +296,25 @@ object AudioEqController {
             out.flip()
         }
 
-        private fun recomputeCoefficients(levels: FloatArray) {
+        private fun recomputeTargetCoefficients(levels: FloatArray, active: Boolean) {
             val fs = sampleRateHz.toDouble().coerceAtLeast(8000.0)
             val maxFreq = fs * 0.45
 
+            var maxBoost = 0.0
+            var boostSum = 0.0
             for (i in 0 until 5) {
-                val gainDb = levels[i].toDouble().coerceIn(-1.0, 1.0) * MAX_GAIN_DB
+                val lv = levels[i].toDouble().coerceIn(-1.0, 1.0)
+                if (lv > 0.0) {
+                    if (lv > maxBoost) maxBoost = lv
+                    boostSum += lv
+                }
+                val gainDb = if (active) lv * MAX_GAIN_DB else 0.0
                 if (abs(gainDb) < 0.05) {
-                    b0[i] = 1.0
-                    b1[i] = 0.0
-                    b2[i] = 0.0
-                    a1[i] = 0.0
-                    a2[i] = 0.0
+                    tb0[i] = 1.0
+                    tb1[i] = 0.0
+                    tb2[i] = 0.0
+                    ta1[i] = 0.0
+                    ta2[i] = 0.0
                     continue
                 }
                 val f0 = centerFreqsHz[i].coerceIn(20.0, maxFreq)
@@ -254,11 +330,35 @@ object AudioEqController {
                 val ra1 = -2.0 * cosW0
                 val ra2 = 1.0 - alpha / amp
 
-                b0[i] = rb0 / ra0
-                b1[i] = rb1 / ra0
-                b2[i] = rb2 / ra0
-                a1[i] = ra1 / ra0
-                a2[i] = ra2 / ra0
+                tb0[i] = rb0 / ra0
+                tb1[i] = rb1 / ra0
+                tb2[i] = rb2 / ra0
+                ta1[i] = ra1 / ra0
+                ta2[i] = ra2 / ra0
+            }
+
+            targetPreGain = if (active && maxBoost > 0.05) {
+                1.0 / (1.0 + maxBoost * 0.55 + boostSum * 0.18)
+            } else {
+                1.0
+            }
+            targetWetMix = if (active) 1.0 else 0.0
+
+            if (!initializedCoeffs) {
+                // First buffer after configure/reset: snap immediately without ramp
+                smoothPreGain = targetPreGain
+                smoothWetMix = targetWetMix
+                for (i in 0 until 5) {
+                    b0[i] = tb0[i]
+                    b1[i] = tb1[i]
+                    b2[i] = tb2[i]
+                    a1[i] = ta1[i]
+                    a2[i] = ta2[i]
+                }
+                initializedCoeffs = true
+                isRamping = false
+            } else {
+                isRamping = true
             }
         }
     }
