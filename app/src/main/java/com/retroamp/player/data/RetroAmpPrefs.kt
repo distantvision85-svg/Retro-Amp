@@ -21,6 +21,8 @@ object RetroAmpPrefs {
     val tilt3dSensitivityOptions = listOf(0.55f to "LOW", 0.85f to "MED", 1.25f to "HIGH")
     val video3dCurveOptions = listOf(0.55f to "SUBTLE", 1.0f to "MED", 1.55f to "DEEP")
     val video3dFillModes = listOf("NORMAL", "STRETCH", "WIDE")
+    val bassHapticIntensityOptions = listOf(0.55f to "LOW", 0.85f to "MED", 1.25f to "MAX")
+    val bassHapticModes = listOf("KICK", "SUB-BASS", "FULL")
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -293,5 +295,26 @@ object RetroAmpPrefs {
 
     fun setAllow3dAutoRotate(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean("allow_3d_auto_rotate", enabled).apply()
+    }
+
+    fun getBassHapticEnabled(context: Context): Boolean =
+        prefs(context).getBoolean("bass_haptic_enabled", false)
+
+    fun setBassHapticEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean("bass_haptic_enabled", enabled).apply()
+    }
+
+    fun getBassHapticIntensity(context: Context): Float =
+        prefs(context).getFloat("bass_haptic_intensity", 0.85f).coerceIn(0.4f, 1.4f)
+
+    fun setBassHapticIntensity(context: Context, intensity: Float) {
+        prefs(context).edit().putFloat("bass_haptic_intensity", intensity.coerceIn(0.4f, 1.4f)).apply()
+    }
+
+    fun getBassHapticMode(context: Context): Int =
+        prefs(context).getInt("bass_haptic_mode", 1).coerceIn(0, bassHapticModes.lastIndex)
+
+    fun setBassHapticMode(context: Context, mode: Int) {
+        prefs(context).edit().putInt("bass_haptic_mode", mode.coerceIn(0, bassHapticModes.lastIndex)).apply()
     }
 }

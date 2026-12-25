@@ -1,5 +1,7 @@
 package com.retroamp.player.service
 
+import com.retroamp.player.data.RetroAmpPrefs
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -36,6 +38,7 @@ class PlaybackService : MediaSessionService() {
 
     private val servicePlayerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            BassHapticEngine.setPlaying(isPlaying)
             updateForegroundNotification()
         }
 
@@ -48,6 +51,12 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         ensureNotificationChannel()
+        BassHapticEngine.init(
+            this,
+            RetroAmpPrefs.getBassHapticEnabled(this),
+            RetroAmpPrefs.getBassHapticIntensity(this),
+            RetroAmpPrefs.getBassHapticMode(this)
+        )
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this)
                 .setNotificationId(NOTIF_ID)
@@ -146,6 +155,7 @@ class PlaybackService : MediaSessionService() {
             activePlayerRef = null
         }
         mediaSession?.player?.removeListener(servicePlayerListener)
+        BassHapticEngine.release()
         AudioEqController.release()
         mediaSession?.run {
             player.release()

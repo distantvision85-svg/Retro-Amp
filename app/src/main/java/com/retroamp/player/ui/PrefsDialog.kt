@@ -45,6 +45,9 @@ fun PrefsDialog(
     video3dCurve: Float,
     video3dFillMode: Int,
     allow3dAutoRotate: Boolean,
+    bassHapticEnabled: Boolean,
+    bassHapticIntensity: Float,
+    bassHapticMode: Int,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
@@ -71,6 +74,9 @@ fun PrefsDialog(
     onSelectVideo3dCurve: (Float) -> Unit,
     onSelectVideo3dFillMode: (Int) -> Unit,
     onToggleAllow3dAutoRotate: () -> Unit,
+    onToggleBassHaptic: () -> Unit,
+    onSelectBassHapticIntensity: (Float) -> Unit,
+    onSelectBassHapticMode: (Int) -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
     onToggleKeepAwake: () -> Unit,
@@ -479,6 +485,66 @@ fun PrefsDialog(
                 if (videoFitMode == 3) {
                     Text(
                         text = "3D TILT: Concave theater wrap + 2.5D depth parallax (applies to 3D Video & 3D Visualizer).",
+                        color = RetroAmpColors.NeonGreen,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 9.sp
+                    )
+                }
+
+                // SECTION 2B: BASS VIBRATION SYNC (SURFACE-CONDUCTED HAPTIC BASS)
+                PrefsSectionLabel("BASS VIBRATION SYNC")
+                RetroAmpButton(
+                    label = if (bassHapticEnabled) "HAPTIC BASS SYNC: ON" else "HAPTIC BASS SYNC: OFF",
+                    active = bassHapticEnabled,
+                    onClick = onToggleBassHaptic,
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 9.sp
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "STRENGTH:",
+                        color = Color(0xFFB7BED6),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 9.sp
+                    )
+                    RetroAmpPrefs.bassHapticIntensityOptions.forEach { (value, label) ->
+                        RetroAmpButton(
+                            label = label,
+                            active = kotlin.math.abs(bassHapticIntensity - value) < 0.05f,
+                            onClick = { onSelectBassHapticIntensity(value) },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 8.sp
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "PROFILE:",
+                        color = Color(0xFFB7BED6),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 9.sp
+                    )
+                    RetroAmpPrefs.bassHapticModes.forEachIndexed { idx, label ->
+                        RetroAmpButton(
+                            label = label,
+                            active = bassHapticMode == idx,
+                            onClick = { onSelectBassHapticMode(idx) },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 8.sp
+                        )
+                    }
+                }
+                if (bassHapticEnabled) {
+                    Text(
+                        text = "SYNCED TO LIVE SUB-BASS: Place phone flat on a table or wood surface to conduct tactile bass.",
                         color = RetroAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp

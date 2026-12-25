@@ -58,6 +58,7 @@ import com.retroamp.player.data.RetroAmpChatClient
 import com.retroamp.player.data.RetroAmpChatCrypto
 import com.retroamp.player.data.Track
 import com.retroamp.player.service.AudioEqController
+import com.retroamp.player.service.BassHapticEngine
 import com.retroamp.player.service.PlaybackService
 import com.retroamp.player.ui.VIS_PRESET_NAMES
 import com.retroamp.player.ui.RetroAmpColors
@@ -131,6 +132,9 @@ class MainActivity : ComponentActivity() {
     private var video3dCurve by mutableFloatStateOf(1.0f)
     private var video3dFillMode by mutableIntStateOf(1)
     private var allow3dAutoRotate by mutableStateOf(false)
+    private var bassHapticEnabled by mutableStateOf(false)
+    private var bassHapticIntensity by mutableFloatStateOf(0.85f)
+    private var bassHapticMode by mutableIntStateOf(1)
     private var playbackSpeed by mutableFloatStateOf(1.0f)
     private var sleepTimerEndMs by mutableLongStateOf(0L)
     private var sleepTimerMinutesRemaining by mutableIntStateOf(0)
@@ -225,6 +229,10 @@ class MainActivity : ComponentActivity() {
         video3dCurve = RetroAmpPrefs.getVideo3dCurve(this)
         video3dFillMode = RetroAmpPrefs.getVideo3dFillMode(this)
         allow3dAutoRotate = RetroAmpPrefs.getAllow3dAutoRotate(this)
+        bassHapticEnabled = RetroAmpPrefs.getBassHapticEnabled(this)
+        bassHapticIntensity = RetroAmpPrefs.getBassHapticIntensity(this)
+        bassHapticMode = RetroAmpPrefs.getBassHapticMode(this)
+        BassHapticEngine.init(this, bassHapticEnabled, bassHapticIntensity, bassHapticMode)
         RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
         playbackSpeed = RetroAmpPrefs.getPlaybackSpeed(this)
         shuffleEnabled = RetroAmpPrefs.getShuffleEnabled(this)
@@ -415,6 +423,9 @@ class MainActivity : ComponentActivity() {
                 video3dCurve = video3dCurve,
                 video3dFillMode = video3dFillMode,
                 allow3dAutoRotate = allow3dAutoRotate,
+                bassHapticEnabled = bassHapticEnabled,
+                bassHapticIntensity = bassHapticIntensity,
+                bassHapticMode = bassHapticMode,
                 playbackSpeed = playbackSpeed,
                 sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
                 keepScreenAwake = keepScreenAwake,
@@ -622,6 +633,22 @@ class MainActivity : ComponentActivity() {
                 onToggleAllow3dAutoRotate = {
                     allow3dAutoRotate = !allow3dAutoRotate
                     RetroAmpPrefs.setAllow3dAutoRotate(this@MainActivity, allow3dAutoRotate)
+                },
+                onToggleBassHaptic = {
+                    bassHapticEnabled = !bassHapticEnabled
+                    RetroAmpPrefs.setBassHapticEnabled(this@MainActivity, bassHapticEnabled)
+                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode)
+                    BassHapticEngine.setPlaying(isPlaying)
+                },
+                onSelectBassHapticIntensity = { intensity ->
+                    bassHapticIntensity = intensity
+                    RetroAmpPrefs.setBassHapticIntensity(this@MainActivity, intensity)
+                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode)
+                },
+                onSelectBassHapticMode = { mode ->
+                    bassHapticMode = mode
+                    RetroAmpPrefs.setBassHapticMode(this@MainActivity, mode)
+                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode)
                 },
                 onSelectSpeed = { sp ->
                     playbackSpeed = sp

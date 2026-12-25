@@ -131,6 +131,9 @@ fun RetroAmpScreen(
     video3dCurve: Float,
     video3dFillMode: Int,
     allow3dAutoRotate: Boolean,
+    bassHapticEnabled: Boolean,
+    bassHapticIntensity: Float,
+    bassHapticMode: Int,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
@@ -192,6 +195,9 @@ fun RetroAmpScreen(
     onSelectVideo3dCurve: (Float) -> Unit,
     onSelectVideo3dFillMode: (Int) -> Unit,
     onToggleAllow3dAutoRotate: () -> Unit,
+    onToggleBassHaptic: () -> Unit,
+    onSelectBassHapticIntensity: (Float) -> Unit,
+    onSelectBassHapticMode: (Int) -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
     onToggleKeepAwake: () -> Unit,
@@ -322,7 +328,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v1.9.10$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v1.9.11$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
@@ -1036,6 +1042,9 @@ fun RetroAmpScreen(
             video3dCurve = video3dCurve,
             video3dFillMode = video3dFillMode,
             allow3dAutoRotate = allow3dAutoRotate,
+            bassHapticEnabled = bassHapticEnabled,
+            bassHapticIntensity = bassHapticIntensity,
+            bassHapticMode = bassHapticMode,
             playbackSpeed = playbackSpeed,
             sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
             keepScreenAwake = keepScreenAwake,
@@ -1062,6 +1071,9 @@ fun RetroAmpScreen(
             onSelectVideo3dCurve = onSelectVideo3dCurve,
             onSelectVideo3dFillMode = onSelectVideo3dFillMode,
             onToggleAllow3dAutoRotate = onToggleAllow3dAutoRotate,
+            onToggleBassHaptic = onToggleBassHaptic,
+            onSelectBassHapticIntensity = onSelectBassHapticIntensity,
+            onSelectBassHapticMode = onSelectBassHapticMode,
             onSelectSpeed = onSelectSpeed,
             onSetSleepTimer = onSetSleepTimer,
             onToggleKeepAwake = onToggleKeepAwake,
