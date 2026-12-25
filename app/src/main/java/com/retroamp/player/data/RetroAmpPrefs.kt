@@ -8,7 +8,9 @@ object RetroAmpPrefs {
     private const val PREFS_NAME = "retro_amp_prefs"
     const val DEFAULT_CHAT_SERVER_URL = "https://apps-backend-659234514529.us-west1.run.app"
 
-    val skinNames = listOf("CLASSIC", "MATRIX", "AMBER", "MIDNIGHT", "CRIMSON")
+    val skinNames = listOf("CLASSIC", "MATRIX", "AMBER", "MIDNIGHT", "CRIMSON", "CUSTOM", "LIVE")
+    val liveSkinEffects = listOf("OIL SLICK", "AURORA", "NEON PULSE", "PRISM FLOW", "CHROME", "LAVA EMBER")
+    val liveSkinSpeedOptions = listOf(0.5f to "SLOW", 1.0f to "MED", 1.8f to "FAST")
     val speedOptions = listOf(0.75f, 1.0f, 1.25f, 1.5f)
     val cycleIntervalOptions = listOf(10, 15, 30)
     val visBrightnessOptions = listOf(0.75f to "DIM", 1.0f to "BAL", 1.32f to "VIVID")
@@ -210,5 +212,40 @@ object RetroAmpPrefs {
         }
         prefs(context).edit().putStringSet("chat_muted_users", HashSet(updated)).apply()
         return updated
+    }
+
+    fun getCustomPrimaryHue(context: Context): Float =
+        prefs(context).getFloat("custom_primary_hue", 215f).coerceIn(0f, 360f)
+
+    fun setCustomPrimaryHue(context: Context, hue: Float) {
+        prefs(context).edit().putFloat("custom_primary_hue", hue.coerceIn(0f, 360f)).apply()
+    }
+
+    fun getCustomAccentHue(context: Context): Float =
+        prefs(context).getFloat("custom_accent_hue", 135f).coerceIn(0f, 360f)
+
+    fun setCustomAccentHue(context: Context, hue: Float) {
+        prefs(context).edit().putFloat("custom_accent_hue", hue.coerceIn(0f, 360f)).apply()
+    }
+
+    fun getCustomSaturation(context: Context): Float =
+        prefs(context).getFloat("custom_saturation", 0.85f).coerceIn(0.2f, 1.0f)
+
+    fun setCustomSaturation(context: Context, sat: Float) {
+        prefs(context).edit().putFloat("custom_saturation", sat.coerceIn(0.2f, 1.0f)).apply()
+    }
+
+    fun getLiveSkinEffect(context: Context): Int =
+        prefs(context).getInt("live_skin_effect", 0).coerceIn(0, liveSkinEffects.lastIndex)
+
+    fun setLiveSkinEffect(context: Context, effect: Int) {
+        prefs(context).edit().putInt("live_skin_effect", effect.coerceIn(0, liveSkinEffects.lastIndex)).apply()
+    }
+
+    fun getLiveSkinSpeed(context: Context): Float =
+        prefs(context).getFloat("live_skin_speed", 1.0f).coerceIn(0.25f, 2.5f)
+
+    fun setLiveSkinSpeed(context: Context, speed: Float) {
+        prefs(context).edit().putFloat("live_skin_speed", speed.coerceIn(0.25f, 2.5f)).apply()
     }
 }

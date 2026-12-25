@@ -1,16 +1,25 @@
 package com.retroamp.player.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +35,11 @@ import com.retroamp.player.data.RetroAmpPrefs
 @Composable
 fun PrefsDialog(
     skinId: Int,
+    customPrimaryHue: Float,
+    customAccentHue: Float,
+    customSaturation: Float,
+    liveSkinEffect: Int,
+    liveSkinSpeed: Float,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
@@ -41,6 +55,11 @@ fun PrefsDialog(
     batteryUnrestricted: Boolean,
     totalLibraryTracks: Int,
     onSelectSkin: (Int) -> Unit,
+    onChangeCustomPrimaryHue: (Float) -> Unit,
+    onChangeCustomAccentHue: (Float) -> Unit,
+    onChangeCustomSaturation: (Float) -> Unit,
+    onSelectLiveSkinEffect: (Int) -> Unit,
+    onSelectLiveSkinSpeed: (Float) -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
     onToggleKeepAwake: () -> Unit,
@@ -72,7 +91,7 @@ fun PrefsDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(26.dp)
-                    .background(RetroAmpColors.TitleBarActive)
+                    .retroAmpLiveTitleBackground()
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -98,13 +117,13 @@ fun PrefsDialog(
                     .padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // SECTION 1: SKINS
+                // SECTION 1: SKINS (PRESETS + CUSTOM COLOR STUDIO + LIVE FX)
                 PrefsSectionLabel("COLOR SKIN")
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    RetroAmpPrefs.skinNames.forEachIndexed { idx, name ->
+                    RetroAmpPrefs.skinNames.take(5).forEachIndexed { idx, name ->
                         RetroAmpButton(
                             label = name,
                             active = skinId == idx,
@@ -112,6 +131,250 @@ fun PrefsDialog(
                             modifier = Modifier.weight(1f),
                             fontSize = 8.sp
                         )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    RetroAmpButton(
+                        label = "CUSTOM COLOR",
+                        active = skinId == RetroAmpColors.SKIN_CUSTOM,
+                        onClick = { onSelectSkin(RetroAmpColors.SKIN_CUSTOM) },
+                        modifier = Modifier.weight(1f),
+                        fontSize = 9.sp
+                    )
+                    RetroAmpButton(
+                        label = "LIVE SKIN FX",
+                        active = skinId == RetroAmpColors.SKIN_LIVE,
+                        onClick = { onSelectSkin(RetroAmpColors.SKIN_LIVE) },
+                        modifier = Modifier.weight(1f),
+                        fontSize = 9.sp
+                    )
+                }
+
+                if (skinId == RetroAmpColors.SKIN_CUSTOM) {
+                    val quickHues = listOf(0f, 28f, 52f, 130f, 185f, 215f, 268f, 322f)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(RetroAmpColors.LcdBlack)
+                            .retroAmpBevel(recessed = true)
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        // Live preview bar
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(RetroAmpColors.TitleBarActive)
+                                .padding(horizontal = 6.dp, vertical = 3.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "CUSTOM SKIN PREVIEW",
+                                color = RetroAmpColors.TitleBarGold,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.sp
+                            )
+                            Text(
+                                text = "03:42 320kbps",
+                                color = RetroAmpColors.NeonGreen,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.sp
+                            )
+                        }
+
+                        // Primary / Chassis Hue
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "CHASSIS HUE (${customPrimaryHue.toInt()}°)",
+                                color = Color(0xFFB7BED6),
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 9.sp
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                quickHues.forEach { h ->
+                                    val c = RetroAmpColors.hsvColor(h, 0.85f, 0.85f)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clip(CircleShape)
+                                            .background(c)
+                                            .border(
+                                                width = if (kotlin.math.abs(customPrimaryHue - h) < 12f) 2.dp else 1.dp,
+                                                color = if (kotlin.math.abs(customPrimaryHue - h) < 12f) Color.White else Color(0xFF444A60),
+                                                shape = CircleShape
+                                            )
+                                            .clickable { onChangeCustomPrimaryHue(h) }
+                                    )
+                                }
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(0f, 60f, 120f, 180f, 240f, 300f, 360f).map {
+                                            RetroAmpColors.hsvColor(it, 0.9f, 0.9f)
+                                        }
+                                    )
+                                )
+                        )
+                        Slider(
+                            value = customPrimaryHue,
+                            onValueChange = onChangeCustomPrimaryHue,
+                            valueRange = 0f..360f,
+                            modifier = Modifier.fillMaxWidth().height(26.dp),
+                            colors = SliderDefaults.colors(
+                                thumbColor = RetroAmpColors.hsvColor(customPrimaryHue, 0.9f, 1f),
+                                activeTrackColor = RetroAmpColors.hsvColor(customPrimaryHue, 0.85f, 0.75f),
+                                inactiveTrackColor = RetroAmpColors.ChassisMid
+                            )
+                        )
+
+                        // Accent / Neon Hue
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "ACCENT / LED (${customAccentHue.toInt()}°)",
+                                color = Color(0xFFB7BED6),
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 9.sp
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                quickHues.forEach { h ->
+                                    val c = RetroAmpColors.hsvColor(h, 0.95f, 1.0f)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clip(CircleShape)
+                                            .background(c)
+                                            .border(
+                                                width = if (kotlin.math.abs(customAccentHue - h) < 12f) 2.dp else 1.dp,
+                                                color = if (kotlin.math.abs(customAccentHue - h) < 12f) Color.White else Color(0xFF444A60),
+                                                shape = CircleShape
+                                            )
+                                            .clickable { onChangeCustomAccentHue(h) }
+                                    )
+                                }
+                            }
+                        }
+                        Slider(
+                            value = customAccentHue,
+                            onValueChange = onChangeCustomAccentHue,
+                            valueRange = 0f..360f,
+                            modifier = Modifier.fillMaxWidth().height(26.dp),
+                            colors = SliderDefaults.colors(
+                                thumbColor = RetroAmpColors.hsvColor(customAccentHue, 0.95f, 1f),
+                                activeTrackColor = RetroAmpColors.hsvColor(customAccentHue, 0.95f, 0.9f),
+                                inactiveTrackColor = RetroAmpColors.ChassisMid
+                            )
+                        )
+
+                        // Saturation / Vividness
+                        Text(
+                            text = "VIVIDNESS (${(customSaturation * 100).toInt()}%)",
+                            color = Color(0xFFB7BED6),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 9.sp
+                        )
+                        Slider(
+                            value = customSaturation,
+                            onValueChange = onChangeCustomSaturation,
+                            valueRange = 0.2f..1.0f,
+                            modifier = Modifier.fillMaxWidth().height(26.dp),
+                            colors = SliderDefaults.colors(
+                                thumbColor = RetroAmpColors.NeonGreen,
+                                activeTrackColor = RetroAmpColors.NeonGreen,
+                                inactiveTrackColor = RetroAmpColors.ChassisMid
+                            )
+                        )
+                    }
+                }
+
+                if (skinId == RetroAmpColors.SKIN_LIVE) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(RetroAmpColors.LcdBlack)
+                            .retroAmpBevel(recessed = true)
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(22.dp)
+                                .retroAmpLiveTitleBackground()
+                                .padding(horizontal = 6.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            Text(
+                                text = "LIVE EFFECT: ${RetroAmpPrefs.liveSkinEffects.getOrElse(liveSkinEffect) { "OIL SLICK" }}",
+                                color = RetroAmpColors.TitleBarGold,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.sp
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            RetroAmpPrefs.liveSkinEffects.take(3).forEachIndexed { idx, name ->
+                                RetroAmpButton(
+                                    label = name,
+                                    active = liveSkinEffect == idx,
+                                    onClick = { onSelectLiveSkinEffect(idx) },
+                                    modifier = Modifier.weight(1f),
+                                    fontSize = 8.sp
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            RetroAmpPrefs.liveSkinEffects.drop(3).forEachIndexed { offset, name ->
+                                val idx = offset + 3
+                                RetroAmpButton(
+                                    label = name,
+                                    active = liveSkinEffect == idx,
+                                    onClick = { onSelectLiveSkinEffect(idx) },
+                                    modifier = Modifier.weight(1f),
+                                    fontSize = 8.sp
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text("FLOW SPEED:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 9.sp)
+                            RetroAmpPrefs.liveSkinSpeedOptions.forEach { (spd, lbl) ->
+                                RetroAmpButton(
+                                    label = lbl,
+                                    active = kotlin.math.abs(liveSkinSpeed - spd) < 0.1f,
+                                    onClick = { onSelectLiveSkinSpeed(spd) },
+                                    modifier = Modifier.weight(1f),
+                                    fontSize = 8.sp
+                                )
+                            }
+                        }
                     }
                 }
 

@@ -46,6 +46,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -103,6 +104,11 @@ fun RetroAmpScreen(
     visTrails: Float,
     visColorMode: Int,
     skinId: Int,
+    customPrimaryHue: Float,
+    customAccentHue: Float,
+    customSaturation: Float,
+    liveSkinEffect: Int,
+    liveSkinSpeed: Float,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
@@ -154,6 +160,11 @@ fun RetroAmpScreen(
     onOpenPrefs: () -> Unit,
     onDismissPrefs: () -> Unit,
     onSelectSkin: (Int) -> Unit,
+    onChangeCustomPrimaryHue: (Float) -> Unit,
+    onChangeCustomAccentHue: (Float) -> Unit,
+    onChangeCustomSaturation: (Float) -> Unit,
+    onSelectLiveSkinEffect: (Int) -> Unit,
+    onSelectLiveSkinSpeed: (Float) -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
     onToggleKeepAwake: () -> Unit,
@@ -258,12 +269,11 @@ fun RetroAmpScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(RetroAmpColors.BgOuter)
+            .retroAmpLiveChassisBackground(outer = true)
     ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(RetroAmpColors.BgOuter)
             .systemBarsPadding()
             .padding(6.dp)
     ) {
@@ -273,7 +283,7 @@ fun RetroAmpScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(RetroAmpColors.ChassisDark)
+                .retroAmpLiveChassisBackground(outer = false)
                 .retroAmpBevel(recessed = false)
                 .padding(4.dp)
         ) {
@@ -284,7 +294,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v1.7.0$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v1.9.0$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
@@ -975,6 +985,11 @@ fun RetroAmpScreen(
     if (showPrefsDialog) {
         PrefsDialog(
             skinId = skinId,
+            customPrimaryHue = customPrimaryHue,
+            customAccentHue = customAccentHue,
+            customSaturation = customSaturation,
+            liveSkinEffect = liveSkinEffect,
+            liveSkinSpeed = liveSkinSpeed,
             playbackSpeed = playbackSpeed,
             sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
             keepScreenAwake = keepScreenAwake,
@@ -990,6 +1005,11 @@ fun RetroAmpScreen(
             batteryUnrestricted = batteryUnrestricted,
             totalLibraryTracks = allTracks.size,
             onSelectSkin = onSelectSkin,
+            onChangeCustomPrimaryHue = onChangeCustomPrimaryHue,
+            onChangeCustomAccentHue = onChangeCustomAccentHue,
+            onChangeCustomSaturation = onChangeCustomSaturation,
+            onSelectLiveSkinEffect = onSelectLiveSkinEffect,
+            onSelectLiveSkinSpeed = onSelectLiveSkinSpeed,
             onSelectSpeed = onSelectSpeed,
             onSetSleepTimer = onSetSleepTimer,
             onToggleKeepAwake = onToggleKeepAwake,
@@ -1190,25 +1210,57 @@ private fun EqCurvePreview(
 
 @Composable
 fun RetroAmpTitleBar(title: String) {
+    val lineColor = RetroAmpColors.TitleBarGold.copy(alpha = 0.82f)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(RetroAmpColors.TitleBarActive)
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .height(20.dp)
+            .retroAmpLiveTitleBackground()
+            .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
+        // Left classic double horizontal line
+        Box(
+            modifier = Modifier
+                .width(14.dp)
+                .height(8.dp)
+                .drawBehind {
+                    val stroke = 1.1.dp.toPx()
+                    drawLine(lineColor, Offset(0f, size.height * 0.28f), Offset(size.width, size.height * 0.28f), stroke)
+                    drawLine(lineColor, Offset(0f, size.height * 0.72f), Offset(size.width, size.height * 0.72f), stroke)
+                }
+        )
         Text(
-            text = "═══ $title ═══",
+            text = title,
             color = RetroAmpColors.TitleBarGold,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold,
-            fontSize = 10.sp
+            fontSize = 10.sp,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        // Right flexible double horizontal line (fills remaining space cleanly, never wraps)
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(8.dp)
+                .drawBehind {
+                    if (size.width >= 6.dp.toPx()) {
+                        val stroke = 1.1.dp.toPx()
+                        drawLine(lineColor, Offset(0f, size.height * 0.28f), Offset(size.width, size.height * 0.28f), stroke)
+                        drawLine(lineColor, Offset(0f, size.height * 0.72f), Offset(size.width, size.height * 0.72f), stroke)
+                    }
+                }
         )
         Text(
             text = "■",
             color = RetroAmpColors.BevelLight,
-            fontSize = 9.sp
+            fontSize = 9.sp,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }

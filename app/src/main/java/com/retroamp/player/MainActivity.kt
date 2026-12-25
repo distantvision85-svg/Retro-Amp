@@ -120,6 +120,11 @@ class MainActivity : ComponentActivity() {
     private var visTrails by mutableFloatStateOf(1.0f)
     private var visColorMode by mutableIntStateOf(0)
     private var skinId by mutableIntStateOf(0)
+    private var customPrimaryHue by mutableFloatStateOf(215f)
+    private var customAccentHue by mutableFloatStateOf(135f)
+    private var customSaturation by mutableFloatStateOf(0.85f)
+    private var liveSkinEffect by mutableIntStateOf(0)
+    private var liveSkinSpeed by mutableFloatStateOf(1.0f)
     private var playbackSpeed by mutableFloatStateOf(1.0f)
     private var sleepTimerEndMs by mutableLongStateOf(0L)
     private var sleepTimerMinutesRemaining by mutableIntStateOf(0)
@@ -204,7 +209,12 @@ class MainActivity : ComponentActivity() {
         db = LocalMediaDb(this)
 
         skinId = RetroAmpPrefs.getSkinId(this)
-        RetroAmpColors.applySkin(skinId)
+        customPrimaryHue = RetroAmpPrefs.getCustomPrimaryHue(this)
+        customAccentHue = RetroAmpPrefs.getCustomAccentHue(this)
+        customSaturation = RetroAmpPrefs.getCustomSaturation(this)
+        liveSkinEffect = RetroAmpPrefs.getLiveSkinEffect(this)
+        liveSkinSpeed = RetroAmpPrefs.getLiveSkinSpeed(this)
+        RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
         playbackSpeed = RetroAmpPrefs.getPlaybackSpeed(this)
         shuffleEnabled = RetroAmpPrefs.getShuffleEnabled(this)
         repeatOneEnabled = RetroAmpPrefs.getRepeatOne(this)
@@ -297,6 +307,16 @@ class MainActivity : ComponentActivity() {
                 setImmersiveSystemBars(inFullscreen && !fullscreenHudVisible)
             }
 
+            LaunchedEffect(skinId, liveSkinEffect, liveSkinSpeed) {
+                if (skinId != RetroAmpColors.SKIN_LIVE) return@LaunchedEffect
+                var phase = RetroAmpColors.livePhase
+                while (skinId == RetroAmpColors.SKIN_LIVE) {
+                    RetroAmpColors.applyLiveFrame(liveSkinEffect, phase)
+                    delay(45L)
+                    phase = (phase + 0.0045f * liveSkinSpeed) % 1f
+                }
+            }
+
             LaunchedEffect(fullscreenVideo) {
                 requestedOrientation = if (fullscreenVideo) {
                     ActivityInfo.SCREEN_ORIENTATION_SENSOR
@@ -370,6 +390,11 @@ class MainActivity : ComponentActivity() {
                 visTrails = visTrails,
                 visColorMode = visColorMode,
                 skinId = skinId,
+                customPrimaryHue = customPrimaryHue,
+                customAccentHue = customAccentHue,
+                customSaturation = customSaturation,
+                liveSkinEffect = liveSkinEffect,
+                liveSkinSpeed = liveSkinSpeed,
                 playbackSpeed = playbackSpeed,
                 sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
                 keepScreenAwake = keepScreenAwake,
@@ -523,8 +548,40 @@ class MainActivity : ComponentActivity() {
                 onDismissPrefs = { showPrefsDialog = false },
                 onSelectSkin = { id ->
                     skinId = id
-                    RetroAmpColors.applySkin(id)
+                    RetroAmpColors.applySkin(id, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
                     RetroAmpPrefs.setSkinId(this@MainActivity, id)
+                },
+                onChangeCustomPrimaryHue = { hue ->
+                    customPrimaryHue = hue
+                    RetroAmpPrefs.setCustomPrimaryHue(this@MainActivity, hue)
+                    if (skinId == RetroAmpColors.SKIN_CUSTOM) {
+                        RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
+                    }
+                },
+                onChangeCustomAccentHue = { hue ->
+                    customAccentHue = hue
+                    RetroAmpPrefs.setCustomAccentHue(this@MainActivity, hue)
+                    if (skinId == RetroAmpColors.SKIN_CUSTOM) {
+                        RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
+                    }
+                },
+                onChangeCustomSaturation = { sat ->
+                    customSaturation = sat
+                    RetroAmpPrefs.setCustomSaturation(this@MainActivity, sat)
+                    if (skinId == RetroAmpColors.SKIN_CUSTOM) {
+                        RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
+                    }
+                },
+                onSelectLiveSkinEffect = { effect ->
+                    liveSkinEffect = effect
+                    RetroAmpPrefs.setLiveSkinEffect(this@MainActivity, effect)
+                    if (skinId == RetroAmpColors.SKIN_LIVE) {
+                        RetroAmpColors.applyLiveFrame(effect, RetroAmpColors.livePhase)
+                    }
+                },
+                onSelectLiveSkinSpeed = { spd ->
+                    liveSkinSpeed = spd
+                    RetroAmpPrefs.setLiveSkinSpeed(this@MainActivity, spd)
                 },
                 onSelectSpeed = { sp ->
                     playbackSpeed = sp

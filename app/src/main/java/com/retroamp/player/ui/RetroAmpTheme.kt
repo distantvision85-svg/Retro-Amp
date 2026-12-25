@@ -1,5 +1,6 @@
 package com.retroamp.player.ui
 
+import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -7,12 +8,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -20,6 +24,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 data class RetroAmpSkinPalette(
     val bgOuter: Color,
@@ -42,6 +49,16 @@ data class RetroAmpSkinPalette(
 )
 
 object RetroAmpColors {
+
+    const val SKIN_CUSTOM = 5
+    const val SKIN_LIVE = 6
+
+    const val LIVE_OIL_SLICK = 0
+    const val LIVE_AURORA = 1
+    const val LIVE_NEON_PULSE = 2
+    const val LIVE_PRISM_FLOW = 3
+    const val LIVE_LIQUID_CHROME = 4
+    const val LIVE_LAVA_EMBER = 5
 
     private val skins: List<RetroAmpSkinPalette> = listOf(
         // 0: CLASSIC RETRO-AMP
@@ -147,9 +164,170 @@ object RetroAmpColors {
     )
 
     private var currentPalette by mutableStateOf(skins[0])
+    var isLiveSkin by mutableStateOf(false)
+        private set
+    var liveEffectId by mutableIntStateOf(LIVE_OIL_SLICK)
+        private set
+    var livePhase by mutableFloatStateOf(0f)
+        private set
 
-    fun applySkin(skinId: Int) {
-        currentPalette = skins[skinId.coerceIn(0, skins.lastIndex)]
+    fun hsvColor(hue: Float, sat: Float, value: Float): Color {
+        val h = ((hue % 360f) + 360f) % 360f
+        return Color(AndroidColor.HSVToColor(floatArrayOf(h, sat.coerceIn(0f, 1f), value.coerceIn(0f, 1f))))
+    }
+
+    fun buildCustomPalette(primaryHue: Float, accentHue: Float, saturation: Float): RetroAmpSkinPalette {
+        val s = saturation.coerceIn(0.15f, 1.0f)
+        val pSat = (s * 0.55f).coerceIn(0.10f, 0.72f)
+        val aSat = s.coerceIn(0.35f, 1.0f)
+        return RetroAmpSkinPalette(
+            bgOuter = hsvColor(primaryHue, pSat * 0.85f, 0.09f),
+            chassisDark = hsvColor(primaryHue, pSat * 0.90f, 0.16f),
+            chassisMid = hsvColor(primaryHue, pSat * 0.85f, 0.24f),
+            buttonFace = hsvColor(primaryHue, pSat * 0.78f, 0.32f),
+            bevelLight = hsvColor(primaryHue, pSat * 0.65f, 0.54f),
+            bevelDark = hsvColor(primaryHue, pSat * 0.95f, 0.07f),
+            titleBarActive = hsvColor(primaryHue, (s * 0.82f).coerceIn(0.20f, 0.92f), 0.44f),
+            titleBarGold = hsvColor(accentHue, (aSat * 0.45f).coerceIn(0.15f, 0.55f), 0.96f),
+            lcdBlack = hsvColor(primaryHue, pSat * 0.70f, 0.03f),
+            neonGreen = hsvColor(accentHue, aSat, 1.0f),
+            dimGreen = hsvColor(accentHue, aSat * 0.90f, 0.44f),
+            playlistText = hsvColor(accentHue, (aSat * 0.88f).coerceIn(0.25f, 0.95f), 0.92f),
+            playlistActiveBg = hsvColor(primaryHue, (s * 0.90f).coerceIn(0.25f, 0.95f), 0.52f),
+            playlistActiveText = Color(0xFFFFFFFF),
+            amberPeak = hsvColor(accentHue + 42f, aSat, 1.0f),
+            redPeak = hsvColor(accentHue - 35f, aSat, 1.0f),
+            ledOff = hsvColor(primaryHue, pSat * 0.60f, 0.18f)
+        )
+    }
+
+    fun applySkin(
+        skinId: Int,
+        customPrimaryHue: Float = 215f,
+        customAccentHue: Float = 135f,
+        customSaturation: Float = 0.85f,
+        liveEffect: Int = LIVE_OIL_SLICK
+    ) {
+        when (skinId) {
+            SKIN_CUSTOM -> {
+                isLiveSkin = false
+                currentPalette = buildCustomPalette(customPrimaryHue, customAccentHue, customSaturation)
+            }
+            SKIN_LIVE -> {
+                isLiveSkin = true
+                liveEffectId = liveEffect.coerceIn(0, 5)
+                applyLiveFrame(liveEffectId, livePhase)
+            }
+            else -> {
+                isLiveSkin = false
+                currentPalette = skins[skinId.coerceIn(0, skins.lastIndex)]
+            }
+        }
+    }
+
+    fun applyLiveFrame(effectId: Int, phase: Float) {
+        val p = ((phase % 1f) + 1f) % 1f
+        val rad = (p * 2.0 * PI).toFloat()
+        val w1 = 0.5f + 0.5f * sin(rad)
+        val w2 = 0.5f + 0.5f * cos(rad * 1.5f)
+        isLiveSkin = true
+        liveEffectId = effectId.coerceIn(0, 5)
+        livePhase = p
+
+        currentPalette = when (liveEffectId) {
+            LIVE_OIL_SLICK -> {
+                // Dark petrol iridescence sweeping teal -> violet -> magenta -> gold
+                val pHue = (210f + 95f * sin(rad) + 35f * cos(rad * 2f))
+                val aHue = (165f + 130f * w1)
+                buildCustomPalette(pHue, aHue, 0.88f)
+            }
+            LIVE_AURORA -> {
+                // Northern lights emerald -> cyan -> arctic violet
+                val pHue = 175f + 65f * sin(rad)
+                val aHue = 135f + 85f * w2
+                buildCustomPalette(pHue, aHue, 0.86f)
+            }
+            LIVE_NEON_PULSE -> {
+                // Synthwave hot magenta <-> electric cyan pulse
+                val pHue = 285f + 45f * sin(rad)
+                val aHue = if (w1 > 0.5f) 185f + 25f * w2 else 320f - 25f * w2
+                buildCustomPalette(pHue, aHue, 0.96f)
+            }
+            LIVE_PRISM_FLOW -> {
+                // Smooth full-spectrum rainbow cycle
+                val pHue = p * 360f
+                val aHue = (p * 360f + 120f) % 360f
+                buildCustomPalette(pHue, aHue, 0.90f)
+            }
+            LIVE_LIQUID_CHROME -> {
+                // Polished metallic silver-blue with subtle holographic tint
+                val pHue = 205f + 30f * sin(rad)
+                val aHue = 190f + 55f * w1
+                buildCustomPalette(pHue, aHue, 0.30f + 0.18f * w2)
+            }
+            else -> {
+                // LIVE_LAVA_EMBER: molten obsidian, crimson, amber, gold
+                val pHue = (352f + 24f * w1) % 360f
+                val aHue = 22f + 28f * w2
+                buildCustomPalette(pHue, aHue, 0.94f)
+            }
+        }
+    }
+
+    fun liveGradientColors(effectId: Int, phase: Float, isTitleBar: Boolean): List<Color> {
+        val p = ((phase % 1f) + 1f) % 1f
+        val rad = (p * 2.0 * PI).toFloat()
+        val shift = p * 360f
+        val vHi = if (isTitleBar) 0.52f else 0.19f
+        val vLo = if (isTitleBar) 0.28f else 0.10f
+        val sBoost = if (isTitleBar) 0.90f else 0.62f
+
+        return when (effectId.coerceIn(0, 5)) {
+            LIVE_OIL_SLICK -> listOf(
+                hsvColor(265f + 55f * sin(rad), sBoost, vLo),
+                hsvColor(175f + 40f * cos(rad), sBoost, vHi),
+                hsvColor(310f + 45f * sin(rad + 1.4f), sBoost * 0.95f, vHi * 0.92f),
+                hsvColor(48f + 30f * cos(rad + 2.1f), sBoost * 0.85f, vLo * 1.15f),
+                hsvColor(210f + 50f * sin(rad + 3.0f), sBoost, vLo)
+            )
+            LIVE_AURORA -> listOf(
+                hsvColor(215f + 25f * sin(rad), sBoost * 0.85f, vLo),
+                hsvColor(152f + 28f * cos(rad), sBoost, vHi),
+                hsvColor(186f + 22f * sin(rad + 1.2f), sBoost, vHi * 0.95f),
+                hsvColor(272f + 25f * cos(rad + 2.0f), sBoost * 0.9f, vLo * 1.2f)
+            )
+            LIVE_NEON_PULSE -> {
+                val pulse = 0.78f + 0.22f * sin(rad * 2f)
+                listOf(
+                    hsvColor(295f, sBoost, vHi * pulse),
+                    hsvColor(255f, sBoost * 0.9f, vLo),
+                    hsvColor(190f, sBoost, vHi * (1.75f - pulse).coerceIn(0.65f, 1.1f)),
+                    hsvColor(325f, sBoost, vLo * 1.1f)
+                )
+            }
+            LIVE_PRISM_FLOW -> listOf(
+                hsvColor(shift, sBoost, vHi),
+                hsvColor(shift + 90f, sBoost, vLo * 1.15f),
+                hsvColor(shift + 180f, sBoost, vHi),
+                hsvColor(shift + 270f, sBoost, vLo * 1.15f)
+            )
+            LIVE_LIQUID_CHROME -> {
+                val glint = if (isTitleBar) 0.68f else 0.27f
+                listOf(
+                    hsvColor(215f, 0.16f, vLo),
+                    hsvColor(200f + 35f * sin(rad), 0.24f, glint),
+                    hsvColor(235f, 0.14f, vLo * 0.9f),
+                    hsvColor(185f + 40f * cos(rad), 0.28f, glint * 0.9f),
+                    hsvColor(220f, 0.18f, vLo)
+                )
+            }
+            else -> listOf(
+                hsvColor(352f, sBoost, vLo),
+                hsvColor(12f + 12f * sin(rad), sBoost, vHi),
+                hsvColor(36f + 10f * cos(rad), sBoost, vHi * 0.92f),
+                hsvColor(345f, sBoost, vLo * 0.85f)
+            )
+        }
     }
 
     val BgOuter: Color get() = currentPalette.bgOuter
@@ -169,6 +347,42 @@ object RetroAmpColors {
     val AmberPeak: Color get() = currentPalette.amberPeak
     val RedPeak: Color get() = currentPalette.redPeak
     val LedOff: Color get() = currentPalette.ledOff
+}
+
+fun Modifier.retroAmpLiveTitleBackground(): Modifier = this.drawBehind {
+    if (RetroAmpColors.isLiveSkin) {
+        val phase = RetroAmpColors.livePhase
+        val shiftX = size.width * 0.35f * sin(phase * 2f * PI.toFloat())
+        val colors = RetroAmpColors.liveGradientColors(RetroAmpColors.liveEffectId, phase, isTitleBar = true)
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = colors,
+                start = Offset(-shiftX, 0f),
+                end = Offset(size.width - shiftX, size.height)
+            )
+        )
+    } else {
+        drawRect(color = RetroAmpColors.TitleBarActive)
+    }
+}
+
+fun Modifier.retroAmpLiveChassisBackground(outer: Boolean = false): Modifier = this.drawBehind {
+    if (RetroAmpColors.isLiveSkin) {
+        val phase = RetroAmpColors.livePhase
+        val shift = size.height * 0.25f * sin(phase * 2f * PI.toFloat())
+        val colors = RetroAmpColors.liveGradientColors(RetroAmpColors.liveEffectId, phase, isTitleBar = false)
+        val darkened = if (outer) colors.map { it.copy(alpha = 0.72f) } else colors
+        drawRect(color = if (outer) RetroAmpColors.BgOuter else RetroAmpColors.ChassisDark)
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = darkened,
+                start = Offset(0f, -shift),
+                end = Offset(size.width, size.height - shift)
+            )
+        )
+    } else {
+        drawRect(color = if (outer) RetroAmpColors.BgOuter else RetroAmpColors.ChassisDark)
+    }
 }
 
 fun Modifier.retroAmpBevel(
