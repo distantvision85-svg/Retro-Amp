@@ -124,6 +124,7 @@ fun RetroAmpScreen(
     liveSkinEffect: Int,
     liveSkinSpeed: Float,
     videoFitMode: Int,
+    tilt3dSensitivity: Float,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
@@ -181,6 +182,7 @@ fun RetroAmpScreen(
     onSelectLiveSkinEffect: (Int) -> Unit,
     onSelectLiveSkinSpeed: (Float) -> Unit,
     onSelectVideoFitMode: (Int) -> Unit,
+    onSelectTilt3dSensitivity: (Float) -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
     onToggleKeepAwake: () -> Unit,
@@ -311,7 +313,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v1.9.5$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v1.9.6$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
@@ -667,6 +669,7 @@ fun RetroAmpScreen(
                 trailLevel = visTrails,
                 colorMode = visColorMode,
                 vis3dMode = vis3dMode,
+                tilt3dSensitivity = tilt3dSensitivity,
                 onToggleVis3dMode = onToggleVis3dMode,
                 onPrevPreset = onPrevVisPreset,
                 onCyclePreset = onCycleVisPreset,
@@ -976,6 +979,7 @@ fun RetroAmpScreen(
             trailLevel = visTrails,
             colorMode = visColorMode,
             vis3dMode = vis3dMode,
+            tilt3dSensitivity = tilt3dSensitivity,
             onToggleVis3dMode = onToggleVis3dMode,
             onPrevPreset = onPrevVisPreset,
             onCyclePreset = onCycleVisPreset,
@@ -994,6 +998,7 @@ fun RetroAmpScreen(
             positionMs = displayPositionMs,
             durationMs = safeDuration,
             videoFitMode = videoFitMode,
+            tilt3dSensitivity = tilt3dSensitivity,
             onCycleVideoFitMode = { onSelectVideoFitMode((videoFitMode + 1) % RetroAmpPrefs.videoFitModes.size) },
             onPrev = onPrev,
             onPlayPause = onPlayPause,
@@ -1014,6 +1019,7 @@ fun RetroAmpScreen(
             liveSkinEffect = liveSkinEffect,
             liveSkinSpeed = liveSkinSpeed,
             videoFitMode = videoFitMode,
+            tilt3dSensitivity = tilt3dSensitivity,
             playbackSpeed = playbackSpeed,
             sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
             keepScreenAwake = keepScreenAwake,
@@ -1036,6 +1042,7 @@ fun RetroAmpScreen(
             onSelectLiveSkinEffect = onSelectLiveSkinEffect,
             onSelectLiveSkinSpeed = onSelectLiveSkinSpeed,
             onSelectVideoFitMode = onSelectVideoFitMode,
+            onSelectTilt3dSensitivity = onSelectTilt3dSensitivity,
             onSelectSpeed = onSelectSpeed,
             onSetSleepTimer = onSetSleepTimer,
             onToggleKeepAwake = onToggleKeepAwake,
@@ -1414,6 +1421,7 @@ private fun FullscreenVideoOverlay(
     positionMs: Long,
     durationMs: Long,
     videoFitMode: Int,
+    tilt3dSensitivity: Float,
     onCycleVideoFitMode: () -> Unit,
     onPrev: () -> Unit,
     onPlayPause: () -> Unit,
@@ -1456,7 +1464,9 @@ private fun FullscreenVideoOverlay(
         }
     }
 
-    // Gyroscope / Rotation-Vector sensor for 3D Portrait Tilt panning
+    val currentTiltSens = rememberUpdatedState(tilt3dSensitivity)
+
+    // Gimbal-lock-free Rotation-Vector / Gravity sensor for calm 3D Portrait Tilt panning
     DisposableEffect(is3dTiltMode) {
         if (!is3dTiltMode) {
             tiltPanNorm = 0f
@@ -1468,20 +1478,28 @@ private fun FullscreenVideoOverlay(
             val accelSensor = if (rotSensor == null) sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) else null
             val activeSensor = rotSensor ?: accelSensor
             val rotMatrix = FloatArray(9)
-            val orientation = FloatArray(3)
             var smoothed = 0f
 
             val sensorListener = object : SensorEventListener {
                 override fun onSensorChanged(event: SensorEvent) {
-                    val rawNorm = if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
-                        (event.values[0] / 6.2f).coerceIn(-1f, 1f)
+                    val sens = currentTiltSens.value.coerceIn(0.4f, 1.6f)
+                    // Full pan at ~72 deg (LOW), ~47 deg (MED), ~30 deg (HIGH) — no gimbal lock when upright
+                    val fullTiltSin = (0.62f / sens).coerceIn(0.35f, 0.95f)
+                    val rawAxis = if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
+                        (event.values[0] / 9.81f).coerceIn(-1f, 1f)
                     } else {
                         SensorManager.getRotationMatrixFromVector(rotMatrix, event.values)
-                        SensorManager.getOrientation(rotMatrix, orientation)
-                        val rollRad = orientation[2]
-                        (-rollRad / 0.58f).coerceIn(-1f, 1f)
+                        rotMatrix[6].coerceIn(-1f, 1f)
                     }
-                    smoothed += (rawNorm - smoothed) * 0.14f
+                    val deadzone = 0.05f
+                    val absAxis = kotlin.math.abs(rawAxis)
+                    val rawNorm = if (absAxis <= deadzone) {
+                        0f
+                    } else {
+                        val mag = ((absAxis - deadzone) / (fullTiltSin - deadzone).coerceAtLeast(0.15f)).coerceIn(0f, 1f)
+                        if (rawAxis >= 0f) mag else -mag
+                    }
+                    smoothed += (rawNorm - smoothed) * 0.08f
                     tiltPanNorm = smoothed
                 }
 
@@ -1558,9 +1576,11 @@ private fun FullscreenVideoOverlay(
                         modifier = Modifier
                             .requiredSize(width = fullWidthDp, height = boxH)
                             .graphicsLayer {
+                                // Stretch flush edge-to-edge with 1% overscan bleed (zero black gaps at any tilt angle)
+                                scaleX = 1.01f
+                                scaleY = 1.01f
                                 translationX = tiltPanNorm * maxPanPx
-                                rotationY = -tiltPanNorm * 12f
-                                cameraDistance = 16f * density
+                                rotationY = 0f
                             }
                     )
                 }

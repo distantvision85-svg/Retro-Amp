@@ -18,6 +18,7 @@ object RetroAmpPrefs {
     val visTrailOptions = listOf(0.84f to "CRISP", 1.0f to "MED", 1.08f to "LIQUID")
     val visColorModes = listOf("RAINBOW", "BEAT", "CYBER", "FIRE", "PHOSPHOR")
     val videoFitModes = listOf("FIT", "FILL", "STRETCH", "3D TILT")
+    val tilt3dSensitivityOptions = listOf(0.55f to "LOW", 0.85f to "MED", 1.25f to "HIGH")
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -262,5 +263,12 @@ object RetroAmpPrefs {
 
     fun setVis3dMode(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean("vis_3d_mode", enabled).apply()
+    }
+
+    fun getTilt3dSensitivity(context: Context): Float =
+        prefs(context).getFloat("tilt_3d_sensitivity", 0.85f).coerceIn(0.4f, 1.6f)
+
+    fun setTilt3dSensitivity(context: Context, sensitivity: Float) {
+        prefs(context).edit().putFloat("tilt_3d_sensitivity", sensitivity.coerceIn(0.4f, 1.6f)).apply()
     }
 }

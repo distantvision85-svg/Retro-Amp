@@ -41,6 +41,7 @@ fun PrefsDialog(
     liveSkinEffect: Int,
     liveSkinSpeed: Float,
     videoFitMode: Int,
+    tilt3dSensitivity: Float,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
@@ -63,6 +64,7 @@ fun PrefsDialog(
     onSelectLiveSkinEffect: (Int) -> Unit,
     onSelectLiveSkinSpeed: (Float) -> Unit,
     onSelectVideoFitMode: (Int) -> Unit,
+    onSelectTilt3dSensitivity: (Float) -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
     onToggleKeepAwake: () -> Unit,
@@ -398,9 +400,30 @@ fun PrefsDialog(
                         )
                     }
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "3D TILT SENS:",
+                        color = RetroAmpColors.TextDim,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 9.sp
+                    )
+                    RetroAmpPrefs.tilt3dSensitivityOptions.forEach { (value, label) ->
+                        RetroAmpButton(
+                            label = label,
+                            active = kotlin.math.abs(tilt3dSensitivity - value) < 0.05f,
+                            onClick = { onSelectTilt3dSensitivity(value) },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 8.sp
+                        )
+                    }
+                }
                 if (videoFitMode == 3) {
                     Text(
-                        text = "3D TILT: Tilt phone left/right in portrait fullscreen to pan across the full widescreen video.",
+                        text = "3D TILT: Tilt phone left/right in portrait fullscreen to pan edge-to-edge across widescreen video.",
                         color = RetroAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp

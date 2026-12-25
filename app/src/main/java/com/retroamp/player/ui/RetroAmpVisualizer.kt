@@ -73,6 +73,7 @@ fun RetroAmpVisWindow(
     trailLevel: Float,
     colorMode: Int,
     vis3dMode: Boolean,
+    tilt3dSensitivity: Float = 0.85f,
     onToggleVis3dMode: () -> Unit,
     onPrevPreset: () -> Unit,
     onCyclePreset: () -> Unit,
@@ -123,6 +124,7 @@ fun RetroAmpVisWindow(
                 trailLevel = trailLevel,
                 colorMode = colorMode,
                 vis3dMode = vis3dMode,
+                tilt3dSensitivity = tilt3dSensitivity,
                 onTap = onCyclePreset,
                 modifier = Modifier.fillMaxSize()
             )
@@ -157,6 +159,7 @@ fun FullscreenVisOverlay(
     trailLevel: Float,
     colorMode: Int,
     vis3dMode: Boolean,
+    tilt3dSensitivity: Float = 0.85f,
     onToggleVis3dMode: () -> Unit,
     onPrevPreset: () -> Unit,
     onCyclePreset: () -> Unit,
@@ -205,6 +208,7 @@ fun FullscreenVisOverlay(
             trailLevel = trailLevel,
             colorMode = colorMode,
             vis3dMode = vis3dMode,
+            tilt3dSensitivity = tilt3dSensitivity,
             enableClick = false,
             modifier = Modifier.fillMaxSize()
         )
@@ -294,6 +298,7 @@ fun RetroAmpGlVisualizer(
     trailLevel: Float = 1.0f,
     colorMode: Int = 0,
     vis3dMode: Boolean = false,
+    tilt3dSensitivity: Float = 0.85f,
     enableClick: Boolean = true,
     onTap: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -323,6 +328,8 @@ fun RetroAmpGlVisualizer(
     renderer.colorMode = colorMode
     renderer.vis3dMode = vis3dMode
 
+    val currentTiltSens = rememberUpdatedState(tilt3dSensitivity)
+
     DisposableEffect(vis3dMode, renderer) {
         if (!vis3dMode) {
             renderer.tiltX = 0f
@@ -335,25 +342,36 @@ fun RetroAmpGlVisualizer(
             val accelSensor = if (rotSensor == null) sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) else null
             val activeSensor = rotSensor ?: accelSensor
             val rotMatrix = FloatArray(9)
-            val orientation = FloatArray(3)
             var sx = 0f
             var sy = 0f
 
+            fun applyDeadzoneAndScale(raw: Float, fullSpan: Float): Float {
+                val dz = 0.05f
+                val absV = kotlin.math.abs(raw)
+                if (absV <= dz) return 0f
+                val mag = ((absV - dz) / (fullSpan - dz).coerceAtLeast(0.15f)).coerceIn(0f, 1f)
+                return if (raw >= 0f) mag else -mag
+            }
+
             val listener = object : SensorEventListener {
                 override fun onSensorChanged(event: SensorEvent) {
-                    val rx: Float
-                    val ry: Float
+                    val sens = currentTiltSens.value.coerceIn(0.4f, 1.6f)
+                    val fullSpan = (0.65f / sens).coerceIn(0.35f, 0.95f)
+                    val rawX: Float
+                    val rawY: Float
                     if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
-                        rx = (event.values[0] / 6.5f).coerceIn(-1f, 1f)
-                        ry = ((event.values[1] - 4.5f) / 6.5f).coerceIn(-1f, 1f)
+                        rawX = (event.values[0] / 9.81f).coerceIn(-1f, 1f)
+                        rawY = ((event.values[1] / 9.81f) - 0.65f).coerceIn(-1f, 1f)
                     } else {
                         SensorManager.getRotationMatrixFromVector(rotMatrix, event.values)
-                        SensorManager.getOrientation(rotMatrix, orientation)
-                        rx = (-orientation[2] / 0.65f).coerceIn(-1f, 1f)
-                        ry = ((orientation[1] + 0.55f) / 0.65f).coerceIn(-1f, 1f)
+                        // Gimbal-lock-free gravity components in device frame
+                        rawX = rotMatrix[6].coerceIn(-1f, 1f)
+                        rawY = (rotMatrix[7] - 0.65f).coerceIn(-1f, 1f)
                     }
-                    sx += (rx - sx) * 0.14f
-                    sy += (ry - sy) * 0.14f
+                    val rx = applyDeadzoneAndScale(rawX, fullSpan)
+                    val ry = applyDeadzoneAndScale(rawY, fullSpan)
+                    sx += (rx - sx) * 0.08f
+                    sy += (ry - sy) * 0.08f
                     renderer.tiltX = sx
                     renderer.tiltY = sy
                 }

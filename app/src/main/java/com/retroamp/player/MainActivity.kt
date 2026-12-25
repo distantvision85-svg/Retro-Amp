@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
     private var liveSkinEffect by mutableIntStateOf(0)
     private var liveSkinSpeed by mutableFloatStateOf(1.0f)
     private var videoFitMode by mutableIntStateOf(0)
+    private var tilt3dSensitivity by mutableFloatStateOf(0.85f)
     private var playbackSpeed by mutableFloatStateOf(1.0f)
     private var sleepTimerEndMs by mutableLongStateOf(0L)
     private var sleepTimerMinutesRemaining by mutableIntStateOf(0)
@@ -217,6 +218,7 @@ class MainActivity : ComponentActivity() {
         liveSkinEffect = RetroAmpPrefs.getLiveSkinEffect(this)
         liveSkinSpeed = RetroAmpPrefs.getLiveSkinSpeed(this)
         videoFitMode = RetroAmpPrefs.getVideoFitMode(this)
+        tilt3dSensitivity = RetroAmpPrefs.getTilt3dSensitivity(this)
         RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
         playbackSpeed = RetroAmpPrefs.getPlaybackSpeed(this)
         shuffleEnabled = RetroAmpPrefs.getShuffleEnabled(this)
@@ -401,6 +403,7 @@ class MainActivity : ComponentActivity() {
                 liveSkinEffect = liveSkinEffect,
                 liveSkinSpeed = liveSkinSpeed,
                 videoFitMode = videoFitMode,
+                tilt3dSensitivity = tilt3dSensitivity,
                 playbackSpeed = playbackSpeed,
                 sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
                 keepScreenAwake = keepScreenAwake,
@@ -592,6 +595,10 @@ class MainActivity : ComponentActivity() {
                 onSelectVideoFitMode = { mode ->
                     videoFitMode = mode
                     RetroAmpPrefs.setVideoFitMode(this@MainActivity, mode)
+                },
+                onSelectTilt3dSensitivity = { sens ->
+                    tilt3dSensitivity = sens
+                    RetroAmpPrefs.setTilt3dSensitivity(this@MainActivity, sens)
                 },
                 onSelectSpeed = { sp ->
                     playbackSpeed = sp
