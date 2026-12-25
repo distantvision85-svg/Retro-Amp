@@ -31,6 +31,7 @@ object BassHapticEngine {
         @Volatile var ready: Boolean = false
         var fireAtMs: Long = 0L
         var subRms: Float = 0f
+        var fullRms: Float = 0f
         var kickFlux: Float = 0f
         var pitchHz: Float = 60f
         var isOnset: Boolean = false
@@ -78,6 +79,7 @@ object BassHapticEngine {
 
     // Envelope & pitch tracking state (audio thread only)
     private var accumSq = 0.0
+    private var fullAccumSq = 0.0
     private var accumCount = 0
     private var zeroCrossings = 0
     private var prevLpSample = 0.0
@@ -140,7 +142,7 @@ object BassHapticEngine {
         }
         enabled = initialEnabled
         intensity = initialIntensity.coerceIn(0.4f, 1.5f)
-        mode = initialMode.coerceIn(0, 2)
+        mode = initialMode.coerceIn(0, 4)
         delayMs = initialDelayMs.coerceIn(0, 300)
         resonanceMode = initialResonance.coerceIn(0, 4)
         resonanceHz = initialResonanceHz.coerceIn(15, 75)
@@ -162,7 +164,7 @@ object BassHapticEngine {
     ) {
         this.enabled = enabled
         this.intensity = intensity.coerceIn(0.4f, 1.5f)
-        this.mode = mode.coerceIn(0, 2)
+        this.mode = mode.coerceIn(0, 4)
         this.delayMs = delayMs.coerceIn(0, 300)
         this.resonanceMode = resonanceMode.coerceIn(0, 4)
         this.resonanceHz = resonanceHz.coerceIn(15, 75)
@@ -197,7 +199,7 @@ object BassHapticEngine {
         readIdx = writeIdx
         lpX1 = 0.0; lpX2 = 0.0; lpY1 = 0.0; lpY2 = 0.0
         dcPrevX = 0.0; dcPrevY = 0.0
-        accumSq = 0.0; accumCount = 0; zeroCrossings = 0; prevLpSample = 0.0
+        accumSq = 0.0; fullAccumSq = 0.0; accumCount = 0; zeroCrossings = 0; prevLpSample = 0.0
         prevRms = 0f
     }
 
@@ -300,6 +302,7 @@ object BassHapticEngine {
             lpY2 = lpY1; lpY1 = y
 
             accumSq += y * y
+            fullAccumSq += mono * mono
             accumCount++
             if (prevLpSample <= 0.0 && y > 0.0) {
                 zeroCrossings++
@@ -315,6 +318,7 @@ object BassHapticEngine {
         lastWindowMs = now
 
         val rms = sqrt(accumSq / accumCount.toDouble()).toFloat().coerceIn(0f, 1.5f)
+        val fullRmsVal = sqrt(fullAccumSq / accumCount.toDouble()).toFloat().coerceIn(0f, 1.5f)
         // Estimate fundamental bass pitch from positive zero crossings over the window
         if (rms > 0.045f && zeroCrossings > 0) {
             val windowSec = accumCount.toFloat() / effRate.toFloat()
@@ -324,6 +328,7 @@ object BassHapticEngine {
             }
         }
         accumSq = 0.0
+        fullAccumSq = 0.0
         accumCount = 0
         zeroCrossings = 0
 
@@ -340,6 +345,7 @@ object BassHapticEngine {
         val slot = ring[idx]
         slot.fireAtMs = now + delayMs.toLong()
         slot.subRms = subNorm
+        slot.fullRms = fullRmsVal
         slot.kickFlux = flux
         slot.pitchHz = smoothPitchHz
         slot.isOnset = isOnset
@@ -392,7 +398,7 @@ object BassHapticEngine {
     private fun runLoop() {
         val highPowerVibAttrs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             VibrationAttributes.Builder()
-                .setUsage(VibrationAttributes.USAGE_ALARM)
+                .setUsage(VibrationAttributes.USAGE_RINGTONE)
                 .build()
         } else {
             null
@@ -400,7 +406,7 @@ object BassHapticEngine {
         @Suppress("DEPRECATION")
         val legacyAlarmAttrs = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
         } else {
@@ -409,6 +415,10 @@ object BassHapticEngine {
 
         var busyUntilMs = 0L
         var lastKickMs = 0L
+        var continuousActive = false
+        var lastAudioMs = 0L
+        var lastContModMs = 0L
+        var lastContAmp = 0
 
         while (running && enabled && isPlaying) {
             try {
@@ -418,6 +428,7 @@ object BassHapticEngine {
                 // Drain all due frames from the Sync Delay ring buffer, keeping the strongest onset/energy
                 var gotFrame = false
                 var bestSub = 0f
+                var bestFull = 0f
                 var bestFlux = 0f
                 var bestPitch = 62f
                 var anyOnset = false
@@ -431,6 +442,7 @@ object BassHapticEngine {
                     if (now - slot.fireAtMs <= 180L) {
                         gotFrame = true
                         if (slot.subRms > bestSub) bestSub = slot.subRms
+                        if (slot.fullRms > bestFull) bestFull = slot.fullRms
                         if (slot.kickFlux > bestFlux) bestFlux = slot.kickFlux
                         bestPitch = slot.pitchHz
                         if (slot.isOnset) anyOnset = true
@@ -448,6 +460,101 @@ object BassHapticEngine {
                         intensity <= 1.00f -> 0.86f
                         else -> 1.00f
                     }
+
+                    // Mode 3 = INVERT (Continuous full-power ringtone carrier + hard 0 beat-cut breaks)
+                    // Mode 4 = CONT (Always-on modulated carrier that rides music energy & surges to 255 on beats)
+                    if (curMode == 3 || curMode == 4) {
+                        if (bestFull > 0.015f || bestSub > 0.05f) {
+                            lastAudioMs = now
+                            val hit = ((bestSub * 0.65f + bestFlux * 1.6f).coerceIn(0.30f, 1.0f))
+                            if (curMode == 3) {
+                                val carrierAmp = if (hasAmpControl) {
+                                    when {
+                                        intensity <= 0.65f -> 195
+                                        intensity <= 1.00f -> 235
+                                        else -> 255
+                                    }
+                                } else {
+                                    VibrationEffect.DEFAULT_AMPLITUDE
+                                }
+                                if (anyOnset && (now - lastKickMs) >= 130L) {
+                                    // Crisp active-braked dropout (55..95 ms silence) -> instant hardware-looped rebound to full power
+                                    val cutMs = (55L + (hit * 40f).toLong()).coerceIn(55L, 95L)
+                                    vibrateWaveformRepeat(
+                                        vib,
+                                        longArrayOf(cutMs, 600L),
+                                        intArrayOf(0, carrierAmp),
+                                        1,
+                                        highPowerVibAttrs,
+                                        legacyAlarmAttrs
+                                    )
+                                    continuousActive = true
+                                    lastKickMs = now
+                                    busyUntilMs = now + cutMs + 15L
+                                } else if (!continuousActive || (now >= busyUntilMs && lastContAmp != carrierAmp)) {
+                                    vibrateWaveformRepeat(
+                                        vib,
+                                        longArrayOf(600L),
+                                        intArrayOf(carrierAmp),
+                                        0,
+                                        highPowerVibAttrs,
+                                        legacyAlarmAttrs
+                                    )
+                                    continuousActive = true
+                                    lastContAmp = carrierAmp
+                                }
+                            } else {
+                                // CONT: Always-on energy-modulated carrier + 255 beat surges
+                                val baseFloor = when {
+                                    intensity <= 0.65f -> 115
+                                    intensity <= 1.00f -> 155
+                                    else -> 190
+                                }
+                                val modAmp = if (hasAmpControl) {
+                                    (baseFloor + (bestSub * 85f).toInt()).coerceIn(baseFloor, 255)
+                                } else {
+                                    VibrationEffect.DEFAULT_AMPLITUDE
+                                }
+                                if (anyOnset && (now - lastKickMs) >= 130L) {
+                                    val surgeMs = (85L + (hit * 45f).toLong()).coerceIn(85L, 130L)
+                                    vibrateWaveformRepeat(
+                                        vib,
+                                        longArrayOf(surgeMs, 600L),
+                                        intArrayOf(fullAmp, modAmp),
+                                        1,
+                                        highPowerVibAttrs,
+                                        legacyAlarmAttrs
+                                    )
+                                    continuousActive = true
+                                    lastKickMs = now
+                                    lastContModMs = now
+                                    lastContAmp = modAmp
+                                    busyUntilMs = now + surgeMs
+                                } else if (!continuousActive || (now >= busyUntilMs && (now - lastContModMs) >= 110L && abs(modAmp - lastContAmp) >= 14)) {
+                                    vibrateWaveformRepeat(
+                                        vib,
+                                        longArrayOf(600L),
+                                        intArrayOf(modAmp),
+                                        0,
+                                        highPowerVibAttrs,
+                                        legacyAlarmAttrs
+                                    )
+                                    continuousActive = true
+                                    lastContModMs = now
+                                    lastContAmp = modAmp
+                                }
+                            }
+                        } else if (continuousActive && (now - lastAudioMs) > 450L) {
+                            cancelNow()
+                            continuousActive = false
+                        }
+                        Thread.sleep(8L)
+                        continue
+                    } else if (continuousActive) {
+                        cancelNow()
+                        continuousActive = false
+                    }
+
                     // Harmonic PWM carrier period tuned to 1/2 sub-harmonic of live bass pitch, surface preset, or live 15..75 Hz sweep
                     val pwmPeriodMs = when (resonanceMode) {
                         1 -> 44L // WOOD: ~22.7 Hz deep hollow table resonance
@@ -588,6 +695,18 @@ object BassHapticEngine {
         legacyAlarmAttrs: AudioAttributes?
     ) {
         val effect = VibrationEffect.createWaveform(timings, amplitudes, -1)
+        dispatchEffect(vib, effect, highPowerVibAttrs, legacyAlarmAttrs)
+    }
+
+    private fun vibrateWaveformRepeat(
+        vib: Vibrator,
+        timings: LongArray,
+        amplitudes: IntArray,
+        repeatIndex: Int,
+        highPowerVibAttrs: VibrationAttributes?,
+        legacyAlarmAttrs: AudioAttributes?
+    ) {
+        val effect = VibrationEffect.createWaveform(timings, amplitudes, repeatIndex)
         dispatchEffect(vib, effect, highPowerVibAttrs, legacyAlarmAttrs)
     }
 

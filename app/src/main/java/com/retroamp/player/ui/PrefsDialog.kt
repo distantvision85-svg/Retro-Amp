@@ -538,13 +538,13 @@ fun PrefsDialog(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
                         text = "PROFILE:",
                         color = Color(0xFFB7BED6),
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 9.sp
+                        fontSize = 8.sp
                     )
                     RetroAmpPrefs.bassHapticModes.forEachIndexed { idx, label ->
                         RetroAmpButton(
@@ -552,7 +552,7 @@ fun PrefsDialog(
                             active = bassHapticMode == idx,
                             onClick = { onSelectBassHapticMode(idx) },
                             modifier = Modifier.weight(1f),
-                            fontSize = 8.sp
+                            fontSize = 7.sp
                         )
                     }
                 }
@@ -648,7 +648,7 @@ fun PrefsDialog(
                 }
                 if (bassHapticEnabled) {
                     Text(
-                        text = "HARMONIC BASS (30-110Hz LPF): Drag Sweep (15-75Hz) live while playing to lock onto your surface resonance.",
+                        text = "RINGTONE-RAIL HAPTICS: Try INVERT (full-power continuous + beat-cut breaks) or CONT (always-on surge). Adjust Sync Delay for speaker/BT.",
                         color = RetroAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp
