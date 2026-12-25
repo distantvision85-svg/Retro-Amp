@@ -42,6 +42,7 @@ fun PrefsDialog(
     liveSkinSpeed: Float,
     videoFitMode: Int,
     tilt3dSensitivity: Float,
+    video3dCurve: Float,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
@@ -65,6 +66,7 @@ fun PrefsDialog(
     onSelectLiveSkinSpeed: (Float) -> Unit,
     onSelectVideoFitMode: (Int) -> Unit,
     onSelectTilt3dSensitivity: (Float) -> Unit,
+    onSelectVideo3dCurve: (Float) -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
     onToggleKeepAwake: () -> Unit,
@@ -421,9 +423,30 @@ fun PrefsDialog(
                         )
                     }
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "3D CURVE/DEPTH:",
+                        color = Color(0xFFB7BED6),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 9.sp
+                    )
+                    RetroAmpPrefs.video3dCurveOptions.forEach { (value, label) ->
+                        RetroAmpButton(
+                            label = label,
+                            active = kotlin.math.abs(video3dCurve - value) < 0.05f,
+                            onClick = { onSelectVideo3dCurve(value) },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 8.sp
+                        )
+                    }
+                }
                 if (videoFitMode == 3) {
                     Text(
-                        text = "3D TILT: Tilt phone left/right in portrait fullscreen to pan edge-to-edge across widescreen video.",
+                        text = "3D TILT: Wraps video onto a curved concave theater surface with 2.5D depth parallax as you tilt.",
                         color = RetroAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp

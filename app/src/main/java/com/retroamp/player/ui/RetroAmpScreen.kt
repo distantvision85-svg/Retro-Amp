@@ -125,6 +125,7 @@ fun RetroAmpScreen(
     liveSkinSpeed: Float,
     videoFitMode: Int,
     tilt3dSensitivity: Float,
+    video3dCurve: Float,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
@@ -183,6 +184,7 @@ fun RetroAmpScreen(
     onSelectLiveSkinSpeed: (Float) -> Unit,
     onSelectVideoFitMode: (Int) -> Unit,
     onSelectTilt3dSensitivity: (Float) -> Unit,
+    onSelectVideo3dCurve: (Float) -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
     onToggleKeepAwake: () -> Unit,
@@ -313,7 +315,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v1.9.7$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v1.9.8$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
@@ -999,6 +1001,7 @@ fun RetroAmpScreen(
             durationMs = safeDuration,
             videoFitMode = videoFitMode,
             tilt3dSensitivity = tilt3dSensitivity,
+            video3dCurve = video3dCurve,
             onCycleVideoFitMode = { onSelectVideoFitMode((videoFitMode + 1) % RetroAmpPrefs.videoFitModes.size) },
             onPrev = onPrev,
             onPlayPause = onPlayPause,
@@ -1020,6 +1023,7 @@ fun RetroAmpScreen(
             liveSkinSpeed = liveSkinSpeed,
             videoFitMode = videoFitMode,
             tilt3dSensitivity = tilt3dSensitivity,
+            video3dCurve = video3dCurve,
             playbackSpeed = playbackSpeed,
             sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
             keepScreenAwake = keepScreenAwake,
@@ -1043,6 +1047,7 @@ fun RetroAmpScreen(
             onSelectLiveSkinSpeed = onSelectLiveSkinSpeed,
             onSelectVideoFitMode = onSelectVideoFitMode,
             onSelectTilt3dSensitivity = onSelectTilt3dSensitivity,
+            onSelectVideo3dCurve = onSelectVideo3dCurve,
             onSelectSpeed = onSelectSpeed,
             onSetSleepTimer = onSetSleepTimer,
             onToggleKeepAwake = onToggleKeepAwake,
@@ -1422,6 +1427,7 @@ private fun FullscreenVideoOverlay(
     durationMs: Long,
     videoFitMode: Int,
     tilt3dSensitivity: Float,
+    video3dCurve: Float,
     onCycleVideoFitMode: () -> Unit,
     onPrev: () -> Unit,
     onPlayPause: () -> Unit,
@@ -1435,6 +1441,7 @@ private fun FullscreenVideoOverlay(
     var isDragging by remember { mutableStateOf(false) }
     var dragFrac by remember { mutableFloatStateOf(0f) }
     var tiltPanNorm by remember { mutableFloatStateOf(0f) } // -1f (left side) .. +1f (right side)
+    var tiltPitchNorm by remember { mutableFloatStateOf(0f) } // -1f .. +1f subtle vertical depth shift
     var videoAspect by remember { mutableFloatStateOf(16f / 9f) }
 
     val context = LocalContext.current
@@ -1470,6 +1477,7 @@ private fun FullscreenVideoOverlay(
     DisposableEffect(is3dTiltMode) {
         if (!is3dTiltMode) {
             tiltPanNorm = 0f
+            tiltPitchNorm = 0f
             onDispose { }
         } else {
             val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
@@ -1478,29 +1486,36 @@ private fun FullscreenVideoOverlay(
             val accelSensor = if (rotSensor == null) sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) else null
             val activeSensor = rotSensor ?: accelSensor
             val rotMatrix = FloatArray(9)
-            var smoothed = 0f
+            var smoothedX = 0f
+            var smoothedY = 0f
+
+            fun mapAxis(raw: Float, fullSpan: Float): Float {
+                val deadzone = 0.05f
+                val absV = kotlin.math.abs(raw)
+                if (absV <= deadzone) return 0f
+                val mag = ((absV - deadzone) / (fullSpan - deadzone).coerceAtLeast(0.15f)).coerceIn(0f, 1f)
+                return if (raw >= 0f) mag else -mag
+            }
 
             val sensorListener = object : SensorEventListener {
                 override fun onSensorChanged(event: SensorEvent) {
                     val sens = currentTiltSens.value.coerceIn(0.4f, 1.6f)
                     // Full pan at ~72 deg (LOW), ~47 deg (MED), ~30 deg (HIGH) — no gimbal lock when upright
                     val fullTiltSin = (0.62f / sens).coerceIn(0.35f, 0.95f)
-                    val rawAxis = if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
-                        (event.values[0] / 9.81f).coerceIn(-1f, 1f)
+                    val rawX: Float
+                    val rawY: Float
+                    if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
+                        rawX = (event.values[0] / 9.81f).coerceIn(-1f, 1f)
+                        rawY = ((event.values[1] / 9.81f) - 0.65f).coerceIn(-1f, 1f)
                     } else {
                         SensorManager.getRotationMatrixFromVector(rotMatrix, event.values)
-                        rotMatrix[6].coerceIn(-1f, 1f)
+                        rawX = rotMatrix[6].coerceIn(-1f, 1f)
+                        rawY = (rotMatrix[7] - 0.65f).coerceIn(-1f, 1f)
                     }
-                    val deadzone = 0.05f
-                    val absAxis = kotlin.math.abs(rawAxis)
-                    val rawNorm = if (absAxis <= deadzone) {
-                        0f
-                    } else {
-                        val mag = ((absAxis - deadzone) / (fullTiltSin - deadzone).coerceAtLeast(0.15f)).coerceIn(0f, 1f)
-                        if (rawAxis >= 0f) mag else -mag
-                    }
-                    smoothed += (rawNorm - smoothed) * 0.08f
-                    tiltPanNorm = smoothed
+                    smoothedX += (mapAxis(rawX, fullTiltSin) - smoothedX) * 0.08f
+                    smoothedY += (mapAxis(rawY, fullTiltSin) - smoothedY) * 0.08f
+                    tiltPanNorm = smoothedX
+                    tiltPitchNorm = smoothedY
                 }
 
                 override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
@@ -1543,47 +1558,15 @@ private fun FullscreenVideoOverlay(
 
         if (player != null) {
             if (is3dTiltMode) {
-                // Full-height TextureView sized to true widescreen aspect ratio;
-                // tilting phone left/right smoothly pans across the full width with subtle 3D perspective.
-                val safeAspect = videoAspect.coerceIn(0.5f, 3.0f)
-                val fullWidthDp = (boxH * safeAspect).coerceAtLeast(boxW)
-                val fullWidthPx = with(LocalDensity.current) { fullWidthDp.toPx() }
-                val maxPanPx = ((fullWidthPx - boxWPx) / 2f).coerceAtLeast(0f)
-
-                var textureViewRef by remember { mutableStateOf<TextureView?>(null) }
-                DisposableEffect(player) {
-                    onDispose {
-                        textureViewRef?.let { tv -> player.clearVideoTextureView(tv) }
-                    }
-                }
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AndroidView(
-                        factory = { ctx ->
-                            TextureView(ctx).apply {
-                                textureViewRef = this
-                                player.setVideoTextureView(this)
-                            }
-                        },
-                        update = { tv ->
-                            if (textureViewRef !== tv) {
-                                textureViewRef = tv
-                                player.setVideoTextureView(tv)
-                            }
-                        },
-                        modifier = Modifier
-                            .requiredSize(width = fullWidthDp, height = boxH)
-                            .graphicsLayer {
-                                // Stretch flush edge-to-edge with 1% overscan bleed (zero black gaps at any tilt angle)
-                                scaleX = 1.01f
-                                scaleY = 1.01f
-                                translationX = tiltPanNorm * maxPanPx
-                                rotationY = 0f
-                            }
-                    )
-                }
+                // OpenGL ES 2.0 3D Concave Cylindrical Theater Surface with 2.5D luminance depth parallax
+                ConcaveVideoView(
+                    player = player,
+                    videoAspect = videoAspect,
+                    tiltX = tiltPanNorm,
+                    tiltY = tiltPitchNorm,
+                    curveDepth = video3dCurve,
+                    modifier = Modifier.fillMaxSize()
+                )
             } else {
                 val targetResize = when (videoFitMode) {
                     1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
