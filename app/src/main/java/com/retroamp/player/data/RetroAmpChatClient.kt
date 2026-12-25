@@ -66,7 +66,7 @@ class ChatSessionExpiredException(message: String) : IllegalStateException(messa
 
 object RetroAmpChatClient {
 
-    private const val USER_AGENT = "Retro-Amp/1.8.2 (Android)"
+    private const val USER_AGENT = "Retro-Amp/2.0.0 (Android)"
     private const val CONNECT_TIMEOUT_MS = 10_000
     private const val READ_TIMEOUT_MS = 12_000
 

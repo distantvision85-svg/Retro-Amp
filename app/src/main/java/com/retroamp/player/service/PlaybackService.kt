@@ -1,22 +1,17 @@
 package com.retroamp.player.service
 
-import com.retroamp.player.data.RetroAmpPrefs
-
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import androidx.annotation.OptIn
-import androidx.core.app.NotificationCompat
-import androidx.core.app.ServiceCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -24,11 +19,11 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.ShuffleOrder
-import androidx.media3.session.MediaSession
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
-import androidx.media3.session.MediaStyleNotificationHelper
 import com.retroamp.player.MainActivity
+import com.retroamp.player.data.RetroAmpPrefs
 import java.util.Random
 
 class PlaybackService : MediaSessionService() {
@@ -39,15 +34,10 @@ class PlaybackService : MediaSessionService() {
     private val servicePlayerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             BassHapticEngine.setPlaying(isPlaying)
-            updateForegroundNotification()
         }
 
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
             BassHapticEngine.attachAudioSession(audioSessionId)
-        }
-
-        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            updateForegroundNotification()
         }
     }
 
@@ -61,9 +51,6 @@ class PlaybackService : MediaSessionService() {
             RetroAmpPrefs.getBassHapticIntensity(this),
             RetroAmpPrefs.getBassHapticMode(this),
             RetroAmpPrefs.getBassHapticDelayMs(this),
-            RetroAmpPrefs.getBassHapticResonance(this),
-            RetroAmpPrefs.getBassHapticResonanceHz(this),
-            RetroAmpPrefs.getBassHapticThudPunch(this),
             RetroAmpPrefs.getBassHapticNativeDsp(this)
         )
         setMediaNotificationProvider(
@@ -116,51 +103,24 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(sessionPendingIntent)
             .build()
-
-        promoteToForeground("Retro-Amp Ready", false)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
         return mediaSession
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        super.onStartCommand(intent, flags, startId)
-        val p = exoPlayer
-        when (intent?.action) {
-            ACTION_PREV -> p?.let {
-                if (it.currentPosition > 3000L) {
-                    it.seekTo(0)
-                } else if (it.hasPreviousMediaItem()) {
-                    it.seekToPreviousMediaItem()
-                } else {
-                    it.seekTo(0)
-                }
-            }
-            ACTION_TOGGLE_PLAY -> p?.let {
-                if (it.isPlaying) it.pause() else it.play()
-            }
-            ACTION_NEXT -> p?.let {
-                if (it.hasNextMediaItem()) {
-                    it.seekToNextMediaItem()
-                } else if (it.mediaItemCount > 0) {
-                    it.seekToDefaultPosition(0)
-                }
-            }
-        }
-        updateForegroundNotification()
-        return START_STICKY
-    }
-
     override fun onTaskRemoved(rootIntent: Intent?) {
-        // Stay running when screen is off, Back is pressed, or switching apps;
-        // stop cleanly only when the user explicitly closes the app from Recents.
-        mediaSession?.player?.stop()
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        // Keep background playback alive when actively playing; stop cleanly when idle/paused
+        val player = mediaSession?.player
+        if (player == null || !player.playWhenReady || player.mediaItemCount == 0 ||
+            player.playbackState == Player.STATE_ENDED
+        ) {
+            stopSelf()
+        }
     }
 
     override fun onDestroy() {
+        cancelSleepTimer()
         if (activePlayerRef === exoPlayer) {
             activePlayerRef = null
         }
@@ -193,83 +153,48 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    private fun updateForegroundNotification() {
-        val player = mediaSession?.player
-        val title = player?.currentMediaItem?.mediaMetadata?.title?.toString()?.takeIf { it.isNotBlank() }
-            ?: "Retro-Amp"
-        val playing = player?.isPlaying == true
-        promoteToForeground(title, playing)
-    }
-
-    private fun actionPendingIntent(action: String, requestCode: Int): PendingIntent {
-        val i = Intent(this, PlaybackService::class.java).setAction(action)
-        return PendingIntent.getService(
-            this,
-            requestCode,
-            i,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-    }
-
-    @OptIn(UnstableApi::class)
-    private fun promoteToForeground(title: String, isPlaying: Boolean) {
-        val launchIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val contentIntent = PendingIntent.getActivity(
-            this,
-            1,
-            launchIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
-        val statusText = if (isPlaying) "Playing in background" else "Paused — tap to open"
-        val playPauseIcon = if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
-        val playPauseLabel = if (isPlaying) "Pause" else "Play"
-
-        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(title)
-            .setContentText(statusText)
-            .setSmallIcon(playPauseIcon)
-            .setContentIntent(contentIntent)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setSilent(true)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .addAction(android.R.drawable.ic_media_previous, "Previous", actionPendingIntent(ACTION_PREV, 10))
-            .addAction(playPauseIcon, playPauseLabel, actionPendingIntent(ACTION_TOGGLE_PLAY, 11))
-            .addAction(android.R.drawable.ic_media_next, "Next", actionPendingIntent(ACTION_NEXT, 12))
-
-        mediaSession?.let { session ->
-            builder.setStyle(
-                MediaStyleNotificationHelper.MediaStyle(session)
-                    .setShowActionsInCompactView(0, 1, 2)
-            )
-        }
-
-        val notification: Notification = builder.build()
-
-        try {
-            val fgType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-            } else {
-                0
-            }
-            ServiceCompat.startForeground(this, NOTIF_ID, notification, fgType)
-        } catch (_: Exception) {
-            // Safe fallback if OS background start restriction transiently blocks promotion
-        }
-    }
-
     companion object {
         private const val CHANNEL_ID = "retro_amp_playback_channel"
         private const val NOTIF_ID = 1001
-        const val ACTION_PREV = "com.retroamp.player.ACTION_PREV"
-        const val ACTION_TOGGLE_PLAY = "com.retroamp.player.ACTION_TOGGLE_PLAY"
-        const val ACTION_NEXT = "com.retroamp.player.ACTION_NEXT"
 
         @Volatile
         private var activePlayerRef: ExoPlayer? = null
+
+        private val sleepHandler = Handler(Looper.getMainLooper())
+        @Volatile
+        private var sleepDeadlineElapsedMs: Long = 0L
+        private val sleepExpireRunnable = Runnable {
+            sleepDeadlineElapsedMs = 0L
+            val player = activePlayerRef
+            if (player != null) {
+                Handler(player.applicationLooper).post {
+                    player.pause()
+                }
+            }
+        }
+
+        fun setSleepTimerMinutes(minutes: Int) {
+            sleepHandler.removeCallbacks(sleepExpireRunnable)
+            if (minutes <= 0) {
+                sleepDeadlineElapsedMs = 0L
+                return
+            }
+            val delayMs = minutes.toLong() * 60_000L
+            sleepDeadlineElapsedMs = SystemClock.elapsedRealtime() + delayMs
+            sleepHandler.postDelayed(sleepExpireRunnable, delayMs)
+        }
+
+        fun cancelSleepTimer() {
+            sleepHandler.removeCallbacks(sleepExpireRunnable)
+            sleepDeadlineElapsedMs = 0L
+        }
+
+        fun getSleepTimerRemainingSec(): Int {
+            val deadline = sleepDeadlineElapsedMs
+            if (deadline <= 0L) return 0
+            val remMs = deadline - SystemClock.elapsedRealtime()
+            return if (remMs <= 0L) 0 else ((remMs + 999L) / 1000L).toInt()
+        }
 
         /**
          * Generates a fresh Fisher-Yates shuffle order on the active ExoPlayer,

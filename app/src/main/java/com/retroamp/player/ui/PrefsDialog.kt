@@ -49,10 +49,6 @@ fun PrefsDialog(
     bassHapticIntensity: Float,
     bassHapticMode: Int,
     bassHapticDelayMs: Int,
-    bassHapticResonance: Int,
-    bassHapticResonanceHz: Int,
-    bassHapticThudPunch: Boolean,
-    bassHapticThudAvailable: Boolean,
     bassHapticNativeDsp: Boolean,
     bassHapticNativeAvailable: Boolean,
     playbackSpeed: Float,
@@ -68,6 +64,7 @@ fun PrefsDialog(
     visColorMode: Int,
     visParticlesMode: Int,
     vis3dMode: Boolean,
+    copyLocalFiles: Boolean,
     offlineStorageMb: String,
     batteryUnrestricted: Boolean,
     totalLibraryTracks: Int,
@@ -86,9 +83,6 @@ fun PrefsDialog(
     onSelectBassHapticIntensity: (Float) -> Unit,
     onSelectBassHapticMode: (Int) -> Unit,
     onChangeBassHapticDelayMs: (Int) -> Unit,
-    onSelectBassHapticResonance: (Int) -> Unit,
-    onChangeBassHapticResonanceHz: (Int) -> Unit,
-    onToggleBassHapticThudPunch: () -> Unit,
     onToggleBassHapticNativeDsp: () -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
@@ -103,6 +97,7 @@ fun PrefsDialog(
     onSelectVisColorMode: (Int) -> Unit,
     onSelectVisParticlesMode: (Int) -> Unit,
     onToggleVis3dMode: () -> Unit,
+    onToggleCopyLocalFiles: () -> Unit,
     onVerifyLibrary: () -> Unit,
     onResetEq: () -> Unit,
     onRequestBatteryUnrestricted: () -> Unit,
@@ -824,6 +819,13 @@ fun PrefsDialog(
                         fontSize = 10.sp
                     )
                 }
+                RetroAmpButton(
+                    label = if (copyLocalFiles) "LOCAL IMPORT: COPY OFFLINE (DUPES STORAGE)" else "LOCAL IMPORT: DIRECT URI (ZERO COPY)",
+                    active = !copyLocalFiles,
+                    onClick = onToggleCopyLocalFiles,
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 9.sp
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)

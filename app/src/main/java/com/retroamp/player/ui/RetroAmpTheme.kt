@@ -13,6 +13,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -407,10 +411,15 @@ fun RetroAmpButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     active: Boolean = false,
-    fontSize: TextUnit = 12.sp
+    fontSize: TextUnit = 12.sp,
+    contentDescriptionText: String = label
 ) {
     Box(
         modifier = modifier
+            .semantics {
+                contentDescription = contentDescriptionText
+                role = Role.Button
+            }
             .background(if (active) RetroAmpColors.TitleBarActive else RetroAmpColors.ButtonFace)
             .retroAmpBevel(recessed = active)
             .clickable(onClick = onClick)

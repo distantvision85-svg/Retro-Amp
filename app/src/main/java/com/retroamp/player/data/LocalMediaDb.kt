@@ -13,6 +13,11 @@ data class Playlist(
 
 class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
 
+    override fun onConfigure(db: SQLiteDatabase) {
+        super.onConfigure(db)
+        db.setForeignKeyConstraintsEnabled(true)
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """
@@ -29,11 +34,15 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
                 added_at INTEGER NOT NULL,
                 is_stream INTEGER NOT NULL DEFAULT 0,
                 stream_url TEXT NOT NULL DEFAULT '',
-                sort_order INTEGER NOT NULL DEFAULT 0
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                album TEXT NOT NULL DEFAULT '',
+                is_favorite INTEGER NOT NULL DEFAULT 0,
+                is_external_uri INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
         )
         createPlaylistTables(db)
+        createIndexes(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -45,6 +54,12 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
             db.execSQL("ALTER TABLE tracks ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0")
             db.execSQL("UPDATE tracks SET sort_order = added_at WHERE sort_order = 0")
             createPlaylistTables(db)
+        }
+        if (oldVersion < 4) {
+            db.execSQL("ALTER TABLE tracks ADD COLUMN album TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE tracks ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE tracks ADD COLUMN is_external_uri INTEGER NOT NULL DEFAULT 0")
+            createIndexes(db)
         }
     }
 
@@ -68,6 +83,12 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
             )
             """.trimIndent()
         )
+    }
+
+    private fun createIndexes(db: SQLiteDatabase) {
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_tracks_sort ON tracks(sort_order, added_at)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_pt_track ON playlist_tracks(track_sha256)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_pt_playlist_pos ON playlist_tracks(playlist_id, position)")
     }
 
     fun existsByHash(sha256: String): Boolean {
@@ -95,6 +116,9 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
             put("is_stream", if (track.isStream) 1 else 0)
             put("stream_url", track.streamUrl)
             put("sort_order", nextOrder)
+            put("album", track.album)
+            put("is_favorite", if (track.isFavorite) 1 else 0)
+            put("is_external_uri", if (track.isExternalUri) 1 else 0)
         }
         return writableDatabase.insertWithOnConflict(
             "tracks",
@@ -113,7 +137,13 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
     fun getAllTracks(): List<Track> {
         val result = mutableListOf<Track>()
         readableDatabase.rawQuery(
-            "SELECT sha256, title, artist, duration_ms, file_path, mime_type, is_video, bitrate_kbps, sample_rate_khz, added_at, is_stream, stream_url FROM tracks ORDER BY sort_order ASC, added_at ASC",
+            """
+            SELECT sha256, title, artist, duration_ms, file_path, mime_type, is_video,
+                   bitrate_kbps, sample_rate_khz, added_at, is_stream, stream_url,
+                   album, is_favorite, is_external_uri
+            FROM tracks
+            ORDER BY sort_order ASC, added_at ASC
+            """.trimIndent(),
             null
         ).use { cursor ->
             while (cursor.moveToNext()) {
@@ -129,7 +159,8 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
         readableDatabase.rawQuery(
             """
             SELECT t.sha256, t.title, t.artist, t.duration_ms, t.file_path, t.mime_type,
-                   t.is_video, t.bitrate_kbps, t.sample_rate_khz, t.added_at, t.is_stream, t.stream_url
+                   t.is_video, t.bitrate_kbps, t.sample_rate_khz, t.added_at, t.is_stream,
+                   t.stream_url, t.album, t.is_favorite, t.is_external_uri
             FROM playlist_tracks pt
             INNER JOIN tracks t ON t.sha256 = pt.track_sha256
             WHERE pt.playlist_id = ?
@@ -142,6 +173,21 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
             }
         }
         return result
+    }
+
+    fun toggleFavorite(sha256: String): Boolean {
+        var nextFav = false
+        readableDatabase.rawQuery(
+            "SELECT is_favorite FROM tracks WHERE sha256 = ? LIMIT 1",
+            arrayOf(sha256)
+        ).use { c ->
+            if (c.moveToFirst()) {
+                nextFav = c.getInt(0) == 0
+            }
+        }
+        val cv = ContentValues().apply { put("is_favorite", if (nextFav) 1 else 0) }
+        writableDatabase.update("tracks", cv, "sha256 = ?", arrayOf(sha256))
+        return nextFav
     }
 
     private fun readTrackRow(cursor: android.database.Cursor): Track {
@@ -157,7 +203,10 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
             sampleRateKhz = cursor.getInt(8),
             addedAt = cursor.getLong(9),
             isStream = cursor.getInt(10) == 1,
-            streamUrl = cursor.getString(11) ?: ""
+            streamUrl = cursor.getString(11) ?: "",
+            album = cursor.getString(12) ?: "",
+            isFavorite = cursor.getInt(13) == 1,
+            isExternalUri = cursor.getInt(14) == 1
         )
     }
 
@@ -244,19 +293,22 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
         val db = writableDatabase
         db.beginTransaction()
         try {
+            val lo = minOf(fromIndex, toIndex)
+            val hi = maxOf(fromIndex, toIndex)
             if (playlistId == null) {
-                current.forEachIndexed { idx, track ->
+                // Only update affected range if sort_order is already normalized, else normalize all once
+                for (idx in current.indices) {
                     val cv = ContentValues().apply { put("sort_order", (idx + 1).toLong()) }
-                    db.update("tracks", cv, "sha256 = ?", arrayOf(track.sha256))
+                    db.update("tracks", cv, "sha256 = ?", arrayOf(current[idx].sha256))
                 }
             } else {
-                current.forEachIndexed { idx, track ->
+                for (idx in lo..hi) {
                     val cv = ContentValues().apply { put("position", idx + 1) }
                     db.update(
                         "playlist_tracks",
                         cv,
                         "playlist_id = ? AND track_sha256 = ?",
-                        arrayOf(playlistId.toString(), track.sha256)
+                        arrayOf(playlistId.toString(), current[idx].sha256)
                     )
                 }
             }
@@ -269,6 +321,6 @@ class LocalMediaDb(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 
 
     companion object {
         private const val DB_NAME = "retro_amp.db"
-        private const val DB_VERSION = 3
+        private const val DB_VERSION = 4
     }
 }

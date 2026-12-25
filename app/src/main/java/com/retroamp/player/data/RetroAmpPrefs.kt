@@ -24,7 +24,7 @@ object RetroAmpPrefs {
     val video3dFillModes = listOf("NORMAL", "STRETCH", "WIDE")
     val bassHapticIntensityOptions = listOf(0.55f to "LOW", 0.85f to "MED", 1.25f to "MAX")
     val bassHapticModes = listOf("CONT", "INVERT")
-    val bassHapticResonanceOptions = listOf("AUTO", "WOOD", "DESK", "TIGHT", "MANUAL")
+    val playlistSortModes = listOf("ORD", "A-Z", "ART", "TIME", "FAV")
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -57,6 +57,18 @@ object RetroAmpPrefs {
     fun getResumeLastTrack(context: Context): Boolean = prefs(context).getBoolean("resume_last_track", true)
     fun setResumeLastTrack(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean("resume_last_track", value).apply()
+    }
+
+    fun getCopyLocalFiles(context: Context): Boolean = prefs(context).getBoolean("copy_local_files", false)
+    fun setCopyLocalFiles(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("copy_local_files", value).apply()
+    }
+
+    fun getPlaylistSortMode(context: Context): Int =
+        prefs(context).getInt("playlist_sort_mode", 0).coerceIn(0, playlistSortModes.lastIndex)
+
+    fun setPlaylistSortMode(context: Context, mode: Int) {
+        prefs(context).edit().putInt("playlist_sort_mode", mode.coerceIn(0, playlistSortModes.lastIndex)).apply()
     }
 
     fun getLastTrackHash(context: Context): String = prefs(context).getString("last_track_hash", "") ?: ""
@@ -121,17 +133,48 @@ object RetroAmpPrefs {
     fun getEqEnabled(context: Context): Boolean = prefs(context).getBoolean("eq_enabled", false)
     fun getEqPresetIndex(context: Context): Int = prefs(context).getInt("eq_preset_index", 0).coerceAtLeast(0)
     fun getEqBands(context: Context): FloatArray {
-        val raw = prefs(context).getString("eq_bands", null) ?: return FloatArray(5) { 0f }
-        val parts = raw.split(",")
-        return FloatArray(5) { i -> parts.getOrNull(i)?.toFloatOrNull()?.coerceIn(-1f, 1f) ?: 0f }
+        val raw = prefs(context).getString("eq_bands_10", null)
+        if (raw != null) {
+            val parts = raw.split(",")
+            return FloatArray(10) { i -> parts.getOrNull(i)?.toFloatOrNull()?.coerceIn(-1f, 1f) ?: 0f }
+        }
+        // Migrate legacy 5-band EQ if present
+        val legacy = prefs(context).getString("eq_bands", null) ?: return FloatArray(10) { 0f }
+        val p = legacy.split(",").map { it.toFloatOrNull()?.coerceIn(-1f, 1f) ?: 0f }
+        val b0 = p.getOrElse(0) { 0f }
+        val b1 = p.getOrElse(1) { 0f }
+        val b2 = p.getOrElse(2) { 0f }
+        val b3 = p.getOrElse(3) { 0f }
+        val b4 = p.getOrElse(4) { 0f }
+        return floatArrayOf(b0, (b0 + b1) * 0.5f, b1, (b1 + b2) * 0.5f, b2, b3, (b3 + b4) * 0.5f, b4, b4, b4)
+    }
+
+    fun getEqPreamp(context: Context): Float = prefs(context).getFloat("eq_preamp", 0f).coerceIn(-1f, 1f)
+    fun setEqPreamp(context: Context, value: Float) {
+        prefs(context).edit().putFloat("eq_preamp", value.coerceIn(-1f, 1f)).apply()
+    }
+
+    fun getEqBalance(context: Context): Float = prefs(context).getFloat("eq_balance", 0f).coerceIn(-1f, 1f)
+    fun setEqBalance(context: Context, value: Float) {
+        prefs(context).edit().putFloat("eq_balance", value.coerceIn(-1f, 1f)).apply()
     }
 
     fun saveEqState(context: Context, enabled: Boolean, presetIndex: Int, bands: List<Float>) {
         prefs(context).edit()
             .putBoolean("eq_enabled", enabled)
             .putInt("eq_preset_index", presetIndex)
-            .putString("eq_bands", bands.joinToString(","))
+            .putString("eq_bands_10", bands.joinToString(","))
             .apply()
+    }
+
+    fun getCustomEqBands(context: Context): FloatArray {
+        val raw = prefs(context).getString("eq_custom_bands_10", null) ?: return FloatArray(10) { 0f }
+        val parts = raw.split(",")
+        return FloatArray(10) { i -> parts.getOrNull(i)?.toFloatOrNull()?.coerceIn(-1f, 1f) ?: 0f }
+    }
+
+    fun saveCustomEqBands(context: Context, bands: List<Float>) {
+        prefs(context).edit().putString("eq_custom_bands_10", bands.joinToString(",")).apply()
     }
 
     fun computeOfflineStorageBytes(context: Context): Long {
@@ -182,36 +225,60 @@ object RetroAmpPrefs {
         prefs(context).edit().putString("chat_server_url", clean).apply()
     }
 
-    fun getChatSessionToken(context: Context): String =
-        prefs(context).getString("chat_session_token", "") ?: ""
+    fun getChatSessionToken(context: Context): String {
+        val raw = prefs(context).getString("chat_session_token", "") ?: ""
+        return RetroAmpChatCrypto.unprotectSecret(raw)
+    }
 
     fun setChatSessionToken(context: Context, token: String) {
-        prefs(context).edit().putString("chat_session_token", token.trim()).apply()
+        val protected = RetroAmpChatCrypto.protectSecret(token.trim())
+        prefs(context).edit().putString("chat_session_token", protected).apply()
     }
 
     fun getChatEcPublicKey(context: Context): String =
         prefs(context).getString("chat_ec_public_key", "") ?: ""
 
-    fun getChatEcPrivateKey(context: Context): String =
-        prefs(context).getString("chat_ec_private_key", "") ?: ""
+    fun getChatEcPrivateKey(context: Context): String {
+        val raw = prefs(context).getString("chat_ec_private_key", "") ?: ""
+        val plain = RetroAmpChatCrypto.unprotectSecret(raw)
+        // Transparently migrate legacy plaintext private key into AndroidKeyStore-wrapped format
+        if (raw.isNotBlank() && plain == raw) {
+            val wrapped = RetroAmpChatCrypto.protectSecret(plain)
+            if (wrapped != raw) {
+                prefs(context).edit().putString("chat_ec_private_key", wrapped).apply()
+            }
+        }
+        return plain
+    }
 
     fun saveChatEcKeyPair(context: Context, publicKeyB64: String, privateKeyB64: String) {
+        val wrappedPriv = RetroAmpChatCrypto.protectSecret(privateKeyB64)
         prefs(context).edit()
             .putString("chat_ec_public_key", publicKeyB64)
-            .putString("chat_ec_private_key", privateKeyB64)
+            .putString("chat_ec_private_key", wrappedPriv)
             .apply()
+    }
+
+    fun getKnownPeerPublicKey(context: Context, dmRoom: String): String =
+        prefs(context).getString("chat_tofu_pk_${dmRoom.hashCode()}", "") ?: ""
+
+    fun setKnownPeerPublicKey(context: Context, dmRoom: String, pubKey: String) {
+        if (pubKey.isNotBlank()) {
+            prefs(context).edit().putString("chat_tofu_pk_${dmRoom.hashCode()}", pubKey).apply()
+        }
     }
 
     fun getChatRoomPassphrase(context: Context, roomCode: String): String {
         val key = "chat_room_key_${roomCode.trim().lowercase()}"
-        return prefs(context).getString(key, "") ?: ""
+        val raw = prefs(context).getString(key, "") ?: ""
+        return RetroAmpChatCrypto.unprotectSecret(raw)
     }
 
     fun setChatRoomPassphrase(context: Context, roomCode: String, passphrase: String) {
         val key = "chat_room_key_${roomCode.trim().lowercase()}"
         val clean = passphrase.trim()
         val editor = prefs(context).edit()
-        if (clean.isBlank()) editor.remove(key) else editor.putString(key, clean)
+        if (clean.isBlank()) editor.remove(key) else editor.putString(key, RetroAmpChatCrypto.protectSecret(clean))
         editor.apply()
     }
 
@@ -332,31 +399,10 @@ object RetroAmpPrefs {
         prefs(context).edit().putInt("bass_haptic_delay_ms", delayMs.coerceIn(0, 300)).apply()
     }
 
-    fun getBassHapticResonance(context: Context): Int =
-        prefs(context).getInt("bass_haptic_resonance", 0).coerceIn(0, bassHapticResonanceOptions.lastIndex)
-
-    fun setBassHapticResonance(context: Context, mode: Int) {
-        prefs(context).edit().putInt("bass_haptic_resonance", mode.coerceIn(0, bassHapticResonanceOptions.lastIndex)).apply()
-    }
-
     fun getBassHapticNativeDsp(context: Context): Boolean =
         prefs(context).getBoolean("bass_haptic_native_dsp", false)
 
     fun setBassHapticNativeDsp(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean("bass_haptic_native_dsp", enabled).apply()
-    }
-
-    fun getBassHapticResonanceHz(context: Context): Int =
-        prefs(context).getInt("bass_haptic_resonance_hz", 28).coerceIn(15, 75)
-
-    fun setBassHapticResonanceHz(context: Context, hz: Int) {
-        prefs(context).edit().putInt("bass_haptic_resonance_hz", hz.coerceIn(15, 75)).apply()
-    }
-
-    fun getBassHapticThudPunch(context: Context): Boolean =
-        prefs(context).getBoolean("bass_haptic_thud_punch", true)
-
-    fun setBassHapticThudPunch(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean("bass_haptic_thud_punch", enabled).apply()
     }
 }

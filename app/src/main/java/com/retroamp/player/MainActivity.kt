@@ -137,14 +137,14 @@ class MainActivity : ComponentActivity() {
     private var bassHapticIntensity by mutableFloatStateOf(0.85f)
     private var bassHapticMode by mutableIntStateOf(1)
     private var bassHapticDelayMs by mutableIntStateOf(90)
-    private var bassHapticResonance by mutableIntStateOf(0)
-    private var bassHapticResonanceHz by mutableIntStateOf(28)
-    private var bassHapticThudPunch by mutableStateOf(true)
-    private var bassHapticThudAvailable by mutableStateOf(false)
+    private var isActivityStarted by mutableStateOf(false)
+    private var copyLocalFiles by mutableStateOf(false)
+    private var eqPreamp by mutableFloatStateOf(0f)
+    private var stereoBalance by mutableFloatStateOf(0f)
+    private var playlistSortMode by mutableIntStateOf(0)
     private var bassHapticNativeDsp by mutableStateOf(false)
     private val bassHapticNativeAvailable: Boolean by lazy { BassHapticEngine.isNativeDspSupported() }
     private var playbackSpeed by mutableFloatStateOf(1.0f)
-    private var sleepTimerEndMs by mutableLongStateOf(0L)
     private var sleepTimerMinutesRemaining by mutableIntStateOf(0)
     private var keepScreenAwake by mutableStateOf(true)
     private var resumeLastTrack by mutableStateOf(true)
@@ -171,7 +171,7 @@ class MainActivity : ComponentActivity() {
     private var deviceMediaFiles by mutableStateOf<List<DeviceMediaFile>>(emptyList())
     private var isScanningDevice by mutableStateOf(false)
 
-    private val presetNames = AudioEqController.presets.keys.toList()
+    private val presetNames = AudioEqController.presets.keys.toList() + "CUSTOM"
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -241,9 +241,6 @@ class MainActivity : ComponentActivity() {
         bassHapticIntensity = RetroAmpPrefs.getBassHapticIntensity(this)
         bassHapticMode = RetroAmpPrefs.getBassHapticMode(this)
         bassHapticDelayMs = RetroAmpPrefs.getBassHapticDelayMs(this)
-        bassHapticResonance = RetroAmpPrefs.getBassHapticResonance(this)
-        bassHapticResonanceHz = RetroAmpPrefs.getBassHapticResonanceHz(this)
-        bassHapticThudPunch = RetroAmpPrefs.getBassHapticThudPunch(this)
         bassHapticNativeDsp = RetroAmpPrefs.getBassHapticNativeDsp(this)
         BassHapticEngine.init(
             this,
@@ -251,12 +248,10 @@ class MainActivity : ComponentActivity() {
             bassHapticIntensity,
             bassHapticMode,
             bassHapticDelayMs,
-            bassHapticResonance,
-            bassHapticResonanceHz,
-            bassHapticThudPunch,
             bassHapticNativeDsp
         )
-        bassHapticThudAvailable = BassHapticEngine.isThudSupported()
+        copyLocalFiles = RetroAmpPrefs.getCopyLocalFiles(this)
+        playlistSortMode = RetroAmpPrefs.getPlaylistSortMode(this)
         RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
         playbackSpeed = RetroAmpPrefs.getPlaybackSpeed(this)
         shuffleEnabled = RetroAmpPrefs.getShuffleEnabled(this)
@@ -275,26 +270,59 @@ class MainActivity : ComponentActivity() {
         visParticlesMode = RetroAmpPrefs.getVisParticlesMode(this)
         vis3dMode = RetroAmpPrefs.getVis3dMode(this)
         val savedEqEnabled = RetroAmpPrefs.getEqEnabled(this)
-        val savedEqPreset = RetroAmpPrefs.getEqPresetIndex(this) % presetNames.size
+        val savedEqPreset = RetroAmpPrefs.getEqPresetIndex(this).coerceIn(0, presetNames.lastIndex)
         val savedEqBands = RetroAmpPrefs.getEqBands(this)
-        savedEqBands.forEachIndexed { idx, v -> AudioEqController.setBandNormalized(idx, v) }
+        val savedEqPreamp = RetroAmpPrefs.getEqPreamp(this)
+        val savedEqBalance = RetroAmpPrefs.getEqBalance(this)
+        AudioEqController.setAllBands(savedEqBands)
+        AudioEqController.setPreampNormalized(savedEqPreamp)
+        AudioEqController.setStereoBalance(savedEqBalance)
         AudioEqController.setEnabled(savedEqEnabled)
         eqEnabled = savedEqEnabled
         eqPresetIndex = savedEqPreset
         eqBandLevels = AudioEqController.normalizedLevels.toList()
+        eqPreamp = savedEqPreamp
+        stereoBalance = savedEqBalance
 
-        val stored = db.getAllTracks()
-        val valid = mutableListOf<Track>()
-        for (t in stored) {
-            if (t.isStream || File(t.filePath).exists()) {
-                valid.add(t)
-            } else {
-                db.deleteTrackByHash(t.sha256)
+        lifecycleScope.launch {
+            val (valid, pls) = withContext(Dispatchers.IO) {
+                val stored = db.getAllTracks()
+                val kept = mutableListOf<Track>()
+                for (t in stored) {
+                    if (MediaImporter.isTrackSourceAvailable(applicationContext, t)) {
+                        kept.add(t)
+                    } else {
+                        db.deleteTrackByHash(t.sha256)
+                    }
+                }
+                kept to db.getPlaylists()
             }
+            allTracks = valid
+            playlists = pls
+            tracks = applyPlaylistSort(valid)
+            controller?.let { c ->
+                if (c.mediaItemCount == 0 && tracks.isNotEmpty()) {
+                    val lastHash = if (resumeLastTrack) RetroAmpPrefs.getLastTrackHash(this@MainActivity) else ""
+                    val resumeIdx = if (lastHash.isNotBlank()) {
+                        tracks.indexOfFirst { it.sha256 == lastHash }.coerceAtLeast(0)
+                    } else {
+                        0
+                    }
+                    val resumePos = if (resumeLastTrack && lastHash.isNotBlank() && tracks.getOrNull(resumeIdx)?.isStream == false) {
+                        RetroAmpPrefs.getLastPositionMs(this@MainActivity)
+                    } else {
+                        0L
+                    }
+                    c.setMediaItems(tracks.map { it.toMediaItem() }, resumeIdx, resumePos)
+                    c.prepare()
+                    if (shuffleEnabled) {
+                        PlaybackService.reshuffle(c.currentMediaItemIndex)
+                    }
+                    syncPlayerIndices(autoOpenVideo = false)
+                }
+            }
+            handleIncomingIntent(intent)
         }
-        allTracks = valid
-        playlists = db.getPlaylists()
-        tracks = valid
 
         batteryUnrestricted = isBatteryUnrestricted()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -352,10 +380,10 @@ class MainActivity : ComponentActivity() {
                 setImmersiveSystemBars(inFullscreen && !fullscreenHudVisible)
             }
 
-            LaunchedEffect(skinId, liveSkinEffect, liveSkinSpeed) {
-                if (skinId != RetroAmpColors.SKIN_LIVE) return@LaunchedEffect
+            LaunchedEffect(isActivityStarted, skinId, liveSkinEffect, liveSkinSpeed) {
+                if (!isActivityStarted || skinId != RetroAmpColors.SKIN_LIVE) return@LaunchedEffect
                 var phase = RetroAmpColors.livePhase
-                while (skinId == RetroAmpColors.SKIN_LIVE) {
+                while (isActivityStarted && skinId == RetroAmpColors.SKIN_LIVE) {
                     RetroAmpColors.applyLiveFrame(liveSkinEffect, phase)
                     delay(45L)
                     phase = (phase + 0.0045f * liveSkinSpeed) % 1f
@@ -372,31 +400,22 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(showChat, chatRoom, chatHandle) {
-                if (!showChat) return@LaunchedEffect
+            LaunchedEffect(isActivityStarted, showChat, chatRoom, chatHandle) {
+                if (!isActivityStarted || !showChat) return@LaunchedEffect
                 chatLatestId = 0L
                 chatMessages = emptyList()
-                while (showChat) {
+                while (isActivityStarted && showChat) {
                     pollChatOnce(fetchDirectory = chatRooms.isEmpty())
                     delay(3500L)
                 }
             }
 
-            LaunchedEffect(sleepTimerEndMs) {
-                while (sleepTimerEndMs > 0L) {
-                    val leftMs = sleepTimerEndMs - System.currentTimeMillis()
-                    if (leftMs <= 0L) {
-                        controller?.pause()
-                        sleepTimerEndMs = 0L
-                        sleepTimerMinutesRemaining = 0
-                        Toast.makeText(this@MainActivity, "Sleep timer finished — playback paused", Toast.LENGTH_SHORT).show()
-                        break
-                    }
-                    sleepTimerMinutesRemaining = ((leftMs + 59999L) / 60000L).toInt().coerceAtLeast(1)
+            LaunchedEffect(isActivityStarted) {
+                if (!isActivityStarted) return@LaunchedEffect
+                while (isActivityStarted) {
+                    val remSec = PlaybackService.getSleepTimerRemainingSec()
+                    sleepTimerMinutesRemaining = if (remSec > 0) ((remSec + 59) / 60).coerceAtLeast(1) else 0
                     delay(5000L)
-                }
-                if (sleepTimerEndMs == 0L) {
-                    sleepTimerMinutesRemaining = 0
                 }
             }
 
@@ -453,16 +472,13 @@ class MainActivity : ComponentActivity() {
                 bassHapticIntensity = bassHapticIntensity,
                 bassHapticMode = bassHapticMode,
                 bassHapticDelayMs = bassHapticDelayMs,
-                bassHapticResonance = bassHapticResonance,
-                bassHapticResonanceHz = bassHapticResonanceHz,
-                bassHapticThudPunch = bassHapticThudPunch,
-                bassHapticThudAvailable = bassHapticThudAvailable,
                 bassHapticNativeDsp = bassHapticNativeDsp,
                 bassHapticNativeAvailable = bassHapticNativeAvailable,
                 playbackSpeed = playbackSpeed,
                 sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
                 keepScreenAwake = keepScreenAwake,
                 resumeLastTrack = resumeLastTrack,
+                copyLocalFiles = copyLocalFiles,
                 offlineStorageMb = offlineStorageMb,
                 batteryUnrestricted = batteryUnrestricted,
                 showPrefsDialog = showPrefsDialog,
@@ -470,6 +486,9 @@ class MainActivity : ComponentActivity() {
                 eqPresetName = presetNames.getOrElse(eqPresetIndex) { "FLAT" },
                 eqBandLabels = eqBandLabels,
                 eqBandLevels = eqBandLevels,
+                eqPreamp = eqPreamp,
+                stereoBalance = stereoBalance,
+                playlistSortMode = playlistSortMode,
                 isImporting = isImporting,
                 pendingDeleteTrack = pendingDeleteTrack,
                 showUrlDialog = showUrlDialog,
@@ -670,50 +689,28 @@ class MainActivity : ComponentActivity() {
                 onToggleBassHaptic = {
                     bassHapticEnabled = !bassHapticEnabled
                     RetroAmpPrefs.setBassHapticEnabled(this@MainActivity, bassHapticEnabled)
-                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticResonance, bassHapticResonanceHz, bassHapticThudPunch, bassHapticNativeDsp)
+                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticNativeDsp)
                     BassHapticEngine.setPlaying(isPlaying)
                 },
                 onSelectBassHapticIntensity = { intensity ->
                     bassHapticIntensity = intensity
                     RetroAmpPrefs.setBassHapticIntensity(this@MainActivity, intensity)
-                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticResonance, bassHapticResonanceHz, bassHapticThudPunch, bassHapticNativeDsp)
+                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticNativeDsp)
                 },
                 onSelectBassHapticMode = { mode ->
                     bassHapticMode = mode
                     RetroAmpPrefs.setBassHapticMode(this@MainActivity, mode)
-                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticResonance, bassHapticResonanceHz, bassHapticThudPunch, bassHapticNativeDsp)
+                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticNativeDsp)
                 },
                 onChangeBassHapticDelayMs = { delayVal ->
                     bassHapticDelayMs = delayVal
                     RetroAmpPrefs.setBassHapticDelayMs(this@MainActivity, delayVal)
-                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticResonance, bassHapticResonanceHz, bassHapticThudPunch, bassHapticNativeDsp)
-                },
-                onSelectBassHapticResonance = { resMode ->
-                    bassHapticResonance = resMode
-                    RetroAmpPrefs.setBassHapticResonance(this@MainActivity, resMode)
-                    when (resMode) {
-                        1 -> { bassHapticResonanceHz = 23; RetroAmpPrefs.setBassHapticResonanceHz(this@MainActivity, 23) }
-                        2 -> { bassHapticResonanceHz = 29; RetroAmpPrefs.setBassHapticResonanceHz(this@MainActivity, 29) }
-                        3 -> { bassHapticResonanceHz = 42; RetroAmpPrefs.setBassHapticResonanceHz(this@MainActivity, 42) }
-                    }
-                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticResonance, bassHapticResonanceHz, bassHapticThudPunch, bassHapticNativeDsp)
-                },
-                onChangeBassHapticResonanceHz = { hzVal ->
-                    bassHapticResonance = 4
-                    bassHapticResonanceHz = hzVal
-                    RetroAmpPrefs.setBassHapticResonance(this@MainActivity, 4)
-                    RetroAmpPrefs.setBassHapticResonanceHz(this@MainActivity, hzVal)
-                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticResonance, bassHapticResonanceHz, bassHapticThudPunch, bassHapticNativeDsp)
-                },
-                onToggleBassHapticThudPunch = {
-                    bassHapticThudPunch = !bassHapticThudPunch
-                    RetroAmpPrefs.setBassHapticThudPunch(this@MainActivity, bassHapticThudPunch)
-                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticResonance, bassHapticResonanceHz, bassHapticThudPunch, bassHapticNativeDsp)
+                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticNativeDsp)
                 },
                 onToggleBassHapticNativeDsp = {
                     bassHapticNativeDsp = !bassHapticNativeDsp
                     RetroAmpPrefs.setBassHapticNativeDsp(this@MainActivity, bassHapticNativeDsp)
-                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticResonance, bassHapticResonanceHz, bassHapticThudPunch, bassHapticNativeDsp)
+                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticNativeDsp)
                 },
                 onSelectSpeed = { sp ->
                     playbackSpeed = sp
@@ -721,11 +718,11 @@ class MainActivity : ComponentActivity() {
                     controller?.setPlaybackSpeed(sp)
                 },
                 onSetSleepTimer = { mins ->
+                    PlaybackService.setSleepTimerMinutes(mins)
                     if (mins <= 0) {
-                        sleepTimerEndMs = 0L
                         sleepTimerMinutesRemaining = 0
+                        Toast.makeText(this@MainActivity, "Sleep timer cancelled", Toast.LENGTH_SHORT).show()
                     } else {
-                        sleepTimerEndMs = System.currentTimeMillis() + mins * 60_000L
                         sleepTimerMinutesRemaining = mins
                         Toast.makeText(this@MainActivity, "Sleep timer set for $mins min", Toast.LENGTH_SHORT).show()
                     }
@@ -774,20 +771,32 @@ class MainActivity : ComponentActivity() {
                     vis3dMode = !vis3dMode
                     RetroAmpPrefs.setVis3dMode(this@MainActivity, vis3dMode)
                 },
+                onToggleCopyLocalFiles = {
+                    copyLocalFiles = !copyLocalFiles
+                    RetroAmpPrefs.setCopyLocalFiles(this@MainActivity, copyLocalFiles)
+                },
                 onVerifyLibrary = { verifyLibraryFiles() },
                 onRequestBatteryUnrestricted = { requestBatteryUnrestricted() },
                 onResetEq = {
                     eqPresetIndex = 0
                     eqBandLevels = AudioEqController.applyPreset("FLAT").toList()
+                    eqPreamp = 0f
+                    stereoBalance = 0f
+                    AudioEqController.setPreampNormalized(0f)
+                    AudioEqController.setStereoBalance(0f)
                     eqEnabled = false
                     AudioEqController.setEnabled(false)
+                    RetroAmpPrefs.setEqPreamp(this@MainActivity, 0f)
+                    RetroAmpPrefs.setEqBalance(this@MainActivity, 0f)
                     RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
-                    Toast.makeText(this@MainActivity, "EQ reset to FLAT", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "EQ & Balance reset to FLAT", Toast.LENGTH_SHORT).show()
                 },
                 onToggleEqWindow = {
                     showEq = !showEq
                     eqBandLabels = AudioEqController.bandLabels
                     eqBandLevels = AudioEqController.normalizedLevels.toList()
+                    eqPreamp = AudioEqController.preampNormalized
+                    stereoBalance = AudioEqController.stereoBalance
                     eqEnabled = AudioEqController.eqEnabled
                 },
                 onToggleEqEnabled = {
@@ -798,7 +807,13 @@ class MainActivity : ComponentActivity() {
                 onCycleEqPreset = {
                     eqPresetIndex = (eqPresetIndex + 1) % presetNames.size
                     val name = presetNames[eqPresetIndex]
-                    eqBandLevels = AudioEqController.applyPreset(name).toList()
+                    if (name == "CUSTOM") {
+                        val custom = RetroAmpPrefs.getCustomEqBands(this@MainActivity)
+                        AudioEqController.setAllBands(custom)
+                        eqBandLevels = AudioEqController.normalizedLevels.toList()
+                    } else {
+                        eqBandLevels = AudioEqController.applyPreset(name).toList()
+                    }
                     if (!eqEnabled) {
                         eqEnabled = true
                         AudioEqController.setEnabled(true)
@@ -814,6 +829,35 @@ class MainActivity : ComponentActivity() {
                     }
                     RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
                 },
+                onEqPreampChange = { value ->
+                    eqPreamp = value
+                    AudioEqController.setPreampNormalized(value)
+                    if (!eqEnabled) {
+                        eqEnabled = true
+                        AudioEqController.setEnabled(true)
+                    }
+                    RetroAmpPrefs.setEqPreamp(this@MainActivity, value)
+                    RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
+                },
+                onStereoBalanceChange = { value ->
+                    stereoBalance = value
+                    AudioEqController.setStereoBalance(value)
+                    RetroAmpPrefs.setEqBalance(this@MainActivity, value)
+                },
+                onSaveCustomEqPreset = {
+                    RetroAmpPrefs.saveCustomEqBands(this@MainActivity, eqBandLevels)
+                    eqPresetIndex = presetNames.indexOf("CUSTOM").coerceAtLeast(0)
+                    RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
+                    Toast.makeText(this@MainActivity, "Saved CUSTOM 10-band EQ preset", Toast.LENGTH_SHORT).show()
+                },
+                onCyclePlaylistSort = {
+                    playlistSortMode = (playlistSortMode + 1) % RetroAmpPrefs.playlistSortModes.size
+                    RetroAmpPrefs.setPlaylistSortMode(this@MainActivity, playlistSortMode)
+                    tracks = applyPlaylistSort(tracks)
+                    syncControllerQueueToActiveTracks(preserveCurrentIfPresent = true)
+                    syncPlayerIndices(autoOpenVideo = false)
+                },
+                onToggleFavorite = { track -> toggleFavoriteTrack(track) },
                 onAddFiles = {
                     if (!isImporting) {
                         filePickerLauncher.launch(arrayOf("audio/*", "video/*"))
@@ -991,7 +1035,19 @@ class MainActivity : ComponentActivity() {
         }, MoreExecutors.directExecutor())
     }
 
+    override fun onStart() {
+        super.onStart()
+        isActivityStarted = true
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
     override fun onStop() {
+        isActivityStarted = false
         // Save playback progress without unbinding MediaController so audio continues
         // seamlessly when screen turns off, Back is pressed, or switching apps.
         controller?.let { c ->
@@ -1043,7 +1099,7 @@ class MainActivity : ComponentActivity() {
         currentIndex = index
         selectedIndex = index
         showVideo = target.isVideo
-        if (target.isVideo) showVis = false
+        if (target.isVideo) { showVis = false; showChat = false }
         if (shuffleEnabled && !queueMatches) {
             PlaybackService.reshuffle(index)
         }
@@ -1123,31 +1179,42 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun addRadioStation(url: String, name: String) {
-        when (val res = MediaImporter.addRadioStream(db, url, name)) {
-            is ImportResult.Added -> {
-                appendTracksToQueue(listOf(res.track))
-                Toast.makeText(this, "Added radio: ${res.track.title}", Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val res = withContext(Dispatchers.IO) {
+                MediaImporter.addRadioStream(db, url, name)
             }
-            is ImportResult.Duplicate -> {
-                Toast.makeText(this, "Station already in playlist", Toast.LENGTH_SHORT).show()
-            }
-            is ImportResult.Failed -> {
-                Toast.makeText(this, "Invalid stream URL", Toast.LENGTH_SHORT).show()
+            when (res) {
+                is ImportResult.Added -> {
+                    appendTracksToQueue(listOf(res.track))
+                    Toast.makeText(this@MainActivity, "Added radio: ${res.track.title}", Toast.LENGTH_SHORT).show()
+                }
+                is ImportResult.Duplicate -> {
+                    Toast.makeText(this@MainActivity, "Station already in playlist", Toast.LENGTH_SHORT).show()
+                }
+                is ImportResult.Failed -> {
+                    Toast.makeText(this@MainActivity, "Invalid stream URL", Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
 
     private fun appendTracksToQueue(newlyAdded: List<Track>) {
-        if (newlyAdded.isNotEmpty() && activePlaylistId != null) {
-            db.addTracksToPlaylist(activePlaylistId!!, newlyAdded.map { it.sha256 })
-        }
-        allTracks = db.getAllTracks()
-        tracks = db.getTracksForPlaylist(activePlaylistId)
-        if (newlyAdded.isNotEmpty()) {
-            controller?.let { c ->
-                val wasEmpty = c.mediaItemCount == 0
-                c.addMediaItems(newlyAdded.map { it.toMediaItem() })
-                if (wasEmpty) c.prepare()
+        val plId = activePlaylistId
+        lifecycleScope.launch {
+            val (all, active) = withContext(Dispatchers.IO) {
+                if (newlyAdded.isNotEmpty() && plId != null) {
+                    db.addTracksToPlaylist(plId, newlyAdded.map { it.sha256 })
+                }
+                db.getAllTracks() to db.getTracksForPlaylist(plId)
+            }
+            allTracks = all
+            tracks = applyPlaylistSort(active)
+            if (newlyAdded.isNotEmpty()) {
+                controller?.let { c ->
+                    val wasEmpty = c.mediaItemCount == 0
+                    c.addMediaItems(newlyAdded.map { it.toMediaItem() })
+                    if (wasEmpty) c.prepare()
+                }
             }
         }
     }
@@ -1190,21 +1257,26 @@ class MainActivity : ComponentActivity() {
 
     private fun confirmDeleteTrack(track: Track) {
         pendingDeleteTrack = null
-        MediaImporter.deleteTrack(db, track)
-        allTracks = db.getAllTracks()
-        tracks = db.getTracksForPlaylist(activePlaylistId)
-
-        controller?.let { c ->
-            for (i in 0 until c.mediaItemCount) {
-                if (c.getMediaItemAt(i).mediaId == track.sha256) {
-                    c.removeMediaItem(i)
-                    break
+        val plId = activePlaylistId
+        lifecycleScope.launch {
+            val (all, active) = withContext(Dispatchers.IO) {
+                MediaImporter.deleteTrack(db, track)
+                db.getAllTracks() to db.getTracksForPlaylist(plId)
+            }
+            allTracks = all
+            tracks = applyPlaylistSort(active)
+            controller?.let { c ->
+                for (i in 0 until c.mediaItemCount) {
+                    if (c.getMediaItemAt(i).mediaId == track.sha256) {
+                        c.removeMediaItem(i)
+                        break
+                    }
                 }
             }
+            selectedIndex = -1
+            syncPlayerIndices(autoOpenVideo = false)
+            Toast.makeText(this@MainActivity, "Deleted: ${track.title}", Toast.LENGTH_SHORT).show()
         }
-        selectedIndex = -1
-        syncPlayerIndices(autoOpenVideo = false)
-        Toast.makeText(this, "Deleted: ${track.title}", Toast.LENGTH_SHORT).show()
     }
 
     private fun togglePreview(item: CatalogItem) {
@@ -1270,18 +1342,23 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun saveRadioCatalogItem(item: CatalogItem) {
-        when (val res = MediaImporter.addRadioStream(db, item.streamUrl, item.title)) {
-            is ImportResult.Added -> {
-                savedItemIds = savedItemIds + item.id
-                appendTracksToQueue(listOf(res.track))
-                Toast.makeText(this, "Saved station: ${res.track.title}", Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val res = withContext(Dispatchers.IO) {
+                MediaImporter.addRadioStream(db, item.streamUrl, item.title)
             }
-            is ImportResult.Duplicate -> {
-                savedItemIds = savedItemIds + item.id
-                Toast.makeText(this, "Station already saved", Toast.LENGTH_SHORT).show()
-            }
-            is ImportResult.Failed -> {
-                Toast.makeText(this, "Invalid stream URL", Toast.LENGTH_SHORT).show()
+            when (res) {
+                is ImportResult.Added -> {
+                    savedItemIds = savedItemIds + item.id
+                    appendTracksToQueue(listOf(res.track))
+                    Toast.makeText(this@MainActivity, "Saved station: ${res.track.title}", Toast.LENGTH_SHORT).show()
+                }
+                is ImportResult.Duplicate -> {
+                    savedItemIds = savedItemIds + item.id
+                    Toast.makeText(this@MainActivity, "Station already saved", Toast.LENGTH_SHORT).show()
+                }
+                is ImportResult.Failed -> {
+                    Toast.makeText(this@MainActivity, "Invalid stream URL", Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
@@ -1302,15 +1379,24 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun createAndSelectPlaylist(name: String) {
-        val id = db.createPlaylist(name)
-        playlists = db.getPlaylists()
-        if (id > 0L) {
-            activePlaylistId = id
-            tracks = db.getTracksForPlaylist(id)
-            selectedIndex = -1
-            Toast.makeText(this, "Created playlist: $name", Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(this, "Playlist already exists", Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val (id, pls, plTracks) = withContext(Dispatchers.IO) {
+                val newId = db.createPlaylist(name)
+                val updatedPls = db.getPlaylists()
+                val items = if (newId > 0L) db.getTracksForPlaylist(newId) else emptyList()
+                Triple(newId, updatedPls, items)
+            }
+            playlists = pls
+            if (id > 0L) {
+                activePlaylistId = id
+                tracks = applyPlaylistSort(plTracks)
+                selectedIndex = -1
+                syncControllerQueueToActiveTracks(preserveCurrentIfPresent = true)
+                syncPlayerIndices(autoOpenVideo = false)
+                Toast.makeText(this@MainActivity, "Created playlist: $name", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this@MainActivity, "Playlist already exists", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -1406,7 +1492,7 @@ class MainActivity : ComponentActivity() {
                 val stored = db.getAllTracks()
                 var rm = 0
                 for (t in stored) {
-                    if (!t.isStream && !File(t.filePath).exists()) {
+                    if (!MediaImporter.isTrackSourceAvailable(applicationContext, t)) {
                         db.deleteTrackByHash(t.sha256)
                         rm++
                     }
@@ -1548,7 +1634,7 @@ class MainActivity : ComponentActivity() {
         )
         if (token.isNotBlank()) {
             RetroAmpPrefs.setChatSessionToken(this, token)
-            chatSessionToken = token
+            runOnUiThread { chatSessionToken = token }
         }
         return token
     }
@@ -1616,11 +1702,25 @@ class MainActivity : ComponentActivity() {
             }
             if (batch.room == chatRoom) {
                 if (batch.peerPublicKey.isNotBlank() && batch.peerPublicKey != chatPeerPublicKey) {
+                    if (room.startsWith("dm:")) {
+                        val knownKey = RetroAmpPrefs.getKnownPeerPublicKey(this, room)
+                        if (knownKey.isNotBlank() && knownKey != batch.peerPublicKey) {
+                            Toast.makeText(
+                                this,
+                                "Security notice: peer encryption key changed for this DM",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                        RetroAmpPrefs.setKnownPeerPublicKey(this, room, batch.peerPublicKey)
+                    }
                     chatPeerPublicKey = batch.peerPublicKey
                 }
                 val effectivePeerPub = batch.peerPublicKey.ifBlank { chatPeerPublicKey }
-                val decrypted = batch.messages.map {
-                    decryptChatMessage(it, room, effectivePeerPub, chatRoomPassphrase)
+                val roomPassSnapshot = chatRoomPassphrase
+                val decrypted = withContext(Dispatchers.Default) {
+                    batch.messages.map {
+                        decryptChatMessage(it, room, effectivePeerPub, roomPassSnapshot)
+                    }
                 }
                 if (chatLatestId == 0L) {
                     chatMessages = decrypted
@@ -1641,12 +1741,14 @@ class MainActivity : ComponentActivity() {
                 val rawDms = withChatSession { token -> RetroAmpChatClient.fetchDms(baseUrl, cid, token) }
                 val myPriv = chatKeyPair?.privateKeyB64.orEmpty()
                 chatRooms = roomsBatch.rooms
-                chatDmThreads = rawDms.map { dm ->
-                    if (RetroAmpChatCrypto.isEncrypted(dm.lastText)) {
-                        val preview = RetroAmpChatCrypto.decryptDm(myPriv, dm.peerPublicKey, dm.room, dm.lastText)
-                        dm.copy(lastText = preview)
-                    } else {
-                        dm
+                chatDmThreads = withContext(Dispatchers.Default) {
+                    rawDms.map { dm ->
+                        if (RetroAmpChatCrypto.isEncrypted(dm.lastText)) {
+                            val preview = RetroAmpChatCrypto.decryptDm(myPriv, dm.peerPublicKey, dm.room, dm.lastText)
+                            dm.copy(lastText = preview)
+                        } else {
+                            dm
+                        }
                     }
                 }
             }
@@ -1721,7 +1823,7 @@ class MainActivity : ComponentActivity() {
     private fun shareNowPlayingToChat() {
         val t = tracks.getOrNull(currentIndex) ?: return
         val title = currentNowPlayingTitle()
-        val url = if (t.isStream) t.filePath else ""
+        val url = if (t.isStream) t.streamUrl else ""
         val room = chatRoom
         val plain = if (url.isNotBlank()) "Listening to a live stream:" else "Currently spinning:"
         lifecycleScope.launch {
@@ -1763,18 +1865,80 @@ class MainActivity : ComponentActivity() {
             }
             when (res) {
                 is ImportResult.Added -> {
-                    appendTracksToQueue(listOf(res.track))
+                    val plId = activePlaylistId
+                    val (all, active) = withContext(Dispatchers.IO) {
+                        if (plId != null) db.addTracksToPlaylist(plId, listOf(res.track.sha256))
+                        db.getAllTracks() to db.getTracksForPlaylist(plId)
+                    }
+                    allTracks = all
+                    tracks = applyPlaylistSort(active)
                     val idx = tracks.indexOfFirst { it.sha256 == res.track.sha256 }
                     if (idx >= 0) playAtIndex(idx)
                     Toast.makeText(this@MainActivity, "Playing shared stream: ${res.track.title}", Toast.LENGTH_SHORT).show()
                 }
                 is ImportResult.Duplicate -> {
-                    val idx = tracks.indexOfFirst { it.filePath == url }
+                    val idx = tracks.indexOfFirst { it.streamUrl == url }
                     if (idx >= 0) playAtIndex(idx)
                     Toast.makeText(this@MainActivity, "Playing: $title", Toast.LENGTH_SHORT).show()
                 }
                 is ImportResult.Failed -> {
                     Toast.makeText(this@MainActivity, "Invalid shared stream URL", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun applyPlaylistSort(list: List<Track>): List<Track> = when (playlistSortMode) {
+        1 -> list.sortedBy { it.title.lowercase() }
+        2 -> list.sortedWith(compareBy<Track> { it.artist.lowercase() }.thenBy { it.title.lowercase() })
+        3 -> list.sortedByDescending { it.durationMs }
+        4 -> list.sortedWith(compareByDescending<Track> { it.isFavorite }.thenBy { it.title.lowercase() })
+        else -> list
+    }
+
+    private fun toggleFavoriteTrack(track: Track) {
+        val plId = activePlaylistId
+        lifecycleScope.launch {
+            val (newFav, all, active) = withContext(Dispatchers.IO) {
+                val fav = db.toggleFavorite(track.sha256)
+                Triple(fav, db.getAllTracks(), db.getTracksForPlaylist(plId))
+            }
+            allTracks = all
+            tracks = applyPlaylistSort(active)
+            Toast.makeText(
+                this@MainActivity,
+                if (newFav) "★ Favorited: ${track.title}" else "Removed favorite: ${track.title}",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun handleIncomingIntent(incoming: Intent?) {
+        if (incoming?.action != Intent.ACTION_VIEW) return
+        val uri = incoming.data ?: return
+        incoming.data = null
+        lifecycleScope.launch {
+            val res = withContext(Dispatchers.IO) {
+                MediaImporter.importUri(applicationContext, db, uri)
+            }
+            when (res) {
+                is ImportResult.Added -> {
+                    val plId = activePlaylistId
+                    val (all, active) = withContext(Dispatchers.IO) {
+                        if (plId != null) db.addTracksToPlaylist(plId, listOf(res.track.sha256))
+                        db.getAllTracks() to db.getTracksForPlaylist(plId)
+                    }
+                    allTracks = all
+                    tracks = applyPlaylistSort(active)
+                    val idx = tracks.indexOfFirst { it.sha256 == res.track.sha256 }
+                    if (idx >= 0) playAtIndex(idx)
+                }
+                is ImportResult.Duplicate -> {
+                    val idx = tracks.indexOfFirst { it.filePath == uri.toString() || it.title.equals(res.fileName.substringBeforeLast("."), ignoreCase = true) }
+                    if (idx >= 0) playAtIndex(idx)
+                }
+                is ImportResult.Failed -> {
+                    Toast.makeText(this@MainActivity, "Could not open media: ${res.fileName}", Toast.LENGTH_SHORT).show()
                 }
             }
         }

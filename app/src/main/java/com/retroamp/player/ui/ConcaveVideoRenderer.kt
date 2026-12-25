@@ -13,6 +13,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import java.nio.ByteBuffer
@@ -62,9 +65,23 @@ fun ConcaveVideoView(
         }
     }
 
-    DisposableEffect(player, glView) {
-        glView.onResume()
+    @Suppress("DEPRECATION")
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(player, glView, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> glView.onResume()
+                Lifecycle.Event.ON_PAUSE -> glView.onPause()
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            glView.onResume()
+        }
         onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
             glView.onPause()
             renderer.detachAndRelease { surface ->
                 player.clearVideoSurface(surface)
@@ -143,6 +160,19 @@ private class ConcaveVideoGlRenderer(
     }
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+        // Release any previous surface/texture resources on EGL context recreation
+        videoSurface?.let { try { it.release() } catch (_: Throwable) {} }
+        videoSurface = null
+        surfaceTexture?.let { try { it.release() } catch (_: Throwable) {} }
+        surfaceTexture = null
+        if (oesTexId != 0) {
+            try { GLES20.glDeleteTextures(1, intArrayOf(oesTexId), 0) } catch (_: Throwable) {}
+            oesTexId = 0
+        }
+        if (program != 0) {
+            try { GLES20.glDeleteProgram(program) } catch (_: Throwable) {}
+            program = 0
+        }
         GLES20.glClearColor(0f, 0f, 0f, 1f)
         program = buildProgram(VERTEX_SHADER, FRAGMENT_SHADER)
         if (program == 0) return

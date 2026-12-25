@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.audiofx.HapticGenerator
 import android.os.Build
+import android.os.SystemClock
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -18,11 +19,11 @@ import kotlin.math.sqrt
 /**
  * Hi-Fi 70 Hz Dual-Band AGC Analog Haptic Engine.
  * - Extracts Sub-Bass Body (30..115 Hz Butterworth LPF) + Rhythmic Mid-Punch (115..350 Hz bandpass)
- *   directly from ExoPlayer's raw PCM stream every ~14 ms (~71 Hz).
+ *   directly from ExoPlayer's post-EQ PCM stream every ~14 ms (~71 Hz).
  * - Applies rolling Auto-Gain Control (AGC) + fast-attack/smooth-release envelope shaping so
  *   both quiet and loud tracks span the full 0..255 tactile dynamic range.
- * - Streams seamless multi-point continuous waveforms via USAGE_ALARM (full-voltage rail that
- *   bypasses Silent/DND) in two true analog modes:
+ * - Streams seamless multi-point continuous waveforms via USAGE_MEDIA (respecting Silent/DND)
+ *   in two true analog modes:
  *     0 = CONT   (Positive analog mirror: 0..255 proportional to live groove)
  *     1 = INVERT (Negative analog sidechain mirror: 255..0 proportional valleys on beats/bass)
  */
@@ -80,8 +81,6 @@ object BassHapticEngine {
 
     fun isEnabled(): Boolean = enabled
 
-    fun isThudSupported(): Boolean = false
-
     fun isNativeDspSupported(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
@@ -100,9 +99,6 @@ object BassHapticEngine {
         initialIntensity: Float,
         initialMode: Int,
         initialDelayMs: Int,
-        @Suppress("UNUSED_PARAMETER") initialResonance: Int = 0,
-        @Suppress("UNUSED_PARAMETER") initialResonanceHz: Int = 28,
-        @Suppress("UNUSED_PARAMETER") initialThudPunch: Boolean = false,
         initialNativeDsp: Boolean = false
     ) {
         val appCtx = context.applicationContext
@@ -129,9 +125,6 @@ object BassHapticEngine {
         intensity: Float,
         mode: Int,
         delayMs: Int,
-        @Suppress("UNUSED_PARAMETER") resonanceMode: Int = 0,
-        @Suppress("UNUSED_PARAMETER") resonanceHz: Int = 28,
-        @Suppress("UNUSED_PARAMETER") thudPunchEnabled: Boolean = false,
         nativeDspEnabled: Boolean = false
     ) {
         this.enabled = enabled
@@ -299,7 +292,7 @@ object BassHapticEngine {
             pos += stepBytes
         }
 
-        val now = System.currentTimeMillis()
+        val now = SystemClock.elapsedRealtime()
         if (now - lastWindowMs < SLICE_MS || accumCount < 24) return
         lastWindowMs = now
 
@@ -315,10 +308,8 @@ object BassHapticEngine {
         val punchFlux = (punchRms - prevPunchRms).coerceAtLeast(0f)
         prevPunchRms = punchRms
 
-        // Dual-band groove energy: 65% sub-bass body + 35% mid-punch + crisp transient accent
         val combined = subRms * 0.65f + punchRms * 0.35f + punchFlux * 0.60f
 
-        // Rolling Auto-Gain Control (~2.5s release, fast attack) so quiet & loud songs use full 0..255 range
         if (combined > agcPeak) {
             agcPeak = agcPeak * 0.78f + combined * 0.22f
         } else {
@@ -326,7 +317,6 @@ object BassHapticEngine {
         }
 
         val rawNorm = (combined / agcPeak).coerceIn(0f, 1.25f)
-        // Fast-attack / smooth-release analog envelope follower
         val coeff = if (rawNorm > smoothEnv) 0.78f else 0.24f
         smoothEnv += (rawNorm - smoothEnv) * coeff
         val shaped = smoothEnv.coerceIn(0f, 1f).toDouble().pow(0.75).toFloat()
@@ -383,19 +373,18 @@ object BassHapticEngine {
     }
 
     private fun runLoop() {
-        // Full-voltage USAGE_ALARM rail: bypasses Silent Mode & Do Not Disturb on Samsung One UI
-        val highPowerVibAttrs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val mediaVibAttrs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             VibrationAttributes.Builder()
-                .setUsage(VibrationAttributes.USAGE_ALARM)
+                .setUsage(VibrationAttributes.USAGE_MEDIA)
                 .build()
         } else {
             null
         }
         @Suppress("DEPRECATION")
-        val legacyAlarmAttrs = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        val legacyMediaAttrs = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build()
         } else {
             null
@@ -412,9 +401,8 @@ object BassHapticEngine {
         while (running && enabled && isPlaying) {
             try {
                 val vib = vibrator ?: break
-                val now = System.currentTimeMillis()
+                val now = SystemClock.elapsedRealtime()
 
-                // Drain due ~14 ms slices from the Sync Delay ring buffer
                 var guard = 0
                 while (guard < RING_SIZE && batchCount < maxBatch) {
                     val slot = ring[readIdx % RING_SIZE]
@@ -429,14 +417,12 @@ object BassHapticEngine {
                     guard++
                 }
 
-                // Dispatch a seamless 70 Hz multi-point waveform chunk every ~56 ms (4 slices)
                 val readyToFlush = (batchCount >= 4) || (batchCount >= 2 && (now - lastDispatchMs) >= 48L)
                 if (readyToFlush) {
                     if (batchMaxFull > 0.012f) {
                         lastAudioMs = now
                         val curMode = mode
                         val n = batchCount
-                        // Leading 0L delay + N x 14ms analog slices + 450ms seamless trailing hold
                         val timings = LongArray(n + 2)
                         val amps = IntArray(n + 2)
                         timings[0] = 0L
@@ -468,11 +454,9 @@ object BassHapticEngine {
                                     if (e > 0.25f) VibrationEffect.DEFAULT_AMPLITUDE else 0
                                 }
                             } else if (curMode == 1) {
-                                // INVERT: Negative analog / sidechain mirror (255 -> proportional valleys -> 0 on heavy hits)
                                 val inv = (1.0f - e * invDepth).coerceIn(0f, 1f)
                                 if (inv < 0.14f) 0 else (inv * maxAmp.toFloat()).toInt().coerceIn(0, 255)
                             } else {
-                                // CONT: Positive analog mirror (0 -> smooth floor -> 255 on peaks)
                                 if (e < 0.04f) 0 else (floorAmp + (e * (maxAmp - floorAmp).toFloat()).toInt()).coerceIn(1, 255)
                             }
                             timings[i + 1] = SLICE_MS
@@ -483,7 +467,7 @@ object BassHapticEngine {
                         amps[n + 1] = lastAmp
 
                         val effect = VibrationEffect.createWaveform(timings, amps, -1)
-                        dispatchEffect(vib, effect, highPowerVibAttrs, legacyAlarmAttrs)
+                        dispatchEffect(vib, effect, mediaVibAttrs, legacyMediaAttrs)
                         motorActive = true
                         lastDispatchMs = now
                     } else if (motorActive && (now - lastAudioMs) > 400L) {
@@ -510,14 +494,14 @@ object BassHapticEngine {
     private fun dispatchEffect(
         vib: Vibrator,
         effect: VibrationEffect,
-        highPowerVibAttrs: VibrationAttributes?,
-        legacyAlarmAttrs: AudioAttributes?
+        mediaVibAttrs: VibrationAttributes?,
+        legacyMediaAttrs: AudioAttributes?
     ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && highPowerVibAttrs != null) {
-            vib.vibrate(effect, highPowerVibAttrs)
-        } else if (legacyAlarmAttrs != null) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && mediaVibAttrs != null) {
+            vib.vibrate(effect, mediaVibAttrs)
+        } else if (legacyMediaAttrs != null) {
             @Suppress("DEPRECATION")
-            vib.vibrate(effect, legacyAlarmAttrs)
+            vib.vibrate(effect, legacyMediaAttrs)
         } else {
             vib.vibrate(effect)
         }

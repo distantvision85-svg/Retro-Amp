@@ -16,35 +16,50 @@ import kotlin.math.sin
 import kotlin.math.tanh
 
 /**
- * Pure in-process 5-band biquad IIR Equalizer wired directly into ExoPlayer's AudioSink.
- * Features clickless ~18 ms per-sample parameter smoothing (biquad coeffs, headroom pre-gain,
- * and wet/dry bypass crossfade) plus a C1-continuous soft-knee limiter to eliminate slider
- * zipper noise and digital clipping static.
+ * Pure in-process 10-band Winamp biquad IIR Equalizer + Preamp + L/R Balance wired directly
+ * into ExoPlayer's AudioSink.
+ * Features clickless ~18 ms per-sample parameter smoothing (biquad coeffs, preamp/headroom gain,
+ * L/R balance, and wet/dry bypass crossfade) plus a C1-continuous soft-knee limiter.
+ * Taps AudioVisAnalyzer and BassHapticEngine post-EQ so visuals and haptics reflect live EQ.
  */
 @OptIn(UnstableApi::class)
 object AudioEqController {
 
-    private val centerFreqsHz = doubleArrayOf(60.0, 230.0, 910.0, 3600.0, 14000.0)
+    const val BAND_COUNT = 10
+    private val centerFreqsHz = doubleArrayOf(
+        60.0, 170.0, 310.0, 600.0, 1000.0, 3000.0, 6000.0, 12000.0, 14000.0, 16000.0
+    )
     private const val MAX_GAIN_DB = 12.0
-    private const val BAND_Q = 1.0
+    private const val BAND_Q = 1.414
 
     @Volatile
     var eqEnabled: Boolean = false
         private set
 
-    val bandLabels: List<String> = listOf("60", "230", "910", "3.6k", "14k")
+    val bandLabels: List<String> = listOf("60", "170", "310", "600", "1k", "3k", "6k", "12k", "14k", "16k")
 
     @Volatile
-    var normalizedLevels: FloatArray = FloatArray(5) { 0f }
+    var normalizedLevels: FloatArray = FloatArray(BAND_COUNT) { 0f }
+        private set
+
+    @Volatile
+    var preampNormalized: Float = 0f
+        private set
+
+    @Volatile
+    var stereoBalance: Float = 0f // -1f = full Left, 0f = Center, +1f = full Right
         private set
 
     val presets: Map<String, FloatArray> = linkedMapOf(
-        "FLAT" to floatArrayOf(0f, 0f, 0f, 0f, 0f),
-        "ROCK" to floatArrayOf(0.55f, 0.25f, -0.15f, 0.35f, 0.65f),
-        "BASS" to floatArrayOf(0.85f, 0.55f, 0.05f, -0.10f, 0.0f),
-        "CLUB" to floatArrayOf(0.35f, 0.50f, 0.30f, 0.20f, 0.15f),
-        "TREBLE" to floatArrayOf(-0.15f, 0.0f, 0.25f, 0.60f, 0.85f),
-        "VOCAL" to floatArrayOf(-0.20f, 0.15f, 0.55f, 0.45f, 0.10f)
+        "FLAT" to floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f),
+        "ROCK" to floatArrayOf(0.55f, 0.35f, 0.15f, -0.15f, -0.10f, 0.25f, 0.50f, 0.65f, 0.65f, 0.60f),
+        "BASS" to floatArrayOf(0.85f, 0.70f, 0.45f, 0.15f, 0.0f, -0.10f, -0.10f, 0.0f, 0.0f, 0.0f),
+        "CLUB" to floatArrayOf(0.25f, 0.40f, 0.50f, 0.35f, 0.25f, 0.20f, 0.15f, 0.10f, 0.10f, 0.05f),
+        "TREBLE" to floatArrayOf(-0.20f, -0.10f, 0.0f, 0.05f, 0.15f, 0.35f, 0.55f, 0.75f, 0.85f, 0.85f),
+        "VOCAL" to floatArrayOf(-0.25f, -0.15f, 0.10f, 0.45f, 0.60f, 0.50f, 0.30f, 0.10f, 0.0f, -0.10f),
+        "POP" to floatArrayOf(-0.10f, 0.20f, 0.40f, 0.45f, 0.30f, -0.05f, -0.10f, -0.10f, 0.15f, 0.25f),
+        "JAZZ" to floatArrayOf(0.30f, 0.20f, 0.05f, 0.15f, -0.10f, -0.10f, 0.15f, 0.30f, 0.40f, 0.45f),
+        "CLASSICAL" to floatArrayOf(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -0.05f, -0.15f, -0.25f, -0.20f, -0.30f)
     )
 
     val audioProcessor: EqualizerAudioProcessor = EqualizerAudioProcessor()
@@ -57,7 +72,7 @@ object AudioEqController {
 
     @Synchronized
     fun setBandNormalized(bandIndex: Int, value: Float) {
-        if (bandIndex !in normalizedLevels.indices) return
+        if (bandIndex !in 0 until BAND_COUNT) return
         val copy = normalizedLevels.copyOf()
         copy[bandIndex] = value.coerceIn(-1f, 1f)
         normalizedLevels = copy
@@ -65,9 +80,28 @@ object AudioEqController {
     }
 
     @Synchronized
+    fun setAllBands(levels: FloatArray) {
+        val copy = FloatArray(BAND_COUNT) { i -> levels.getOrElse(i) { 0f }.coerceIn(-1f, 1f) }
+        normalizedLevels = copy
+        audioProcessor.markDirty()
+    }
+
+    @Synchronized
+    fun setPreampNormalized(value: Float) {
+        preampNormalized = value.coerceIn(-1f, 1f)
+        audioProcessor.markDirty()
+    }
+
+    @Synchronized
+    fun setStereoBalance(value: Float) {
+        stereoBalance = value.coerceIn(-1f, 1f)
+        audioProcessor.markDirty()
+    }
+
+    @Synchronized
     fun applyPreset(name: String): FloatArray {
         val template = presets[name] ?: presets.values.first()
-        val copy = FloatArray(5) { i -> template.getOrElse(i) { 0f }.coerceIn(-1f, 1f) }
+        val copy = FloatArray(BAND_COUNT) { i -> template.getOrElse(i) { 0f }.coerceIn(-1f, 1f) }
         normalizedLevels = copy
         audioProcessor.markDirty()
         return copy.copyOf()
@@ -86,30 +120,34 @@ object AudioEqController {
         @Volatile
         private var coeffsDirty = true
 
-        // Active smoothed coefficients (5 bands x 5 coeffs)
-        private val b0 = DoubleArray(5) { 1.0 }
-        private val b1 = DoubleArray(5) { 0.0 }
-        private val b2 = DoubleArray(5) { 0.0 }
-        private val a1 = DoubleArray(5) { 0.0 }
-        private val a2 = DoubleArray(5) { 0.0 }
+        // Active smoothed coefficients (10 bands x 5 coeffs)
+        private val b0 = DoubleArray(BAND_COUNT) { 1.0 }
+        private val b1 = DoubleArray(BAND_COUNT) { 0.0 }
+        private val b2 = DoubleArray(BAND_COUNT) { 0.0 }
+        private val a1 = DoubleArray(BAND_COUNT) { 0.0 }
+        private val a2 = DoubleArray(BAND_COUNT) { 0.0 }
 
         // Target coefficients for clickless per-sample ramping
-        private val tb0 = DoubleArray(5) { 1.0 }
-        private val tb1 = DoubleArray(5) { 0.0 }
-        private val tb2 = DoubleArray(5) { 0.0 }
-        private val ta1 = DoubleArray(5) { 0.0 }
-        private val ta2 = DoubleArray(5) { 0.0 }
+        private val tb0 = DoubleArray(BAND_COUNT) { 1.0 }
+        private val tb1 = DoubleArray(BAND_COUNT) { 0.0 }
+        private val tb2 = DoubleArray(BAND_COUNT) { 0.0 }
+        private val ta1 = DoubleArray(BAND_COUNT) { 0.0 }
+        private val ta2 = DoubleArray(BAND_COUNT) { 0.0 }
 
         private var smoothPreGain = 1.0
         private var targetPreGain = 1.0
         private var smoothWetMix = 0.0
         private var targetWetMix = 0.0
+        private var smoothBalL = 1.0
+        private var targetBalL = 1.0
+        private var smoothBalR = 1.0
+        private var targetBalR = 1.0
         private var isRamping = false
         private var initializedCoeffs = false
 
         // Direct Form II Transposed filter states: [channel][band]
-        private var z1 = Array(8) { DoubleArray(5) }
-        private var z2 = Array(8) { DoubleArray(5) }
+        private var z1 = Array(8) { DoubleArray(BAND_COUNT) }
+        private var z2 = Array(8) { DoubleArray(BAND_COUNT) }
 
         fun markDirty() {
             coeffsDirty = true
@@ -174,23 +212,27 @@ object AudioEqController {
             }
             val isFloat = inputEncoding == C.ENCODING_PCM_FLOAT
 
-            // Tap live PCM (16/24/32/Float) for real-time FFT / GPU visualizer & Harmonic Bass Haptics
-            AudioVisAnalyzer.pushPcm(inputBuffer, channels, bps, isFloat)
-            BassHapticEngine.pushPcm(inputBuffer, sampleRateHz, channels, bps, isFloat)
-
             val out = replaceOutputBuffer(remaining)
             val levels = normalizedLevels
-            val active = eqEnabled && levels.any { abs(it) > 0.005f }
+            val preamp = preampNormalized
+            val bal = stereoBalance
+            val eqActive = eqEnabled && (levels.any { abs(it) > 0.005f } || abs(preamp) > 0.005f)
+            val balanceActive = abs(bal) > 0.005f
+            val needsProcessing = eqActive || balanceActive
 
             if (coeffsDirty) {
-                recomputeTargetCoefficients(levels, active)
+                recomputeTargetCoefficients(levels, eqActive, preamp, bal)
                 coeffsDirty = false
             }
 
-            // Fast zero-copy passthrough once EQ is fully ramped down to dry
-            if (!active && !isRamping && smoothWetMix <= 0.0005) {
+            // Fast zero-copy passthrough when EQ & Balance are idle and ramped to unity
+            if (!needsProcessing && !isRamping && smoothWetMix <= 0.0005 &&
+                abs(smoothBalL - 1.0) < 0.0005 && abs(smoothBalR - 1.0) < 0.0005
+            ) {
                 out.put(inputBuffer)
                 out.flip()
+                AudioVisAnalyzer.pushPcm(out, channels, bps, isFloat, sampleRateHz)
+                BassHapticEngine.pushPcm(out, sampleRateHz, channels, bps, isFloat)
                 return
             }
 
@@ -209,7 +251,15 @@ object AudioEqController {
                     if (wetDiff > maxDiff) maxDiff = wetDiff
                     smoothWetMix += (targetWetMix - smoothWetMix) * rampAlpha
 
-                    for (band in 0 until 5) {
+                    val balLDiff = abs(targetBalL - smoothBalL)
+                    if (balLDiff > maxDiff) maxDiff = balLDiff
+                    smoothBalL += (targetBalL - smoothBalL) * rampAlpha
+
+                    val balRDiff = abs(targetBalR - smoothBalR)
+                    if (balRDiff > maxDiff) maxDiff = balRDiff
+                    smoothBalR += (targetBalR - smoothBalR) * rampAlpha
+
+                    for (band in 0 until BAND_COUNT) {
                         maxDiff = max(maxDiff, abs(tb0[band] - b0[band]))
                         maxDiff = max(maxDiff, abs(tb1[band] - b1[band]))
                         maxDiff = max(maxDiff, abs(tb2[band] - b2[band]))
@@ -226,7 +276,9 @@ object AudioEqController {
                     if (maxDiff < 1e-6) {
                         smoothPreGain = targetPreGain
                         smoothWetMix = targetWetMix
-                        for (band in 0 until 5) {
+                        smoothBalL = targetBalL
+                        smoothBalR = targetBalR
+                        for (band in 0 until BAND_COUNT) {
                             b0[band] = tb0[band]
                             b1[band] = tb1[band]
                             b2[band] = tb2[band]
@@ -255,24 +307,32 @@ object AudioEqController {
                     else -> inputBuffer.getInt(pos).toDouble() / 2147483648.0
                 }
 
-                var x = rawNorm * smoothPreGain
                 val cIdx = ch % chCount
-                val chZ1 = z1[cIdx]
-                val chZ2 = z2[cIdx]
+                var mixed = rawNorm
+                if (smoothWetMix > 0.0005 || eqActive) {
+                    var x = rawNorm * smoothPreGain
+                    val chZ1 = z1[cIdx]
+                    val chZ2 = z2[cIdx]
 
-                for (band in 0 until 5) {
-                    val y = b0[band] * x + chZ1[band]
-                    chZ1[band] = b1[band] * x - a1[band] * y + chZ2[band]
-                    chZ2[band] = b2[band] * x - a2[band] * y
-                    x = if (y.isFinite()) y else {
-                        chZ1[band] = 0.0
-                        chZ2[band] = 0.0
-                        x
+                    for (band in 0 until BAND_COUNT) {
+                        val y = b0[band] * x + chZ1[band]
+                        chZ1[band] = b1[band] * x - a1[band] * y + chZ2[band]
+                        chZ2[band] = b2[band] * x - a2[band] * y
+                        x = if (y.isFinite()) y else {
+                            chZ1[band] = 0.0
+                            chZ2[band] = 0.0
+                            x
+                        }
                     }
+                    mixed = rawNorm + (x - rawNorm) * smoothWetMix
                 }
 
-                // Smooth wet/dry crossfade + C1-continuous soft-knee limiter (zero discontinuity static)
-                val mixed = rawNorm + (x - rawNorm) * smoothWetMix
+                // Apply L/R stereo balance on stereo (or front L/R) channels
+                if (chCount >= 2) {
+                    if (cIdx == 0) mixed *= smoothBalL
+                    else if (cIdx == 1) mixed *= smoothBalR
+                }
+
                 val shaped = softClip(mixed)
 
                 when {
@@ -294,16 +354,24 @@ object AudioEqController {
 
             inputBuffer.position(limit)
             out.flip()
+            // Tap post-EQ output so visualizer & bass haptics mirror the exact audible sound
+            AudioVisAnalyzer.pushPcm(out, channels, bps, isFloat, sampleRateHz)
+            BassHapticEngine.pushPcm(out, sampleRateHz, channels, bps, isFloat)
         }
 
-        private fun recomputeTargetCoefficients(levels: FloatArray, active: Boolean) {
+        private fun recomputeTargetCoefficients(
+            levels: FloatArray,
+            active: Boolean,
+            preampNorm: Float,
+            balance: Float
+        ) {
             val fs = sampleRateHz.toDouble().coerceAtLeast(8000.0)
             val maxFreq = fs * 0.45
 
             var maxBoost = 0.0
             var boostSum = 0.0
-            for (i in 0 until 5) {
-                val lv = levels[i].toDouble().coerceIn(-1.0, 1.0)
+            for (i in 0 until BAND_COUNT) {
+                val lv = levels.getOrElse(i) { 0f }.toDouble().coerceIn(-1.0, 1.0)
                 if (lv > 0.0) {
                     if (lv > maxBoost) maxBoost = lv
                     boostSum += lv
@@ -337,18 +405,25 @@ object AudioEqController {
                 ta2[i] = ra2 / ra0
             }
 
-            targetPreGain = if (active && maxBoost > 0.05) {
-                1.0 / (1.0 + maxBoost * 0.55 + boostSum * 0.18)
+            val autoHeadroom = if (active && maxBoost > 0.05) {
+                1.0 / (1.0 + maxBoost * 0.45 + boostSum * 0.10)
             } else {
                 1.0
             }
+            val userPreampLin = if (active) 10.0.pow((preampNorm.toDouble().coerceIn(-1.0, 1.0) * 12.0) / 20.0) else 1.0
+            targetPreGain = (autoHeadroom * userPreampLin).coerceIn(0.125, 3.0)
             targetWetMix = if (active) 1.0 else 0.0
 
+            val b = balance.toDouble().coerceIn(-1.0, 1.0)
+            targetBalL = if (b > 0.0) (1.0 - b) else 1.0
+            targetBalR = if (b < 0.0) (1.0 + b) else 1.0
+
             if (!initializedCoeffs) {
-                // First buffer after configure/reset: snap immediately without ramp
                 smoothPreGain = targetPreGain
                 smoothWetMix = targetWetMix
-                for (i in 0 until 5) {
+                smoothBalL = targetBalL
+                smoothBalR = targetBalR
+                for (i in 0 until BAND_COUNT) {
                     b0[i] = tb0[i]
                     b1[i] = tb1[i]
                     b2[i] = tb2[i]

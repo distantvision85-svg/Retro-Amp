@@ -12,7 +12,10 @@ data class Track(
     val sampleRateKhz: Int,
     val addedAt: Long,
     val isStream: Boolean = false,
-    val streamUrl: String = ""
+    val streamUrl: String = "",
+    val album: String = "",
+    val isFavorite: Boolean = false,
+    val isExternalUri: Boolean = false
 ) {
     val displayLabel: String
         get() = if (artist.isNotBlank() && artist != "Unknown Artist") {

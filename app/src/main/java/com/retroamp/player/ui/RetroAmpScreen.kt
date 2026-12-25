@@ -35,6 +35,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -141,16 +143,13 @@ fun RetroAmpScreen(
     bassHapticIntensity: Float,
     bassHapticMode: Int,
     bassHapticDelayMs: Int,
-    bassHapticResonance: Int,
-    bassHapticResonanceHz: Int,
-    bassHapticThudPunch: Boolean,
-    bassHapticThudAvailable: Boolean,
     bassHapticNativeDsp: Boolean,
     bassHapticNativeAvailable: Boolean,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
     resumeLastTrack: Boolean,
+    copyLocalFiles: Boolean,
     offlineStorageMb: String,
     batteryUnrestricted: Boolean,
     showPrefsDialog: Boolean,
@@ -158,6 +157,9 @@ fun RetroAmpScreen(
     eqPresetName: String,
     eqBandLabels: List<String>,
     eqBandLevels: List<Float>,
+    eqPreamp: Float,
+    stereoBalance: Float,
+    playlistSortMode: Int,
     isImporting: Boolean,
     pendingDeleteTrack: Track?,
     showUrlDialog: Boolean,
@@ -212,9 +214,6 @@ fun RetroAmpScreen(
     onSelectBassHapticIntensity: (Float) -> Unit,
     onSelectBassHapticMode: (Int) -> Unit,
     onChangeBassHapticDelayMs: (Int) -> Unit,
-    onSelectBassHapticResonance: (Int) -> Unit,
-    onChangeBassHapticResonanceHz: (Int) -> Unit,
-    onToggleBassHapticThudPunch: () -> Unit,
     onToggleBassHapticNativeDsp: () -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
@@ -229,12 +228,18 @@ fun RetroAmpScreen(
     onSelectVisColorMode: (Int) -> Unit,
     onSelectVisParticlesMode: (Int) -> Unit,
     onToggleVis3dMode: () -> Unit,
+    onToggleCopyLocalFiles: () -> Unit,
     onVerifyLibrary: () -> Unit,
     onResetEq: () -> Unit,
     onRequestBatteryUnrestricted: () -> Unit,
     onToggleEqEnabled: () -> Unit,
     onCycleEqPreset: () -> Unit,
     onEqBandChange: (Int, Float) -> Unit,
+    onEqPreampChange: (Float) -> Unit,
+    onStereoBalanceChange: (Float) -> Unit,
+    onSaveCustomEqPreset: () -> Unit,
+    onCyclePlaylistSort: () -> Unit,
+    onToggleFavorite: (Track) -> Unit,
     onAddFiles: () -> Unit,
     onOpenUrlDialog: () -> Unit,
     onDismissUrlDialog: () -> Unit,
@@ -560,17 +565,17 @@ fun RetroAmpScreen(
                     .retroAmpBevel(recessed = false)
                     .padding(4.dp)
             ) {
-                RetroAmpTitleBar("RETRO-AMP EQUALIZER")
+                RetroAmpTitleBar("RETRO-AMP 10-BAND EQUALIZER")
                 Spacer(Modifier.height(4.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RetroAmpButton("ON", onToggleEqEnabled, active = eqEnabled, fontSize = 10.sp)
-                    RetroAmpButton("PRESET: $eqPresetName", onCycleEqPreset, fontSize = 10.sp)
-                    Spacer(Modifier.width(4.dp))
+                    RetroAmpButton("ON", onToggleEqEnabled, active = eqEnabled, fontSize = 9.sp)
+                    RetroAmpButton("PRESET: $eqPresetName", onCycleEqPreset, fontSize = 9.sp)
+                    RetroAmpButton("SAVE", onSaveCustomEqPreset, active = eqPresetName == "CUSTOM", fontSize = 9.sp)
                     EqCurvePreview(
                         levels = eqBandLevels,
                         enabled = eqEnabled,
@@ -582,16 +587,39 @@ fun RetroAmpScreen(
                     )
                 }
 
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(5.dp))
 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(92.dp)
-                        .padding(horizontal = 4.dp),
+                        .padding(horizontal = 2.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // Preamp slider
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.weight(1.1f)
+                    ) {
+                        RetroAmpVerticalSlider(
+                            value = eqPreamp,
+                            onValueChange = onEqPreampChange,
+                            modifier = Modifier
+                                .width(20.dp)
+                                .weight(1f)
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = "PRE",
+                            color = if (eqEnabled) RetroAmpColors.TitleBarGold else RetroAmpColors.DimGreen,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 7.sp,
+                            maxLines = 1
+                        )
+                    }
+                    Spacer(Modifier.width(3.dp))
                     eqBandLabels.forEachIndexed { idx, label ->
                         val level = eqBandLevels.getOrElse(idx) { 0f }
                         Column(
@@ -602,7 +630,7 @@ fun RetroAmpScreen(
                                 value = level,
                                 onValueChange = { v -> onEqBandChange(idx, v) },
                                 modifier = Modifier
-                                    .width(26.dp)
+                                    .width(18.dp)
                                     .weight(1f)
                             )
                             Spacer(Modifier.height(2.dp))
@@ -610,11 +638,50 @@ fun RetroAmpScreen(
                                 text = label,
                                 color = if (eqEnabled) RetroAmpColors.NeonGreen else RetroAmpColors.DimGreen,
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 9.sp,
+                                fontSize = 7.sp,
                                 maxLines = 1
                             )
                         }
                     }
+                }
+
+                Spacer(Modifier.height(4.dp))
+
+                // L/R Stereo Balance bar (tap BAL to recenter)
+                val balLabel = when {
+                    kotlin.math.abs(stereoBalance) < 0.05f -> "C"
+                    stereoBalance < 0f -> "L${(-stereoBalance * 100).toInt()}"
+                    else -> "R${(stereoBalance * 100).toInt()}"
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    RetroAmpButton(
+                        label = "BAL:$balLabel",
+                        onClick = { onStereoBalanceChange(0f) },
+                        active = kotlin.math.abs(stereoBalance) >= 0.05f,
+                        fontSize = 8.sp
+                    )
+                    Text("L", color = RetroAmpColors.DimGreen, fontFamily = FontFamily.Monospace, fontSize = 9.sp)
+                    Slider(
+                        value = stereoBalance,
+                        onValueChange = { raw ->
+                            val snapped = if (kotlin.math.abs(raw) < 0.06f) 0f else raw
+                            onStereoBalanceChange(snapped)
+                        },
+                        valueRange = -1f..1f,
+                        modifier = Modifier.weight(1f).height(22.dp),
+                        colors = SliderDefaults.colors(
+                            thumbColor = RetroAmpColors.NeonGreen,
+                            activeTrackColor = RetroAmpColors.NeonGreen,
+                            inactiveTrackColor = RetroAmpColors.ChassisMid
+                        )
+                    )
+                    Text("R", color = RetroAmpColors.DimGreen, fontFamily = FontFamily.Monospace, fontSize = 9.sp)
                 }
             }
         }
@@ -768,6 +835,13 @@ fun RetroAmpScreen(
                 Box(modifier = Modifier.weight(1f)) {
                     RetroAmpTitleBar("PLAYLIST: $activePlaylistName")
                 }
+                val sortLbl = RetroAmpPrefs.playlistSortModes.getOrElse(playlistSortMode) { "ORD" }
+                RetroAmpButton(
+                    label = "SRT:$sortLbl",
+                    onClick = onCyclePlaylistSort,
+                    active = playlistSortMode != 0,
+                    fontSize = 8.sp
+                )
                 RetroAmpButton(
                     label = "FIND",
                     onClick = {
@@ -775,7 +849,7 @@ fun RetroAmpScreen(
                         if (!showPlaylistFilter) filterQuery = ""
                     },
                     active = showPlaylistFilter || filterQuery.isNotBlank(),
-                    fontSize = 9.sp
+                    fontSize = 8.sp
                 )
                 RetroAmpButton(
                     label = "LIST",
@@ -873,6 +947,15 @@ fun RetroAmpScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
+                                    text = if (track.isFavorite) "★" else "☆",
+                                    color = if (track.isFavorite) RetroAmpColors.TitleBarGold else RetroAmpColors.DimGreen,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 13.sp,
+                                    modifier = Modifier
+                                        .clickable { onToggleFavorite(track) }
+                                        .padding(end = 6.dp)
+                                )
+                                Text(
                                     text = "${idx + 1}. $prefix${track.displayLabel}",
                                     color = textColor,
                                     fontFamily = FontFamily.Monospace,
@@ -943,7 +1026,7 @@ fun RetroAmpScreen(
                 )
             },
             text = {
-                val scope = if (pendingDeleteTrack.isStream) "your playlist" else "your playlist and phone storage"
+                val scope = when { pendingDeleteTrack.isStream -> "your playlist"; pendingDeleteTrack.isExternalUri -> "your playlist (original file stays on device)"; else -> "your playlist and app storage" }
                 Text(
                     text = "Remove \"${pendingDeleteTrack.displayLabel}\" from $scope?",
                     color = RetroAmpColors.NeonGreen,
@@ -1067,10 +1150,6 @@ fun RetroAmpScreen(
             bassHapticIntensity = bassHapticIntensity,
             bassHapticMode = bassHapticMode,
             bassHapticDelayMs = bassHapticDelayMs,
-            bassHapticResonance = bassHapticResonance,
-            bassHapticResonanceHz = bassHapticResonanceHz,
-            bassHapticThudPunch = bassHapticThudPunch,
-            bassHapticThudAvailable = bassHapticThudAvailable,
             bassHapticNativeDsp = bassHapticNativeDsp,
             bassHapticNativeAvailable = bassHapticNativeAvailable,
             playbackSpeed = playbackSpeed,
@@ -1086,6 +1165,7 @@ fun RetroAmpScreen(
             visColorMode = visColorMode,
             visParticlesMode = visParticlesMode,
             vis3dMode = vis3dMode,
+            copyLocalFiles = copyLocalFiles,
             offlineStorageMb = offlineStorageMb,
             batteryUnrestricted = batteryUnrestricted,
             totalLibraryTracks = allTracks.size,
@@ -1104,9 +1184,6 @@ fun RetroAmpScreen(
             onSelectBassHapticIntensity = onSelectBassHapticIntensity,
             onSelectBassHapticMode = onSelectBassHapticMode,
             onChangeBassHapticDelayMs = onChangeBassHapticDelayMs,
-            onSelectBassHapticResonance = onSelectBassHapticResonance,
-            onChangeBassHapticResonanceHz = onChangeBassHapticResonanceHz,
-            onToggleBassHapticThudPunch = onToggleBassHapticThudPunch,
             onToggleBassHapticNativeDsp = onToggleBassHapticNativeDsp,
             onSelectSpeed = onSelectSpeed,
             onSetSleepTimer = onSetSleepTimer,
@@ -1121,6 +1198,7 @@ fun RetroAmpScreen(
             onSelectVisColorMode = onSelectVisColorMode,
             onSelectVisParticlesMode = onSelectVisParticlesMode,
             onToggleVis3dMode = onToggleVis3dMode,
+            onToggleCopyLocalFiles = onToggleCopyLocalFiles,
             onVerifyLibrary = onVerifyLibrary,
             onResetEq = onResetEq,
             onRequestBatteryUnrestricted = onRequestBatteryUnrestricted,

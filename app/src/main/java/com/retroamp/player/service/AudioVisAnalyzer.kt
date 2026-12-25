@@ -22,16 +22,17 @@ data class VisFrame(
 )
 
 /**
- * Lock-free real-time Stereo PCM & 256-point FFT audio analyzer fed directly from
- * ExoPlayer's EqualizerAudioProcessor. Requires zero RECORD_AUDIO permissions and
- * works on all local audio, video audio, Archive.org, podcasts, and Internet Radio streams.
+ * Lock-free real-time Stereo PCM & 1024-point FFT audio analyzer fed directly from
+ * ExoPlayer's EqualizerAudioProcessor (post-EQ). Requires zero RECORD_AUDIO permissions
+ * and works on all local audio, video audio, Archive.org, podcasts, and Internet Radio streams.
  */
 object AudioVisAnalyzer {
 
-    private const val FFT_SIZE = 256
+    private const val FFT_SIZE = 1024
     private const val HALF_FFT = FFT_SIZE / 2
     private const val WAVE_OUT_SIZE = 64
     private const val SPEC_OUT_SIZE = 64
+    private const val POOL_SIZE = 4
 
     @Volatile
     var latestFrame: VisFrame = emptyFrame()
@@ -49,25 +50,38 @@ object AudioVisAnalyzer {
     private val smoothSpec64 = FloatArray(SPEC_OUT_SIZE)
     private val binStart = IntArray(SPEC_OUT_SIZE)
     private val binEnd = IntArray(SPEC_OUT_SIZE)
+    private var configuredSampleRate = 0
     private var bassAvg = 0.12f
     private var beatEnvelope = 0f
     private var lastComputeMs = 0L
 
-    // Double-buffered output arrays to avoid per-frame allocations on the real-time audio thread
-    private val poolBands = arrayOf(FloatArray(16), FloatArray(16))
-    private val poolWaveMono = arrayOf(FloatArray(WAVE_OUT_SIZE), FloatArray(WAVE_OUT_SIZE))
-    private val poolWaveL = arrayOf(FloatArray(WAVE_OUT_SIZE), FloatArray(WAVE_OUT_SIZE))
-    private val poolWaveR = arrayOf(FloatArray(WAVE_OUT_SIZE), FloatArray(WAVE_OUT_SIZE))
-    private val poolSpec64 = arrayOf(FloatArray(SPEC_OUT_SIZE), FloatArray(SPEC_OUT_SIZE))
+    // 4-slot output ring pool to prevent UI/GL threads from reading a buffer being overwritten
+    private val poolBands = Array(POOL_SIZE) { FloatArray(16) }
+    private val poolWaveMono = Array(POOL_SIZE) { FloatArray(WAVE_OUT_SIZE) }
+    private val poolWaveL = Array(POOL_SIZE) { FloatArray(WAVE_OUT_SIZE) }
+    private val poolWaveR = Array(POOL_SIZE) { FloatArray(WAVE_OUT_SIZE) }
+    private val poolSpec64 = Array(POOL_SIZE) { FloatArray(SPEC_OUT_SIZE) }
     private var writeSlot = 0
 
     init {
-        // Precompute logarithmic frequency bin ranges mapping 128 FFT bins -> 64 visual bins
+        configureBinsForSampleRate(44100)
+    }
+
+    private fun configureBinsForSampleRate(sampleRateHz: Int) {
+        val sr = sampleRateHz.coerceIn(8000, 192000)
+        if (sr == configuredSampleRate) return
+        configuredSampleRate = sr
+        val minHz = 28.0
+        val maxHz = (sr * 0.48).coerceAtMost(16500.0).coerceAtLeast(minHz * 2.0)
+        val ratio = maxHz / minHz
+        val binHz = sr.toDouble() / FFT_SIZE.toDouble()
         for (i in 0 until SPEC_OUT_SIZE) {
             val t0 = i.toDouble() / SPEC_OUT_SIZE.toDouble()
             val t1 = (i + 1).toDouble() / SPEC_OUT_SIZE.toDouble()
-            val b0 = (1.0 * (HALF_FFT - 1).toDouble().pow(t0)).toInt().coerceIn(1, HALF_FFT - 1)
-            val b1 = (1.0 * (HALF_FFT - 1).toDouble().pow(t1)).toInt().coerceIn(b0, HALF_FFT - 1)
+            val f0 = minHz * ratio.pow(t0)
+            val f1 = minHz * ratio.pow(t1)
+            val b0 = (f0 / binHz).toInt().coerceIn(1, HALF_FFT - 1)
+            val b1 = (f1 / binHz).toInt().coerceIn(b0, HALF_FFT - 1)
             binStart[i] = b0
             binEnd[i] = b1
         }
@@ -99,14 +113,20 @@ object AudioVisAnalyzer {
     /**
      * Reads stereo PCM16 samples from [buffer] without mutating its position or limit.
      */
-    fun pushPcm16(buffer: ByteBuffer, channels: Int) {
-        pushPcm(buffer, channels, 2, isFloat = false)
+    fun pushPcm16(buffer: ByteBuffer, channels: Int, sampleRateHz: Int = 44100) {
+        pushPcm(buffer, channels, 2, isFloat = false, sampleRateHz = sampleRateHz)
     }
 
     /**
      * Reads PCM16, PCM24, PCM32, or PCM_FLOAT samples from [buffer] without mutating its position/limit.
      */
-    fun pushPcm(buffer: ByteBuffer, channels: Int, bytesPerSample: Int, isFloat: Boolean) {
+    fun pushPcm(
+        buffer: ByteBuffer,
+        channels: Int,
+        bytesPerSample: Int,
+        isFloat: Boolean,
+        sampleRateHz: Int = 44100
+    ) {
         val chCount = channels.coerceAtLeast(1)
         val bps = bytesPerSample.coerceIn(2, 4)
         val frameBytes = chCount * bps
@@ -115,15 +135,40 @@ object AudioVisAnalyzer {
         val totalFrames = (limit - start) / frameBytes
         if (totalFrames <= 0) return
 
+        configureBinsForSampleRate(sampleRateHz)
+
         val stride = (totalFrames / FFT_SIZE).coerceAtLeast(1)
-        var pos = start
-        while (pos + frameBytes <= limit) {
-            val l = readSampleNorm(buffer, pos, bps, isFloat)
-            val r = if (chCount >= 2) readSampleNorm(buffer, pos + bps, bps, isFloat) else l
-            ringL[ringIdx] = l
-            ringR[ringIdx] = r
-            ringIdx = (ringIdx + 1) % FFT_SIZE
-            pos += frameBytes * stride
+        if (stride == 1) {
+            var pos = start
+            while (pos + frameBytes <= limit) {
+                val l = readSampleNorm(buffer, pos, bps, isFloat)
+                val r = if (chCount >= 2) readSampleNorm(buffer, pos + bps, bps, isFloat) else l
+                ringL[ringIdx] = l
+                ringR[ringIdx] = r
+                ringIdx = (ringIdx + 1) % FFT_SIZE
+                pos += frameBytes
+            }
+        } else {
+            // Boxcar anti-aliased decimation when a large buffer exceeds FFT_SIZE
+            var pos = start
+            val groupBytes = frameBytes * stride
+            val invStride = 1f / stride.toFloat()
+            while (pos + groupBytes <= limit) {
+                var sumL = 0f
+                var sumR = 0f
+                var p = pos
+                for (s in 0 until stride) {
+                    val l = readSampleNorm(buffer, p, bps, isFloat)
+                    val r = if (chCount >= 2) readSampleNorm(buffer, p + bps, bps, isFloat) else l
+                    sumL += l
+                    sumR += r
+                    p += frameBytes
+                }
+                ringL[ringIdx] = sumL * invStride
+                ringR[ringIdx] = sumR * invStride
+                ringIdx = (ringIdx + 1) % FFT_SIZE
+                pos += groupBytes
+            }
         }
 
         val now = System.currentTimeMillis()
@@ -131,7 +176,7 @@ object AudioVisAnalyzer {
         lastComputeMs = now
 
         val slot = writeSlot
-        writeSlot = 1 - writeSlot
+        writeSlot = (writeSlot + 1) % POOL_SIZE
         val waveMono = poolWaveMono[slot]
         val waveL = poolWaveL[slot]
         val waveR = poolWaveR[slot]
@@ -143,8 +188,8 @@ object AudioVisAnalyzer {
             val mono = (l + r) * 0.5f
             real[i] = mono * window[i]
             imag[i] = 0f
-            if (i and 3 == 0) {
-                val outIdx = i ushr 2
+            if (i and 15 == 0) {
+                val outIdx = i ushr 4
                 waveMono[outIdx] = mono
                 waveL[outIdx] = l
                 waveR[outIdx] = r
@@ -153,6 +198,8 @@ object AudioVisAnalyzer {
 
         fft(real, imag)
 
+        // Scale magnitudes by 256/1024 = 0.25f to keep visual response consistent with tuned log curve
+        val magScale = 256f / FFT_SIZE.toFloat()
         val outSpec64 = poolSpec64[slot]
         for (i in 0 until SPEC_OUT_SIZE) {
             val b0 = binStart[i]
@@ -161,11 +208,10 @@ object AudioVisAnalyzer {
             var sum = 0f
             val count = (b1 - b0 + 1).coerceAtLeast(1)
             for (k in b0..b1) {
-                val mag = sqrt(real[k] * real[k] + imag[k] * imag[k])
+                val mag = sqrt(real[k] * real[k] + imag[k] * imag[k]) * magScale
                 sum += mag
                 if (mag > peak) peak = mag
             }
-            // Slight treble lift so high hats & synths stay lively alongside sub-bass
             val freqBoost = 1.0f + (i.toFloat() / SPEC_OUT_SIZE.toFloat()) * 1.15f
             val combined = ((sum / count) * 0.55f + peak * 0.45f) * freqBoost
             val scaled = (ln(1.0 + combined * 2.2) / 3.2).toFloat().coerceIn(0f, 1f)
@@ -179,7 +225,6 @@ object AudioVisAnalyzer {
             outSpec64[i] = smoothed
         }
 
-        // Downsample 64 bins into 16 visual bands for the classic mini LCD
         val outBands = poolBands[slot]
         for (b in 0 until 16) {
             val base = b * 4
@@ -228,7 +273,7 @@ object AudioVisAnalyzer {
             bps == 3 -> {
                 val b0 = buf.get(offset).toInt() and 0xFF
                 val b1 = buf.get(offset + 1).toInt() and 0xFF
-                val b2 = buf.get(offset + 2).toInt() // sign-extended MSB (little-endian)
+                val b2 = buf.get(offset + 2).toInt()
                 val s24 = (b2 shl 16) or (b1 shl 8) or b0
                 (s24.toFloat() / 8388608f).coerceIn(-1f, 1f)
             }

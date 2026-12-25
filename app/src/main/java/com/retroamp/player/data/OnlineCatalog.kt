@@ -4,6 +4,7 @@ import android.util.Xml
 import org.json.JSONArray
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
+import java.io.ByteArrayOutputStream
 import java.io.StringReader
 import java.net.HttpURLConnection
 import java.net.URL
@@ -29,7 +30,8 @@ data class CatalogCollection(
 
 object OnlineCatalog {
 
-    private const val USER_AGENT = "Retro-Amp/1.2.0 (Android)"
+    private const val USER_AGENT = "Retro-Amp/2.0.0 (Android)"
+    private const val MAX_HTTP_BYTES = 4 * 1024 * 1024 // 4 MB safety cap
 
     private val radioMirrors = listOf(
         "https://de1.api.radio-browser.info",
@@ -137,7 +139,7 @@ object OnlineCatalog {
             for (i in 0 until arr.length()) {
                 val obj = arr.optJSONObject(i) ?: continue
                 val url = obj.optString("url_resolved").ifBlank { obj.optString("url") }.trim()
-                if (!url.startsWith("https://")) continue
+                if (!url.startsWith("https://") && !url.startsWith("http://")) continue
                 if (!seen.add(url)) continue
 
                 val name = obj.optString("name").trim().ifBlank { "Unnamed Station" }
@@ -311,6 +313,8 @@ object OnlineCatalog {
             var enclosureType = ""
             var duration = ""
             var currentTag = ""
+            val titleBuf = StringBuilder()
+            val durationBuf = StringBuilder()
 
             var eventType = parser.eventType
             while (eventType != XmlPullParser.END_DOCUMENT && out.size < 30) {
@@ -324,6 +328,12 @@ object OnlineCatalog {
                             enclosureUrl = ""
                             enclosureType = ""
                             duration = ""
+                            titleBuf.setLength(0)
+                            durationBuf.setLength(0)
+                        } else if (inItem && tag == "title" && title.isBlank()) {
+                            titleBuf.setLength(0)
+                        } else if (inItem && (tag == "itunes:duration" || tag == "duration") && duration.isBlank()) {
+                            durationBuf.setLength(0)
                         } else if (inItem && tag == "enclosure") {
                             val u = parser.getAttributeValue(null, "url")?.trim().orEmpty()
                             val t = parser.getAttributeValue(null, "type")?.trim().orEmpty()
@@ -333,18 +343,22 @@ object OnlineCatalog {
                             }
                         }
                     }
-                    XmlPullParser.TEXT -> {
+                    XmlPullParser.TEXT, XmlPullParser.CDSECT -> {
                         if (inItem) {
                             val text = parser.text.orEmpty()
                             when (currentTag) {
-                                "title" -> if (title.isBlank()) title = text.trim()
-                                "itunes:duration", "duration" -> if (duration.isBlank()) duration = text.trim()
+                                "title" -> if (title.isBlank()) titleBuf.append(text)
+                                "itunes:duration", "duration" -> if (duration.isBlank()) durationBuf.append(text)
                             }
                         }
                     }
                     XmlPullParser.END_TAG -> {
                         val tag = parser.name.lowercase()
-                        if (tag == "item" && inItem) {
+                        if (inItem && tag == "title" && title.isBlank()) {
+                            title = titleBuf.toString().trim()
+                        } else if (inItem && (tag == "itunes:duration" || tag == "duration") && duration.isBlank()) {
+                            duration = durationBuf.toString().trim()
+                        } else if (tag == "item" && inItem) {
                             if (enclosureUrl.isNotBlank()) {
                                 val epTitle = title.ifBlank { "Episode ${out.size + 1}" }
                                 val isVid = enclosureType.startsWith("video/") ||
@@ -391,7 +405,9 @@ object OnlineCatalog {
         for (hop in 0 until 5) {
             var conn: HttpURLConnection? = null
             try {
-                conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                val parsed = URL(currentUrl)
+                if (parsed.protocol != "http" && parsed.protocol != "https") return null
+                conn = (parsed.openConnection() as HttpURLConnection).apply {
                     connectTimeout = 10000
                     readTimeout = 15000
                     instanceFollowRedirects = false
@@ -400,11 +416,25 @@ object OnlineCatalog {
                 val code = conn.responseCode
                 if (code in 301..308) {
                     val loc = conn.getHeaderField("Location") ?: return null
-                    currentUrl = URL(URL(currentUrl), loc).toString()
+                    val nextUrl = URL(parsed, loc)
+                    if (nextUrl.protocol != "http" && nextUrl.protocol != "https") return null
+                    currentUrl = nextUrl.toString()
                     continue
                 }
                 if (code !in 200..299) return null
-                return conn.inputStream.bufferedReader().use { it.readText() }
+                conn.inputStream.use { input ->
+                    val out = ByteArrayOutputStream()
+                    val buf = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val r = input.read(buf)
+                        if (r <= 0) break
+                        total += r
+                        if (total > MAX_HTTP_BYTES) break
+                        out.write(buf, 0, r)
+                    }
+                    return out.toString("UTF-8")
+                }
             } catch (_: Exception) {
                 return null
             } finally {

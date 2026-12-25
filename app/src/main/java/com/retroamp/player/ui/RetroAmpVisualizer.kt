@@ -45,6 +45,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -392,7 +395,10 @@ fun RetroAmpGlVisualizer(
     val currentTouchX = rememberUpdatedState(touchTiltX)
     val currentTouchY = rememberUpdatedState(touchTiltY)
 
-    DisposableEffect(vis3dMode, renderer) {
+    @Suppress("DEPRECATION")
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(vis3dMode, renderer, lifecycleOwner) {
         if (!vis3dMode) {
             renderer.tiltX = 0f
             renderer.tiltY = 0f
@@ -406,6 +412,26 @@ fun RetroAmpGlVisualizer(
             val rotMatrix = FloatArray(9)
             var sx = 0f
             var sy = 0f
+            var cachedDisplayRot = Surface.ROTATION_0
+            var lastRotCheckMs = 0L
+
+            fun readDisplayRotation(): Int {
+                val now = System.currentTimeMillis()
+                if (now - lastRotCheckMs < 500L) return cachedDisplayRot
+                lastRotCheckMs = now
+                cachedDisplayRot = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    try {
+                        context.display?.rotation ?: Surface.ROTATION_0
+                    } catch (_: Throwable) {
+                        @Suppress("DEPRECATION")
+                        (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.rotation ?: Surface.ROTATION_0
+                    }
+                } else {
+                    @Suppress("DEPRECATION")
+                    (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.rotation ?: Surface.ROTATION_0
+                }
+                return cachedDisplayRot
+            }
 
             fun applyDeadzoneAndScale(raw: Float, fullSpan: Float): Float {
                 val dz = 0.05f
@@ -426,21 +452,10 @@ fun RetroAmpGlVisualizer(
                         gy = (event.values[1] / 9.81f).coerceIn(-1f, 1f)
                     } else {
                         SensorManager.getRotationMatrixFromVector(rotMatrix, event.values)
-                        // Gimbal-lock-free gravity components in device frame
                         gx = rotMatrix[6].coerceIn(-1f, 1f)
                         gy = rotMatrix[7].coerceIn(-1f, 1f)
                     }
-                    val displayRot = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        try {
-                            context.display?.rotation ?: Surface.ROTATION_0
-                        } catch (_: Throwable) {
-                            @Suppress("DEPRECATION")
-                            (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.rotation ?: Surface.ROTATION_0
-                        }
-                    } else {
-                        @Suppress("DEPRECATION")
-                        (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.rotation ?: Surface.ROTATION_0
-                    }
+                    val displayRot = readDisplayRotation()
                     val screenGx: Float
                     val screenGy: Float
                     val pitchRest: Float
@@ -485,10 +500,28 @@ fun RetroAmpGlVisualizer(
 
                 override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
             }
-            if (sm != null && activeSensor != null) {
-                sm.registerListener(listener, activeSensor, SensorManager.SENSOR_DELAY_GAME)
+
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> {
+                        if (sm != null && activeSensor != null) {
+                            sm.registerListener(listener, activeSensor, SensorManager.SENSOR_DELAY_GAME)
+                        }
+                    }
+                    Lifecycle.Event.ON_PAUSE -> {
+                        sm?.unregisterListener(listener)
+                    }
+                    else -> {}
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                if (sm != null && activeSensor != null) {
+                    sm.registerListener(listener, activeSensor, SensorManager.SENSOR_DELAY_GAME)
+                }
             }
             onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
                 sm?.unregisterListener(listener)
                 renderer.tiltX = 0f
                 renderer.tiltY = 0f
@@ -496,9 +529,20 @@ fun RetroAmpGlVisualizer(
         }
     }
 
-    DisposableEffect(glView) {
-        glView.onResume()
+    DisposableEffect(glView, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> glView.onResume()
+                Lifecycle.Event.ON_PAUSE -> glView.onPause()
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            glView.onResume()
+        }
         onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
             glView.onPause()
         }
     }
