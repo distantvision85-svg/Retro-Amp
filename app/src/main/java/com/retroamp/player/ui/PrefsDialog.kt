@@ -43,6 +43,8 @@ fun PrefsDialog(
     videoFitMode: Int,
     tilt3dSensitivity: Float,
     video3dCurve: Float,
+    video3dFillMode: Int,
+    allow3dAutoRotate: Boolean,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
@@ -67,6 +69,8 @@ fun PrefsDialog(
     onSelectVideoFitMode: (Int) -> Unit,
     onSelectTilt3dSensitivity: (Float) -> Unit,
     onSelectVideo3dCurve: (Float) -> Unit,
+    onSelectVideo3dFillMode: (Int) -> Unit,
+    onToggleAllow3dAutoRotate: () -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
     onToggleKeepAwake: () -> Unit,
@@ -444,9 +448,37 @@ fun PrefsDialog(
                         )
                     }
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "3D SCREEN FILL:",
+                        color = Color(0xFFB7BED6),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 9.sp
+                    )
+                    RetroAmpPrefs.video3dFillModes.forEachIndexed { idx, label ->
+                        RetroAmpButton(
+                            label = label,
+                            active = video3dFillMode == idx,
+                            onClick = { onSelectVideo3dFillMode(idx) },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 8.sp
+                        )
+                    }
+                }
+                RetroAmpButton(
+                    label = if (allow3dAutoRotate) "3D AUTO-ROTATE: ON" else "3D AUTO-ROTATE: OFF (LOCKED)",
+                    active = allow3dAutoRotate,
+                    onClick = onToggleAllow3dAutoRotate,
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 9.sp
+                )
                 if (videoFitMode == 3) {
                     Text(
-                        text = "3D TILT: Wraps video onto a curved concave theater surface with 2.5D depth parallax as you tilt.",
+                        text = "3D TILT: Concave theater wrap + 2.5D depth parallax (applies to 3D Video & 3D Visualizer).",
                         color = RetroAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp

@@ -74,6 +74,7 @@ fun RetroAmpVisWindow(
     colorMode: Int,
     vis3dMode: Boolean,
     tilt3dSensitivity: Float = 0.85f,
+    curveDepth: Float = 1.0f,
     onToggleVis3dMode: () -> Unit,
     onPrevPreset: () -> Unit,
     onCyclePreset: () -> Unit,
@@ -125,6 +126,7 @@ fun RetroAmpVisWindow(
                 colorMode = colorMode,
                 vis3dMode = vis3dMode,
                 tilt3dSensitivity = tilt3dSensitivity,
+                curveDepth = curveDepth,
                 onTap = onCyclePreset,
                 modifier = Modifier.fillMaxSize()
             )
@@ -160,6 +162,7 @@ fun FullscreenVisOverlay(
     colorMode: Int,
     vis3dMode: Boolean,
     tilt3dSensitivity: Float = 0.85f,
+    curveDepth: Float = 1.0f,
     onToggleVis3dMode: () -> Unit,
     onPrevPreset: () -> Unit,
     onCyclePreset: () -> Unit,
@@ -209,6 +212,7 @@ fun FullscreenVisOverlay(
             colorMode = colorMode,
             vis3dMode = vis3dMode,
             tilt3dSensitivity = tilt3dSensitivity,
+            curveDepth = curveDepth,
             enableClick = false,
             modifier = Modifier.fillMaxSize()
         )
@@ -299,6 +303,7 @@ fun RetroAmpGlVisualizer(
     colorMode: Int = 0,
     vis3dMode: Boolean = false,
     tilt3dSensitivity: Float = 0.85f,
+    curveDepth: Float = 1.0f,
     enableClick: Boolean = true,
     onTap: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -327,6 +332,7 @@ fun RetroAmpGlVisualizer(
     renderer.trailLevel = trailLevel
     renderer.colorMode = colorMode
     renderer.vis3dMode = vis3dMode
+    renderer.curveDepth = curveDepth
 
     val currentTiltSens = rememberUpdatedState(tilt3dSensitivity)
 

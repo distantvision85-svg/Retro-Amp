@@ -20,6 +20,7 @@ object RetroAmpPrefs {
     val videoFitModes = listOf("FIT", "FILL", "STRETCH", "3D TILT")
     val tilt3dSensitivityOptions = listOf(0.55f to "LOW", 0.85f to "MED", 1.25f to "HIGH")
     val video3dCurveOptions = listOf(0.55f to "SUBTLE", 1.0f to "MED", 1.55f to "DEEP")
+    val video3dFillModes = listOf("NORMAL", "STRETCH", "WIDE")
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -278,5 +279,19 @@ object RetroAmpPrefs {
 
     fun setVideo3dCurve(context: Context, curve: Float) {
         prefs(context).edit().putFloat("video_3d_curve", curve.coerceIn(0.4f, 1.7f)).apply()
+    }
+
+    fun getVideo3dFillMode(context: Context): Int =
+        prefs(context).getInt("video_3d_fill_mode", 1).coerceIn(0, video3dFillModes.lastIndex)
+
+    fun setVideo3dFillMode(context: Context, mode: Int) {
+        prefs(context).edit().putInt("video_3d_fill_mode", mode.coerceIn(0, video3dFillModes.lastIndex)).apply()
+    }
+
+    fun getAllow3dAutoRotate(context: Context): Boolean =
+        prefs(context).getBoolean("allow_3d_auto_rotate", false)
+
+    fun setAllow3dAutoRotate(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean("allow_3d_auto_rotate", enabled).apply()
     }
 }

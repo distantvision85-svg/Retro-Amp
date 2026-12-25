@@ -30,6 +30,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
     @Volatile var vis3dMode: Boolean = false
     @Volatile var tiltX: Float = 0f
     @Volatile var tiltY: Float = 0f
+    @Volatile var curveDepth: Float = 1.0f
 
     private var activePreset: Int = 0
     private var prevPreset: Int = 0
@@ -266,7 +267,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
         GLES20.glUniform1f(cpPresetLoc, activePreset.toFloat())
         GLES20.glUniform1f(cpTimeLoc, animTimeSec)
         GLES20.glUniform4f(cpVisParamsLoc, brt, trl, cMode.toFloat(), beatHue)
-        GLES20.glUniform4f(cpTilt3dLoc, tx, ty, is3dF, spd)
+        GLES20.glUniform4f(cpTilt3dLoc, tx, ty, is3dF, curveDepth.coerceIn(0.4f, 1.7f))
 
         drawQuad(cpPosLoc, cpUvLoc)
 
@@ -1138,28 +1139,71 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             uniform vec4 uVisParams; // x=brightness, y=trailLevel, z=colorMode, w=beatHue
             uniform vec4 uTilt3d;    // x=tiltX, y=tiltY, z=is3dMode, w=speedScale
 
+            float visLuma(vec3 c) {
+                return dot(c, vec3(0.299, 0.587, 0.114));
+            }
+
             void main() {
                 vec2 px = 1.0 / max(uRes, vec2(1.0));
                 float beat = uAudio.w;
+                vec2 sampleUv = vUv;
+                float wingShade = 1.0;
+                float sheenAdd = 0.0;
+                vec2 tiltDisp = vec2(0.0);
+
+                // Same 3D Concave Cylindrical wrap + 2.5D depth parallax as 3D Video Theater
+                if (uTilt3d.z > 0.5) {
+                    vec2 ndc = vUv * 2.0 - 1.0;
+                    float curve = clamp(uTilt3d.w, 0.4, 1.7);
+                    float halfFovX = mix(0.32, 0.78, (curve - 0.4) / 1.3);
+                    float rayYaw = atan(ndc.x * tan(halfFovX), 1.0);
+                    float normYaw = rayYaw / halfFovX;
+                    float cylCos = cos(rayYaw);
+
+                    float vPinch = mix(1.0, cylCos, 0.50 * min(curve, 1.5));
+                    vec2 baseUv = vec2(
+                        0.5 + normYaw * 0.47 - uTilt3d.x * 0.045 * min(curve, 1.4),
+                        0.5 + ndc.y * 0.47 * vPinch - uTilt3d.y * 0.045 * min(curve, 1.4)
+                    );
+                    baseUv = clamp(baseUv, vec2(0.004), vec2(0.996));
+
+                    // Smooth 5-tap 2.5D luminance relief parallax
+                    vec2 dOff = vec2(0.012, 0.012);
+                    float d0 = visLuma(texture2D(uSceneTex, baseUv).rgb);
+                    float d1 = visLuma(texture2D(uSceneTex, clamp(baseUv + vec2(dOff.x, 0.0), 0.002, 0.998)).rgb);
+                    float d2 = visLuma(texture2D(uSceneTex, clamp(baseUv - vec2(dOff.x, 0.0), 0.002, 0.998)).rgb);
+                    float d3 = visLuma(texture2D(uSceneTex, clamp(baseUv + vec2(0.0, dOff.y), 0.002, 0.998)).rgb);
+                    float d4 = visLuma(texture2D(uSceneTex, clamp(baseUv - vec2(0.0, dOff.y), 0.002, 0.998)).rgb);
+                    float relief = ((d0 * 2.0 + d1 + d2 + d3 + d4) / 6.0) - 0.35;
+
+                    float pAmt = 0.018 * curve;
+                    sampleUv = clamp(baseUv + vec2(uTilt3d.x * relief * pAmt, uTilt3d.y * relief * pAmt * 0.75), vec2(0.002), vec2(0.998));
+
+                    float edgeMask = ndc.x * ndc.x;
+                    float disp = 0.0022 * curve * edgeMask * (0.4 + 0.6 * abs(uTilt3d.x));
+                    tiltDisp = vec2(disp, 0.0) + vec2(uTilt3d.x, uTilt3d.y) * 0.003;
+                    wingShade = 1.0 - (1.0 - cylCos) * 0.28 * min(curve, 1.5);
+                    float sheenPos = ndc.x + uTilt3d.x * 0.55;
+                    sheenAdd = exp(-sheenPos * sheenPos * 3.8) * 0.03 * min(curve, 1.4) * (0.35 + 0.65 * abs(uTilt3d.x));
+                }
 
                 // Subtle beat-driven + 3D-tilt RGB chromatic depth split
-                vec2 tiltOff = uTilt3d.z > 0.5 ? vec2(uTilt3d.x, uTilt3d.y) * 0.0045 : vec2(0.0);
-                vec2 dir = (vUv - 0.5) * (0.001 + beat * 0.0035) + tiltOff;
-                float r = texture2D(uSceneTex, clamp(vUv + dir, 0.0, 1.0)).r;
-                float g = texture2D(uSceneTex, vUv).g;
-                float b = texture2D(uSceneTex, clamp(vUv - dir, 0.0, 1.0)).b;
+                vec2 dir = (sampleUv - 0.5) * (0.001 + beat * 0.0035) + tiltDisp;
+                float r = texture2D(uSceneTex, clamp(sampleUv + dir, 0.0, 1.0)).r;
+                float g = texture2D(uSceneTex, sampleUv).g;
+                float b = texture2D(uSceneTex, clamp(sampleUv - dir, 0.0, 1.0)).b;
                 vec3 base = vec3(r, g, b);
 
                 // Refined highlight-only 4-tap bloom (never floods dark regions or washes to white)
                 vec2 off = px * 2.2;
                 vec3 bloom = (
-                    texture2D(uSceneTex, clamp(vUv + vec2(off.x, 0.0), 0.0, 1.0)).rgb +
-                    texture2D(uSceneTex, clamp(vUv - vec2(off.x, 0.0), 0.0, 1.0)).rgb +
-                    texture2D(uSceneTex, clamp(vUv + vec2(0.0, off.y), 0.0, 1.0)).rgb +
-                    texture2D(uSceneTex, clamp(vUv - vec2(0.0, off.y), 0.0, 1.0)).rgb
+                    texture2D(uSceneTex, clamp(sampleUv + vec2(off.x, 0.0), 0.0, 1.0)).rgb +
+                    texture2D(uSceneTex, clamp(sampleUv - vec2(off.x, 0.0), 0.0, 1.0)).rgb +
+                    texture2D(uSceneTex, clamp(sampleUv + vec2(0.0, off.y), 0.0, 1.0)).rgb +
+                    texture2D(uSceneTex, clamp(sampleUv - vec2(0.0, off.y), 0.0, 1.0)).rgb
                 ) * 0.25;
 
-                vec3 col = base + max(bloom - 0.54, 0.0) * (0.28 + beat * 0.14);
+                vec3 col = (base + max(bloom - 0.54, 0.0) * (0.28 + beat * 0.14)) * wingShade + vec3(sheenAdd * 0.85, sheenAdd * 0.92, sheenAdd);
 
                 // Subtle CRT scanline texture on Synthwave Grid (5), Stereo Scope (10), Cyber Rain (11)
                 if (abs(uPreset - 5.0) < 0.5 || abs(uPreset - 10.0) < 0.5 || abs(uPreset - 11.0) < 0.5) {

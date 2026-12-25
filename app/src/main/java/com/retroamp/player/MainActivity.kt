@@ -129,6 +129,8 @@ class MainActivity : ComponentActivity() {
     private var videoFitMode by mutableIntStateOf(0)
     private var tilt3dSensitivity by mutableFloatStateOf(0.85f)
     private var video3dCurve by mutableFloatStateOf(1.0f)
+    private var video3dFillMode by mutableIntStateOf(1)
+    private var allow3dAutoRotate by mutableStateOf(false)
     private var playbackSpeed by mutableFloatStateOf(1.0f)
     private var sleepTimerEndMs by mutableLongStateOf(0L)
     private var sleepTimerMinutesRemaining by mutableIntStateOf(0)
@@ -221,6 +223,8 @@ class MainActivity : ComponentActivity() {
         videoFitMode = RetroAmpPrefs.getVideoFitMode(this)
         tilt3dSensitivity = RetroAmpPrefs.getTilt3dSensitivity(this)
         video3dCurve = RetroAmpPrefs.getVideo3dCurve(this)
+        video3dFillMode = RetroAmpPrefs.getVideo3dFillMode(this)
+        allow3dAutoRotate = RetroAmpPrefs.getAllow3dAutoRotate(this)
         RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
         playbackSpeed = RetroAmpPrefs.getPlaybackSpeed(this)
         shuffleEnabled = RetroAmpPrefs.getShuffleEnabled(this)
@@ -325,10 +329,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(fullscreenVideo, videoFitMode) {
+            LaunchedEffect(fullscreenVideo, videoFitMode, fullscreenVis, vis3dMode, allow3dAutoRotate) {
+                val in3dView = (fullscreenVideo && videoFitMode == 3) || (fullscreenVis && vis3dMode)
                 requestedOrientation = when {
-                    fullscreenVideo && videoFitMode == 3 -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                    fullscreenVideo -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                    in3dView && !allow3dAutoRotate -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    in3dView && allow3dAutoRotate -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                    fullscreenVideo || fullscreenVis -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
                     else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 }
             }
@@ -407,6 +413,8 @@ class MainActivity : ComponentActivity() {
                 videoFitMode = videoFitMode,
                 tilt3dSensitivity = tilt3dSensitivity,
                 video3dCurve = video3dCurve,
+                video3dFillMode = video3dFillMode,
+                allow3dAutoRotate = allow3dAutoRotate,
                 playbackSpeed = playbackSpeed,
                 sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
                 keepScreenAwake = keepScreenAwake,
@@ -606,6 +614,14 @@ class MainActivity : ComponentActivity() {
                 onSelectVideo3dCurve = { curve ->
                     video3dCurve = curve
                     RetroAmpPrefs.setVideo3dCurve(this@MainActivity, curve)
+                },
+                onSelectVideo3dFillMode = { mode ->
+                    video3dFillMode = mode
+                    RetroAmpPrefs.setVideo3dFillMode(this@MainActivity, mode)
+                },
+                onToggleAllow3dAutoRotate = {
+                    allow3dAutoRotate = !allow3dAutoRotate
+                    RetroAmpPrefs.setAllow3dAutoRotate(this@MainActivity, allow3dAutoRotate)
                 },
                 onSelectSpeed = { sp ->
                     playbackSpeed = sp
@@ -906,10 +922,9 @@ class MainActivity : ComponentActivity() {
         val activeId = c.currentMediaItem?.mediaId
         val matched = tracks.indexOfFirst { it.sha256 == activeId }
         currentIndex = matched
-        if (autoOpenVideo && matched in tracks.indices) {
+        if (autoOpenVideo && matched in tracks.indices && !fullscreenVis && !showVis && !fullscreenVideo) {
             val isVid = tracks[matched].isVideo
             showVideo = isVid
-            if (isVid) showVis = false
         }
         durationMs = c.duration.coerceAtLeast(0L)
         isPlaying = c.isPlaying

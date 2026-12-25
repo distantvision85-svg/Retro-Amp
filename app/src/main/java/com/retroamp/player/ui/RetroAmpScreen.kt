@@ -126,6 +126,8 @@ fun RetroAmpScreen(
     videoFitMode: Int,
     tilt3dSensitivity: Float,
     video3dCurve: Float,
+    video3dFillMode: Int,
+    allow3dAutoRotate: Boolean,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
@@ -185,6 +187,8 @@ fun RetroAmpScreen(
     onSelectVideoFitMode: (Int) -> Unit,
     onSelectTilt3dSensitivity: (Float) -> Unit,
     onSelectVideo3dCurve: (Float) -> Unit,
+    onSelectVideo3dFillMode: (Int) -> Unit,
+    onToggleAllow3dAutoRotate: () -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
     onToggleKeepAwake: () -> Unit,
@@ -315,7 +319,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v1.9.8$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v1.9.9$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
@@ -619,7 +623,7 @@ fun RetroAmpScreen(
                         .clickable { onOpenFullscreenVideo() },
                     contentAlignment = Alignment.Center
                 ) {
-                    if (player != null && !fullscreenVideo) {
+                    if (player != null && !fullscreenVideo && !fullscreenVis) {
                         var playerViewRef by remember { mutableStateOf<PlayerView?>(null) }
                         DisposableEffect(player) {
                             onDispose {
@@ -672,6 +676,7 @@ fun RetroAmpScreen(
                 colorMode = visColorMode,
                 vis3dMode = vis3dMode,
                 tilt3dSensitivity = tilt3dSensitivity,
+                curveDepth = video3dCurve,
                 onToggleVis3dMode = onToggleVis3dMode,
                 onPrevPreset = onPrevVisPreset,
                 onCyclePreset = onCycleVisPreset,
@@ -982,6 +987,7 @@ fun RetroAmpScreen(
             colorMode = visColorMode,
             vis3dMode = vis3dMode,
             tilt3dSensitivity = tilt3dSensitivity,
+            curveDepth = video3dCurve,
             onToggleVis3dMode = onToggleVis3dMode,
             onPrevPreset = onPrevVisPreset,
             onCyclePreset = onCycleVisPreset,
@@ -1002,6 +1008,7 @@ fun RetroAmpScreen(
             videoFitMode = videoFitMode,
             tilt3dSensitivity = tilt3dSensitivity,
             video3dCurve = video3dCurve,
+            video3dFillMode = video3dFillMode,
             onCycleVideoFitMode = { onSelectVideoFitMode((videoFitMode + 1) % RetroAmpPrefs.videoFitModes.size) },
             onPrev = onPrev,
             onPlayPause = onPlayPause,
@@ -1024,6 +1031,8 @@ fun RetroAmpScreen(
             videoFitMode = videoFitMode,
             tilt3dSensitivity = tilt3dSensitivity,
             video3dCurve = video3dCurve,
+            video3dFillMode = video3dFillMode,
+            allow3dAutoRotate = allow3dAutoRotate,
             playbackSpeed = playbackSpeed,
             sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
             keepScreenAwake = keepScreenAwake,
@@ -1048,6 +1057,8 @@ fun RetroAmpScreen(
             onSelectVideoFitMode = onSelectVideoFitMode,
             onSelectTilt3dSensitivity = onSelectTilt3dSensitivity,
             onSelectVideo3dCurve = onSelectVideo3dCurve,
+            onSelectVideo3dFillMode = onSelectVideo3dFillMode,
+            onToggleAllow3dAutoRotate = onToggleAllow3dAutoRotate,
             onSelectSpeed = onSelectSpeed,
             onSetSleepTimer = onSetSleepTimer,
             onToggleKeepAwake = onToggleKeepAwake,
@@ -1428,6 +1439,7 @@ private fun FullscreenVideoOverlay(
     videoFitMode: Int,
     tilt3dSensitivity: Float,
     video3dCurve: Float,
+    video3dFillMode: Int,
     onCycleVideoFitMode: () -> Unit,
     onPrev: () -> Unit,
     onPlayPause: () -> Unit,
@@ -1565,6 +1577,7 @@ private fun FullscreenVideoOverlay(
                     tiltX = tiltPanNorm,
                     tiltY = tiltPitchNorm,
                     curveDepth = video3dCurve,
+                    fillMode = video3dFillMode,
                     modifier = Modifier.fillMaxSize()
                 )
             } else {

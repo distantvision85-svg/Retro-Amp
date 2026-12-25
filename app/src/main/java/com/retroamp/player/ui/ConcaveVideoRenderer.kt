@@ -34,6 +34,7 @@ fun ConcaveVideoView(
     tiltX: Float,
     tiltY: Float,
     curveDepth: Float,
+    fillMode: Int = 1,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -51,6 +52,7 @@ fun ConcaveVideoView(
     renderer.tiltX = tiltX
     renderer.tiltY = tiltY
     renderer.curveDepth = curveDepth
+    renderer.fillMode = fillMode
 
     val glView = remember {
         GLSurfaceView(context).apply {
@@ -85,6 +87,7 @@ private class ConcaveVideoGlRenderer(
     @Volatile var tiltX: Float = 0f
     @Volatile var tiltY: Float = 0f
     @Volatile var curveDepth: Float = 1.0f
+    @Volatile var fillMode: Int = 1
 
     private var viewWidth: Int = 1080
     private var viewHeight: Int = 1920
@@ -106,6 +109,7 @@ private class ConcaveVideoGlRenderer(
     private var uViewAspectLoc: Int = -1
     private var uTiltLoc: Int = -1
     private var uCurveDepthLoc: Int = -1
+    private var uFillModeLoc: Int = -1
 
     private val quadBuffer: FloatBuffer = ByteBuffer.allocateDirect(4 * 4 * 4)
         .order(ByteOrder.nativeOrder())
@@ -151,6 +155,7 @@ private class ConcaveVideoGlRenderer(
         uViewAspectLoc = GLES20.glGetUniformLocation(program, "uViewAspect")
         uTiltLoc = GLES20.glGetUniformLocation(program, "uTilt")
         uCurveDepthLoc = GLES20.glGetUniformLocation(program, "uCurveDepth")
+        uFillModeLoc = GLES20.glGetUniformLocation(program, "uFillMode")
 
         val texIds = IntArray(1)
         GLES20.glGenTextures(1, texIds, 0)
@@ -222,6 +227,7 @@ private class ConcaveVideoGlRenderer(
         GLES20.glUniform1f(uViewAspectLoc, viewWidth.toFloat() / viewHeight.toFloat())
         GLES20.glUniform2f(uTiltLoc, tiltX.coerceIn(-1f, 1f), tiltY.coerceIn(-1f, 1f))
         GLES20.glUniform1f(uCurveDepthLoc, curveDepth.coerceIn(0.4f, 1.7f))
+        GLES20.glUniform1f(uFillModeLoc, fillMode.coerceIn(0, 2).toFloat())
 
         quadBuffer.position(0)
         GLES20.glEnableVertexAttribArray(aPosLoc)
@@ -290,6 +296,7 @@ private class ConcaveVideoGlRenderer(
             uniform float uViewAspect;
             uniform vec2 uTilt;
             uniform float uCurveDepth;
+            uniform float uFillMode;
 
             varying vec2 vUv;
 
@@ -316,13 +323,15 @@ private class ConcaveVideoGlRenderer(
                 float cylCos = cos(rayYaw);
 
                 // Concave vertical pinch: center recedes slightly, edges wrap closer (always <= 1.0 -> zero top/bottom gap)
+                // uFillMode: 0=NORMAL (0.94), 1=STRETCH (0.72, clears baked-in 2.35:1 black bars), 2=WIDE (0.70 + wider FOV)
                 float vPinch = mix(1.0, cylCos, 0.52 * min(curve, 1.5));
-                float vZoom = 0.94;
+                float vZoom = (uFillMode < 0.5) ? 0.94 : ((uFillMode < 1.5) ? 0.72 : 0.70);
                 float vShift = -uTilt.y * 0.042 * min(curve, 1.4);
                 float baseV = 0.5 + ndc.y * 0.5 * vPinch * vZoom + vShift;
 
                 // Edge-to-edge widescreen horizontal pan across the concave arc
-                float visibleFrac = clamp(uViewAspect / max(uVideoAspect, 0.25), 0.16, 1.0);
+                float hExpand = (uFillMode > 1.5) ? 1.35 : 1.0;
+                float visibleFrac = clamp((uViewAspect / max(uVideoAspect, 0.25)) * hExpand, 0.16, 1.0);
                 float maxPanU = max(0.0, (1.0 - visibleFrac) * 0.5);
                 float centerU = 0.5 - uTilt.x * maxPanU;
                 float baseU = centerU + normYaw * (visibleFrac * 0.5) * 0.985;
