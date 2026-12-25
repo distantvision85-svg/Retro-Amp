@@ -345,6 +345,7 @@ fun RetroAmpGlVisualizer(
     speedScale: Float = 1.0f,
     trailLevel: Float = 1.0f,
     colorMode: Int = 0,
+    particleMode: Int = 1,
     vis3dMode: Boolean = false,
     tilt3dSensitivity: Float = 0.85f,
     curveDepth: Float = 1.0f,
