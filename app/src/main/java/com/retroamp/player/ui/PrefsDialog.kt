@@ -407,7 +407,7 @@ fun PrefsDialog(
                 ) {
                     Text(
                         text = "3D TILT SENS:",
-                        color = RetroAmpColors.TextDim,
+                        color = Color(0xFFB7BED6),
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp
                     )
