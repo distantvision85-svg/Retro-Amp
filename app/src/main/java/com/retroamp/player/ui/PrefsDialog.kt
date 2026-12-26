@@ -45,12 +45,7 @@ fun PrefsDialog(
     video3dCurve: Float,
     video3dFillMode: Int,
     allow3dAutoRotate: Boolean,
-    bassHapticEnabled: Boolean,
-    bassHapticIntensity: Float,
-    bassHapticMode: Int,
-    bassHapticDelayMs: Int,
-    bassHapticNativeDsp: Boolean,
-    bassHapticNativeAvailable: Boolean,
+    hapticTouchEnabled: Boolean,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
@@ -79,11 +74,7 @@ fun PrefsDialog(
     onSelectVideo3dCurve: (Float) -> Unit,
     onSelectVideo3dFillMode: (Int) -> Unit,
     onToggleAllow3dAutoRotate: () -> Unit,
-    onToggleBassHaptic: () -> Unit,
-    onSelectBassHapticIntensity: (Float) -> Unit,
-    onSelectBassHapticMode: (Int) -> Unit,
-    onChangeBassHapticDelayMs: (Int) -> Unit,
-    onToggleBassHapticNativeDsp: () -> Unit,
+    onToggleHapticTouch: () -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
     onToggleKeepAwake: () -> Unit,
@@ -500,97 +491,21 @@ fun PrefsDialog(
                     )
                 }
 
-                // SECTION 2B: BASS VIBRATION SYNC (SURFACE-CONDUCTED HAPTIC BASS)
-                PrefsSectionLabel("BASS VIBRATION SYNC")
+                // SECTION 2B: HAPTIC TOUCH FEEDBACK
+                PrefsSectionLabel("HAPTIC TOUCH FEEDBACK")
                 RetroAmpButton(
-                    label = if (bassHapticEnabled) "HAPTIC BASS SYNC: ON" else "HAPTIC BASS SYNC: OFF",
-                    active = bassHapticEnabled,
-                    onClick = onToggleBassHaptic,
+                    label = if (hapticTouchEnabled) "HAPTIC TOUCH FEEDBACK: ON" else "HAPTIC TOUCH FEEDBACK: OFF",
+                    active = hapticTouchEnabled,
+                    onClick = onToggleHapticTouch,
                     modifier = Modifier.fillMaxWidth(),
                     fontSize = 9.sp
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "STRENGTH:",
-                        color = Color(0xFFB7BED6),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 9.sp
-                    )
-                    RetroAmpPrefs.bassHapticIntensityOptions.forEach { (value, label) ->
-                        RetroAmpButton(
-                            label = label,
-                            active = kotlin.math.abs(bassHapticIntensity - value) < 0.05f,
-                            onClick = { onSelectBassHapticIntensity(value) },
-                            modifier = Modifier.weight(1f),
-                            fontSize = 8.sp
-                        )
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "PROFILE:",
-                        color = Color(0xFFB7BED6),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 9.sp
-                    )
-                    RetroAmpPrefs.bassHapticModes.forEachIndexed { idx, label ->
-                        RetroAmpButton(
-                            label = label,
-                            active = bassHapticMode == idx,
-                            onClick = { onSelectBassHapticMode(idx) },
-                            modifier = Modifier.weight(1f),
-                            fontSize = 9.sp
-                        )
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "SYNC DELAY: ${bassHapticDelayMs}ms",
-                        color = Color(0xFFB7BED6),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 9.sp
-                    )
-                    Slider(
-                        value = bassHapticDelayMs.toFloat(),
-                        onValueChange = { onChangeBassHapticDelayMs(((it / 10f).toInt() * 10).coerceIn(0, 300)) },
-                        valueRange = 0f..300f,
-                        modifier = Modifier.weight(1f).height(26.dp),
-                        colors = SliderDefaults.colors(
-                            thumbColor = RetroAmpColors.NeonGreen,
-                            activeTrackColor = RetroAmpColors.NeonGreen,
-                            inactiveTrackColor = RetroAmpColors.ChassisMid
-                        )
-                    )
-                }
-                if (bassHapticNativeAvailable) {
-                    RetroAmpButton(
-                        label = if (bassHapticNativeDsp) "NATIVE MIXER DSP: ON" else "NATIVE MIXER DSP: OFF",
-                        active = bassHapticNativeDsp,
-                        onClick = onToggleBassHapticNativeDsp,
-                        modifier = Modifier.fillMaxWidth(),
-                        fontSize = 9.sp
-                    )
-                }
-                if (bassHapticEnabled) {
-                    Text(
-                        text = "HI-FI 70Hz ANALOG ENGINE: CONT traces the live groove (0->255); INVERT carves proportional sidechain valleys (255->0). Tune Sync Delay for speaker/BT.",
-                        color = RetroAmpColors.NeonGreen,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 9.sp
-                    )
-                }
+                Text(
+                    text = "Crisp tactile click on deck buttons, sliders, EQ faders, and controls.",
+                    color = if (hapticTouchEnabled) RetroAmpColors.NeonGreen else Color(0xFF9AA2BE),
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 9.sp
+                )
 
                 // SECTION 3: PLAYBACK
                 PrefsSectionLabel("PLAYBACK & SLEEP TIMER")

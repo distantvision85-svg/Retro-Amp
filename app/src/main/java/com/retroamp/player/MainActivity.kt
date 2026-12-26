@@ -59,10 +59,10 @@ import com.retroamp.player.data.RetroAmpChatClient
 import com.retroamp.player.data.RetroAmpChatCrypto
 import com.retroamp.player.data.Track
 import com.retroamp.player.service.AudioEqController
-import com.retroamp.player.service.BassHapticEngine
 import com.retroamp.player.service.PlaybackService
 import com.retroamp.player.ui.VIS_PRESET_NAMES
 import com.retroamp.player.ui.RetroAmpColors
+import com.retroamp.player.ui.RetroAmpHaptics
 import com.retroamp.player.ui.RetroAmpScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -136,17 +136,12 @@ class MainActivity : ComponentActivity() {
     private var video3dCurve by mutableFloatStateOf(1.0f)
     private var video3dFillMode by mutableIntStateOf(1)
     private var allow3dAutoRotate by mutableStateOf(true)
-    private var bassHapticEnabled by mutableStateOf(false)
-    private var bassHapticIntensity by mutableFloatStateOf(0.85f)
-    private var bassHapticMode by mutableIntStateOf(1)
-    private var bassHapticDelayMs by mutableIntStateOf(90)
+    private var hapticTouchEnabled by mutableStateOf(true)
     private var isActivityStarted by mutableStateOf(false)
     private var copyLocalFiles by mutableStateOf(false)
     private var eqPreamp by mutableFloatStateOf(0f)
     private var stereoBalance by mutableFloatStateOf(0f)
     private var playlistSortMode by mutableIntStateOf(0)
-    private var bassHapticNativeDsp by mutableStateOf(false)
-    private val bassHapticNativeAvailable: Boolean by lazy { BassHapticEngine.isNativeDspSupported() }
     private var playbackSpeed by mutableFloatStateOf(1.0f)
     private var sleepTimerMinutesRemaining by mutableIntStateOf(0)
     private var keepScreenAwake by mutableStateOf(true)
@@ -240,19 +235,8 @@ class MainActivity : ComponentActivity() {
         video3dCurve = RetroAmpPrefs.getVideo3dCurve(this)
         video3dFillMode = RetroAmpPrefs.getVideo3dFillMode(this)
         allow3dAutoRotate = RetroAmpPrefs.getAllow3dAutoRotate(this)
-        bassHapticEnabled = RetroAmpPrefs.getBassHapticEnabled(this)
-        bassHapticIntensity = RetroAmpPrefs.getBassHapticIntensity(this)
-        bassHapticMode = RetroAmpPrefs.getBassHapticMode(this)
-        bassHapticDelayMs = RetroAmpPrefs.getBassHapticDelayMs(this)
-        bassHapticNativeDsp = RetroAmpPrefs.getBassHapticNativeDsp(this)
-        BassHapticEngine.init(
-            this,
-            bassHapticEnabled,
-            bassHapticIntensity,
-            bassHapticMode,
-            bassHapticDelayMs,
-            bassHapticNativeDsp
-        )
+        hapticTouchEnabled = RetroAmpPrefs.getHapticTouchEnabled(this)
+        RetroAmpHaptics.enabled = hapticTouchEnabled
         copyLocalFiles = RetroAmpPrefs.getCopyLocalFiles(this)
         playlistSortMode = RetroAmpPrefs.getPlaylistSortMode(this)
         RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
@@ -560,31 +544,10 @@ class MainActivity : ComponentActivity() {
                     allow3dAutoRotate = !allow3dAutoRotate
                     RetroAmpPrefs.setAllow3dAutoRotate(this@MainActivity, allow3dAutoRotate)
                 }
-        val onToggleBassHaptic: () -> Unit = {
-                    bassHapticEnabled = !bassHapticEnabled
-                    RetroAmpPrefs.setBassHapticEnabled(this@MainActivity, bassHapticEnabled)
-                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticNativeDsp)
-                    BassHapticEngine.setPlaying(isPlaying)
-                }
-        val onSelectBassHapticIntensity: (Float) -> Unit = { intensity ->
-                    bassHapticIntensity = intensity
-                    RetroAmpPrefs.setBassHapticIntensity(this@MainActivity, intensity)
-                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticNativeDsp)
-                }
-        val onSelectBassHapticMode: (Int) -> Unit = { mode ->
-                    bassHapticMode = mode
-                    RetroAmpPrefs.setBassHapticMode(this@MainActivity, mode)
-                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticNativeDsp)
-                }
-        val onChangeBassHapticDelayMs: (Int) -> Unit = { delayVal ->
-                    bassHapticDelayMs = delayVal
-                    RetroAmpPrefs.setBassHapticDelayMs(this@MainActivity, delayVal)
-                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticNativeDsp)
-                }
-        val onToggleBassHapticNativeDsp: () -> Unit = {
-                    bassHapticNativeDsp = !bassHapticNativeDsp
-                    RetroAmpPrefs.setBassHapticNativeDsp(this@MainActivity, bassHapticNativeDsp)
-                    BassHapticEngine.configure(bassHapticEnabled, bassHapticIntensity, bassHapticMode, bassHapticDelayMs, bassHapticNativeDsp)
+        val onToggleHapticTouch: () -> Unit = {
+                    hapticTouchEnabled = !hapticTouchEnabled
+                    RetroAmpHaptics.enabled = hapticTouchEnabled
+                    RetroAmpPrefs.setHapticTouchEnabled(this@MainActivity, hapticTouchEnabled)
                 }
         val onSelectSpeed: (Float) -> Unit = { sp ->
                     playbackSpeed = sp
@@ -964,12 +927,7 @@ class MainActivity : ComponentActivity() {
             video3dCurve = video3dCurve,
             video3dFillMode = video3dFillMode,
             allow3dAutoRotate = allow3dAutoRotate,
-            bassHapticEnabled = bassHapticEnabled,
-            bassHapticIntensity = bassHapticIntensity,
-            bassHapticMode = bassHapticMode,
-            bassHapticDelayMs = bassHapticDelayMs,
-            bassHapticNativeDsp = bassHapticNativeDsp,
-            bassHapticNativeAvailable = bassHapticNativeAvailable,
+            hapticTouchEnabled = hapticTouchEnabled,
             playbackSpeed = playbackSpeed,
             sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
             keepScreenAwake = keepScreenAwake,
@@ -1034,11 +992,7 @@ class MainActivity : ComponentActivity() {
             onSelectVideo3dCurve = screenCallbacks.onSelectVideo3dCurve,
             onSelectVideo3dFillMode = screenCallbacks.onSelectVideo3dFillMode,
             onToggleAllow3dAutoRotate = screenCallbacks.onToggleAllow3dAutoRotate,
-            onToggleBassHaptic = screenCallbacks.onToggleBassHaptic,
-            onSelectBassHapticIntensity = screenCallbacks.onSelectBassHapticIntensity,
-            onSelectBassHapticMode = screenCallbacks.onSelectBassHapticMode,
-            onChangeBassHapticDelayMs = screenCallbacks.onChangeBassHapticDelayMs,
-            onToggleBassHapticNativeDsp = screenCallbacks.onToggleBassHapticNativeDsp,
+            onToggleHapticTouch = screenCallbacks.onToggleHapticTouch,
             onSelectSpeed = screenCallbacks.onSelectSpeed,
             onSetSleepTimer = screenCallbacks.onSetSleepTimer,
             onToggleKeepAwake = screenCallbacks.onToggleKeepAwake,

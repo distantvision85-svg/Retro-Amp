@@ -22,8 +22,6 @@ object RetroAmpPrefs {
     val tilt3dSensitivityOptions = listOf(0.55f to "LOW", 0.85f to "MED", 1.25f to "HIGH")
     val video3dCurveOptions = listOf(0.55f to "SUBTLE", 1.0f to "MED", 1.55f to "DEEP")
     val video3dFillModes = listOf("NORMAL", "STRETCH", "WIDE")
-    val bassHapticIntensityOptions = listOf(0.55f to "LOW", 0.85f to "MED", 1.25f to "MAX")
-    val bassHapticModes = listOf("CONT", "INVERT")
     val playlistSortModes = listOf("ORD", "A-Z", "ART", "TIME", "FAV")
 
     private fun prefs(context: Context) =
@@ -397,38 +395,10 @@ object RetroAmpPrefs {
         prefs(context).edit().putBoolean("allow_3d_auto_rotate", enabled).apply()
     }
 
-    fun getBassHapticEnabled(context: Context): Boolean =
-        prefs(context).getBoolean("bass_haptic_enabled", false)
+    fun getHapticTouchEnabled(context: Context): Boolean =
+        prefs(context).getBoolean("haptic_touch_enabled", true)
 
-    fun setBassHapticEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean("bass_haptic_enabled", enabled).apply()
-    }
-
-    fun getBassHapticIntensity(context: Context): Float =
-        prefs(context).getFloat("bass_haptic_intensity", 0.85f).coerceIn(0.4f, 1.5f)
-
-    fun setBassHapticIntensity(context: Context, intensity: Float) {
-        prefs(context).edit().putFloat("bass_haptic_intensity", intensity.coerceIn(0.4f, 1.5f)).apply()
-    }
-
-    fun getBassHapticMode(context: Context): Int =
-        prefs(context).getInt("bass_haptic_mode", 0).coerceIn(0, bassHapticModes.lastIndex)
-
-    fun setBassHapticMode(context: Context, mode: Int) {
-        prefs(context).edit().putInt("bass_haptic_mode", mode.coerceIn(0, bassHapticModes.lastIndex)).apply()
-    }
-
-    fun getBassHapticDelayMs(context: Context): Int =
-        prefs(context).getInt("bass_haptic_delay_ms", 90).coerceIn(0, 300)
-
-    fun setBassHapticDelayMs(context: Context, delayMs: Int) {
-        prefs(context).edit().putInt("bass_haptic_delay_ms", delayMs.coerceIn(0, 300)).apply()
-    }
-
-    fun getBassHapticNativeDsp(context: Context): Boolean =
-        prefs(context).getBoolean("bass_haptic_native_dsp", false)
-
-    fun setBassHapticNativeDsp(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean("bass_haptic_native_dsp", enabled).apply()
+    fun setHapticTouchEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean("haptic_touch_enabled", enabled).apply()
     }
 }

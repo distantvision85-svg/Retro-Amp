@@ -20,7 +20,7 @@ import kotlin.math.tanh
  * into ExoPlayer's AudioSink.
  * Features clickless ~18 ms per-sample parameter smoothing (biquad coeffs, preamp/headroom gain,
  * L/R balance, and wet/dry bypass crossfade) plus a C1-continuous soft-knee limiter.
- * Taps AudioVisAnalyzer and BassHapticEngine post-EQ so visuals and haptics reflect live EQ.
+ * Taps AudioVisAnalyzer post-EQ so visuals reflect live EQ.
  */
 @OptIn(UnstableApi::class)
 object AudioEqController {
@@ -187,13 +187,11 @@ object AudioEqController {
         override fun onFlush() {
             resetFilters()
             AudioVisAnalyzer.reset()
-            BassHapticEngine.reset()
         }
 
         override fun onReset() {
             resetFilters()
             AudioVisAnalyzer.reset()
-            BassHapticEngine.reset()
         }
 
         private fun softClip(x: Double): Double {
@@ -238,7 +236,6 @@ object AudioEqController {
                 out.put(inputBuffer)
                 out.flip()
                 AudioVisAnalyzer.pushPcm(out, channels, bps, isFloat, sampleRateHz)
-                BassHapticEngine.pushPcm(out, sampleRateHz, channels, bps, isFloat)
                 return
             }
 
@@ -364,7 +361,6 @@ object AudioEqController {
             out.flip()
             // Tap post-EQ output so visualizer & bass haptics mirror the exact audible sound
             AudioVisAnalyzer.pushPcm(out, channels, bps, isFloat, sampleRateHz)
-            BassHapticEngine.pushPcm(out, sampleRateHz, channels, bps, isFloat)
         }
 
         private fun recomputeTargetCoefficients(

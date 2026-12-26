@@ -275,7 +275,7 @@ fun FullscreenVisOverlay(
                     if (vis3dMode) {
                         detectDragGesturesAfterLongPress(
                             onDragStart = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if (RetroAmpHaptics.enabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 touchTiltX = 0f
                                 touchTiltY = 0f
                                 isTouchPanning = true

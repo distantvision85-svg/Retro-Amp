@@ -33,14 +33,6 @@ class PlaybackService : MediaSessionService() {
     private var exoPlayer: ExoPlayer? = null
 
     private val servicePlayerListener = object : Player.Listener {
-        override fun onIsPlayingChanged(isPlaying: Boolean) {
-            BassHapticEngine.setPlaying(isPlaying)
-        }
-
-        override fun onAudioSessionIdChanged(audioSessionId: Int) {
-            BassHapticEngine.attachAudioSession(audioSessionId)
-        }
-
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             updateWakeModeForItem(mediaItem)
         }
@@ -57,14 +49,6 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         ensureNotificationChannel()
-        BassHapticEngine.init(
-            this,
-            RetroAmpPrefs.getBassHapticEnabled(this),
-            RetroAmpPrefs.getBassHapticIntensity(this),
-            RetroAmpPrefs.getBassHapticMode(this),
-            RetroAmpPrefs.getBassHapticDelayMs(this),
-            RetroAmpPrefs.getBassHapticNativeDsp(this)
-        )
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this)
                 .setNotificationId(NOTIF_ID)
@@ -100,7 +84,6 @@ class PlaybackService : MediaSessionService() {
         player.addListener(servicePlayerListener)
         exoPlayer = player
         activePlayerRef = player
-        BassHapticEngine.attachAudioSession(player.audioSessionId)
 
         val launchIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -137,7 +120,6 @@ class PlaybackService : MediaSessionService() {
             activePlayerRef = null
         }
         mediaSession?.player?.removeListener(servicePlayerListener)
-        BassHapticEngine.release()
         AudioEqController.release()
         mediaSession?.run {
             player.release()

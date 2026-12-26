@@ -80,6 +80,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.view.Surface
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -147,12 +148,7 @@ fun RetroAmpScreen(
     video3dCurve: Float,
     video3dFillMode: Int,
     allow3dAutoRotate: Boolean,
-    bassHapticEnabled: Boolean,
-    bassHapticIntensity: Float,
-    bassHapticMode: Int,
-    bassHapticDelayMs: Int,
-    bassHapticNativeDsp: Boolean,
-    bassHapticNativeAvailable: Boolean,
+    hapticTouchEnabled: Boolean,
     playbackSpeed: Float,
     sleepTimerMinutesRemaining: Int,
     keepScreenAwake: Boolean,
@@ -218,11 +214,7 @@ fun RetroAmpScreen(
     onSelectVideo3dCurve: (Float) -> Unit,
     onSelectVideo3dFillMode: (Int) -> Unit,
     onToggleAllow3dAutoRotate: () -> Unit,
-    onToggleBassHaptic: () -> Unit,
-    onSelectBassHapticIntensity: (Float) -> Unit,
-    onSelectBassHapticMode: (Int) -> Unit,
-    onChangeBassHapticDelayMs: (Int) -> Unit,
-    onToggleBassHapticNativeDsp: () -> Unit,
+    onToggleHapticTouch: () -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onSetSleepTimer: (Int) -> Unit,
     onToggleKeepAwake: () -> Unit,
@@ -303,6 +295,7 @@ fun RetroAmpScreen(
     val activeTrack = tracks.getOrNull(currentIndex)
     var oscMode by remember { mutableStateOf(false) }
     var showRemainingTime by remember { mutableStateOf(false) }
+    val view = LocalView.current
     var isDraggingSeek by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
     var showPlaylistFilter by remember { mutableStateOf(false) }
@@ -964,7 +957,10 @@ fun RetroAmpScreen(
                                             contentDescription = if (track.isFavorite) "Unfavorite ${track.title}" else "Favorite ${track.title}"
                                             role = Role.Button
                                         }
-                                        .clickable { onToggleFavorite(track) }
+                                        .clickable {
+                                            RetroAmpHaptics.tick(view)
+                                            onToggleFavorite(track)
+                                        }
                                         .padding(end = 6.dp)
                                 )
                                 Text(
@@ -1158,12 +1154,7 @@ fun RetroAmpScreen(
             video3dCurve = video3dCurve,
             video3dFillMode = video3dFillMode,
             allow3dAutoRotate = allow3dAutoRotate,
-            bassHapticEnabled = bassHapticEnabled,
-            bassHapticIntensity = bassHapticIntensity,
-            bassHapticMode = bassHapticMode,
-            bassHapticDelayMs = bassHapticDelayMs,
-            bassHapticNativeDsp = bassHapticNativeDsp,
-            bassHapticNativeAvailable = bassHapticNativeAvailable,
+            hapticTouchEnabled = hapticTouchEnabled,
             playbackSpeed = playbackSpeed,
             sleepTimerMinutesRemaining = sleepTimerMinutesRemaining,
             keepScreenAwake = keepScreenAwake,
@@ -1192,11 +1183,7 @@ fun RetroAmpScreen(
             onSelectVideo3dCurve = onSelectVideo3dCurve,
             onSelectVideo3dFillMode = onSelectVideo3dFillMode,
             onToggleAllow3dAutoRotate = onToggleAllow3dAutoRotate,
-            onToggleBassHaptic = onToggleBassHaptic,
-            onSelectBassHapticIntensity = onSelectBassHapticIntensity,
-            onSelectBassHapticMode = onSelectBassHapticMode,
-            onChangeBassHapticDelayMs = onChangeBassHapticDelayMs,
-            onToggleBassHapticNativeDsp = onToggleBassHapticNativeDsp,
+            onToggleHapticTouch = onToggleHapticTouch,
             onSelectSpeed = onSelectSpeed,
             onSetSleepTimer = onSetSleepTimer,
             onToggleKeepAwake = onToggleKeepAwake,
@@ -1227,7 +1214,9 @@ private fun RetroAmpSeekBar(
     onCommit: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val view = LocalView.current
     var latestFrac by remember { mutableFloatStateOf(progress) }
+    var lastHapticStep by remember { mutableIntStateOf(-1) }
     val clamped = progress.coerceIn(0f, 1f)
 
     Box(
@@ -1239,6 +1228,7 @@ private fun RetroAmpSeekBar(
                 detectTapGestures { offset ->
                     val frac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
                     latestFrac = frac
+                    RetroAmpHaptics.tap(view)
                     onCommit(frac)
                 }
             }
@@ -1248,12 +1238,19 @@ private fun RetroAmpSeekBar(
                     onDragStart = { offset ->
                         val frac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
                         latestFrac = frac
+                        lastHapticStep = (frac * 20f).toInt()
+                        RetroAmpHaptics.tap(view)
                         onDrag(frac)
                     },
                     onHorizontalDrag = { change, _ ->
                         change.consume()
                         val frac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
                         latestFrac = frac
+                        val step = (frac * 20f).toInt()
+                        if (step != lastHapticStep) {
+                            lastHapticStep = step
+                            RetroAmpHaptics.tick(view)
+                        }
                         onDrag(frac)
                     },
                     onDragEnd = { onCommit(latestFrac) },
@@ -1290,6 +1287,8 @@ private fun RetroAmpVolumeBar(
     onVolumeChange: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val view = LocalView.current
+    var lastHapticStep by remember { mutableIntStateOf(-1) }
     val clamped = volume.coerceIn(0f, 1f)
     Box(
         modifier = modifier
@@ -1298,6 +1297,7 @@ private fun RetroAmpVolumeBar(
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val frac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    RetroAmpHaptics.tap(view)
                     onVolumeChange(frac)
                 }
             }
@@ -1305,6 +1305,11 @@ private fun RetroAmpVolumeBar(
                 detectHorizontalDragGestures { change, _ ->
                     change.consume()
                     val frac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    val step = (frac * 10f).toInt()
+                    if (step != lastHapticStep) {
+                        lastHapticStep = step
+                        RetroAmpHaptics.tick(view)
+                    }
                     onVolumeChange(frac)
                 }
             }
@@ -1333,6 +1338,8 @@ private fun RetroAmpVerticalSlider(
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val view = LocalView.current
+    var lastHapticStep by remember { mutableIntStateOf(-1) }
     val norm = ((value + 1f) / 2f).coerceIn(0f, 1f)
     Box(
         modifier = modifier
@@ -1341,6 +1348,7 @@ private fun RetroAmpVerticalSlider(
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val frac = 1f - (offset.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    RetroAmpHaptics.tap(view)
                     onValueChange(frac * 2f - 1f)
                 }
             }
@@ -1348,6 +1356,11 @@ private fun RetroAmpVerticalSlider(
                 detectVerticalDragGestures { change, _ ->
                     change.consume()
                     val frac = 1f - (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    val step = (frac * 10f).toInt()
+                    if (step != lastHapticStep) {
+                        lastHapticStep = step
+                        RetroAmpHaptics.tick(view)
+                    }
                     onValueChange(frac * 2f - 1f)
                 }
             }
@@ -1878,7 +1891,7 @@ private fun FullscreenVideoOverlay(
                     if (is3dTiltMode) {
                         detectDragGesturesAfterLongPress(
                             onDragStart = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if (RetroAmpHaptics.enabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 touchPanX = tiltPanNorm
                                 touchPanY = tiltPitchNorm
                                 isTouchPanning = true

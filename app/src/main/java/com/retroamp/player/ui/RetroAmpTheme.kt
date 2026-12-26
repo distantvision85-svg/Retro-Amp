@@ -1,6 +1,9 @@
 package com.retroamp.player.ui
 
 import android.graphics.Color as AndroidColor
+import android.view.HapticFeedbackConstants
+import android.view.View
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -411,6 +414,21 @@ fun Modifier.retroAmpBevel(
     drawLine(bottomRight, Offset(size.width, 0f), Offset(size.width, size.height), strokeWidth = w)
 }
 
+object RetroAmpHaptics {
+    @Volatile
+    var enabled: Boolean = true
+
+    fun tap(view: View) {
+        if (!enabled) return
+        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+    }
+
+    fun tick(view: View) {
+        if (!enabled) return
+        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    }
+}
+
 @Composable
 fun RetroAmpButton(
     label: String,
@@ -420,6 +438,7 @@ fun RetroAmpButton(
     fontSize: TextUnit = 12.sp,
     contentDescriptionText: String = label
 ) {
+    val view = LocalView.current
     Box(
         modifier = modifier
             .semantics {
@@ -428,7 +447,10 @@ fun RetroAmpButton(
             }
             .background(if (active) RetroAmpColors.TitleBarActive else RetroAmpColors.ButtonFace)
             .retroAmpBevel(recessed = active)
-            .clickable(onClick = onClick)
+            .clickable {
+                RetroAmpHaptics.tap(view)
+                onClick()
+            }
             .padding(horizontal = 8.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
