@@ -40,7 +40,8 @@ class RetroAmpUnitTest {
         assertEquals(1, AlbumArtLoader.computeInSampleSize(0, 0, 256))
         assertEquals(1, AlbumArtLoader.computeInSampleSize(512, 512, 256))
         assertEquals(2, AlbumArtLoader.computeInSampleSize(1024, 768, 256))
-        assertEquals(4, AlbumArtLoader.computeInSampleSize(2400, 2400, 256))
+        assertEquals(4, AlbumArtLoader.computeInSampleSize(2048, 2048, 256))
+        assertEquals(8, AlbumArtLoader.computeInSampleSize(2400, 2400, 256))
     }
 
     @Test

@@ -20,8 +20,10 @@ object AlbumArtLoader {
     private const val MAX_CACHE_BYTES = 4 * 1024 * 1024 // 4 MiB bounded cache
     private const val DEFAULT_MAX_SIZE_PX = 256
 
-    private val cache = object : LruCache<String, Bitmap>(MAX_CACHE_BYTES) {
-        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+    private val cache: LruCache<String, Bitmap> by lazy {
+        object : LruCache<String, Bitmap>(MAX_CACHE_BYTES) {
+            override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+        }
     }
 
     /**
