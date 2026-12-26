@@ -1,9 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Permits cleartext HTTP for legacy Icecast/Shoutcast Internet Radio streams -->
+    <!-- Permits cleartext HTTP only for legacy third-party Icecast/Shoutcast Internet Radio streams -->
     <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
     </base-config>
+    <!-- Strictly enforce HTTPS for Cloud Run backends, catalog APIs, and GitHub hosts -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">run.app</domain>
+        <domain includeSubdomains="true">googleapis.com</domain>
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <domain includeSubdomains="true">radio-browser.info</domain>
+        <domain includeSubdomains="true">archive.org</domain>
+        <domain includeSubdomains="true">itunes.apple.com</domain>
+    </domain-config>
 </network-security-config>
