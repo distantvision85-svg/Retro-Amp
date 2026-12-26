@@ -100,6 +100,36 @@ class PlaybackService : MediaSessionService() {
             .build()
     }
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_SHUTDOWN_APP) {
+            performFullShutdown()
+            return START_NOT_STICKY
+        }
+        return super.onStartCommand(intent, flags, startId)
+    }
+
+    private fun performFullShutdown() {
+        cancelSleepTimer()
+        try {
+            exoPlayer?.let { p ->
+                p.playWhenReady = false
+                p.stop()
+                p.clearMediaItems()
+            }
+        } catch (_: Exception) {
+        }
+        try {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.cancel(NOTIF_ID)
+        } catch (_: Exception) {
+        }
+        try {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } catch (_: Exception) {
+        }
+        stopSelf()
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
         return mediaSession
     }
@@ -148,8 +178,35 @@ class PlaybackService : MediaSessionService() {
     }
 
     companion object {
+        const val ACTION_SHUTDOWN_APP = "com.retroamp.player.ACTION_SHUTDOWN_APP"
         private const val CHANNEL_ID = "retro_amp_playback_channel"
         private const val NOTIF_ID = 1001
+
+        fun shutdownNow(context: Context) {
+            cancelSleepTimer()
+            activePlayerRef?.let { p ->
+                try {
+                    Handler(p.applicationLooper).post {
+                        try {
+                            p.playWhenReady = false
+                            p.stop()
+                            p.clearMediaItems()
+                        } catch (_: Exception) {
+                        }
+                    }
+                } catch (_: Exception) {
+                }
+            }
+            try {
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                nm.cancel(NOTIF_ID)
+            } catch (_: Exception) {
+            }
+            try {
+                context.stopService(Intent(context, PlaybackService::class.java))
+            } catch (_: Exception) {
+            }
+        }
 
         @Volatile
         private var activePlayerRef: ExoPlayer? = null

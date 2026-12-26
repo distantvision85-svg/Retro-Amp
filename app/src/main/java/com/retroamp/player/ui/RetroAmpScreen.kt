@@ -206,6 +206,7 @@ fun RetroAmpScreen(
     onFullscreenHudVisibilityChanged: (Boolean) -> Unit,
     onOpenPrefs: () -> Unit,
     onDismissPrefs: () -> Unit,
+    onCloseApp: () -> Unit,
     onSelectSkin: (Int) -> Unit,
     onChangeCustomPrimaryHue: (Float) -> Unit,
     onChangeCustomAccentHue: (Float) -> Unit,
@@ -365,6 +366,12 @@ fun RetroAmpScreen(
                     label = "PREFS",
                     onClick = onOpenPrefs,
                     active = showPrefsDialog,
+                    fontSize = 9.sp
+                )
+                RetroAmpButton(
+                    label = "EXIT",
+                    onClick = onCloseApp,
+                    active = false,
                     fontSize = 9.sp
                 )
             }
@@ -1235,6 +1242,7 @@ fun RetroAmpScreen(
             onVerifyLibrary = onVerifyLibrary,
             onResetEq = onResetEq,
             onRequestBatteryUnrestricted = onRequestBatteryUnrestricted,
+            onCloseApp = onCloseApp,
             onDismiss = onDismissPrefs
         )
     }

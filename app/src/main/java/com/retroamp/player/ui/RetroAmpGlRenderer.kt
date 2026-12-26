@@ -1099,8 +1099,8 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     float swellX = sin(uv.y * 18.0 - t * 1.8) * (0.003 + a.x * 0.0025);
                     return vec3(uv.x + swellX, uv.y - 0.0015, 0.72);
                 } else if (pid < 15.5) {
-                    // 15: CLOUD ISLAND — 3D rotating anime floating island with mountains, trees, lake, waterfalls & birds
-                    return ciRenderCloudIsland(p, t, bass, mid, treb, beat, uTilt3d);
+                    // 15: CLOUD ISLAND — crisp 3D anime rotating island with subtle atmospheric glow
+                    return vec3(uv, 0.22);
                 } else if (pid < 16.5) {
                     // 16: AURORA FJORD — gentle upward shimmering curtain lift
                     float shimmer = sin(uv.x * 16.0 + t * 1.1) * 0.0018;
@@ -2029,71 +2029,8 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     }
                     return col;
                 } else if (pid < 15.5) {
-                    // 15: CLOUD ISLAND — dreamy floating sky island above glowing cumulus clouds & waterfall
-                    // Golden-hour to twilight pastel sky gradient
-                    float skyY = clamp((p.y + 1.0) * 0.5, 0.0, 1.0);
-                    vec3 zenith = vec3(0.07, 0.11, 0.34);
-                    vec3 midSky = vec3(0.32, 0.22, 0.52);
-                    vec3 warmHoriz = vec3(0.96, 0.52, 0.36);
-                    vec3 col = mix(warmHoriz, midSky, smoothstep(0.05, 0.55, skyY));
-                    col = mix(col, zenith, smoothstep(0.50, 1.0, skyY));
-
-                    // Radiant sun behind the floating island + volumetric crepuscular rays
-                    vec2 sunPos = vec2(0.0, 0.16 + bass * 0.03);
-                    vec2 toSun = p - sunPos;
-                    float sunD = length(toSun);
-                    float sunAng = atan(toSun.y, toSun.x);
-                    float rays = 0.5 + 0.5 * sin(sunAng * 10.0 + t * 0.45);
-                    float rayGlow = pow(rays, 3.0) * exp(-sunD * 1.4) * (0.35 + mid * 0.35);
-                    col += vec3(1.0, 0.84, 0.52) * (exp(-sunD * 3.8) * 0.72 + rayGlow);
-
-                    // Floating sky island bobbing gently to the music
-                    float bob = sin(t * 1.15) * 0.035 + bass * 0.03;
-                    vec2 ip = p - vec2(0.0, 0.12 + bob);
-                    // Top grassy plateau dome + rocky tapered underside
-                    float islandW = 0.44;
-                    float topCurve = 0.11 * cos(clamp(ip.x / islandW, -1.0, 1.0) * 1.57)
-                                   + 0.03 * sin(ip.x * 16.0);
-                    float botCurve = -0.34 * pow(max(0.0, 1.0 - abs(ip.x) / islandW), 1.35)
-                                   + 0.03 * sin(ip.x * 24.0 + 1.2);
-                    float inIsland = step(abs(ip.x), islandW) * smoothstep(botCurve - 0.015, botCurve + 0.01, ip.y)
-                                   * smoothstep(topCurve + 0.015, topCurve - 0.01, ip.y);
-                    // Island coloring: emerald top crown + warm violet-slate cliff underside
-                    vec3 cliffCol = mix(vec3(0.14, 0.10, 0.24), vec3(0.32, 0.24, 0.38), smoothstep(botCurve, topCurve, ip.y));
-                    vec3 grassCol = vec3(0.12, 0.68, 0.46) + vec3(0.15, 0.30, 0.12) * beat;
-                    vec3 islandCol = mix(cliffCol, grassCol, smoothstep(topCurve - 0.045, topCurve - 0.01, ip.y));
-                    // Glowing crystal / sanctuary spire on top of island
-                    float spire = smoothstep(0.045, 0.0, abs(ip.x)) * smoothstep(topCurve - 0.01, topCurve + 0.01, ip.y)
-                                * smoothstep(topCurve + 0.22 + bass * 0.05, topCurve + 0.02, ip.y);
-                    col = mix(col, islandCol, inIsland);
-                    col += vec3(0.55, 0.96, 1.0) * spire * (0.85 + beat * 0.55);
-
-                    // Cascading luminescent waterfall pouring off the island edge into the cloud sea
-                    float wfX = ip.x - 0.10;
-                    float wfWidth = 0.028 + 0.010 * sin(ip.y * 22.0 + t * 7.0);
-                    float wfMask = smoothstep(wfWidth, 0.0, abs(wfX)) * smoothstep(0.05, -0.02, ip.y) * smoothstep(-0.95, -0.55, ip.y);
-                    float wfFlow = 0.65 + 0.35 * sin(ip.y * 34.0 + t * 9.5);
-                    col += vec3(0.50, 0.92, 1.0) * wfMask * wfFlow * (0.75 + treb * 0.4);
-
-                    // Floating audio-reactive halo ring orbiting the island
-                    vec2 ringP = vec2(ip.x, ip.y * 3.4 + 0.18);
-                    float ringD = abs(length(ringP) - (0.64 + bass * 0.08));
-                    col += vec3(1.0, 0.78, 0.42) * exp(-ringD * 42.0) * (0.55 + beat * 0.45);
-
-                    // Sea of billowing backlit cumulus clouds below the island
-                    for (int i = 0; i < 3; i++) {
-                        float fi = float(i);
-                        float cSpeed = (0.14 + fi * 0.09) * t;
-                        float cBase = -0.34 - fi * 0.20;
-                        float cNoise = fbmFog(vec2(p.x * (1.8 + fi * 0.5) + cSpeed, fi * 3.1), t * 0.25);
-                        float cTop = cBase + cNoise * (0.34 + bass * 0.06);
-                        float cMask = smoothstep(cTop + 0.05, cTop - 0.06, p.y);
-                        float rim = exp(-abs(p.y - cTop) * 26.0);
-                        vec3 cBody = mix(vec3(0.22, 0.18, 0.38), vec3(0.88, 0.70, 0.78), 0.35 + fi * 0.25);
-                        vec3 cLit = cBody + vec3(1.0, 0.84, 0.62) * rim * (0.75 + mid * 0.35);
-                        col = mix(col, cLit, cMask * (0.72 + fi * 0.12));
-                    }
-                    return col;
+                    // 15: CLOUD ISLAND — 3D rotating anime floating island with mountains, trees, lake, waterfalls & birds
+                    return ciRenderCloudIsland(p, t, bass, mid, treb, beat, uTilt3d);
                 } else if (pid < 16.5) {
                     // 16: AURORA FJORD — northern lights curtains over mountain silhouettes & mirror lake
                     float waterLine = -0.24;

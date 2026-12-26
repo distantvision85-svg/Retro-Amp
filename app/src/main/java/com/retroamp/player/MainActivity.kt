@@ -89,6 +89,8 @@ class MainActivity : ComponentActivity() {
     private var showVideo by mutableStateOf(false)
     private var lastNonZeroVolume = 0.85f
     private var pendingPlayTrackHash: String? = null
+    private var pendingResumeAutoPlay: Boolean = false
+    private var pendingRestoreVolume: Float? = null
 
     // Online Chat Room & Direct Messenger state
     private val chatSessionLock = Any()
@@ -259,6 +261,23 @@ class MainActivity : ComponentActivity() {
         visParticlesMode = RetroAmpPrefs.getVisParticlesMode(this)
         vis3dMode = RetroAmpPrefs.getVis3dMode(this)
         visCustomConfig = RetroAmpPrefs.getVisCustomConfig(this)
+        val savedClose = RetroAmpPrefs.getSavedCloseState(this)
+        if (savedClose.hasSavedState) {
+            activePlaylistId = savedClose.activePlaylistId
+            selectedIndex = savedClose.selectedIndex
+            showEq = savedClose.showEq
+            showVis = savedClose.showVis
+            showVideo = savedClose.showVideo
+            showChat = savedClose.showChat
+            fullscreenVis = savedClose.fullscreenVis
+            fullscreenVideo = savedClose.fullscreenVideo
+            volume = savedClose.volume
+            pendingRestoreVolume = savedClose.volume
+            pendingResumeAutoPlay = savedClose.wasPlaying
+            if (savedClose.wasPlaying) {
+                RetroAmpPrefs.clearSavedWasPlaying(this)
+            }
+        }
         val savedEqEnabled = RetroAmpPrefs.getEqEnabled(this)
         val savedEqPreset = RetroAmpPrefs.getEqPresetIndex(this).coerceIn(0, presetNames.lastIndex)
         val savedEqBands = RetroAmpPrefs.getEqBands(this)
@@ -289,22 +308,36 @@ class MainActivity : ComponentActivity() {
             }
             allTracks = valid
             playlists = pls
-            tracks = applyPlaylistSort(valid)
+            val restoredPlId = activePlaylistId?.takeIf { id -> pls.any { it.id == id } }
+            activePlaylistId = restoredPlId
+            val activeList = if (restoredPlId != null) {
+                withContext(Dispatchers.IO) { db.getTracksForPlaylist(restoredPlId) }
+            } else {
+                valid
+            }
+            tracks = applyPlaylistSort(activeList)
+            if (selectedIndex !in tracks.indices) selectedIndex = -1
             controller?.let { c ->
                 if (c.mediaItemCount == 0 && tracks.isNotEmpty()) {
-                    val lastHash = if (resumeLastTrack) RetroAmpPrefs.getLastTrackHash(this@MainActivity) else ""
+                    val useSaved = resumeLastTrack || savedClose.hasSavedState
+                    val lastHash = if (useSaved) RetroAmpPrefs.getLastTrackHash(this@MainActivity) else ""
                     val resumeIdx = if (lastHash.isNotBlank()) {
                         tracks.indexOfFirst { it.sha256 == lastHash }.coerceAtLeast(0)
                     } else {
                         0
                     }
-                    val resumePos = if (resumeLastTrack && lastHash.isNotBlank() && tracks.getOrNull(resumeIdx)?.isStream == false) {
+                    val resumePos = if (useSaved && lastHash.isNotBlank() && tracks.getOrNull(resumeIdx)?.isStream == false) {
                         RetroAmpPrefs.getLastPositionMs(this@MainActivity)
                     } else {
                         0L
                     }
                     c.setMediaItems(tracks.map { it.toMediaItem() }, resumeIdx, resumePos)
                     c.prepare()
+                    if (pendingResumeAutoPlay) {
+                        pendingResumeAutoPlay = false
+                        ensurePlaybackServiceStarted()
+                        c.play()
+                    }
                     if (shuffleEnabled) {
                         PlaybackService.reshuffle(c.currentMediaItemIndex)
                     }
@@ -490,6 +523,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
         val onDismissPrefs: () -> Unit = { showPrefsDialog = false }
+        val onCloseApp: () -> Unit = { closeAppAndShutdown() }
         val onSelectSkin: (Int) -> Unit = { id ->
                     skinId = id
                     RetroAmpColors.applySkin(id, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
@@ -993,6 +1027,7 @@ class MainActivity : ComponentActivity() {
             onFullscreenHudVisibilityChanged = screenCallbacks.onFullscreenHudVisibilityChanged,
             onOpenPrefs = screenCallbacks.onOpenPrefs,
             onDismissPrefs = screenCallbacks.onDismissPrefs,
+            onCloseApp = screenCallbacks.onCloseApp,
             onSelectSkin = screenCallbacks.onSelectSkin,
             onChangeCustomPrimaryHue = screenCallbacks.onChangeCustomPrimaryHue,
             onChangeCustomAccentHue = screenCallbacks.onChangeCustomAccentHue,
@@ -1111,22 +1146,35 @@ class MainActivity : ComponentActivity() {
             controller = c
             c.addListener(playerListener)
             c.setPlaybackSpeed(playbackSpeed)
-            volume = c.volume
+            val savedVol = pendingRestoreVolume
+            if (savedVol != null) {
+                pendingRestoreVolume = null
+                c.volume = savedVol
+                volume = savedVol
+            } else {
+                volume = c.volume
+            }
             c.shuffleModeEnabled = shuffleEnabled
             c.repeatMode = if (repeatOneEnabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_ALL
             eqBandLabels = AudioEqController.bandLabels
             eqBandLevels = AudioEqController.normalizedLevels.toList()
             eqEnabled = AudioEqController.eqEnabled
             if (c.mediaItemCount == 0 && tracks.isNotEmpty()) {
-                val lastHash = if (resumeLastTrack) RetroAmpPrefs.getLastTrackHash(this) else ""
+                val useSaved = resumeLastTrack || RetroAmpPrefs.getSavedCloseState(this).hasSavedState
+                val lastHash = if (useSaved) RetroAmpPrefs.getLastTrackHash(this) else ""
                 val resumeIdx = tracks.indexOfFirst { it.sha256 == lastHash }.takeIf { it >= 0 } ?: 0
-                val resumePos = if (resumeLastTrack && lastHash.isNotEmpty() && !tracks[resumeIdx].isStream) {
+                val resumePos = if (useSaved && lastHash.isNotEmpty() && !tracks[resumeIdx].isStream) {
                     RetroAmpPrefs.getLastPositionMs(this)
                 } else {
                     0L
                 }
                 c.setMediaItems(tracks.map { it.toMediaItem() }, resumeIdx, resumePos)
                 c.prepare()
+                if (pendingResumeAutoPlay) {
+                    pendingResumeAutoPlay = false
+                    ensurePlaybackServiceStarted()
+                    c.play()
+                }
             }
             if (shuffleEnabled) {
                 PlaybackService.reshuffle(c.currentMediaItemIndex)
@@ -1166,6 +1214,67 @@ class MainActivity : ComponentActivity() {
         }
         stopPreview()
         super.onStop()
+    }
+
+    private fun closeAppAndShutdown() {
+        val c = controller
+        val activeHash = c?.currentMediaItem?.mediaId
+            ?: tracks.getOrNull(currentIndex)?.sha256
+            ?: ""
+        val activePos = (c?.currentPosition ?: positionMs).coerceAtLeast(0L)
+        val playingNow = (c?.isPlaying == true) || isPlaying
+
+        // Synchronously commit full app & UI state before process termination
+        RetroAmpPrefs.saveFullAppStateSync(
+            context = this,
+            trackHash = activeHash,
+            positionMs = activePos,
+            wasPlaying = playingNow,
+            activePlaylistId = activePlaylistId,
+            selectedIndex = selectedIndex,
+            showEq = showEq,
+            showVis = showVis,
+            showVideo = showVideo,
+            showChat = showChat,
+            fullscreenVis = fullscreenVis,
+            fullscreenVideo = fullscreenVideo,
+            shuffleEnabled = shuffleEnabled,
+            repeatOneEnabled = repeatOneEnabled,
+            volume = volume,
+            visPresetIndex = visPresetIndex,
+            visCustomConfig = visCustomConfig
+        )
+
+        showPrefsDialog = false
+        isActivityStarted = false
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        stopPreview()
+
+        try {
+            c?.playWhenReady = false
+            c?.pause()
+            c?.stop()
+            c?.removeListener(playerListener)
+        } catch (_: Exception) {
+        }
+        try {
+            controllerFuture?.let { MediaController.releaseFuture(it) }
+        } catch (_: Exception) {
+        }
+        controllerFuture = null
+        controller = null
+
+        PlaybackService.shutdownNow(this)
+        try {
+            db.close()
+        } catch (_: Exception) {
+        }
+
+        finishAffinity()
+        finishAndRemoveTask()
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            android.os.Process.killProcess(android.os.Process.myPid())
+        }, 150L)
     }
 
     override fun onDestroy() {

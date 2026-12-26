@@ -95,6 +95,7 @@ fun PrefsDialog(
     onVerifyLibrary: () -> Unit,
     onResetEq: () -> Unit,
     onRequestBatteryUnrestricted: () -> Unit,
+    onCloseApp: () -> Unit,
     onDismiss: () -> Unit
 ) {
     Dialog(
@@ -776,6 +777,12 @@ fun PrefsDialog(
                         fontSize = 9.sp
                     )
                 }
+                RetroAmpButton(
+                    label = "SAVE STATE & CLOSE APP",
+                    onClick = onCloseApp,
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 9.sp
+                )
             }
         }
     }

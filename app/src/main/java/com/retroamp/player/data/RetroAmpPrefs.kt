@@ -411,4 +411,84 @@ object RetroAmpPrefs {
     fun setHapticTouchEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean("haptic_touch_enabled", enabled).apply()
     }
+
+    data class SavedCloseState(
+        val hasSavedState: Boolean = false,
+        val wasPlaying: Boolean = false,
+        val activePlaylistId: Long? = null,
+        val selectedIndex: Int = -1,
+        val showEq: Boolean = false,
+        val showVis: Boolean = false,
+        val showVideo: Boolean = false,
+        val showChat: Boolean = false,
+        val fullscreenVis: Boolean = false,
+        val fullscreenVideo: Boolean = false,
+        val volume: Float = 1f
+    )
+
+    fun saveFullAppStateSync(
+        context: Context,
+        trackHash: String,
+        positionMs: Long,
+        wasPlaying: Boolean,
+        activePlaylistId: Long?,
+        selectedIndex: Int,
+        showEq: Boolean,
+        showVis: Boolean,
+        showVideo: Boolean,
+        showChat: Boolean,
+        fullscreenVis: Boolean,
+        fullscreenVideo: Boolean,
+        shuffleEnabled: Boolean,
+        repeatOneEnabled: Boolean,
+        volume: Float,
+        visPresetIndex: Int,
+        visCustomConfig: VisCustomConfig
+    ) {
+        val editor = prefs(context).edit()
+        if (trackHash.isNotBlank()) {
+            editor.putString("last_track_hash", trackHash)
+            editor.putLong("last_position_ms", positionMs.coerceAtLeast(0L))
+        }
+        editor
+            .putBoolean("has_saved_close_state", true)
+            .putBoolean("saved_was_playing", wasPlaying)
+            .putLong("saved_playlist_id", activePlaylistId ?: -1L)
+            .putInt("saved_selected_index", selectedIndex)
+            .putBoolean("saved_show_eq", showEq)
+            .putBoolean("saved_show_vis", showVis)
+            .putBoolean("saved_show_video", showVideo)
+            .putBoolean("saved_show_chat", showChat)
+            .putBoolean("saved_fullscreen_vis", fullscreenVis)
+            .putBoolean("saved_fullscreen_video", fullscreenVideo)
+            .putBoolean("shuffle_enabled", shuffleEnabled)
+            .putBoolean("repeat_one", repeatOneEnabled)
+            .putFloat("saved_volume", volume.coerceIn(0f, 1f))
+            .putInt("vis_preset_index", visPresetIndex.coerceAtLeast(0))
+            .putString("vis_custom_config_json", visCustomConfig.toJson())
+            .commit()
+    }
+
+    fun getSavedCloseState(context: Context): SavedCloseState {
+        val p = prefs(context)
+        if (!p.getBoolean("has_saved_close_state", false)) return SavedCloseState()
+        val plId = p.getLong("saved_playlist_id", -1L).takeIf { it > 0L }
+        return SavedCloseState(
+            hasSavedState = true,
+            wasPlaying = p.getBoolean("saved_was_playing", false),
+            activePlaylistId = plId,
+            selectedIndex = p.getInt("saved_selected_index", -1),
+            showEq = p.getBoolean("saved_show_eq", false),
+            showVis = p.getBoolean("saved_show_vis", false),
+            showVideo = p.getBoolean("saved_show_video", false),
+            showChat = p.getBoolean("saved_show_chat", false),
+            fullscreenVis = p.getBoolean("saved_fullscreen_vis", false),
+            fullscreenVideo = p.getBoolean("saved_fullscreen_video", false),
+            volume = p.getFloat("saved_volume", 1f).coerceIn(0f, 1f)
+        )
+    }
+
+    fun clearSavedWasPlaying(context: Context) {
+        prefs(context).edit().putBoolean("saved_was_playing", false).apply()
+    }
 }
