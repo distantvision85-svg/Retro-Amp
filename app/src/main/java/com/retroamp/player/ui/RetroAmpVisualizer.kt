@@ -1,5 +1,7 @@
 package com.retroamp.player.ui
 
+import com.retroamp.player.data.VisCustomConfig
+
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -92,6 +94,7 @@ fun RetroAmpVisWindow(
     vis3dMode: Boolean,
     tilt3dSensitivity: Float = 0.85f,
     curveDepth: Float = 1.0f,
+    customConfig: VisCustomConfig = VisCustomConfig(),
     onToggleVis3dMode: () -> Unit,
     onPrevPreset: () -> Unit,
     onCyclePreset: () -> Unit,
@@ -145,6 +148,7 @@ fun RetroAmpVisWindow(
                 vis3dMode = vis3dMode,
                 tilt3dSensitivity = tilt3dSensitivity,
                 curveDepth = curveDepth,
+                customConfig = customConfig,
                 onTap = onCyclePreset,
                 modifier = Modifier.fillMaxSize()
             )
@@ -182,6 +186,7 @@ fun FullscreenVisOverlay(
     vis3dMode: Boolean,
     tilt3dSensitivity: Float = 0.85f,
     curveDepth: Float = 1.0f,
+    customConfig: VisCustomConfig = VisCustomConfig(),
     onToggleVis3dMode: () -> Unit,
     onPrevPreset: () -> Unit,
     onCyclePreset: () -> Unit,
@@ -237,6 +242,7 @@ fun FullscreenVisOverlay(
             vis3dMode = vis3dMode,
             tilt3dSensitivity = tilt3dSensitivity,
             curveDepth = curveDepth,
+            customConfig = customConfig,
             touchOverrideActive = isTouchPanning,
             touchTiltX = touchTiltX,
             touchTiltY = touchTiltY,
@@ -353,6 +359,7 @@ fun RetroAmpGlVisualizer(
     vis3dMode: Boolean = false,
     tilt3dSensitivity: Float = 0.85f,
     curveDepth: Float = 1.0f,
+    customConfig: VisCustomConfig = VisCustomConfig(),
     touchOverrideActive: Boolean = false,
     touchTiltX: Float = 0f,
     touchTiltY: Float = 0f,
@@ -383,6 +390,7 @@ fun RetroAmpGlVisualizer(
     renderer.speedScale = speedScale
     renderer.trailLevel = trailLevel
     renderer.colorMode = colorMode
+    renderer.customConfig = customConfig
     renderer.particleMode = particleMode
     renderer.vis3dMode = vis3dMode
     renderer.curveDepth = curveDepth

@@ -16,7 +16,10 @@ object RetroAmpPrefs {
     val visBrightnessOptions = listOf(0.75f to "DIM", 1.0f to "BAL", 1.32f to "VIVID")
     val visSpeedOptions = listOf(0.65f to "CHILL", 1.0f to "MED", 1.45f to "FAST")
     val visTrailOptions = listOf(0.84f to "CRISP", 1.0f to "MED", 1.08f to "LIQUID")
-    val visColorModes = listOf("RAINBOW", "BEAT", "CYBER", "FIRE", "PHOSPHOR")
+    val visColorModes = listOf(
+        "RAINBOW", "BEAT", "CYBER", "FIRE", "PHOSPHOR",
+        "VAPORWAVE", "ICE", "AMBER", "THERMAL", "SILVER"
+    )
     val visParticlesModes = listOf("OFF", "MED", "MAX")
     val videoFitModes = listOf("FIT", "FILL", "STRETCH", "3D TILT")
     val tilt3dSensitivityOptions = listOf(0.55f to "LOW", 0.85f to "MED", 1.25f to "HIGH")
@@ -393,6 +396,13 @@ object RetroAmpPrefs {
 
     fun setAllow3dAutoRotate(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean("allow_3d_auto_rotate", enabled).apply()
+    }
+
+    fun getVisCustomConfig(context: Context): VisCustomConfig =
+        VisCustomConfig.fromJson(prefs(context).getString("vis_custom_config_json", null))
+
+    fun setVisCustomConfig(context: Context, config: VisCustomConfig) {
+        prefs(context).edit().putString("vis_custom_config_json", config.toJson()).apply()
     }
 
     fun getHapticTouchEnabled(context: Context): Boolean =

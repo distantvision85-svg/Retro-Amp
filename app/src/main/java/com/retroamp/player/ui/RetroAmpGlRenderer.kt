@@ -3,6 +3,7 @@ package com.retroamp.player.ui
 import android.opengl.GLES20
 import android.os.SystemClock
 import android.opengl.GLSurfaceView
+import com.retroamp.player.data.VisCustomConfig
 import com.retroamp.player.service.AudioVisAnalyzer
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -33,6 +34,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
     @Volatile var tiltX: Float = 0f
     @Volatile var tiltY: Float = 0f
     @Volatile var curveDepth: Float = 1.0f
+    @Volatile var customConfig: VisCustomConfig = VisCustomConfig()
 
     private var activePreset: Int = 0
     private var prevPreset: Int = 0
@@ -111,17 +113,22 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
     private var fbBlendLoc = -1
     private var fbVisParamsLoc = -1
     private var fbTilt3dLoc = -1
+    private var fbFxALoc = -1
 
     // Cached uniform/attribute locations — Pass 2 (Composite)
     private var cpPosLoc = -1
     private var cpUvLoc = -1
     private var cpSceneTexLoc = -1
+    private var cpAudioTexLoc = -1
     private var cpResLoc = -1
     private var cpAudioLoc = -1
     private var cpPresetLoc = -1
     private var cpTimeLoc = -1
     private var cpVisParamsLoc = -1
     private var cpTilt3dLoc = -1
+    private var cpFx1Loc = -1
+    private var cpFx2Loc = -1
+    private var cpFx3Loc = -1
 
     private var lastFrameNs: Long = System.nanoTime()
     private var animTimeSec: Float = 0f
@@ -172,18 +179,23 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             fbBlendLoc = GLES20.glGetUniformLocation(feedbackProgram, "uBlend")
             fbVisParamsLoc = GLES20.glGetUniformLocation(feedbackProgram, "uVisParams")
             fbTilt3dLoc = GLES20.glGetUniformLocation(feedbackProgram, "uTilt3d")
+            fbFxALoc = GLES20.glGetUniformLocation(feedbackProgram, "uFxA")
         }
 
         if (compositeProgram != 0) {
             cpPosLoc = GLES20.glGetAttribLocation(compositeProgram, "aPos")
             cpUvLoc = GLES20.glGetAttribLocation(compositeProgram, "aUv")
             cpSceneTexLoc = GLES20.glGetUniformLocation(compositeProgram, "uSceneTex")
+            cpAudioTexLoc = GLES20.glGetUniformLocation(compositeProgram, "uAudioTex")
             cpResLoc = GLES20.glGetUniformLocation(compositeProgram, "uRes")
             cpAudioLoc = GLES20.glGetUniformLocation(compositeProgram, "uAudio")
             cpPresetLoc = GLES20.glGetUniformLocation(compositeProgram, "uPreset")
             cpTimeLoc = GLES20.glGetUniformLocation(compositeProgram, "uTime")
             cpVisParamsLoc = GLES20.glGetUniformLocation(compositeProgram, "uVisParams")
             cpTilt3dLoc = GLES20.glGetUniformLocation(compositeProgram, "uTilt3d")
+            cpFx1Loc = GLES20.glGetUniformLocation(compositeProgram, "uFx1")
+            cpFx2Loc = GLES20.glGetUniformLocation(compositeProgram, "uFx2")
+            cpFx3Loc = GLES20.glGetUniformLocation(compositeProgram, "uFx3")
         }
 
         if (particleProgram != 0) {
@@ -256,7 +268,9 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
         val spd = speedScale.coerceIn(0.4f, 2.0f)
         val brt = brightness.coerceIn(0.5f, 1.6f)
         val trl = trailLevel.coerceIn(0.7f, 1.15f)
-        val cMode = colorMode.coerceIn(0, 4)
+        val cMode = colorMode.coerceIn(0, 9)
+        val cfg = customConfig
+        val effTrail = if (cfg.trailMode != 2) cfg.trailMultiplier() else trl
 
         if (fresh) {
             bass = (frame.bass * sens).coerceIn(0f, 1.25f)
@@ -307,11 +321,18 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
         GLES20.glUniform1f(fbPresetLoc, activePreset.toFloat())
         GLES20.glUniform1f(fbPrevPresetLoc, prevPreset.toFloat())
         GLES20.glUniform1f(fbBlendLoc, blendProgress)
-        GLES20.glUniform4f(fbVisParamsLoc, brt, trl, cMode.toFloat(), beatHue)
+        GLES20.glUniform4f(fbVisParamsLoc, brt, effTrail, cMode.toFloat(), beatHue)
         val is3dF = if (vis3dMode) 1.0f else 0.0f
         val tx = if (vis3dMode) tiltX.coerceIn(-1f, 1f) else 0f
         val ty = if (vis3dMode) tiltY.coerceIn(-1f, 1f) else 0f
         GLES20.glUniform4f(fbTilt3dLoc, tx, ty, is3dF, spd)
+        GLES20.glUniform4f(
+            fbFxALoc,
+            cfg.symmetryMode.toFloat(),
+            cfg.spaceWarpMode.toFloat(),
+            cfg.trailMode.toFloat(),
+            cfg.simulationLayer.toFloat()
+        )
 
         drawQuad(fbPosLoc, fbUvLoc)
 
@@ -335,12 +356,37 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, fboTexIds[writeIdx])
         GLES20.glUniform1i(cpSceneTexLoc, 0)
 
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, audioTexId[0])
+        GLES20.glUniform1i(cpAudioTexLoc, 1)
+
         GLES20.glUniform2f(cpResLoc, fboWidth.toFloat(), fboHeight.toFloat())
         GLES20.glUniform4f(cpAudioLoc, bass, mid, treble, beat)
         GLES20.glUniform1f(cpPresetLoc, activePreset.toFloat())
         GLES20.glUniform1f(cpTimeLoc, animTimeSec)
-        GLES20.glUniform4f(cpVisParamsLoc, brt, trl, cMode.toFloat(), beatHue)
+        GLES20.glUniform4f(cpVisParamsLoc, brt, effTrail, cMode.toFloat(), beatHue)
         GLES20.glUniform4f(cpTilt3dLoc, tx, ty, is3dF, curveDepth.coerceIn(0.4f, 1.7f))
+        GLES20.glUniform4f(
+            cpFx1Loc,
+            cfg.colorTransform.toFloat(),
+            cfg.motionFxMode.toFloat(),
+            cfg.spectrumOverlay.toFloat(),
+            cfg.waveformOverlay.toFloat()
+        )
+        GLES20.glUniform4f(
+            cpFx2Loc,
+            cfg.energyOverlay.toFloat(),
+            cfg.patternOverlay.toFloat(),
+            cfg.glowMode.toFloat(),
+            cfg.prismLensMode.toFloat()
+        )
+        GLES20.glUniform4f(
+            cpFx3Loc,
+            cfg.retroDisplayMode.toFloat(),
+            cfg.filmFramingMode.toFloat(),
+            0f,
+            0f
+        )
 
         drawQuad(cpPosLoc, cpUvLoc)
 
@@ -456,16 +502,22 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
         var burstsRemaining = if (beatBurst) (10 + (beat * 18f).toInt()).coerceAtMost(28) else 0
         val resScale = (min(fboWidth, fboHeight).toFloat() / 720f).coerceIn(0.55f, 1.6f)
 
-        // Base gravity/drift force per preset, smoothly blended with live 3D tilt gravity
+        // Base gravity/drift force per preset or custom particle physics override
+        val physOverride = customConfig.particlePhysics
         val baseGx: Float
         val baseGy: Float
-        when (preset) {
-            3 -> { baseGx = 0f; baseGy = 0.58f }           // INFERNO: rising heat draft
-            11 -> { baseGx = 0f; baseGy = -0.75f }         // CYBER RAIN: downward rain
-            14 -> { baseGx = 0.22f; baseGy = -0.10f }      // OCEAN WAVES: sea breeze
-            15 -> { baseGx = -0.14f; baseGy = 0.16f }      // CLOUD ISLAND: floating sky fireflies
-            16 -> { baseGx = 0.06f; baseGy = -0.16f }      // AURORA FJORD: arctic snowfall
-            else -> { baseGx = 0f; baseGy = 0f }
+        when (physOverride) {
+            4 -> { baseGx = 0f; baseGy = -0.95f }          // GRAVITY RAIN
+            5 -> { baseGx = 0f; baseGy = 0.78f }           // RISING EMBERS
+            1, 2, 3 -> { baseGx = 0f; baseGy = 0f }
+            else -> when (preset) {
+                3 -> { baseGx = 0f; baseGy = 0.58f }       // INFERNO: rising heat draft
+                11 -> { baseGx = 0f; baseGy = -0.75f }     // CYBER RAIN: downward rain
+                14 -> { baseGx = 0.22f; baseGy = -0.10f }  // OCEAN WAVES: sea breeze
+                15 -> { baseGx = -0.14f; baseGy = 0.16f }  // CLOUD ISLAND: floating sky fireflies
+                16 -> { baseGx = 0.06f; baseGy = -0.16f }  // AURORA FJORD: arctic snowfall
+                else -> { baseGx = 0f; baseGy = 0f }
+            }
         }
         val gx = if (is3d) baseGx * 0.4f - tx * 1.35f else baseGx
         val gy = if (is3d) baseGy * 0.4f - ty * 1.35f else baseGy
@@ -496,11 +548,13 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             vx += (gx + curlX) * simDt
             vy += (gy + curlY) * simDt
 
-            if (preset == 0 || preset == 2 || preset == 7 || preset == 12 || preset == 13 || preset == 17) {
+            val useSwirl = physOverride == 2 || (physOverride == 0 && (preset == 0 || preset == 2 || preset == 7 || preset == 12 || preset == 13 || preset == 17))
+            val useWarp = physOverride == 3
+            val useHeavyBurst = physOverride == 1
+            if (useSwirl) {
                 val distSq = x * x + y * y + 0.04f
                 val invD = 1f / kotlin.math.sqrt(distSq)
-                // Gentle tangential orbital swirl + beat radial shockwave
-                val swirl = (0.28f + mid * 0.55f) * simDt
+                val swirl = (0.34f + mid * 0.65f) * simDt
                 vx += (-y * invD) * swirl
                 vy += (x * invD) * swirl
                 if (beatBurst) {
@@ -508,7 +562,13 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     vx += (x * invD) * push
                     vy += (y * invD) * push
                 }
-            } else if (beatBurst) {
+            } else if (useWarp) {
+                val distSq = x * x + y * y + 0.03f
+                val invD = 1f / kotlin.math.sqrt(distSq)
+                val accel = (0.85f + treble * 1.1f + beat * 1.4f) * simDt
+                vx += (x * invD) * accel
+                vy += (y * invD) * accel
+            } else if (beatBurst || useHeavyBurst) {
                 val distSq = x * x + y * y + 0.06f
                 val invD = 1f / kotlin.math.sqrt(distSq)
                 val push = (0.22f + beat * 0.45f) * simDt * 2.0f
@@ -737,6 +797,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             uniform float uBlend;
             uniform vec4 uVisParams; // x=brightness, y=trailLevel, z=colorMode, w=beatHue
             uniform vec4 uTilt3d;    // x=tiltX, y=tiltY, z=is3dMode, w=speedScale
+            uniform vec4 uFxA;       // x=symmetry, y=spaceWarp, z=trailMode, w=simulationLayer
 
             const float PI = 3.14159265;
             const float TAU = 6.28318530;
@@ -788,11 +849,108 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     vec3 pal = mix(cA, cB, smoothstep(0.05, 0.55, phase));
                     pal = mix(pal, cC, smoothstep(0.55, 0.98, phase));
                     return pal * lum * 1.22;
-                } else {
+                } else if (mode < 4.5) {
                     // 4: PHOSPHOR — classic CRT emerald green & mint highlight
                     float phase = clamp(lum * 1.2, 0.0, 1.0);
                     vec3 pal = mix(vec3(0.0, 0.88, 0.30), vec3(0.58, 1.0, 0.78), smoothstep(0.45, 0.98, phase));
                     return pal * lum * 1.25;
+                } else if (mode < 5.5) {
+                    // 5: VAPORWAVE — sunset pink, soft lavender, mint teal
+                    float phase = clamp(lum * 1.2 + beat * 0.12, 0.0, 1.0);
+                    vec3 pal = mix(vec3(0.08, 0.90, 0.82), vec3(1.0, 0.34, 0.72), smoothstep(0.15, 0.75, phase));
+                    return pal * lum * 1.22;
+                } else if (mode < 6.5) {
+                    // 6: ARCTIC ICE — deep glacier blue to crystalline white
+                    float phase = clamp(lum * 1.2, 0.0, 1.0);
+                    vec3 pal = mix(vec3(0.06, 0.42, 0.98), vec3(0.76, 0.96, 1.0), smoothstep(0.2, 0.95, phase));
+                    return pal * lum * 1.24;
+                } else if (mode < 7.5) {
+                    // 7: RETRO AMBER — classic monochrome amber CRT
+                    float phase = clamp(lum * 1.2, 0.0, 1.0);
+                    vec3 pal = mix(vec3(0.92, 0.45, 0.02), vec3(1.0, 0.86, 0.40), smoothstep(0.35, 0.98, phase));
+                    return pal * lum * 1.24;
+                } else if (mode < 8.5) {
+                    // 8: THERMAL IR — indigo -> magenta -> orange -> white-hot
+                    float phase = clamp(lum * 1.15 + beat * 0.10, 0.0, 1.0);
+                    vec3 pal = mix(vec3(0.18, 0.05, 0.65), vec3(0.95, 0.12, 0.48), smoothstep(0.05, 0.45, phase));
+                    pal = mix(pal, vec3(1.0, 0.92, 0.25), smoothstep(0.45, 0.92, phase));
+                    return pal * lum * 1.25;
+                } else {
+                    // 9: MONO SILVER — crisp high-contrast platinum monochrome
+                    return vec3(lum * 1.18, lum * 1.20, lum * 1.25);
+                }
+            }
+
+            vec2 applySymmetryCoord(vec2 p, float symMode) {
+                if (symMode < 0.5) return p;
+                if (symMode < 1.5) return vec2(abs(p.x), p.y);
+                if (symMode < 2.5) return vec2(p.x, abs(p.y));
+                if (symMode < 3.5) return abs(p);
+                float folds = (symMode < 4.5) ? 6.0 : ((symMode < 5.5) ? 8.0 : 12.0);
+                float r = length(p);
+                float a = atan(p.y, p.x + 0.0001);
+                float seg = 6.2831853 / folds;
+                a = mod(a + 6.2831853, seg);
+                a = abs(a - seg * 0.5);
+                return vec2(cos(a), sin(a)) * r;
+            }
+
+            vec3 renderSimulationLayer(float simMode, vec2 p, float t, vec4 audio, vec2 tilt) {
+                if (simMode < 0.5) return vec3(0.0);
+                float bass = audio.x;
+                float mid = audio.y;
+                float treb = audio.z;
+                float beat = audio.w;
+                if (simMode < 1.5) {
+                    // 1: CHLADNI RESONANCE PLATE — harmonic nodal lines shifting with frequency
+                    float m = 2.0 + floor(bass * 4.0 + 0.5);
+                    float n = 3.0 + floor(mid * 5.0 + 0.5) + 0.5 * sin(t * 0.6);
+                    vec2 q = p * 1.45 + tilt * 0.25;
+                    float ch = cos(m * 3.14159 * q.x) * cos(n * 3.14159 * q.y) - cos(n * 3.14159 * q.x) * cos(m * 3.14159 * q.y);
+                    float line = exp(-abs(ch) * (10.0 - beat * 3.0));
+                    vec3 c = hsv2rgb(vec3(fract(0.55 + mid * 0.35 + t * 0.04), 0.85, 1.0));
+                    return c * line * (0.65 + beat * 0.35);
+                } else if (simMode < 2.5) {
+                    // 2: CYMATIC WAVE INTERFERENCE — 3-source audio ripples
+                    vec2 c1 = vec2(sin(t * 0.6) * 0.45, cos(t * 0.5) * 0.35) + tilt * 0.2;
+                    vec2 c2 = vec2(cos(t * 0.7) * 0.48, -sin(t * 0.45) * 0.40);
+                    vec2 c3 = vec2(0.0, 0.0);
+                    float w1 = sin(length(p - c1) * (18.0 + bass * 10.0) - t * 6.0);
+                    float w2 = sin(length(p - c2) * (22.0 + mid * 10.0) - t * 5.2);
+                    float w3 = sin(length(p - c3) * (26.0 + treb * 12.0) - t * 7.5);
+                    float sum = (w1 + w2 + w3) / 3.0;
+                    float crest = pow(max(sum * 0.5 + 0.5, 0.0001), 4.0);
+                    vec3 c = hsv2rgb(vec3(fract(0.52 + sum * 0.18 + t * 0.03), 0.88, 1.0));
+                    return c * crest * (0.60 + bass * 0.45);
+                } else if (simMode < 3.5) {
+                    // 3: FLUID INK MARBLING — domain-warped curl advection
+                    vec2 q = p * 2.1 + tilt * 0.45;
+                    for (int i = 0; i < 3; i++) {
+                        float fi = float(i) + 1.0;
+                        q += vec2(sin(q.y * 1.9 + t * 0.8 * fi + bass * 2.0), cos(q.x * 1.9 - t * 0.7 * fi + mid * 2.0)) * 0.32;
+                    }
+                    float bands = 0.5 + 0.5 * sin(q.x * 3.0 + q.y * 2.4 + t);
+                    vec3 c = hsv2rgb(vec3(fract(bands * 0.55 + t * 0.05 + beat * 0.1), 0.92, 0.95));
+                    return c * smoothstep(0.30, 0.92, bands) * (0.55 + bass * 0.45);
+                } else if (simMode < 4.5) {
+                    // 4: FERROFLUID SPIKES — glossy metallic bass-reactive spikes
+                    float r = length(p);
+                    float a = atan(p.y, p.x + 0.0001);
+                    float spikes = sin(a * 12.0 + t * 1.8) * cos(r * 14.0 - t * 3.5 - bass * 5.0);
+                    float h = spikes * (0.35 + bass * 0.65);
+                    float rim = smoothstep(0.15, 0.85, abs(h));
+                    float spec = pow(max(0.5 + 0.5 * sin(a * 6.0 + tilt.x * 4.0 + h * 5.0), 0.0001), 8.0);
+                    vec3 metal = vec3(0.14, 0.18, 0.24) * rim + vec3(0.75, 0.88, 1.0) * spec * (0.55 + beat * 0.55);
+                    return metal * exp(-r * 0.75);
+                } else {
+                    // 5: TURING CORAL — reaction-diffusion-style organic bands
+                    vec2 q = p * 5.5;
+                    float f1 = sin(q.x + sin(q.y * 1.4 + t * 0.7) * 2.2) * cos(q.y + cos(q.x * 1.3 - t * 0.6) * 2.2);
+                    float f2 = sin((q.x + q.y) * 0.9 - t * 0.9 + bass * 3.0);
+                    float pat = smoothstep(-0.08, 0.08, f1 + f2 * 0.35);
+                    float edge = exp(-abs(f1 + f2 * 0.35) * 14.0);
+                    vec3 c = hsv2rgb(vec3(fract(0.82 + pat * 0.28 + t * 0.03), 0.88, 0.95));
+                    return c * (edge * 0.75 + pat * 0.22) * (0.55 + mid * 0.50);
                 }
             }
 
@@ -1672,26 +1830,72 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     uvWarp = clamp(vUv + vec2(tx, ty) * 0.014, vec2(0.002), vec2(0.998));
                 }
 
-                // Blend warp fields smoothly during preset crossfade
-                vec3 wNew = warpForPreset(uPreset, uvWarp, p, uTime, uAudio);
-                vec3 warp = wNew;
-                if (uBlend < 0.999) {
-                    vec3 wOld = warpForPreset(uPrevPreset, vUv, p, uTime, uAudio);
-                    warp = mix(wOld, wNew, uBlend);
+                // Apply custom Space Warp & Symmetry to coordinate space
+                vec2 pRender = p;
+                vec2 uvRender = vUv;
+                float swMode = uFxA.y;
+                if (swMode > 1.5 && swMode < 2.5) {
+                    // 2: SPIRAL TWIST
+                    float r = length(pRender);
+                    float tw = (0.9 + uAudio.x * 1.4) * exp(-r * 0.7) * sin(uTime * 0.8);
+                    float cs = cos(tw), sn = sin(tw);
+                    pRender = mat2(cs, -sn, sn, cs) * pRender;
+                } else if (swMode >= 2.5 && swMode < 3.5) {
+                    // 3: POLAR TUNNEL
+                    float r = max(length(pRender), 0.04);
+                    float a = atan(pRender.y, pRender.x + 0.0001) / 3.14159;
+                    pRender = vec2(a, fract(0.5 / r + uTime * 0.35) * 2.0 - 1.0);
+                } else if (swMode >= 3.5 && swMode < 4.5) {
+                    // 4: FISHEYE LENS
+                    float r2 = dot(pRender, pRender);
+                    pRender *= (1.0 + r2 * (0.35 + uAudio.w * 0.25));
+                } else if (swMode >= 4.5 && swMode < 5.5) {
+                    // 5: LIQUID RIPPLE
+                    float d = length(pRender);
+                    pRender += normalize(pRender + vec2(0.0001)) * sin(d * 16.0 - uTime * 5.0) * (0.04 + uAudio.x * 0.06);
+                } else if (swMode >= 5.5) {
+                    // 6: TILE 2x2, 7: TILE 3x3
+                    float tiles = (swMode < 6.5) ? 2.0 : 3.0;
+                    uvRender = abs(fract(vUv * tiles * 0.5) * 2.0 - 1.0);
+                    pRender = (uvRender * 2.0 - 1.0) * vec2(aspect, 1.0);
+                }
+                pRender = applySymmetryCoord(pRender, uFxA.x);
+
+                // Blend warp fields smoothly during preset crossfade (or disable if Space Warp = OFF)
+                vec3 warp = vec3(uvWarp, 0.85);
+                if (swMode > 0.5) {
+                    vec3 wNew = warpForPreset(uPreset, uvWarp, pRender, uTime, uAudio);
+                    warp = wNew;
+                    if (uBlend < 0.999) {
+                        vec3 wOld = warpForPreset(uPrevPreset, vUv, pRender, uTime, uAudio);
+                        warp = mix(wOld, wNew, uBlend);
+                    }
                 }
 
-                // Single crisp bilinear feedback lookup (no cumulative multi-frame blur)
+                // Single crisp bilinear feedback lookup (or Slit-Scan ribbon)
                 vec2 fUv = clamp(warp.xy, vec2(0.001), vec2(0.999));
+                float trMode = uFxA.z;
+                float effectiveDecay = (trMode < 0.5) ? 0.0 : clamp(warp.z * uVisParams.y, 0.45, 0.94);
+                if (trMode > 3.5) {
+                    // 4: SLIT-SCAN time ribbon
+                    fUv = vec2(fract(vUv.x - 0.010 - uAudio.x * 0.014), vUv.y);
+                    effectiveDecay = 0.91;
+                }
                 vec3 prevC = texture2D(uPrevTex, fUv).rgb;
-                float effectiveDecay = clamp(warp.z * uVisParams.y, 0.50, 0.935);
                 vec3 decayed = prevC * effectiveDecay;
 
                 // Render live geometric/procedural art
-                vec3 artNew = renderPreset(uPreset, vUv, p, aspect, uTime, uAudio);
+                vec3 artNew = renderPreset(uPreset, uvRender, pRender, aspect, uTime, uAudio);
                 vec3 art = artNew;
                 if (uBlend < 0.999) {
-                    vec3 artOld = renderPreset(uPrevPreset, vUv, p, aspect, uTime, uAudio);
+                    vec3 artOld = renderPreset(uPrevPreset, uvRender, pRender, aspect, uTime, uAudio);
                     art = mix(artOld, artNew, uBlend);
+                }
+
+                // Optional Physics Simulation Layer (Chladni, Cymatics, Fluid, Ferrofluid, Turing)
+                if (uFxA.w > 0.5) {
+                    vec3 simCol = renderSimulationLayer(uFxA.w, pRender, uTime, uAudio, uTilt3d.xy);
+                    art = max(art, simCol) + min(art, simCol) * 0.35;
                 }
 
                 // Apply live musical color mode & beat-driven hue shift
@@ -1713,15 +1917,29 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
 
             varying vec2 vUv;
             uniform sampler2D uSceneTex;
+            uniform sampler2D uAudioTex;
             uniform vec2 uRes;
             uniform vec4 uAudio; // x=bass, y=mid, z=treble, w=beat
             uniform float uPreset;
             uniform float uTime;
             uniform vec4 uVisParams; // x=brightness, y=trailLevel, z=colorMode, w=beatHue
             uniform vec4 uTilt3d;    // x=tiltX, y=tiltY, z=is3dMode, w=speedScale
+            uniform vec4 uFx1;       // x=colorTransform, y=motionFx, z=spectrumOverlay, w=waveformOverlay
+            uniform vec4 uFx2;       // x=energyOverlay, y=patternOverlay, z=glowMode, w=prismLens
+            uniform vec4 uFx3;       // x=retroDisplay, y=filmFraming, z=reserved, w=reserved
 
             float visLuma(vec3 c) {
                 return dot(c, vec3(0.299, 0.587, 0.114));
+            }
+
+            float fxHash(vec2 p) {
+                return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+            }
+
+            vec3 fxHsv2Rgb(vec3 c) {
+                vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+                vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+                return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
             }
 
             void main() {
@@ -1768,37 +1986,350 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     sheenAdd = exp(-sheenPos * sheenPos * 3.8) * 0.03 * min(curve, 1.4) * (0.35 + 0.65 * abs(uTilt3d.x));
                 }
 
-                // Subtle beat-driven radial shockwave + 3D-tilt RGB chromatic depth split
+                // Motion FX: Beat Zoom / Slow Spin / Zoom+Spin
+                float motMode = uFx1.y;
+                if (motMode > 0.5 && motMode < 3.5) {
+                    vec2 mc = sampleUv - 0.5;
+                    if (motMode < 1.5 || motMode > 2.5) {
+                        float zm = 1.0 - (uAudio.x * 0.045 + beat * 0.075);
+                        mc *= zm;
+                    }
+                    if (motMode >= 1.5) {
+                        float ang = uTime * 0.22 + beat * 0.06;
+                        float cs = cos(ang), sn = sin(ang);
+                        mc = mat2(cs, -sn, sn, cs) * mc;
+                    }
+                    sampleUv = clamp(mc + 0.5, vec2(0.002), vec2(0.998));
+                }
+
+                // Retro Display pre-sample UV effects: VHS Glitch (4) & Pixelate 8-Bit (5)
+                float retMode = uFx3.x;
+                if (retMode > 3.5 && retMode < 4.5) {
+                    float lineRand = fxHash(vec2(floor(sampleUv.y * 64.0), floor(uTime * 16.0)));
+                    float tear = step(0.86 - beat * 0.14, lineRand) * (lineRand - 0.5) * 0.055;
+                    sampleUv.x = fract(sampleUv.x + tear);
+                } else if (retMode >= 4.5 && retMode < 5.5) {
+                    vec2 pixGrid = vec2(84.0, 84.0 * (uRes.y / max(uRes.x, 1.0)));
+                    sampleUv = (floor(sampleUv * pixGrid) + 0.5) / pixGrid;
+                }
+
+                // Prism & Lens UV warps: Shatter Prism (2), Gravity Lens (3), Rain on Glass (4)
+                float prMode = uFx2.w;
+                float shardEdge = 0.0;
+                float dropSpec = 0.0;
+                if (prMode > 1.5 && prMode < 2.5) {
+                    // 2: SHATTER PRISM — crystalline Voronoi shards
+                    vec2 sg = sampleUv * 7.0;
+                    vec2 id = floor(sg);
+                    vec2 f = fract(sg);
+                    float md = 8.0;
+                    vec2 bestOff = vec2(0.0);
+                    for (int dy = -1; dy <= 1; dy++) {
+                        for (int dx = -1; dx <= 1; dx++) {
+                            vec2 nb = vec2(float(dx), float(dy));
+                            vec2 pt = nb + vec2(fxHash(id + nb), fxHash(id + nb + 19.3)) * 0.8 + 0.1;
+                            float d = length(pt - f);
+                            if (d < md) { md = d; bestOff = pt - f; }
+                        }
+                    }
+                    sampleUv = clamp(sampleUv + bestOff * (0.018 + beat * 0.025), vec2(0.002), vec2(0.998));
+                    shardEdge = smoothstep(0.42, 0.55, md) * (0.25 + beat * 0.45);
+                } else if (prMode >= 2.5 && prMode < 3.5) {
+                    // 3: GRAVITY LENS — Einstein ring distortion
+                    vec2 lCenter = vec2(0.5 + uTilt3d.x * 0.18, 0.5 + uTilt3d.y * 0.18);
+                    vec2 lv = sampleUv - lCenter;
+                    float ld = max(length(lv), 0.035);
+                    float einstein = (0.012 + uAudio.x * 0.016) / (ld + 0.06);
+                    sampleUv = clamp(sampleUv - normalize(lv) * einstein, vec2(0.002), vec2(0.998));
+                    shardEdge = exp(-abs(ld - 0.16 - beat * 0.04) * 42.0) * 0.55;
+                } else if (prMode >= 3.5) {
+                    // 4: RAIN ON GLASS — sliding refractive droplets
+                    vec2 rg = sampleUv * vec2(12.0, 7.0);
+                    rg.y += uTime * 0.75 + uTilt3d.y * 1.5;
+                    rg.x += uTilt3d.x * 1.2;
+                    vec2 rid = floor(rg);
+                    vec2 rf = fract(rg) - 0.5;
+                    float seed = fxHash(rid);
+                    vec2 dropPos = vec2((seed - 0.5) * 0.55, sin(uTime * 1.4 + seed * 6.28) * 0.25);
+                    float dd = length(rf - dropPos);
+                    float mask = smoothstep(0.24, 0.06, dd);
+                    sampleUv = clamp(sampleUv + (rf - dropPos) * mask * 0.12, vec2(0.002), vec2(0.998));
+                    dropSpec = smoothstep(0.10, 0.03, length(rf - dropPos - vec2(-0.06, 0.06))) * 0.55;
+                }
+
+                // Energy Overlay (1): Beat-driven radial shockwave ripple
                 vec2 cOff = sampleUv - 0.5;
                 float cDist = length(cOff);
-                float waveRing = exp(-abs(cDist - fract(uTime * 0.65) * 0.85) * 26.0) * beat * 0.0035;
-                sampleUv = clamp(sampleUv + normalize(cOff + vec2(0.0001)) * waveRing, vec2(0.001), vec2(0.999));
-                vec2 dir = cOff * (0.001 + beat * 0.0038) + tiltDisp;
+                float enMode = uFx2.x;
+                if (enMode > 0.5 && enMode < 1.5) {
+                    float waveRing = exp(-abs(cDist - fract(uTime * 0.65) * 0.85) * 26.0) * beat * 0.0045;
+                    sampleUv = clamp(sampleUv + normalize(cOff + vec2(0.0001)) * waveRing, vec2(0.001), vec2(0.999));
+                }
+
+                // Chromatic RGB Split (when prismLens == 1 or Shatter Prism / VHS)
+                vec2 dir = vec2(0.0);
+                if (prMode > 0.5 && prMode < 1.5) {
+                    dir = cOff * (0.0015 + beat * 0.0055) + tiltDisp;
+                } else if (prMode >= 1.5 && prMode < 2.5) {
+                    dir = cOff * 0.004 + vec2(0.003, 0.0);
+                } else if (retMode > 3.5 && retMode < 4.5) {
+                    dir = vec2(0.005 + beat * 0.006, 0.0);
+                } else {
+                    dir = tiltDisp;
+                }
                 float r = texture2D(uSceneTex, clamp(sampleUv + dir, 0.0, 1.0)).r;
                 float g = texture2D(uSceneTex, sampleUv).g;
                 float b = texture2D(uSceneTex, clamp(sampleUv - dir, 0.0, 1.0)).b;
                 vec3 base = vec3(r, g, b);
 
-                // Refined highlight-only 4-tap bloom (never floods dark regions or washes to white)
-                vec2 off = px * 2.2;
-                vec3 bloom = (
-                    texture2D(uSceneTex, clamp(sampleUv + vec2(off.x, 0.0), 0.0, 1.0)).rgb +
-                    texture2D(uSceneTex, clamp(sampleUv - vec2(off.x, 0.0), 0.0, 1.0)).rgb +
-                    texture2D(uSceneTex, clamp(sampleUv + vec2(0.0, off.y), 0.0, 1.0)).rgb +
-                    texture2D(uSceneTex, clamp(sampleUv - vec2(0.0, off.y), 0.0, 1.0)).rgb
-                ) * 0.25;
-
-                vec3 col = (base + max(bloom - 0.54, 0.0) * (0.28 + beat * 0.14)) * wingShade + vec3(sheenAdd * 0.85, sheenAdd * 0.92, sheenAdd);
-
-                // Subtle CRT scanline texture on Synthwave Grid (5), Stereo Scope (10), Cyber Rain (11)
-                if (abs(uPreset - 5.0) < 0.5 || abs(uPreset - 10.0) < 0.5 || abs(uPreset - 11.0) < 0.5) {
-                    float scan = 0.93 + 0.07 * sin(vUv.y * uRes.y * 1.4);
-                    col *= scan;
+                // Double Vision (motionFx == 4)
+                if (motMode > 3.5) {
+                    vec2 dv = vec2(0.022 + beat * 0.018, 0.008 * sin(uTime * 2.0));
+                    vec3 ghost = texture2D(uSceneTex, clamp(sampleUv + dv, 0.0, 1.0)).rgb;
+                    base = mix(base, max(base, ghost), 0.55);
                 }
 
-                // Soft vignette + user BRIGHTNESS preference + rich filmic contrast curve
-                float vig = 1.0 - dot(vUv - 0.5, vUv - 0.5) * 0.36;
-                col *= clamp(vig, 0.70, 1.0) * uVisParams.x;
+                // Glow & Light Pass (uFx2.z): 0=OFF, 1=SOFT BLOOM, 2=HEAVY BLOOM, 3=GOD RAYS, 4=ZOOM BLUR
+                float glMode = uFx2.z;
+                vec3 col = base;
+                if (glMode > 0.5 && glMode < 2.5) {
+                    float spread = (glMode < 1.5) ? 2.2 : 4.2;
+                    vec2 off = px * spread;
+                    vec3 bloom = (
+                        texture2D(uSceneTex, clamp(sampleUv + vec2(off.x, 0.0), 0.0, 1.0)).rgb +
+                        texture2D(uSceneTex, clamp(sampleUv - vec2(off.x, 0.0), 0.0, 1.0)).rgb +
+                        texture2D(uSceneTex, clamp(sampleUv + vec2(0.0, off.y), 0.0, 1.0)).rgb +
+                        texture2D(uSceneTex, clamp(sampleUv - vec2(0.0, off.y), 0.0, 1.0)).rgb
+                    ) * 0.25;
+                    float thr = (glMode < 1.5) ? 0.54 : 0.32;
+                    float gain = (glMode < 1.5) ? (0.28 + beat * 0.14) : (0.58 + beat * 0.28);
+                    col = base + max(bloom - thr, 0.0) * gain;
+                } else if (glMode >= 2.5 && glMode < 3.5) {
+                    // 3: GOD RAYS — 6-tap radial light shafts
+                    vec3 rays = vec3(0.0);
+                    vec2 rayUv = sampleUv;
+                    vec2 stepV = (sampleUv - 0.5) * 0.085;
+                    float wSum = 0.0;
+                    for (int i = 0; i < 6; i++) {
+                        rayUv -= stepV;
+                        float wt = 1.0 - float(i) * 0.14;
+                        rays += max(texture2D(uSceneTex, clamp(rayUv, 0.0, 1.0)).rgb - 0.30, 0.0) * wt;
+                        wSum += wt;
+                    }
+                    col = base + (rays / max(wSum, 1.0)) * (0.65 + beat * 0.40);
+                } else if (glMode >= 3.5) {
+                    // 4: ZOOM BLUR — 5-tap radial speed blur
+                    vec3 acc = base;
+                    vec2 stepV = (sampleUv - 0.5) * (0.03 + uAudio.x * 0.04);
+                    for (int i = 1; i <= 4; i++) {
+                        acc += texture2D(uSceneTex, clamp(sampleUv - stepV * float(i), 0.0, 1.0)).rgb;
+                    }
+                    col = acc * 0.20;
+                }
+
+                col = col * wingShade + vec3(sheenAdd * 0.85, sheenAdd * 0.92, sheenAdd);
+                col += vec3(shardEdge * 0.7, shardEdge * 0.85, shardEdge) + vec3(dropSpec);
+
+                // Audio-Reactive Overlays: Spectrum (uFx1.z)
+                float spMode = uFx1.z;
+                if (spMode > 0.5) {
+                    vec3 spCol = fxHsv2Rgb(vec3(fract(vUv.x * 0.75 + uTime * 0.06 + uVisParams.w), 0.9, 1.0));
+                    if (spMode < 1.5) {
+                        // 1: BOTTOM BARS
+                        float bx = floor(vUv.x * 32.0) / 32.0;
+                        float amp = texture2D(uAudioTex, vec2(bx, 0.5)).r * 0.42;
+                        float barGap = step(0.18, fract(vUv.x * 32.0));
+                        float mask = step(vUv.y, amp) * barGap;
+                        col = max(col, spCol * mask * 0.92);
+                    } else if (spMode < 2.5) {
+                        // 2: MIRROR BARS
+                        float bx = floor(vUv.x * 32.0) / 32.0;
+                        float amp = texture2D(uAudioTex, vec2(bx, 0.5)).r * 0.28;
+                        float barGap = step(0.18, fract(vUv.x * 32.0));
+                        float mask = step(abs(vUv.y - 0.5), amp) * barGap;
+                        col = max(col, spCol * mask * 0.88);
+                    } else if (spMode < 3.5) {
+                        // 3: EQ RING
+                        vec2 q = (vUv - 0.5) * vec2(uRes.x / max(uRes.y, 1.0), 1.0);
+                        float ang = fract(atan(q.y, q.x + 0.0001) / 6.2831853 + 0.5);
+                        float amp = texture2D(uAudioTex, vec2(ang, 0.5)).r * 0.22;
+                        float ring = exp(-abs(length(q) - (0.26 + amp)) * 55.0);
+                        col += fxHsv2Rgb(vec3(fract(ang + uTime * 0.1), 0.92, 1.0)) * ring * 0.95;
+                    } else {
+                        // 4: SUNBURST RAYS
+                        vec2 q = (vUv - 0.5) * vec2(uRes.x / max(uRes.y, 1.0), 1.0);
+                        float ang = fract(atan(q.y, q.x + 0.0001) / 6.2831853 + 0.5);
+                        float seg = floor(ang * 36.0) / 36.0;
+                        float amp = texture2D(uAudioTex, vec2(seg, 0.5)).r * 0.48;
+                        float spoke = smoothstep(0.35, 0.08, abs(fract(ang * 36.0) - 0.5));
+                        float ray = step(length(q), 0.12 + amp) * step(0.10, length(q)) * spoke;
+                        col += fxHsv2Rgb(vec3(fract(seg + uTime * 0.08), 0.92, 1.0)) * ray * 0.85;
+                    }
+                }
+
+                // Waveform / Scope Overlay (uFx1.w): 1=MONO, 2=STEREO L/R, 3=LISSAJOUS XY
+                float wfMode = uFx1.w;
+                if (wfMode > 0.5) {
+                    if (wfMode < 1.5) {
+                        float wm = (texture2D(uAudioTex, vec2(vUv.x, 0.5)).a - 0.5) * 0.55;
+                        float glow = exp(-abs(vUv.y - 0.5 - wm) * 70.0);
+                        col += vec3(0.25, 1.0, 0.55) * glow * 0.95;
+                    } else if (wfMode < 2.5) {
+                        vec4 au = texture2D(uAudioTex, vec2(vUv.x, 0.5));
+                        float wl = (au.g - 0.5) * 0.42;
+                        float wr = (au.b - 0.5) * 0.42;
+                        float gl = exp(-abs(vUv.y - 0.62 - wl) * 75.0);
+                        float gr = exp(-abs(vUv.y - 0.38 - wr) * 75.0);
+                        col += vec3(0.15, 0.95, 1.0) * gl * 0.90 + vec3(1.0, 0.25, 0.82) * gr * 0.90;
+                    } else {
+                        // 3: LISSAJOUS XY phase constellation
+                        float acc = 0.0;
+                        vec2 q = (vUv - 0.5) * vec2(uRes.x / max(uRes.y, 1.0), 1.0);
+                        for (int i = 0; i < 16; i++) {
+                            vec4 au = texture2D(uAudioTex, vec2(float(i) / 16.0, 0.5));
+                            vec2 pt = vec2(au.g - 0.5, au.b - 0.5) * 0.75;
+                            acc += exp(-length(q - pt) * 48.0);
+                        }
+                        col += vec3(0.30, 1.0, 0.68) * min(acc, 1.6) * 0.72;
+                    }
+                }
+
+                // Energy & Beams Overlay (uFx2.x): 2=LASER BEAMS, 3=LIGHTNING ARCS, 4=BEAT STROBE
+                if (enMode > 1.5 && enMode < 2.5) {
+                    vec2 q = vUv - vec2(0.5, 0.0);
+                    float a = atan(q.y, q.x + 0.0001);
+                    float beam = 0.0;
+                    for (int i = 0; i < 4; i++) {
+                        float fi = float(i);
+                        float target = 0.65 + fi * 0.52 + sin(uTime * (1.2 + fi * 0.35) + uAudio.x * 2.0) * 0.38;
+                        beam += exp(-abs(a - target) * (44.0 - beat * 14.0));
+                    }
+                    col += fxHsv2Rgb(vec3(fract(uTime * 0.12 + uVisParams.w), 0.95, 1.0)) * beam * (0.45 + beat * 0.45);
+                } else if (enMode >= 2.5 && enMode < 3.5) {
+                    float boltY = 0.5 + (sin(vUv.x * 22.0 + uTime * 14.0) * 0.08 + sin(vUv.x * 58.0 - uTime * 23.0) * 0.04) * (0.4 + uAudio.z * 1.4);
+                    float arc = exp(-abs(vUv.y - boltY) * (58.0 - beat * 18.0));
+                    col += vec3(0.55, 0.82, 1.0) * arc * (0.65 + uAudio.z * 0.55);
+                } else if (enMode >= 3.5) {
+                    col += vec3(beat * beat * 0.32);
+                }
+
+                // Pattern Overlay (uFx2.y): 1=TOPO CONTOURS, 2=CAUSTICS, 3=STAINED GLASS, 4=MOIRE, 5=LED DOT GRID
+                float patMode = uFx2.y;
+                if (patMode > 0.5) {
+                    if (patMode < 1.5) {
+                        float lum = visLuma(col);
+                        float contour = exp(-abs(fract(lum * 8.0 + uTime * 0.15) - 0.5) * 28.0);
+                        col = mix(col * 0.45, col + vec3(0.2, 0.95, 0.85) * contour, 0.78);
+                    } else if (patMode < 2.5) {
+                        vec2 q = vUv * 7.5;
+                        float c1 = sin(q.x + sin(q.y + uTime * 1.3) * 1.6);
+                        float c2 = cos(q.y + cos(q.x - uTime * 1.1) * 1.6);
+                        float web = pow(max(1.0 - abs(c1 + c2) * 0.5, 0.0001), 5.0);
+                        col += vec3(0.28, 0.85, 1.0) * web * (0.35 + uAudio.z * 0.45);
+                    } else if (patMode < 3.5) {
+                        vec2 g = vUv * 9.0;
+                        vec2 id = floor(g);
+                        vec2 f = fract(g);
+                        float md1 = 8.0, md2 = 8.0;
+                        for (int dy = -1; dy <= 1; dy++) {
+                            for (int dx = -1; dx <= 1; dx++) {
+                                vec2 nb = vec2(float(dx), float(dy));
+                                vec2 pt = nb + vec2(fxHash(id + nb), fxHash(id + nb + 7.1)) * 0.8 + 0.1;
+                                float d = length(pt - f);
+                                if (d < md1) { md2 = md1; md1 = d; } else if (d < md2) { md2 = d; }
+                            }
+                        }
+                        float lead = smoothstep(0.04, 0.09, md2 - md1);
+                        col *= (0.20 + 0.85 * lead);
+                    } else if (patMode < 4.5) {
+                        vec2 q = (vUv - 0.5) * 26.0;
+                        float a1 = uTime * 0.25, a2 = -uTime * 0.21 + uAudio.x * 0.4;
+                        vec2 r1 = mat2(cos(a1), -sin(a1), sin(a1), cos(a1)) * q;
+                        vec2 r2 = mat2(cos(a2), -sin(a2), sin(a2), cos(a2)) * q;
+                        float m = (sin(r1.x) * sin(r1.y) + sin(r2.x) * sin(r2.y)) * 0.5;
+                        col += vec3(0.18, 0.72, 1.0) * smoothstep(0.55, 0.95, abs(m)) * 0.38;
+                    } else {
+                        vec2 led = fract(vUv * vec2(48.0, 48.0 * (uRes.y / max(uRes.x, 1.0)))) - 0.5;
+                        float dotMask = smoothstep(0.44, 0.18, length(led));
+                        col *= (0.28 + 0.88 * dotMask);
+                    }
+                }
+
+                // Color Transform (uFx1.x): 1=HUE DRIFT, 2=FREQ RGB, 3=SOLARIZE, 4=BEAT INVERT, 5=POSTERIZE 6, 6=HOLO FOIL
+                float ctMode = uFx1.x;
+                if (ctMode > 0.5) {
+                    if (ctMode < 1.5) {
+                        vec3 shifted = fxHsv2Rgb(vec3(fract(visLuma(col) + uTime * 0.18), 0.85, max(col.r, max(col.g, col.b))));
+                        col = mix(col, shifted, 0.55);
+                    } else if (ctMode < 2.5) {
+                        col *= vec3(0.75 + uAudio.x * 0.75, 0.75 + uAudio.y * 0.75, 0.75 + uAudio.z * 0.75);
+                    } else if (ctMode < 3.5) {
+                        col = abs(col * 2.0 - 1.0);
+                    } else if (ctMode < 4.5) {
+                        if (beat > 0.48) col = 1.0 - col;
+                    } else if (ctMode < 5.5) {
+                        col = floor(col * 6.0 + 0.5) / 6.0;
+                    } else {
+                        float angle = vUv.x * 1.4 + vUv.y * 0.9 + uTilt3d.x * 1.8 + uTilt3d.y * 1.2 + uTime * 0.15;
+                        vec3 holo = fxHsv2Rgb(vec3(fract(angle), 0.75, 1.0));
+                        col = mix(col, col * holo * 1.35 + holo * 0.08, 0.52);
+                    }
+                }
+
+                // Retro Display Post Pass (uFx3.x): 0=PRESET AUTO, 1=OFF, 2=CRT, 3=PHOSPHOR, 4=VHS, 5=PIXEL, 6=ASCII, 7=HALFTONE, 8=NEON EDGES
+                if (retMode < 0.5) {
+                    if (abs(uPreset - 5.0) < 0.5 || abs(uPreset - 10.0) < 0.5 || abs(uPreset - 11.0) < 0.5) {
+                        col *= (0.93 + 0.07 * sin(vUv.y * uRes.y * 1.4));
+                    }
+                } else if (retMode > 1.5 && retMode < 2.5) {
+                    col *= (0.82 + 0.18 * sin(vUv.y * uRes.y * 1.6));
+                } else if (retMode >= 2.5 && retMode < 3.5) {
+                    float scan = 0.85 + 0.15 * sin(vUv.y * uRes.y * 1.6);
+                    float triad = mod(floor(vUv.x * uRes.x), 3.0);
+                    vec3 grille = (triad < 0.5) ? vec3(1.15, 0.82, 0.82) : ((triad < 1.5) ? vec3(0.82, 1.15, 0.82) : vec3(0.82, 0.82, 1.15));
+                    col *= scan * grille;
+                } else if (retMode >= 5.5 && retMode < 6.5) {
+                    // 6: ASCII GLYPHS — crisp procedural density glyphs
+                    vec2 cells = vec2(44.0, 44.0 * (uRes.y / max(uRes.x, 1.0)));
+                    vec2 cellUv = (floor(vUv * cells) + 0.5) / cells;
+                    vec3 cSamp = texture2D(uSceneTex, cellUv).rgb;
+                    float lum = visLuma(cSamp);
+                    vec2 lf = abs(fract(vUv * cells) - 0.5);
+                    float glyph = (lum < 0.18) ? 0.0 :
+                        ((lum < 0.36) ? step(max(lf.x, lf.y), 0.14) :
+                        ((lum < 0.56) ? max(step(lf.x, 0.12) * step(lf.y, 0.36), step(lf.y, 0.12) * step(lf.x, 0.36)) :
+                        ((lum < 0.78) ? step(abs(max(lf.x, lf.y) - 0.28), 0.10) : step(max(lf.x, lf.y), 0.38))));
+                    col = mix(cSamp * 0.12, max(cSamp, vec3(0.1, 0.95, 0.35) * lum) * 1.25, glyph);
+                } else if (retMode >= 6.5 && retMode < 7.5) {
+                    // 7: HALFTONE DOTS
+                    vec2 hc = vec2(52.0, 52.0 * (uRes.y / max(uRes.x, 1.0)));
+                    vec2 hf = fract(vUv * hc) - 0.5;
+                    float lum = visLuma(col);
+                    float dotM = smoothstep(lum * 0.52 + 0.06, lum * 0.52 - 0.04, length(hf));
+                    col *= (0.18 + 0.95 * dotM);
+                } else if (retMode >= 7.5) {
+                    // 8: NEON EDGES — Sobel outline
+                    vec3 cL = texture2D(uSceneTex, clamp(sampleUv - vec2(px.x * 2.0, 0.0), 0.0, 1.0)).rgb;
+                    vec3 cR = texture2D(uSceneTex, clamp(sampleUv + vec2(px.x * 2.0, 0.0), 0.0, 1.0)).rgb;
+                    vec3 cD = texture2D(uSceneTex, clamp(sampleUv - vec2(0.0, px.y * 2.0), 0.0, 1.0)).rgb;
+                    vec3 cU = texture2D(uSceneTex, clamp(sampleUv + vec2(0.0, px.y * 2.0), 0.0, 1.0)).rgb;
+                    float edge = length(cR - cL) + length(cU - cD);
+                    col = col * 0.18 + normalize(col + vec3(0.05)) * edge * 2.1;
+                }
+
+                // Film & Framing (uFx3.y): 0=OFF, 1=VIGNETTE, 2=FILM GRAIN, 3=VIGNETTE+GRAIN
+                float fmMode = uFx3.y;
+                if (fmMode > 0.5 && fmMode < 1.5 || fmMode > 2.5) {
+                    float vig = 1.0 - dot(vUv - 0.5, vUv - 0.5) * 0.36;
+                    col *= clamp(vig, 0.70, 1.0);
+                }
+                if (fmMode >= 1.5) {
+                    float grain = (fxHash(vUv * uRes + fract(uTime) * 100.0) - 0.5) * 0.09;
+                    col += vec3(grain);
+                }
+
+                // User BRIGHTNESS preference + rich filmic contrast curve
+                col *= uVisParams.x;
                 col = col / (col + vec3(0.30)) * 1.30;
                 col = pow(max(clamp(col, 0.0, 1.0), vec3(0.0001)), vec3(1.10));
 
@@ -1851,8 +2382,18 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     col = mix(vec3(0.08, 0.92, 1.0), vec3(1.0, 0.18, 0.82), fract(vMeta.x * 2.0));
                 } else if (uColorMode < 3.5) {
                     col = mix(vec3(1.0, 0.32, 0.04), vec3(1.0, 0.92, 0.35), fract(vMeta.x * 2.0));
-                } else {
+                } else if (uColorMode < 4.5) {
                     col = mix(vec3(0.05, 0.92, 0.36), vec3(0.62, 1.0, 0.80), fract(vMeta.x * 2.0));
+                } else if (uColorMode < 5.5) {
+                    col = mix(vec3(0.10, 0.92, 0.84), vec3(1.0, 0.35, 0.74), fract(vMeta.x * 2.0));
+                } else if (uColorMode < 6.5) {
+                    col = mix(vec3(0.12, 0.54, 1.0), vec3(0.82, 0.97, 1.0), fract(vMeta.x * 2.0));
+                } else if (uColorMode < 7.5) {
+                    col = mix(vec3(0.95, 0.48, 0.04), vec3(1.0, 0.88, 0.45), fract(vMeta.x * 2.0));
+                } else if (uColorMode < 8.5) {
+                    col = mix(vec3(0.95, 0.14, 0.50), vec3(1.0, 0.94, 0.28), fract(vMeta.x * 2.0));
+                } else {
+                    col = vec3(0.88, 0.91, 0.96);
                 }
 
                 // Bright white-hot center highlight

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.retroamp.player.data.RetroAmpPrefs
+import com.retroamp.player.data.VisCustomConfig
 
 @Composable
 fun PrefsDialog(
@@ -59,6 +60,7 @@ fun PrefsDialog(
     visColorMode: Int,
     visParticlesMode: Int,
     vis3dMode: Boolean,
+    visCustomConfig: VisCustomConfig,
     copyLocalFiles: Boolean,
     offlineStorageMb: String,
     batteryUnrestricted: Boolean,
@@ -88,6 +90,7 @@ fun PrefsDialog(
     onSelectVisColorMode: (Int) -> Unit,
     onSelectVisParticlesMode: (Int) -> Unit,
     onToggleVis3dMode: () -> Unit,
+    onOpenVisCustomizer: () -> Unit,
     onToggleCopyLocalFiles: () -> Unit,
     onVerifyLibrary: () -> Unit,
     onResetEq: () -> Unit,
@@ -577,6 +580,14 @@ fun PrefsDialog(
 
                 // SECTION 3: VISUALIZER
                 PrefsSectionLabel("VISUALIZER ENGINE (${VIS_PRESET_NAMES.size} PRESETS)")
+                val customFxCount = visCustomConfig.activeCustomCount()
+                RetroAmpButton(
+                    label = if (customFxCount > 0) "OPEN VISUALIZER CUSTOMIZER ($customFxCount FX ACTIVE)" else "OPEN VISUALIZER CUSTOMIZER (PREVIEW & FX)",
+                    active = customFxCount > 0,
+                    onClick = onOpenVisCustomizer,
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 9.sp
+                )
                 RetroAmpButton(
                     label = if (vis3dMode) "3D GYRO PERSPECTIVE: ON" else "3D GYRO PERSPECTIVE: OFF",
                     active = vis3dMode,
@@ -676,20 +687,27 @@ fun PrefsDialog(
                     }
                 }
 
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Text("COLOR:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 9.sp)
-                    RetroAmpPrefs.visColorModes.forEachIndexed { idx, lbl ->
-                        RetroAmpButton(
-                            label = lbl,
-                            active = visColorMode == idx,
-                            onClick = { onSelectVisColorMode(idx) },
-                            modifier = Modifier.weight(1f),
-                            fontSize = 7.sp
-                        )
+                    Text("COLOR PALETTE:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 9.sp)
+                    RetroAmpPrefs.visColorModes.chunked(5).forEachIndexed { rowIdx, rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            rowItems.forEachIndexed { colIdx, lbl ->
+                                val idx = rowIdx * 5 + colIdx
+                                RetroAmpButton(
+                                    label = lbl,
+                                    active = visColorMode == idx,
+                                    onClick = { onSelectVisColorMode(idx) },
+                                    modifier = Modifier.weight(1f),
+                                    fontSize = 7.sp
+                                )
+                            }
+                        }
                     }
                 }
 

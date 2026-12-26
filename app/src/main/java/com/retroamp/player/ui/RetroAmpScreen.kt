@@ -104,6 +104,7 @@ import com.retroamp.player.data.ChatMessage
 import com.retroamp.player.data.ChatRoom
 import com.retroamp.player.data.ChatUser
 import com.retroamp.player.data.Track
+import com.retroamp.player.data.VisCustomConfig
 import com.retroamp.player.service.AudioVisAnalyzer
 import kotlinx.coroutines.delay
 import kotlin.math.sin
@@ -137,6 +138,7 @@ fun RetroAmpScreen(
     visColorMode: Int,
     visParticlesMode: Int,
     vis3dMode: Boolean,
+    visCustomConfig: VisCustomConfig,
     skinId: Int,
     customPrimaryHue: Float,
     customAccentHue: Float,
@@ -228,6 +230,8 @@ fun RetroAmpScreen(
     onSelectVisColorMode: (Int) -> Unit,
     onSelectVisParticlesMode: (Int) -> Unit,
     onToggleVis3dMode: () -> Unit,
+    onSelectVisPreset: (Int) -> Unit,
+    onUpdateVisCustomConfig: (VisCustomConfig) -> Unit,
     onToggleCopyLocalFiles: () -> Unit,
     onVerifyLibrary: () -> Unit,
     onResetEq: () -> Unit,
@@ -297,6 +301,7 @@ fun RetroAmpScreen(
     var showRemainingTime by remember { mutableStateOf(false) }
     val view = LocalView.current
     var isDraggingSeek by remember { mutableStateOf(false) }
+    var showVisCustomizer by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
     var showPlaylistFilter by remember { mutableStateOf(false) }
     var filterQuery by remember { mutableStateOf("") }
@@ -774,6 +779,7 @@ fun RetroAmpScreen(
                 vis3dMode = vis3dMode,
                 tilt3dSensitivity = tilt3dSensitivity,
                 curveDepth = video3dCurve,
+                customConfig = visCustomConfig,
                 onToggleVis3dMode = onToggleVis3dMode,
                 onPrevPreset = onPrevVisPreset,
                 onCyclePreset = onCycleVisPreset,
@@ -1052,6 +1058,30 @@ fun RetroAmpScreen(
     }
 
     // Online Directory & + URL Dialog (Radio, Archive.org, Podcasts, Direct URL)
+    if (showVisCustomizer) {
+        VisualizerCustomizerDialog(
+            isPlaying = isPlaying,
+            visPresetIndex = visPresetIndex,
+            visSensitivity = visSensitivity,
+            visEcoFps = visEcoFps,
+            visBrightness = visBrightness,
+            visSpeed = visSpeed,
+            visTrails = visTrails,
+            visColorMode = visColorMode,
+            visParticlesMode = visParticlesMode,
+            vis3dMode = vis3dMode,
+            tilt3dSensitivity = tilt3dSensitivity,
+            video3dCurve = video3dCurve,
+            customConfig = visCustomConfig,
+            onSelectVisPreset = onSelectVisPreset,
+            onSelectVisColorMode = onSelectVisColorMode,
+            onSelectVisParticlesMode = onSelectVisParticlesMode,
+            onToggleVis3dMode = onToggleVis3dMode,
+            onUpdateCustomConfig = onUpdateVisCustomConfig,
+            onDismiss = { showVisCustomizer = false }
+        )
+    }
+
     if (showUrlDialog) {
         OnlineBrowserDialog(
             previewingItemId = previewingItemId,
@@ -1109,6 +1139,7 @@ fun RetroAmpScreen(
             vis3dMode = vis3dMode,
             tilt3dSensitivity = tilt3dSensitivity,
             curveDepth = video3dCurve,
+            customConfig = visCustomConfig,
             onToggleVis3dMode = onToggleVis3dMode,
             onPrevPreset = onPrevVisPreset,
             onCyclePreset = onCycleVisPreset,
@@ -1168,6 +1199,7 @@ fun RetroAmpScreen(
             visColorMode = visColorMode,
             visParticlesMode = visParticlesMode,
             vis3dMode = vis3dMode,
+            visCustomConfig = visCustomConfig,
             copyLocalFiles = copyLocalFiles,
             offlineStorageMb = offlineStorageMb,
             batteryUnrestricted = batteryUnrestricted,
@@ -1197,6 +1229,7 @@ fun RetroAmpScreen(
             onSelectVisColorMode = onSelectVisColorMode,
             onSelectVisParticlesMode = onSelectVisParticlesMode,
             onToggleVis3dMode = onToggleVis3dMode,
+            onOpenVisCustomizer = { showVisCustomizer = true },
             onToggleCopyLocalFiles = onToggleCopyLocalFiles,
             onVerifyLibrary = onVerifyLibrary,
             onResetEq = onResetEq,

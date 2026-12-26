@@ -58,6 +58,7 @@ import com.retroamp.player.data.ChatUser
 import com.retroamp.player.data.RetroAmpChatClient
 import com.retroamp.player.data.RetroAmpChatCrypto
 import com.retroamp.player.data.Track
+import com.retroamp.player.data.VisCustomConfig
 import com.retroamp.player.service.AudioEqController
 import com.retroamp.player.service.PlaybackService
 import com.retroamp.player.ui.VIS_PRESET_NAMES
@@ -125,6 +126,7 @@ class MainActivity : ComponentActivity() {
     private var visColorMode by mutableIntStateOf(0)
     private var visParticlesMode by mutableIntStateOf(1)
     private var vis3dMode by mutableStateOf(false)
+    private var visCustomConfig by mutableStateOf(VisCustomConfig())
     private var skinId by mutableIntStateOf(0)
     private var customPrimaryHue by mutableFloatStateOf(215f)
     private var customAccentHue by mutableFloatStateOf(135f)
@@ -256,6 +258,7 @@ class MainActivity : ComponentActivity() {
         visColorMode = RetroAmpPrefs.getVisColorMode(this)
         visParticlesMode = RetroAmpPrefs.getVisParticlesMode(this)
         vis3dMode = RetroAmpPrefs.getVis3dMode(this)
+        visCustomConfig = RetroAmpPrefs.getVisCustomConfig(this)
         val savedEqEnabled = RetroAmpPrefs.getEqEnabled(this)
         val savedEqPreset = RetroAmpPrefs.getEqPresetIndex(this).coerceIn(0, presetNames.lastIndex)
         val savedEqBands = RetroAmpPrefs.getEqBands(this)
@@ -608,6 +611,14 @@ class MainActivity : ComponentActivity() {
                     vis3dMode = !vis3dMode
                     RetroAmpPrefs.setVis3dMode(this@MainActivity, vis3dMode)
                 }
+        val onSelectVisPreset: (Int) -> Unit = { idx ->
+                    visPresetIndex = idx.coerceIn(0, VIS_PRESET_NAMES.lastIndex)
+                    RetroAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
+                }
+        val onUpdateVisCustomConfig: (VisCustomConfig) -> Unit = { cfg ->
+                    visCustomConfig = cfg
+                    RetroAmpPrefs.setVisCustomConfig(this@MainActivity, cfg)
+                }
         val onToggleCopyLocalFiles: () -> Unit = {
                     copyLocalFiles = !copyLocalFiles
                     RetroAmpPrefs.setCopyLocalFiles(this@MainActivity, copyLocalFiles)
@@ -916,6 +927,7 @@ class MainActivity : ComponentActivity() {
             visColorMode = visColorMode,
             visParticlesMode = visParticlesMode,
             vis3dMode = vis3dMode,
+            visCustomConfig = visCustomConfig,
             skinId = skinId,
             customPrimaryHue = customPrimaryHue,
             customAccentHue = customAccentHue,
@@ -1006,6 +1018,8 @@ class MainActivity : ComponentActivity() {
             onSelectVisColorMode = screenCallbacks.onSelectVisColorMode,
             onSelectVisParticlesMode = screenCallbacks.onSelectVisParticlesMode,
             onToggleVis3dMode = screenCallbacks.onToggleVis3dMode,
+            onSelectVisPreset = screenCallbacks.onSelectVisPreset,
+            onUpdateVisCustomConfig = screenCallbacks.onUpdateVisCustomConfig,
             onToggleCopyLocalFiles = screenCallbacks.onToggleCopyLocalFiles,
             onVerifyLibrary = screenCallbacks.onVerifyLibrary,
             onRequestBatteryUnrestricted = screenCallbacks.onRequestBatteryUnrestricted,
