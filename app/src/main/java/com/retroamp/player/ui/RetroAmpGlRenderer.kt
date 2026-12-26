@@ -1099,9 +1099,8 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     float swellX = sin(uv.y * 18.0 - t * 1.8) * (0.003 + a.x * 0.0025);
                     return vec3(uv.x + swellX, uv.y - 0.0015, 0.72);
                 } else if (pid < 15.5) {
-                    // 15: CLOUD ISLAND — dreamy slow wind drift across the sky
-                    float breeze = 0.0022 + a.y * 0.0015;
-                    return vec3(uv.x - breeze, uv.y + 0.0005 * sin(t * 0.8), 0.74);
+                    // 15: CLOUD ISLAND — 3D rotating anime floating island with mountains, trees, lake, waterfalls & birds
+                    return ciRenderCloudIsland(p, t, bass, mid, treb, beat, uTilt3d);
                 } else if (pid < 16.5) {
                     // 16: AURORA FJORD — gentle upward shimmering curtain lift
                     float shimmer = sin(uv.x * 16.0 + t * 1.1) * 0.0018;
@@ -1112,6 +1111,370 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     vec2 w = rot2d(c * breathe, 0.005 * cos(t * 0.45));
                     return vec3(w + 0.5, 0.85);
                 }
+            }
+
+
+            // === 15: ANIME 3D FLOATING CLOUD ISLAND HELPERS ===
+            float ciCoastRad(vec2 xz) {
+                float a = atan(xz.y, xz.x);
+                return 1.18
+                    + 0.14 * sin(a * 3.0 + 0.55)
+                    + 0.085 * cos(a * 5.0 - 1.15)
+                    + 0.042 * sin(a * 7.0 + 0.35);
+            }
+
+            float ciAngleDiff(float a, float b) {
+                return abs(mod(a - b + PI, TAU) - PI);
+            }
+
+            // Returns vec2(waterMask, riverLine) for central highland lake + 3 radial rivers
+            vec2 ciWaterMask(vec2 xz, float r, float rad) {
+                float lakeD = length(xz - vec2(-0.04, 0.12)) - 0.27;
+                float lakeM = smoothstep(0.055, -0.025, lakeD);
+                float a = atan(xz.y, xz.x);
+                float meander = 0.11 * sin(r * 5.2 + 0.4);
+                float d1 = ciAngleDiff(a + meander, 0.45);
+                float d2 = ciAngleDiff(a - meander * 0.8, 2.55);
+                float d3 = ciAngleDiff(a + meander * 0.9, -1.58);
+                float minAng = min(d1, min(d2, d3));
+                float arcDist = minAng * max(r, 0.18);
+                float riverW = 0.065 + 0.025 * smoothstep(0.3, 1.1, r);
+                float riverM = smoothstep(riverW + 0.025, riverW - 0.015, arcDist)
+                             * smoothstep(0.16, 0.30, r)
+                             * smoothstep(rad + 0.04, rad - 0.03, r);
+                return vec2(max(lakeM, riverM), riverM);
+            }
+
+            // Returns vec4(topHeight, waterMask, treeMask, mountainHeight)
+            vec4 ciTopSurface(vec2 xz, float r, float rad) {
+                float rn = clamp(r / max(rad, 0.001), 0.0, 1.5);
+                float edgeFade = smoothstep(1.04, 0.72, rn);
+
+                // Rolling emerald plateau
+                float meadow = 0.10 + 0.075 * noise2d(xz * 2.4 + vec2(1.3, 2.7))
+                             + 0.035 * noise2d(xz * 5.6 - vec2(0.8, 1.1));
+
+                // Majestic snow-capped twin mountain peaks + alpine ridges
+                vec2 m1 = xz - vec2(-0.24, -0.34);
+                float d1 = length(m1);
+                float ridge1 = 0.09 * abs(sin(atan(m1.y, m1.x) * 4.0 + d1 * 5.0));
+                float peak1 = 0.74 * exp(-d1 * d1 * 4.4) * (1.0 + ridge1);
+
+                vec2 m2 = xz - vec2(0.42, -0.26);
+                float d2 = length(m2);
+                float peak2 = 0.48 * exp(-d2 * d2 * 6.2) * (1.0 + 0.08 * sin(atan(m2.y, m2.x) * 3.0));
+
+                vec2 m3 = xz - vec2(0.48, 0.38);
+                float peak3 = 0.24 * exp(-dot(m3, m3) * 7.0);
+
+                float crag = 0.055 * noise2d(xz * 8.5) * smoothstep(0.18, 0.55, peak1 + peak2);
+                float mtnH = (peak1 + peak2 + peak3 + crag) * edgeFade;
+
+                float baseH = meadow * edgeFade + mtnH;
+
+                // Carve highland lake & 3 river channels flowing to waterfall cliffs
+                vec2 wm = ciWaterMask(xz, r, rad);
+                float waterMask = wm.x * smoothstep(0.30, 0.14, mtnH);
+                float waterY = 0.085;
+                baseH = mix(baseH, waterY, waterMask);
+
+                // Lush 3D forest canopies clustered on meadows & lower foothills
+                float forestZone = smoothstep(0.09, 0.15, baseH)
+                                 * smoothstep(0.37, 0.22, baseH)
+                                 * smoothstep(0.92, 0.74, rn)
+                                 * (1.0 - waterMask);
+                float canopy = noise2d(xz * 10.5 + vec2(3.1, 1.7)) * 0.65
+                             + noise2d(xz * 22.0 - vec2(2.4, 4.2)) * 0.35;
+                float treeMask = smoothstep(0.46, 0.64, canopy) * forestZone;
+                float treeBump = treeMask * (0.055 + 0.040 * noise2d(xz * 30.0));
+
+                return vec4(baseH + treeBump, waterMask, treeMask, mtnH);
+            }
+
+            // Signed distance to the floating anime island + orbiting satellite rocks
+            // Returns vec2(dist, objId): objId 0=island, 1=satellite rock, 2=shrine spire
+            vec2 ciIslandMap(vec3 q, float t, float bass) {
+                float r = length(q.xz);
+                float rad = ciCoastRad(q.xz);
+                float rn = r / max(rad, 0.001);
+
+                vec4 surf = ciTopSurface(q.xz, r, rad);
+                float topY = surf.x;
+
+                // Jagged stratified rocky underside tapering down into floating crags
+                float cone = pow(max(0.0, 1.0 - rn * rn), 0.76);
+                float strata = 0.045 * sin(q.y * 16.0 + noise2d(q.xz * 4.5) * 3.0);
+                float rockCrag = 0.11 * noise2d(q.xz * 3.8 + vec2(0.7, 2.1))
+                               + 0.055 * noise2d(q.xz * 9.0);
+                float botY = -1.16 * cone - 0.12 * exp(-r * r * 5.0) + (rockCrag + strata) * smoothstep(0.05, 0.4, rn);
+
+                float dSide = (r - rad) * 0.78;
+                float dTop = (q.y - topY) * 0.62;
+                float dBot = (botY - q.y) * 0.65;
+                float dIsland = max(dSide, max(dTop, dBot));
+
+                // Ancient glowing sky-shrine spire overlooking the lake
+                vec3 sp = q - vec3(0.16, 0.24, 0.06);
+                float dSpire = max(length(sp.xz) - (0.042 - clamp(sp.y, 0.0, 0.24) * 0.14), abs(sp.y - 0.11) - 0.13);
+
+                vec2 res = vec2(dIsland, 0.0);
+                if (dSpire < res.x) {
+                    res = vec2(dSpire, 2.0);
+                }
+
+                // 3 orbiting satellite floating rocks around the main island
+                for (int k = 0; k < 3; k++) {
+                    float fk = float(k);
+                    float ang = fk * 2.12 + t * (0.14 + fk * 0.03);
+                    float orbitR = 1.56 + fk * 0.16;
+                    float oy = -0.18 - fk * 0.16 + sin(t * 1.1 + fk * 2.3) * 0.07 + bass * 0.03;
+                    vec3 rp = q - vec3(cos(ang) * orbitR, oy, sin(ang) * orbitR);
+                    float sz = 0.14 - fk * 0.022;
+                    vec3 sr = rp / vec3(1.15, 0.95, 1.0);
+                    float dRock = (length(sr) - sz + 0.025 * sin(rp.x * 18.0) * cos(rp.z * 18.0)) * 0.85;
+                    if (dRock < res.x) {
+                        res = vec2(dRock, 1.0);
+                    }
+                }
+                return res;
+            }
+
+            vec3 ciCalcNormal(vec3 q, float t, float bass) {
+                vec2 e = vec2(0.012, -0.012);
+                return normalize(
+                    e.xyy * ciIslandMap(q + e.xyy, t, bass).x +
+                    e.yyx * ciIslandMap(q + e.yyx, t, bass).x +
+                    e.yxy * ciIslandMap(q + e.yxy, t, bass).x +
+                    e.xxx * ciIslandMap(q + e.xxx, t, bass).x
+                );
+            }
+
+            vec3 ciRenderCloudIsland(vec2 p, float t, float bass, float mid, float treb, float beat, vec4 tilt) {
+                // Elevated 3/4 orbiting camera showcasing the lush top surface + majestic rotation
+                float camAng = t * 0.21 + tilt.x * 1.35;
+                float camPitch = clamp(0.56 - tilt.y * 0.34, 0.24, 0.92);
+                float camDist = 3.50 - bass * 0.12;
+                float bob = sin(t * 0.85) * 0.045 + bass * 0.03;
+
+                vec3 ro = vec3(
+                    sin(camAng) * cos(camPitch),
+                    sin(camPitch),
+                    cos(camAng) * cos(camPitch)
+                ) * camDist;
+                vec3 ta = vec3(0.0, 0.04 + bob, 0.0);
+                vec3 cw = normalize(ta - ro);
+                vec3 cu = normalize(cross(cw, vec3(0.0, 1.0, 0.0)));
+                vec3 cv = cross(cu, cw);
+                vec3 rd = normalize(p.x * cu + p.y * cv + 1.48 * cw);
+
+                // Warm golden-hour anime sun & Makoto Shinkai / Ghibli sky dome
+                vec3 sunDir = normalize(vec3(0.68, 0.50, -0.54));
+                float skyH = clamp(rd.y * 0.85 + 0.30, 0.0, 1.0);
+                vec3 zenithCol = vec3(0.08, 0.28, 0.72);
+                vec3 midSkyCol = vec3(0.24, 0.62, 0.94);
+                vec3 horizCol = vec3(0.99, 0.82, 0.64);
+                vec3 sky = mix(horizCol, midSkyCol, smoothstep(0.02, 0.44, skyH));
+                sky = mix(sky, zenithCol, smoothstep(0.40, 0.96, skyH));
+
+                // Sun disc + crepuscular anime light rays
+                float sunAmt = max(dot(rd, sunDir), 0.0);
+                sky += vec3(1.0, 0.88, 0.62) * pow(sunAmt, 7.0) * 0.42;
+                sky += vec3(1.0, 0.97, 0.86) * pow(sunAmt, 96.0) * 1.15;
+                // High-altitude windswept anime cirrus streaks
+                if (rd.y > 0.02) {
+                    vec2 skyUv = rd.xz / (rd.y + 0.22);
+                    float cirrus = fbmFog(skyUv * 1.2 + vec2(t * 0.04, 0.0), t * 0.12);
+                    float cBand = smoothstep(0.54, 0.82, cirrus) * smoothstep(0.02, 0.25, rd.y) * smoothstep(0.88, 0.32, rd.y);
+                    sky = mix(sky, vec3(1.0, 0.96, 0.92), cBand * 0.48);
+                }
+
+                // Towering sunlit anime cumulus cloud sea below the island
+                vec3 col = sky;
+                if (rd.y < 0.08) {
+                    float planeT = (-1.15 - ro.y) / min(rd.y, -0.025);
+                    if (planeT > 0.0 && planeT < 35.0) {
+                        vec3 cp = ro + rd * planeT;
+                        vec2 cuv = cp.xz * 0.26 + vec2(t * 0.06, -t * 0.03);
+                        float c1 = fbmFog(cuv, t * 0.15);
+                        float c2 = fbmFog(cuv * 2.1 + vec2(3.7, -1.9), t * 0.20);
+                        float puffs = clamp(c1 * 0.72 + c2 * 0.42, 0.0, 1.0);
+                        float cloudShade = smoothstep(0.28, 0.78, puffs);
+                        vec3 cShadow = vec3(0.46, 0.54, 0.78);
+                        vec3 cLit = vec3(1.0, 0.96, 0.90);
+                        vec3 cGold = vec3(1.0, 0.84, 0.64) * pow(sunAmt, 3.0) * 0.45;
+                        vec3 cloudCol = mix(cShadow, cLit, cloudShade) + cGold;
+                        float distFog = exp(-planeT * 0.065);
+                        float horizonBlend = smoothstep(0.08, -0.09, rd.y);
+                        col = mix(col, mix(horizCol, cloudCol, distFog), horizonBlend * 0.94);
+                    }
+                }
+
+                // Bounding-sphere fast test around the floating island + satellite rocks
+                vec3 oc = ro - vec3(0.0, bob, 0.0);
+                float bProj = dot(oc, rd);
+                float cSphere = dot(oc, oc) - 2.35 * 2.35;
+                float disc = bProj * bProj - cSphere;
+
+                float hitT = 100.0;
+                float hitId = -1.0;
+                vec3 hitPos = vec3(0.0);
+
+                if (disc > 0.0) {
+                    float tStart = max(0.2, -bProj - sqrt(disc));
+                    float tEnd = min(9.0, -bProj + sqrt(disc));
+                    float tm = tStart;
+                    for (int i = 0; i < 40; i++) {
+                        vec3 pos = ro + rd * tm;
+                        vec3 q = pos - vec3(0.0, bob, 0.0);
+                        vec2 h = ciIslandMap(q, t, bass);
+                        if (h.x < 0.008) {
+                            hitT = tm;
+                            hitId = h.y;
+                            hitPos = q;
+                            break;
+                        }
+                        tm += max(h.x * 0.78, 0.025);
+                        if (tm > tEnd) break;
+                    }
+                }
+
+                if (hitId >= 0.0) {
+                    vec3 n = ciCalcNormal(hitPos, t, bass);
+                    float ndl = dot(n, sunDir);
+                    // Crisp anime 2-band cel lighting + warm bounce
+                    float cel = smoothstep(-0.08, 0.14, ndl) * 0.75 + smoothstep(0.45, 0.68, ndl) * 0.25;
+                    float rim = pow(clamp(1.0 - max(dot(n, -rd), 0.0), 0.0, 1.0), 3.0);
+
+                    vec3 matCol = vec3(0.45, 0.36, 0.32);
+                    if (hitId < 0.5) {
+                        // Main floating island surface materials
+                        float r = length(hitPos.xz);
+                        float rad = ciCoastRad(hitPos.xz);
+                        vec4 surf = ciTopSurface(hitPos.xz, r, rad);
+                        float waterMask = surf.y;
+                        float treeMask = surf.z;
+                        float mtnH = surf.w;
+
+                        // Stratified warm terracotta / lavender-slate cliffs
+                        float strataBand = 0.5 + 0.5 * sin(hitPos.y * 22.0 + noise2d(hitPos.xz * 5.0) * 2.5);
+                        vec3 cliffLit = mix(vec3(0.56, 0.42, 0.34), vec3(0.40, 0.32, 0.36), strataBand);
+                        vec3 cliffDark = vec3(0.22, 0.19, 0.34);
+
+                        // Upward-facing lush anime meadows, trees, mountains & snow
+                        float upMask = smoothstep(0.32, 0.64, n.y) * smoothstep(-0.02, 0.08, hitPos.y);
+                        vec3 grassCol = mix(vec3(0.16, 0.62, 0.30), vec3(0.42, 0.82, 0.34), noise2d(hitPos.xz * 4.2));
+
+                        // Forest trees (emerald pine + sunlit lime + anime sakura pink groves)
+                        float sakura = smoothstep(0.62, 0.76, noise2d(hitPos.xz * 3.1 + vec2(5.2, -2.1)));
+                        vec3 pineCol = mix(vec3(0.08, 0.42, 0.24), vec3(0.22, 0.66, 0.32), cel);
+                        vec3 sakuraCol = mix(vec3(0.95, 0.54, 0.70), vec3(1.0, 0.80, 0.88), cel);
+                        vec3 treeCol = mix(pineCol, sakuraCol, sakura * 0.65);
+
+                        // Rocky alpine mountain slopes + gleaming snow caps
+                        float rockSlope = smoothstep(0.24, 0.44, mtnH);
+                        vec3 mtnRock = mix(vec3(0.34, 0.36, 0.46), vec3(0.52, 0.50, 0.58), strataBand);
+                        float snowMask = smoothstep(0.43, 0.54, hitPos.y + n.y * 0.08);
+                        vec3 snowCol = mix(vec3(0.76, 0.86, 0.99), vec3(1.0, 0.99, 0.97), cel);
+
+                        vec3 topMat = mix(grassCol, treeCol, treeMask);
+                        topMat = mix(topMat, mtnRock, rockSlope * (1.0 - treeMask * 0.7));
+                        topMat = mix(topMat, snowCol, snowMask);
+
+                        // Crystal turquoise lake & flowing rivers
+                        if (waterMask > 0.05) {
+                            float ripple = 0.5 + 0.5 * sin(r * 28.0 - t * 6.5 + noise2d(hitPos.xz * 12.0) * 3.0);
+                            vec3 waterCol = mix(vec3(0.06, 0.54, 0.78), vec3(0.34, 0.92, 0.98), ripple * 0.55 + 0.35);
+                            vec3 refl = reflect(rd, normalize(n + vec3(ripple * 0.06, 0.0, 0.0)));
+                            float spec = pow(max(dot(refl, sunDir), 0.0), 28.0);
+                            waterCol += vec3(1.0, 0.96, 0.84) * spec * (0.95 + treb * 0.5);
+                            // White foam along banks & river rapids
+                            float bankFoam = smoothstep(0.15, 0.45, waterMask) * smoothstep(0.85, 0.45, waterMask);
+                            waterCol = mix(waterCol, vec3(0.94, 0.99, 1.0), bankFoam * 0.45);
+                            topMat = mix(topMat, waterCol, smoothstep(0.15, 0.55, waterMask));
+                        }
+
+                        vec3 cliffMat = mix(cliffDark, cliffLit, cel);
+                        vec3 litTop = topMat * mix(vec3(0.48, 0.58, 0.82), vec3(1.12, 1.04, 0.94), cel);
+                        matCol = mix(cliffMat, litTop, upMask);
+                        // Sunlit anime rim light + emerald mist bounce from below
+                        matCol += vec3(1.0, 0.86, 0.62) * rim * 0.32 * smoothstep(-0.2, 0.5, ndl);
+                        matCol += vec3(0.35, 0.46, 0.70) * smoothstep(0.0, -0.7, n.y) * 0.25;
+                    } else if (hitId < 1.5) {
+                        // Orbiting floating satellite rocks with emerald moss caps
+                        float moss = smoothstep(0.45, 0.72, n.y);
+                        vec3 rock = mix(vec3(0.24, 0.20, 0.36), vec3(0.56, 0.44, 0.38), cel);
+                        vec3 cap = mix(vec3(0.14, 0.54, 0.30), vec3(0.44, 0.86, 0.40), cel);
+                        matCol = mix(rock, cap, moss) + vec3(1.0, 0.88, 0.66) * rim * 0.28;
+                    } else {
+                        // Glowing ancient sky-shrine sanctuary crystal
+                        matCol = vec3(0.62, 0.96, 1.0) * (1.15 + beat * 0.55 + bass * 0.35)
+                               + vec3(1.0, 0.92, 0.72) * rim * 0.65;
+                    }
+
+                    // Gentle aerial perspective blending
+                    float fogAmt = 1.0 - exp(-max(hitT - 2.2, 0.0) * 0.08);
+                    col = mix(matCol, mix(midSkyCol, horizCol, 0.55), clamp(fogAmt, 0.0, 0.45));
+                }
+
+                // === 3 CASCADING 3D WATERFALLS POURING FROM THE RIVER MOUTHS ===
+                for (int w = 0; w < 3; w++) {
+                    float wfAng = (w == 0) ? 0.45 : ((w == 1) ? 2.55 : -1.58);
+                    vec2 dir2 = vec2(cos(wfAng), sin(wfAng));
+                    float radW = ciCoastRad(dir2);
+                    vec3 wfTop = vec3(dir2.x * (radW + 0.02), 0.09 + bob, dir2.y * (radW + 0.02));
+
+                    // Intersect camera ray with vertical plane tangent to the waterfall rim
+                    float denom = dot(rd.xz, dir2);
+                    if (abs(denom) > 0.05) {
+                        float tw = dot(wfTop.xz - ro.xz, dir2) / denom;
+                        if (tw > 0.2 && tw < hitT + 0.08) {
+                            vec3 wp = ro + rd * tw;
+                            vec2 tang = vec2(-dir2.y, dir2.x);
+                            float lateral = dot(wp.xz - wfTop.xz, tang);
+                            float fallY = wfTop.y - wp.y;
+                            if (fallY > -0.04 && fallY < 1.75) {
+                                float wfWidth = 0.068 + fallY * 0.028 + 0.012 * sin(fallY * 14.0 - t * 9.0);
+                                float wfEdge = smoothstep(wfWidth, wfWidth * 0.15, abs(lateral));
+                                float wfFade = smoothstep(-0.04, 0.08, fallY) * smoothstep(1.75, 1.10, fallY);
+                                float streak = 0.62 + 0.38 * sin(fallY * 26.0 - t * 14.0 + lateral * 42.0);
+                                float sparkle = pow(0.5 + 0.5 * sin(fallY * 45.0 - t * 18.0 + float(w) * 2.0), 3.0);
+                                vec3 wfCol = mix(vec3(0.44, 0.88, 1.0), vec3(0.96, 0.99, 1.0), streak * 0.72 + sparkle * 0.28);
+                                // Soft sunlit mist plume + rainbow prism shimmer near cloud sea
+                                float mistZone = smoothstep(0.85, 1.45, fallY) * smoothstep(1.75, 1.25, fallY);
+                                float mistPuff = exp(-lateral * lateral * 14.0) * mistZone * (0.75 + 0.25 * sin(t * 2.5 + float(w)));
+                                vec3 rainbow = hsv2rgb(vec3(fract(fallY * 1.1 + lateral * 2.5), 0.65, 1.0));
+                                col = mix(col, wfCol, wfEdge * wfFade * (0.78 + treb * 0.18));
+                                col += (vec3(0.96, 0.98, 1.0) * 0.55 + rainbow * 0.18) * mistPuff;
+                            }
+                        }
+                    }
+                }
+
+                // === FLOCK OF 7 SOARING ANIME BIRDS CIRCLING THE ISLAND ===
+                for (int b = 0; b < 7; b++) {
+                    float fb = float(b);
+                    float bAng = t * (0.34 + 0.04 * mod(fb, 3.0)) + fb * 0.92;
+                    float bRad = 1.05 + 0.42 * sin(fb * 2.3) + 0.14 * sin(t * 0.6 + fb);
+                    float bAlt = 0.58 + bob + 0.24 * cos(fb * 1.7 + t * 0.45);
+                    vec3 bPos = vec3(cos(bAng) * bRad, bAlt, sin(bAng) * bRad);
+
+                    vec3 toB = bPos - ro;
+                    float tB = dot(toB, rd);
+                    if (tB > 0.3 && tB < hitT) {
+                        vec3 closest = ro + rd * tB;
+                        vec3 diff = closest - bPos;
+                        float bx = dot(diff, cu) * 18.0;
+                        float by = dot(diff, cv) * 18.0;
+                        float flap = sin(t * 8.5 + fb * 2.1) * 0.42;
+                        float wingY = abs(bx) * 0.55 - bx * bx * (0.28 - flap * 0.45);
+                        float birdDist = length(vec2(max(abs(bx) - 0.85, 0.0), (by - wingY) * 2.4));
+                        float birdMask = smoothstep(0.22, 0.05, birdDist) * smoothstep(1.15, 0.25, abs(bx));
+                        vec3 birdCol = mix(vec3(0.86, 0.92, 1.0), vec3(1.0, 0.97, 0.88), 0.5 + 0.5 * flap);
+                        col = mix(col, birdCol, birdMask * 0.92);
+                    }
+                }
+
+                return col;
             }
 
 """
