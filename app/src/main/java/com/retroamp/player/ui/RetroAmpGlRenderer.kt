@@ -779,7 +779,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             }
         """
 
-        private const val FEEDBACK_FRAGMENT_SHADER = """
+        private const val FEEDBACK_FRAGMENT_SHADER_PART1 = """
             #ifdef GL_FRAGMENT_PRECISION_HIGH
             precision highp float;
             #else
@@ -1114,7 +1114,9 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                 }
             }
 
-            // Crisp, high-definition geometric & procedural art for all 12 themes
+"""
+
+        private const val FEEDBACK_FRAGMENT_SHADER_PART2 = """            // Crisp, high-definition geometric & procedural art for all 12 themes
             vec3 renderPreset(float pid, vec2 uv, vec2 p, float aspect, float t, vec4 a) {
                 float r = length(p);
                 float ang = atan(p.y, p.x);
@@ -1488,7 +1490,9 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     // 1. Multi-octave domain-warped emission nebula clouds + crisp ionized gas filaments
                     vec2 q = rot2d(p, t * 0.06) * 1.9;
                     float n1 = sin(q.x * 1.5 + t * 0.35 + sin(q.y * 1.7 - t * 0.28));
-                    float n2 = cos(q.y * 1.8 - t * 0.30 + cos(q.x * 1.6 + t * 0.24));
+"""
+
+        private const val FEEDBACK_FRAGMENT_SHADER_PART3 = """                    float n2 = cos(q.y * 1.8 - t * 0.30 + cos(q.x * 1.6 + t * 0.24));
                     float n3 = sin((q.x + q.y) * 2.4 + n1 * 1.4 - t * 0.42);
                     float cloud = clamp(0.5 + 0.5 * (n1 * 0.45 + n2 * 0.35 + n3 * 0.20), 0.0, 1.0);
                     float dustLane = smoothstep(0.30, 0.72, cloud);
@@ -1907,6 +1911,14 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                 gl_FragColor = vec4(outCol, 1.0);
             }
         """
+
+        private val FEEDBACK_FRAGMENT_SHADER: String by lazy {
+            buildString(FEEDBACK_FRAGMENT_SHADER_PART1.length + FEEDBACK_FRAGMENT_SHADER_PART2.length + FEEDBACK_FRAGMENT_SHADER_PART3.length) {
+                append(FEEDBACK_FRAGMENT_SHADER_PART1)
+                append(FEEDBACK_FRAGMENT_SHADER_PART2)
+                append(FEEDBACK_FRAGMENT_SHADER_PART3)
+            }
+        }
 
         private const val COMPOSITE_FRAGMENT_SHADER = """
             #ifdef GL_FRAGMENT_PRECISION_HIGH
