@@ -114,6 +114,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
     private var fbVisParamsLoc = -1
     private var fbTilt3dLoc = -1
     private var fbFxALoc = -1
+    private var fbBeatFxLoc = -1
 
     // Cached uniform/attribute locations — Pass 2 (Composite)
     private var cpPosLoc = -1
@@ -180,6 +181,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             fbVisParamsLoc = GLES20.glGetUniformLocation(feedbackProgram, "uVisParams")
             fbTilt3dLoc = GLES20.glGetUniformLocation(feedbackProgram, "uTilt3d")
             fbFxALoc = GLES20.glGetUniformLocation(feedbackProgram, "uFxA")
+            fbBeatFxLoc = GLES20.glGetUniformLocation(feedbackProgram, "uBeatFx")
         }
 
         if (compositeProgram != 0) {
@@ -326,12 +328,29 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
         val tx = if (vis3dMode) tiltX.coerceIn(-1f, 1f) else 0f
         val ty = if (vis3dMode) tiltY.coerceIn(-1f, 1f) else 0f
         GLES20.glUniform4f(fbTilt3dLoc, tx, ty, is3dF, spd)
+        val beatAmp = cfg.beatAmplitude.coerceIn(0.0f, 2.2f)
+        val beatMask = cfg.beatMaskFor(activePreset)
+        val baseBeatOn = (beatMask and VisCustomConfig.BEAT_BASE) != 0
+        val colorBeatOn = (beatMask and VisCustomConfig.BEAT_COLOR) != 0
+        val particleBeatOn = (beatMask and VisCustomConfig.BEAT_PARTICLES) != 0
+        val effBaseBeat = if (baseBeatOn) (beat * beatAmp).coerceIn(0f, 2.2f) else 0f
+        val effColorBeat = if (colorBeatOn) (beat * beatAmp).coerceIn(0f, 2.2f) else 0f
+        val effParticleBeat = if (particleBeatOn) (beat * beatAmp).coerceIn(0f, 2.2f) else 0f
+        val effParticleBass = if (particleBeatOn) (bass * (0.35f + 0.65f * beatAmp)).coerceIn(0f, 2.0f) else bass * 0.22f
+
         GLES20.glUniform4f(
             fbFxALoc,
             cfg.symmetryMode.toFloat(),
             cfg.spaceWarpMode.toFloat(),
             cfg.trailMode.toFloat(),
             cfg.simulationLayer.toFloat()
+        )
+        GLES20.glUniform4f(
+            fbBeatFxLoc,
+            beatAmp,
+            beatMask.toFloat(),
+            effBaseBeat,
+            effColorBeat
         )
 
         drawQuad(fbPosLoc, fbUvLoc)
@@ -342,7 +361,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
         val pMode = particleMode.coerceIn(0, 2)
         if (particleProgram != 0 && pMode > 0) {
             val activeCount = if (pMode == 2) maxParticles else 240
-            stepAndDrawParticles(realDt, bass, mid, treble, beat, tx, ty, vis3dMode, activePreset, spd, cMode, beatHue, activeCount)
+            stepAndDrawParticles(realDt, effParticleBass, mid, treble, effParticleBeat, tx, ty, vis3dMode, activePreset, spd, cMode, beatHue, activeCount)
         }
 
         // ============================================================
@@ -384,8 +403,8 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             cpFx3Loc,
             cfg.retroDisplayMode.toFloat(),
             cfg.filmFramingMode.toFloat(),
-            0f,
-            0f
+            beatAmp,
+            beatMask.toFloat()
         )
 
         drawQuad(cpPosLoc, cpUvLoc)
@@ -798,6 +817,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             uniform vec4 uVisParams; // x=brightness, y=trailLevel, z=colorMode, w=beatHue
             uniform vec4 uTilt3d;    // x=tiltX, y=tiltY, z=is3dMode, w=speedScale
             uniform vec4 uFxA;       // x=symmetry, y=spaceWarp, z=trailMode, w=simulationLayer
+            uniform vec4 uBeatFx;    // x=beatAmp, y=beatMask(0..63), z=effBaseBeat, w=effColorBeat
 
             const float PI = 3.14159265;
             const float TAU = 6.28318530;
@@ -2134,6 +2154,23 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     uvWarp = clamp(vUv + vec2(tx, ty) * 0.014, vec2(0.002), vec2(0.998));
                 }
 
+                // Decode per-preset beat reaction mask & amplitude
+                float beatAmp = uBeatFx.x;
+                float bMask = uBeatFx.y;
+                float bitBase = step(0.5, mod(floor(bMask + 0.01), 2.0));
+                float bitColor = step(0.5, mod(floor(bMask * 0.5 + 0.01), 2.0));
+                float bitMotion = step(0.5, mod(floor(bMask * 0.25 + 0.01), 2.0));
+                float baseScale = mix(0.22, clamp(0.35 + 0.65 * beatAmp, 0.15, 2.0), bitBase);
+                vec4 sceneAudio = vec4(
+                    uAudio.x * baseScale,
+                    uAudio.y * mix(0.35, 1.0, bitBase),
+                    uAudio.z * mix(0.35, 1.0, bitBase),
+                    uBeatFx.z
+                );
+                float motBeat = uAudio.w * beatAmp * bitMotion;
+                float motBass = uAudio.x * mix(0.20, clamp(0.35 + 0.65 * beatAmp, 0.15, 2.0), bitMotion);
+                vec4 warpAudio = vec4(motBass, uAudio.y * mix(0.35, 1.0, bitMotion), uAudio.z * mix(0.35, 1.0, bitMotion), motBeat);
+
                 // Apply custom Space Warp & Symmetry to coordinate space
                 vec2 pRender = p;
                 vec2 uvRender = vUv;
@@ -2141,7 +2178,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                 if (swMode > 1.5 && swMode < 2.5) {
                     // 2: SPIRAL TWIST
                     float r = length(pRender);
-                    float tw = (0.9 + uAudio.x * 1.4) * exp(-r * 0.7) * sin(uTime * 0.8);
+                    float tw = (0.9 + motBass * 1.4) * exp(-r * 0.7) * sin(uTime * 0.8);
                     float cs = cos(tw), sn = sin(tw);
                     pRender = mat2(cs, -sn, sn, cs) * pRender;
                 } else if (swMode >= 2.5 && swMode < 3.5) {
@@ -2152,11 +2189,11 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                 } else if (swMode >= 3.5 && swMode < 4.5) {
                     // 4: FISHEYE LENS
                     float r2 = dot(pRender, pRender);
-                    pRender *= (1.0 + r2 * (0.35 + uAudio.w * 0.25));
+                    pRender *= (1.0 + r2 * (0.35 + motBeat * 0.25));
                 } else if (swMode >= 4.5 && swMode < 5.5) {
                     // 5: LIQUID RIPPLE
                     float d = length(pRender);
-                    pRender += normalize(pRender + vec2(0.0001)) * sin(d * 16.0 - uTime * 5.0) * (0.04 + uAudio.x * 0.06);
+                    pRender += normalize(pRender + vec2(0.0001)) * sin(d * 16.0 - uTime * 5.0) * (0.04 + motBass * 0.06);
                 } else if (swMode >= 5.5) {
                     // 6: TILE 2x2, 7: TILE 3x3
                     float tiles = (swMode < 6.5) ? 2.0 : 3.0;
@@ -2168,10 +2205,10 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                 // Blend warp fields smoothly during preset crossfade (or disable if Space Warp = OFF)
                 vec3 warp = vec3(uvWarp, 0.85);
                 if (swMode > 0.5) {
-                    vec3 wNew = warpForPreset(uPreset, uvWarp, pRender, uTime, uAudio);
+                    vec3 wNew = warpForPreset(uPreset, uvWarp, pRender, uTime, warpAudio);
                     warp = wNew;
                     if (uBlend < 0.999) {
-                        vec3 wOld = warpForPreset(uPrevPreset, vUv, pRender, uTime, uAudio);
+                        vec3 wOld = warpForPreset(uPrevPreset, vUv, pRender, uTime, warpAudio);
                         warp = mix(wOld, wNew, uBlend);
                     }
                 }
@@ -2182,28 +2219,28 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                 float effectiveDecay = (trMode < 0.5) ? 0.0 : clamp(warp.z * uVisParams.y, 0.45, 0.94);
                 if (trMode > 3.5) {
                     // 4: SLIT-SCAN time ribbon
-                    fUv = vec2(fract(vUv.x - 0.010 - uAudio.x * 0.014), vUv.y);
+                    fUv = vec2(fract(vUv.x - 0.010 - motBass * 0.014), vUv.y);
                     effectiveDecay = 0.91;
                 }
                 vec3 prevC = texture2D(uPrevTex, fUv).rgb;
                 vec3 decayed = prevC * effectiveDecay;
 
                 // Render live geometric/procedural art
-                vec3 artNew = renderPreset(uPreset, uvRender, pRender, aspect, uTime, uAudio);
+                vec3 artNew = renderPreset(uPreset, uvRender, pRender, aspect, uTime, sceneAudio);
                 vec3 art = artNew;
                 if (uBlend < 0.999) {
-                    vec3 artOld = renderPreset(uPrevPreset, uvRender, pRender, aspect, uTime, uAudio);
+                    vec3 artOld = renderPreset(uPrevPreset, uvRender, pRender, aspect, uTime, sceneAudio);
                     art = mix(artOld, artNew, uBlend);
                 }
 
                 // Optional Physics Simulation Layer (Chladni, Cymatics, Fluid, Ferrofluid, Turing)
                 if (uFxA.w > 0.5) {
-                    vec3 simCol = renderSimulationLayer(uFxA.w, pRender, uTime, uAudio, uTilt3d.xy);
+                    vec3 simCol = renderSimulationLayer(uFxA.w, pRender, uTime, sceneAudio, uTilt3d.xy);
                     art = max(art, simCol) + min(art, simCol) * 0.35;
                 }
 
                 // Apply live musical color mode & beat-driven hue shift
-                art = applyColorMode(art, uVisParams.z, uVisParams.w, uAudio.w, uAudio.z);
+                art = applyColorMode(art, uVisParams.z, uVisParams.w * bitColor, uBeatFx.w, uAudio.z * mix(0.25, 1.0, bitColor));
 
                 // Contrast-preserving blend: prevents 60fps white-out while keeping vivid neon glow
                 vec3 outCol = max(decayed, art) + min(decayed, art) * 0.20;
@@ -2238,7 +2275,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
             uniform vec4 uTilt3d;    // x=tiltX, y=tiltY, z=is3dMode, w=speedScale
             uniform vec4 uFx1;       // x=colorTransform, y=motionFx, z=spectrumOverlay, w=waveformOverlay
             uniform vec4 uFx2;       // x=energyOverlay, y=patternOverlay, z=glowMode, w=prismLens
-            uniform vec4 uFx3;       // x=retroDisplay, y=filmFraming, z=reserved, w=reserved
+            uniform vec4 uFx3;       // x=retroDisplay, y=filmFraming, z=beatAmp, w=beatMask(0..63)
 
             float visLuma(vec3 c) {
                 return dot(c, vec3(0.299, 0.587, 0.114));
@@ -2256,7 +2293,17 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
 
             void main() {
                 vec2 px = 1.0 / max(uRes, vec2(1.0));
-                float beat = uAudio.w;
+                float beatAmp = uFx3.z;
+                float bMask = uFx3.w;
+                float bitColor = step(0.5, mod(floor(bMask * 0.5 + 0.01), 2.0));
+                float bitMotion = step(0.5, mod(floor(bMask * 0.25 + 0.01), 2.0));
+                float bitEnergy = step(0.5, mod(floor(bMask * 0.125 + 0.01), 2.0));
+                float bitOverlay = step(0.5, mod(floor(bMask * 0.0625 + 0.01), 2.0));
+                float rawBeat = uAudio.w;
+                float beat = rawBeat * beatAmp * bitEnergy;
+                float motBeat = rawBeat * beatAmp * bitMotion;
+                float colBeat = rawBeat * beatAmp * bitColor;
+                float ovBeat = rawBeat * beatAmp * bitOverlay;
                 vec2 sampleUv = vUv;
                 float wingShade = 1.0;
                 float sheenAdd = 0.0;
@@ -2303,11 +2350,11 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                 if (motMode > 0.5 && motMode < 3.5) {
                     vec2 mc = sampleUv - 0.5;
                     if (motMode < 1.5 || motMode > 2.5) {
-                        float zm = 1.0 - (uAudio.x * 0.045 + beat * 0.075);
+                        float zm = 1.0 - (uAudio.x * 0.045 * bitMotion + motBeat * 0.075);
                         mc *= zm;
                     }
                     if (motMode >= 1.5) {
-                        float ang = uTime * 0.22 + beat * 0.06;
+                        float ang = uTime * 0.22 + motBeat * 0.06;
                         float cs = cos(ang), sn = sin(ang);
                         mc = mat2(cs, -sn, sn, cs) * mc;
                     }
@@ -2318,7 +2365,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                 float retMode = uFx3.x;
                 if (retMode > 3.5 && retMode < 4.5) {
                     float lineRand = fxHash(vec2(floor(sampleUv.y * 64.0), floor(uTime * 16.0)));
-                    float tear = step(0.86 - beat * 0.14, lineRand) * (lineRand - 0.5) * 0.055;
+                    float tear = step(0.86 - motBeat * 0.14, lineRand) * (lineRand - 0.5) * 0.055;
                     sampleUv.x = fract(sampleUv.x + tear);
                 } else if (retMode >= 4.5 && retMode < 5.5) {
                     vec2 pixGrid = vec2(84.0, 84.0 * (uRes.y / max(uRes.x, 1.0)));
@@ -2446,10 +2493,11 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                 float spMode = uFx1.z;
                 if (spMode > 0.5) {
                     vec3 spCol = fxHsv2Rgb(vec3(fract(vUv.x * 0.75 + uTime * 0.06 + uVisParams.w), 0.9, 1.0));
+                    float ovScale = mix(0.45, clamp(0.60 + 0.40 * beatAmp, 0.35, 1.65), bitOverlay);
                     if (spMode < 1.5) {
                         // 1: BOTTOM BARS
                         float bx = floor(vUv.x * 32.0) / 32.0;
-                        float amp = texture2D(uAudioTex, vec2(bx, 0.5)).r * 0.42;
+                        float amp = texture2D(uAudioTex, vec2(bx, 0.5)).r * 0.42 * ovScale;
                         float barGap = step(0.18, fract(vUv.x * 32.0));
                         float mask = step(vUv.y, amp) * barGap;
                         col = max(col, spCol * mask * 0.92);
@@ -2485,7 +2533,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     if (wfMode < 1.5) {
                         float wm = (texture2D(uAudioTex, vec2(vUv.x, 0.5)).a - 0.5) * 0.55;
                         float glow = exp(-abs(vUv.y - 0.5 - wm) * 70.0);
-                        col += vec3(0.25, 1.0, 0.55) * glow * 0.95;
+                        col += vec3(0.25, 1.0, 0.55) * glow * (0.85 + ovBeat * 0.40);
                     } else if (wfMode < 2.5) {
                         vec4 au = texture2D(uAudioTex, vec2(vUv.x, 0.5));
                         float wl = (au.g - 0.5) * 0.42;
@@ -2578,7 +2626,7 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
                     } else if (ctMode < 3.5) {
                         col = abs(col * 2.0 - 1.0);
                     } else if (ctMode < 4.5) {
-                        if (beat > 0.48) col = 1.0 - col;
+                        if (colBeat > 0.48) col = 1.0 - col;
                     } else if (ctMode < 5.5) {
                         col = floor(col * 6.0 + 0.5) / 6.0;
                     } else {

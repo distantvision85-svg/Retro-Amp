@@ -193,6 +193,41 @@ fun VisualizerCustomizerDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
+                // 0. BEAT REACTION AMPLITUDE & PER-VISUALIZATION TARGETS
+                CustomizerCategoryHeader("BEAT REACTION (${VIS_PRESET_NAMES[safePreset]})")
+                val ampIndex = VisCustomConfig.beatAmplitudeOptions.indexOfFirst {
+                    kotlin.math.abs(it.first - customConfig.beatAmplitude) < 0.08f
+                }.coerceAtLeast(0)
+                RetroDropdownRow(
+                    label = "BEAT AMPLITUDE",
+                    options = VisCustomConfig.beatAmplitudeOptions.map { it.second },
+                    selectedIndex = ampIndex,
+                    onSelect = { idx ->
+                        onUpdateCustomConfig(
+                            customConfig.copy(beatAmplitude = VisCustomConfig.beatAmplitudeOptions[idx].first)
+                        )
+                    }
+                )
+                val previewBeatMask = customConfig.beatMaskFor(safePreset)
+                VisCustomConfig.beatTargetOptions.chunked(3).forEach { rowTargets ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        rowTargets.forEach { (bit, lbl) ->
+                            RetroAmpButton(
+                                label = lbl,
+                                active = (previewBeatMask and bit) != 0,
+                                onClick = {
+                                    onUpdateCustomConfig(customConfig.toggleBeatTarget(safePreset, bit))
+                                },
+                                modifier = Modifier.weight(1f),
+                                fontSize = 7.sp
+                            )
+                        }
+                    }
+                }
+
                 // CATEGORY 1: BASE THEME & COLOR
                 CustomizerCategoryHeader("1. BASE THEME & COLOR")
                 RetroDropdownRow(

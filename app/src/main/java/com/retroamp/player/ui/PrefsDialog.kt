@@ -57,6 +57,7 @@ fun PrefsDialog(
     visBrightness: Float,
     visSpeed: Float,
     visTrails: Float,
+    visPresetIndex: Int,
     visColorMode: Int,
     visParticlesMode: Int,
     vis3dMode: Boolean,
@@ -90,6 +91,8 @@ fun PrefsDialog(
     onSelectVisColorMode: (Int) -> Unit,
     onSelectVisParticlesMode: (Int) -> Unit,
     onToggleVis3dMode: () -> Unit,
+    onSelectVisPreset: (Int) -> Unit,
+    onUpdateVisCustomConfig: (VisCustomConfig) -> Unit,
     onOpenVisCustomizer: () -> Unit,
     onToggleCopyLocalFiles: () -> Unit,
     onVerifyLibrary: () -> Unit,
@@ -618,7 +621,7 @@ fun PrefsDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("BEAT:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                    Text("SENS:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
                     listOf(0.7f to "LOW", 1.0f to "MED", 1.45f to "HIGH").forEach { (sens, lbl) ->
                         RetroAmpButton(
                             label = lbl,
@@ -635,6 +638,117 @@ fun PrefsDialog(
                         modifier = Modifier.weight(1f),
                         fontSize = 9.sp
                     )
+                }
+
+                // Beat Reaction Amplitude
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = "BEAT REACTION AMPLITUDE:",
+                        color = Color(0xFFB7BED6),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 9.sp
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        VisCustomConfig.beatAmplitudeOptions.forEach { (ampVal, lbl) ->
+                            RetroAmpButton(
+                                label = lbl,
+                                active = kotlin.math.abs(visCustomConfig.beatAmplitude - ampVal) < 0.08f,
+                                onClick = { onUpdateVisCustomConfig(visCustomConfig.copy(beatAmplitude = ampVal)) },
+                                modifier = Modifier.weight(1f),
+                                fontSize = 7.sp
+                            )
+                        }
+                    }
+                }
+
+                // Per-Visualization Beat Reactive Effect Targets
+                val safeBeatPreset = visPresetIndex.coerceIn(0, VIS_PRESET_NAMES.lastIndex)
+                val currentBeatMask = visCustomConfig.beatMaskFor(safeBeatPreset)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(RetroAmpColors.LcdBlack)
+                        .retroAmpBevel(recessed = true)
+                        .padding(5.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        RetroAmpButton(
+                            label = "◀",
+                            onClick = {
+                                onSelectVisPreset((safeBeatPreset - 1 + VIS_PRESET_NAMES.size) % VIS_PRESET_NAMES.size)
+                            },
+                            fontSize = 8.sp
+                        )
+                        Text(
+                            text = "BEAT FX: ${VIS_PRESET_NAMES[safeBeatPreset]}",
+                            color = RetroAmpColors.NeonGreen,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        RetroAmpButton(
+                            label = "▶",
+                            onClick = {
+                                onSelectVisPreset((safeBeatPreset + 1) % VIS_PRESET_NAMES.size)
+                            },
+                            fontSize = 8.sp
+                        )
+                    }
+                    VisCustomConfig.beatTargetOptions.chunked(3).forEach { rowTargets ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            rowTargets.forEach { (bit, lbl) ->
+                                val on = (currentBeatMask and bit) != 0
+                                RetroAmpButton(
+                                    label = lbl,
+                                    active = on,
+                                    onClick = {
+                                        onUpdateVisCustomConfig(visCustomConfig.toggleBeatTarget(safeBeatPreset, bit))
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    fontSize = 7.sp
+                                )
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        RetroAmpButton(
+                            label = if (currentBeatMask == VisCustomConfig.BEAT_ALL) "ALL OFF" else "ALL ON",
+                            onClick = {
+                                val nextMask = if (currentBeatMask == VisCustomConfig.BEAT_ALL) 0 else VisCustomConfig.BEAT_ALL
+                                onUpdateVisCustomConfig(visCustomConfig.setBeatMaskForPreset(safeBeatPreset, nextMask))
+                            },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 7.sp
+                        )
+                        RetroAmpButton(
+                            label = "APPLY TO ALL ${VIS_PRESET_NAMES.size}",
+                            onClick = {
+                                onUpdateVisCustomConfig(
+                                    visCustomConfig.applyBeatMaskToAll(currentBeatMask, VIS_PRESET_NAMES.size)
+                                )
+                            },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 7.sp
+                        )
+                    }
                 }
 
                 Row(
