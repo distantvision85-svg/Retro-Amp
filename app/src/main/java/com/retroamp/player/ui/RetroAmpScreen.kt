@@ -103,6 +103,7 @@ import com.retroamp.player.data.ChatDmThread
 import com.retroamp.player.data.ChatMessage
 import com.retroamp.player.data.ChatRoom
 import com.retroamp.player.data.ChatUser
+import com.retroamp.player.BuildConfig
 import com.retroamp.player.data.Track
 import com.retroamp.player.data.VisCustomConfig
 import com.retroamp.player.service.AudioVisAnalyzer
@@ -358,7 +359,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v1.9.15$sleepTag")
+                    RetroAmpTitleBar("RETRO-AMP v${BuildConfig.VERSION_NAME}$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
