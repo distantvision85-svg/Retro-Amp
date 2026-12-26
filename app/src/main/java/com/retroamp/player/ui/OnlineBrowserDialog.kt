@@ -97,95 +97,90 @@ fun OnlineBrowserDialog(
 
     fun loadRadio(q: String, tag: String = "", country: String = "") {
         radioJob?.cancel()
-        lateinit var job: Job
-        job = scope.launch {
+        radioJob = scope.launch {
+            val myJob = coroutineContext[Job]
             radioLoading = true
             try {
                 val res = withContext(Dispatchers.IO) {
                     OnlineCatalog.searchRadio(q, tag, country)
                 }
-                if (radioJob === job) radioResults = res
+                if (radioJob === myJob) radioResults = res
             } finally {
-                if (radioJob === job) radioLoading = false
+                if (radioJob === myJob) radioLoading = false
             }
         }
-        radioJob = job
     }
 
     fun loadArchive(q: String, preset: String) {
         archiveJob?.cancel()
         selectedArchive = null
         archiveTracks = emptyList()
-        lateinit var job: Job
-        job = scope.launch {
+        archiveJob = scope.launch {
+            val myJob = coroutineContext[Job]
             archiveLoading = true
             try {
                 val res = withContext(Dispatchers.IO) {
                     OnlineCatalog.searchArchive(q, preset)
                 }
-                if (archiveJob === job) archiveCollections = res
+                if (archiveJob === myJob) archiveCollections = res
             } finally {
-                if (archiveJob === job) archiveLoading = false
+                if (archiveJob === myJob) archiveLoading = false
             }
         }
-        archiveJob = job
     }
 
     fun openArchiveCollection(col: CatalogCollection) {
         archiveJob?.cancel()
         selectedArchive = col
         archiveTracks = emptyList()
-        lateinit var job: Job
-        job = scope.launch {
+        archiveJob = scope.launch {
+            val myJob = coroutineContext[Job]
             archiveLoading = true
             try {
                 val res = withContext(Dispatchers.IO) {
                     OnlineCatalog.fetchArchiveTracks(col.feedOrArchiveId)
                 }
-                if (archiveJob === job) archiveTracks = res
+                if (archiveJob === myJob) archiveTracks = res
             } finally {
-                if (archiveJob === job) archiveLoading = false
+                if (archiveJob === myJob) archiveLoading = false
             }
         }
-        archiveJob = job
     }
 
     fun loadPodcasts(q: String) {
         podcastJob?.cancel()
         selectedPodcast = null
         podcastEpisodes = emptyList()
-        lateinit var job: Job
-        job = scope.launch {
+        podcastJob = scope.launch {
+            val myJob = coroutineContext[Job]
             podcastLoading = true
             try {
                 val res = withContext(Dispatchers.IO) {
                     OnlineCatalog.searchPodcasts(q)
                 }
-                if (podcastJob === job) podcastShows = res
+                if (podcastJob === myJob) podcastShows = res
             } finally {
-                if (podcastJob === job) podcastLoading = false
+                if (podcastJob === myJob) podcastLoading = false
             }
         }
-        podcastJob = job
     }
 
     fun openPodcastShow(show: CatalogCollection) {
         podcastJob?.cancel()
         selectedPodcast = show
         podcastEpisodes = emptyList()
-        lateinit var job: Job
-        job = scope.launch {
+        podcastJob = scope.launch {
+            val myJob = coroutineContext[Job]
             podcastLoading = true
             try {
                 val res = withContext(Dispatchers.IO) {
                     OnlineCatalog.fetchPodcastEpisodes(show.feedOrArchiveId, show.title)
                 }
-                if (podcastJob === job) podcastEpisodes = res
+                if (podcastJob === myJob) podcastEpisodes = res
             } finally {
-                if (podcastJob === job) podcastLoading = false
+                if (podcastJob === myJob) podcastLoading = false
             }
         }
-        podcastJob = job
     }
 
     LaunchedEffect(activeTab) {
@@ -388,9 +383,13 @@ fun OnlineBrowserDialog(
                             modifier = Modifier.weight(1f)
                         )
                     } else {
+                        val activeArchive = selectedArchive
                         DrillDownHeader(
-                            title = selectedArchive!!.title,
+                            title = activeArchive?.title.orEmpty(),
                             onBack = {
+                                archiveJob?.cancel()
+                                archiveJob = null
+                                archiveLoading = false
                                 selectedArchive = null
                                 archiveTracks = emptyList()
                             }
@@ -466,9 +465,13 @@ fun OnlineBrowserDialog(
                             modifier = Modifier.weight(1f)
                         )
                     } else {
+                        val activePodcast = selectedPodcast
                         DrillDownHeader(
-                            title = selectedPodcast!!.title,
+                            title = activePodcast?.title.orEmpty(),
                             onBack = {
+                                podcastJob?.cancel()
+                                podcastJob = null
+                                podcastLoading = false
                                 selectedPodcast = null
                                 podcastEpisodes = emptyList()
                             }

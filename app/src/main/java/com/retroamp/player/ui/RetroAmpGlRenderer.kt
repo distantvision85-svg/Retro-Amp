@@ -129,6 +129,28 @@ class RetroAmpGlRenderer : GLSurfaceView.Renderer {
     private var lastBeatPulse: Float = 0f
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+        // Reset stale handles from any previous EGL context before reallocating
+        if (feedbackProgram != 0) {
+            try { GLES20.glDeleteProgram(feedbackProgram) } catch (_: Throwable) {}
+            feedbackProgram = 0
+        }
+        if (compositeProgram != 0) {
+            try { GLES20.glDeleteProgram(compositeProgram) } catch (_: Throwable) {}
+            compositeProgram = 0
+        }
+        if (particleProgram != 0) {
+            try { GLES20.glDeleteProgram(particleProgram) } catch (_: Throwable) {}
+            particleProgram = 0
+        }
+        if (audioTexId[0] != 0) {
+            try { GLES20.glDeleteTextures(1, audioTexId, 0) } catch (_: Throwable) {}
+            audioTexId[0] = 0
+        }
+        fboIds[0] = 0
+        fboIds[1] = 0
+        fboTexIds[0] = 0
+        fboTexIds[1] = 0
+
         GLES20.glClearColor(0f, 0f, 0f, 1f)
         GLES20.glDisable(GLES20.GL_DEPTH_TEST)
         GLES20.glDisable(GLES20.GL_BLEND)

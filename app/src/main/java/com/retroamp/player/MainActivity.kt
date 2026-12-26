@@ -1288,7 +1288,7 @@ class MainActivity : ComponentActivity() {
                 isImporting = false
             }
 
-            appendTracksToQueue(newlyAdded)
+            if (newlyAdded.isNotEmpty()) appendTracksToQueue(newlyAdded)
             val msg = buildString {
                 append("Added $addedCount")
                 if (dupCount > 0) append(" | $dupCount duplicate(s) skipped")
@@ -1345,15 +1345,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun appendTracksToQueue(newlyAdded: List<Track>) {
+        if (newlyAdded.isEmpty()) return
         val plId = activePlaylistId
         lifecycleScope.launch {
             val (all, active) = withContext(Dispatchers.IO) {
-                if (newlyAdded.isNotEmpty() && plId != null) {
+                if (plId != null) {
                     db.addTracksToPlaylist(plId, newlyAdded.map { it.sha256 })
                 }
                 db.getAllTracks() to db.getTracksForPlaylist(plId)
             }
             allTracks = all
+            if (activePlaylistId != plId) return@launch
             tracks = applyPlaylistSort(active)
             if (newlyAdded.isNotEmpty()) {
                 if (playlistSortMode != 0) {
@@ -2153,8 +2155,32 @@ class MainActivity : ComponentActivity() {
                     if (idx >= 0) playAtIndex(idx)
                 }
                 is ImportResult.Duplicate -> {
-                    val idx = tracks.indexOfFirst { it.filePath == uri.toString() || it.title.equals(res.fileName.substringBeforeLast("."), ignoreCase = true) }
-                    if (idx >= 0) playAtIndex(idx)
+                    val baseTitle = res.fileName.substringBeforeLast(".")
+                    val matcher: (Track) -> Boolean = {
+                        it.filePath == uri.toString() || it.title.equals(baseTitle, ignoreCase = true)
+                    }
+                    var idx = tracks.indexOfFirst(matcher)
+                    if (idx < 0) {
+                        val all = allTracks.ifEmpty {
+                            withContext(Dispatchers.IO) { db.getAllTracks() }
+                        }
+                        allTracks = all
+                        val existing = all.firstOrNull(matcher)
+                        if (existing != null) {
+                            val plId = activePlaylistId
+                            val updated = withContext(Dispatchers.IO) {
+                                if (plId != null) db.addTracksToPlaylist(plId, listOf(existing.sha256))
+                                db.getTracksForPlaylist(plId)
+                            }
+                            tracks = applyPlaylistSort(updated)
+                            idx = tracks.indexOfFirst { it.sha256 == existing.sha256 }
+                        }
+                    }
+                    if (idx >= 0) {
+                        playAtIndex(idx)
+                    } else {
+                        Toast.makeText(this@MainActivity, "Already in library: ${res.fileName}", Toast.LENGTH_SHORT).show()
+                    }
                 }
                 is ImportResult.Failed -> {
                     Toast.makeText(this@MainActivity, "Could not open media: ${res.fileName}", Toast.LENGTH_SHORT).show()
