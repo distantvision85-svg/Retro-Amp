@@ -359,7 +359,7 @@ object AudioEqController {
 
             inputBuffer.position(limit)
             out.flip()
-            // Tap post-EQ output so visualizer & bass haptics mirror the exact audible sound
+            // Tap post-EQ output so the visualizer mirrors the exact audible sound
             AudioVisAnalyzer.pushPcm(out, channels, bps, isFloat, sampleRateHz)
         }
 

@@ -1,5 +1,6 @@
 package com.retroamp.player
 
+import android.util.Log
 import android.Manifest
 import android.content.ComponentName
 import android.content.Context
@@ -1255,20 +1256,17 @@ class MainActivity : ComponentActivity() {
             c?.pause()
             c?.stop()
             c?.removeListener(playerListener)
-        } catch (_: Exception) {
-        }
+        } catch (e: Exception) { Log.w("MainActivity", "Ignored non-fatal error: ${e.message}") }
         try {
             controllerFuture?.let { MediaController.releaseFuture(it) }
-        } catch (_: Exception) {
-        }
+        } catch (e: Exception) { Log.w("MainActivity", "Ignored non-fatal error: ${e.message}") }
         controllerFuture = null
         controller = null
 
         PlaybackService.shutdownNow(this)
         try {
             db.close()
-        } catch (_: Exception) {
-        }
+        } catch (e: Exception) { Log.w("MainActivity", "Ignored non-fatal error: ${e.message}") }
 
         finishAffinity()
         finishAndRemoveTask()

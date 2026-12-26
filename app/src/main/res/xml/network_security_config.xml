@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Permits cleartext HTTP only for legacy third-party Icecast/Shoutcast Internet Radio streams -->
-    <base-config cleartextTrafficPermitted="true">
+    <!-- Strictly enforce HTTPS globally across app requests and streams. -->
+    <!-- Legacy cleartext HTTP Icecast/Shoutcast streams are blocked by default; -->
+    <!-- users should prefer HTTPS stream endpoints. -->
+    <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
     </base-config>
-    <!-- Strictly enforce HTTPS for Cloud Run backends, catalog APIs, and GitHub hosts -->
+    <!-- Explicit HTTPS enforcement for Cloud Run backends, catalog APIs, and GitHub hosts -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">run.app</domain>
         <domain includeSubdomains="true">googleapis.com</domain>

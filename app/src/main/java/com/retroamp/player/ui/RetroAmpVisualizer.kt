@@ -369,7 +369,7 @@ fun RetroAmpGlVisualizer(
 ) {
     val context = LocalContext.current
     val currentOnTap = rememberUpdatedState(onTap)
-    val renderer = remember { RetroAmpGlRenderer() }
+    val renderer = remember(context.applicationContext) { RetroAmpGlRenderer(context.applicationContext) }
     val glView = remember {
         GLSurfaceView(context).apply {
             setEGLContextClientVersion(2)

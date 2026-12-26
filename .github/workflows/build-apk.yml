@@ -38,6 +38,12 @@ jobs:
             echo "::warning title=Unsigned APK Build::KEYSTORE_BASE64 secret is missing; falling back to an unsigned release APK."
           fi
 
+      - name: Run JVM Unit Tests
+        run: gradle testDebugUnitTest --no-daemon
+
+      - name: Run Android Lint (non-blocking)
+        run: gradle lintDebug --no-daemon || echo "::warning title=Lint Warnings::Review lint report artifact for details."
+
       - name: Build Release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}

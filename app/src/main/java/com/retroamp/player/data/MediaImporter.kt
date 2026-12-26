@@ -1,5 +1,6 @@
 package com.retroamp.player.data
 
+import android.util.Log
 import android.content.Context
 import android.content.Intent
 import android.media.MediaMetadataRetriever
@@ -323,7 +324,7 @@ object MediaImporter {
         } catch (_: Exception) {
             fallbackMeta(fallbackName, mimeType)
         } finally {
-            try { retriever.release() } catch (_: Exception) {}
+            try { retriever.release() } catch (e: Exception) { Log.w("MediaImporter", "Ignored cleanup error: ${e.message}") }
         }
     }
 
@@ -335,7 +336,7 @@ object MediaImporter {
         } catch (_: Exception) {
             fallbackMeta(fallbackName, mimeType)
         } finally {
-            try { retriever.release() } catch (_: Exception) {}
+            try { retriever.release() } catch (e: Exception) { Log.w("MediaImporter", "Ignored cleanup error: ${e.message}") }
         }
     }
 

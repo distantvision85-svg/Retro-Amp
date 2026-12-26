@@ -4,7 +4,9 @@ import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -14,7 +16,10 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import com.retroamp.player.data.AlbumArtLoader
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
@@ -393,6 +399,7 @@ fun RetroAmpScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .semantics { contentDescription = if (showRemainingTime) "Show elapsed time" else "Show remaining time"; role = Role.Button }
                             .clickable { showRemainingTime = !showRemainingTime },
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -425,6 +432,7 @@ fun RetroAmpScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(26.dp)
+                            .semantics { contentDescription = if (oscMode) "Switch analyzer to spectrum bars" else "Switch analyzer to oscilloscope"; role = Role.Button }
                             .clickable { oscMode = !oscMode }
                     )
                 }
@@ -432,14 +440,51 @@ fun RetroAmpScreen(
                 Spacer(Modifier.width(6.dp))
 
                 // Right Display: Scrolling Marquee + Badges + Classic Volume Bar
+                val uiContext = LocalContext.current
+                var albumArtBitmap by remember(activeTrack?.sha256) { mutableStateOf<Bitmap?>(null) }
+                LaunchedEffect(activeTrack?.sha256, activeTrack?.filePath, activeTrack?.isStream) {
+                    val localPath = if (activeTrack != null && !activeTrack.isStream) activeTrack.filePath else null
+                    albumArtBitmap = AlbumArtLoader.load(uiContext, localPath, maxSizePx = 192)
+                }
+
                 Column(modifier = Modifier.weight(1f)) {
-                    Box(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(RetroAmpColors.LcdBlack)
                             .retroAmpBevel(recessed = true)
-                            .padding(horizontal = 6.dp, vertical = 5.dp)
+                            .padding(horizontal = 6.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        val art = albumArtBitmap
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .background(RetroAmpColors.ChassisDark)
+                                .retroAmpBevel(recessed = true),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (art != null) {
+                                Image(
+                                    bitmap = art.asImageBitmap(),
+                                    contentDescription = activeTrack?.let { "Album art for ${it.title}" } ?: "Album art",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Text(
+                                    text = "♫",
+                                    color = RetroAmpColors.NeonGreen.copy(alpha = 0.65f),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.semantics {
+                                        contentDescription = "No embedded album art"
+                                    }
+                                )
+                            }
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
                         val marqueeText = when {
                             isImporting -> "IMPORTING & HASHING MEDIA (SHA-256)... PLEASE WAIT   ***   "
                             activeTrack != null -> {
@@ -459,6 +504,7 @@ fun RetroAmpScreen(
                             maxLines = 1,
                             modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
                         )
+                        }
                     }
 
                     Spacer(Modifier.height(4.dp))
@@ -498,7 +544,7 @@ fun RetroAmpScreen(
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp,
-                            modifier = Modifier.clickable { onToggleMute() }
+                            modifier = Modifier.semantics { contentDescription = if (volume <= 0.001f) "Unmute audio" else "Mute audio"; role = Role.Button }.clickable { onToggleMute() }
                         )
                         Spacer(Modifier.width(4.dp))
                         RetroAmpVolumeBar(
@@ -544,11 +590,17 @@ fun RetroAmpScreen(
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RetroAmpButton("|<", onPrev, Modifier.weight(1f))
-                RetroAmpButton(if (isPlaying) "||" else "▶", onPlayPause, Modifier.weight(1.25f), active = isPlaying)
-                RetroAmpButton("■", onStop, Modifier.weight(1f))
-                RetroAmpButton(">|", onNext, Modifier.weight(1f))
-                RetroAmpButton("⏏", onAddFiles, Modifier.weight(1f))
+                RetroAmpButton("|<", onPrev, Modifier.weight(1f), contentDescriptionText = "Previous track")
+                RetroAmpButton(
+                    if (isPlaying) "||" else "▶",
+                    onPlayPause,
+                    Modifier.weight(1.25f),
+                    active = isPlaying,
+                    contentDescriptionText = if (isPlaying) "Pause" else "Play"
+                )
+                RetroAmpButton("■", onStop, Modifier.weight(1f), contentDescriptionText = "Stop playback")
+                RetroAmpButton(">|", onNext, Modifier.weight(1f), contentDescriptionText = "Next track")
+                RetroAmpButton("⏏", onAddFiles, Modifier.weight(1f), contentDescriptionText = "Add media files")
             }
 
             Spacer(Modifier.height(4.dp))
@@ -558,12 +610,12 @@ fun RetroAmpScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                RetroAmpButton("SHUF", onToggleShuffle, Modifier.weight(1f), active = shuffleEnabled, fontSize = 10.sp)
-                RetroAmpButton(if (repeatOneEnabled) "REP 1" else "REP", onToggleRepeat, Modifier.weight(1f), active = repeatOneEnabled, fontSize = 10.sp)
-                RetroAmpButton("EQ", onToggleEqWindow, Modifier.weight(1f), active = showEq, fontSize = 10.sp)
-                RetroAmpButton("VIS", onToggleVisWindow, Modifier.weight(1f), active = showVis, fontSize = 10.sp)
-                RetroAmpButton("VID", onToggleVideo, Modifier.weight(1f), active = showVideo, fontSize = 10.sp)
-                RetroAmpButton("CHAT", onToggleChat, Modifier.weight(1f), active = showChat, fontSize = 10.sp)
+                RetroAmpButton("SHUF", onToggleShuffle, Modifier.weight(1f), active = shuffleEnabled, fontSize = 10.sp, contentDescriptionText = if (shuffleEnabled) "Disable shuffle" else "Enable shuffle")
+                RetroAmpButton(if (repeatOneEnabled) "REP 1" else "REP", onToggleRepeat, Modifier.weight(1f), active = repeatOneEnabled, fontSize = 10.sp, contentDescriptionText = if (repeatOneEnabled) "Repeat one enabled" else "Toggle repeat mode")
+                RetroAmpButton("EQ", onToggleEqWindow, Modifier.weight(1f), active = showEq, fontSize = 10.sp, contentDescriptionText = if (showEq) "Hide equalizer" else "Show equalizer")
+                RetroAmpButton("VIS", onToggleVisWindow, Modifier.weight(1f), active = showVis, fontSize = 10.sp, contentDescriptionText = if (showVis) "Hide visualizer" else "Show visualizer")
+                RetroAmpButton("VID", onToggleVideo, Modifier.weight(1f), active = showVideo, fontSize = 10.sp, contentDescriptionText = if (showVideo) "Hide video player" else "Show video player")
+                RetroAmpButton("CHAT", onToggleChat, Modifier.weight(1f), active = showChat, fontSize = 10.sp, contentDescriptionText = if (showChat) "Hide chat panel" else "Show chat panel")
             }
         }
 
@@ -729,6 +781,7 @@ fun RetroAmpScreen(
                         .height(185.dp)
                         .background(RetroAmpColors.LcdBlack)
                         .retroAmpBevel(recessed = true)
+                        .semantics { contentDescription = "Open fullscreen video player"; role = Role.Button }
                         .clickable { onOpenFullscreenVideo() },
                     contentAlignment = Alignment.Center
                 ) {

@@ -1,5 +1,6 @@
 package com.retroamp.player.service
 
+import android.util.Log
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -116,17 +117,14 @@ class PlaybackService : MediaSessionService() {
                 p.stop()
                 p.clearMediaItems()
             }
-        } catch (_: Exception) {
-        }
+        } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
         try {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             nm.cancel(NOTIF_ID)
-        } catch (_: Exception) {
-        }
+        } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
         try {
             stopForeground(STOP_FOREGROUND_REMOVE)
-        } catch (_: Exception) {
-        }
+        } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
         stopSelf()
     }
 
@@ -191,21 +189,17 @@ class PlaybackService : MediaSessionService() {
                             p.playWhenReady = false
                             p.stop()
                             p.clearMediaItems()
-                        } catch (_: Exception) {
-                        }
+                        } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
                     }
-                } catch (_: Exception) {
-                }
+                } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
             }
             try {
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 nm.cancel(NOTIF_ID)
-            } catch (_: Exception) {
-            }
+            } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
             try {
                 context.stopService(Intent(context, PlaybackService::class.java))
-            } catch (_: Exception) {
-            }
+            } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
         }
 
         @Volatile

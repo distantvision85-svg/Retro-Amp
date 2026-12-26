@@ -1,5 +1,6 @@
 package com.retroamp.player.ui
 
+import android.util.Log
 import android.graphics.SurfaceTexture
 import android.opengl.GLES11Ext
 import android.opengl.GLES20
@@ -171,7 +172,7 @@ private class ConcaveVideoGlRenderer(
         released.set(false)
         val s = videoSurface
         if (s != null && s.isValid) {
-            try { attach(s) } catch (_: Throwable) {}
+            try { attach(s) } catch (e: Throwable) { Log.w("ConcaveVideoRenderer", "Ignoring GL cleanup error: ${e.message}") }
             onRequestRender?.invoke()
         }
     }
@@ -183,26 +184,26 @@ private class ConcaveVideoGlRenderer(
         val st = surfaceTexture
         surfaceTexture = null
         if (s != null) {
-            try { clearOnPlayer(s) } catch (_: Throwable) {}
-            try { s.release() } catch (_: Throwable) {}
+            try { clearOnPlayer(s) } catch (e: Throwable) { Log.w("ConcaveVideoRenderer", "Ignoring GL cleanup error: ${e.message}") }
+            try { s.release() } catch (e: Throwable) { Log.w("ConcaveVideoRenderer", "Ignoring GL cleanup error: ${e.message}") }
         }
         if (st != null) {
-            try { st.release() } catch (_: Throwable) {}
+            try { st.release() } catch (e: Throwable) { Log.w("ConcaveVideoRenderer", "Ignoring GL cleanup error: ${e.message}") }
         }
     }
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         // Release any previous surface/texture resources on EGL context recreation
-        videoSurface?.let { try { it.release() } catch (_: Throwable) {} }
+        videoSurface?.let { try { it.release() } catch (e: Throwable) { Log.w("ConcaveVideoRenderer", "Ignoring GL cleanup error: ${e.message}") } }
         videoSurface = null
-        surfaceTexture?.let { try { it.release() } catch (_: Throwable) {} }
+        surfaceTexture?.let { try { it.release() } catch (e: Throwable) { Log.w("ConcaveVideoRenderer", "Ignoring GL cleanup error: ${e.message}") } }
         surfaceTexture = null
         if (oesTexId != 0) {
-            try { GLES20.glDeleteTextures(1, intArrayOf(oesTexId), 0) } catch (_: Throwable) {}
+            try { GLES20.glDeleteTextures(1, intArrayOf(oesTexId), 0) } catch (e: Throwable) { Log.w("ConcaveVideoRenderer", "Ignoring GL cleanup error: ${e.message}") }
             oesTexId = 0
         }
         if (program != 0) {
-            try { GLES20.glDeleteProgram(program) } catch (_: Throwable) {}
+            try { GLES20.glDeleteProgram(program) } catch (e: Throwable) { Log.w("ConcaveVideoRenderer", "Ignoring GL cleanup error: ${e.message}") }
             program = 0
         }
         GLES20.glClearColor(0f, 0f, 0f, 1f)
@@ -277,7 +278,7 @@ private class ConcaveVideoGlRenderer(
             try {
                 st.updateTexImage()
                 st.getTransformMatrix(stMatrix)
-            } catch (_: Throwable) {}
+            } catch (e: Throwable) { Log.w("ConcaveVideoRenderer", "Ignoring GL cleanup error: ${e.message}") }
         }
 
         GLES20.glUseProgram(program)
