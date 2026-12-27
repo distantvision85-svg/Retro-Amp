@@ -12,8 +12,20 @@ android {
         applicationId = "com.retroamp.player"
         minSdk = 26
         targetSdk = 35
-        versionCode = 75
-        versionName = "2.7.0"
+        versionCode = 76
+        versionName = "2.8.0"
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            buildConfigField("Boolean", "IS_PLAY_BUILD", "false")
+        }
+        create("play") {
+            dimension = "distribution"
+            buildConfigField("Boolean", "IS_PLAY_BUILD", "true")
+        }
     }
 
     signingConfigs {
@@ -80,6 +92,8 @@ dependencies {
     implementation("androidx.media3:media3-ui:$media3Version")
 
     implementation("com.google.guava:guava:33.3.1-android")
+    implementation("com.google.android.play:app-update:2.1.0")
+    implementation("com.google.android.play:app-update-ktx:2.1.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

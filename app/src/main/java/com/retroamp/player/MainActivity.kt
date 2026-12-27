@@ -50,6 +50,7 @@ import com.retroamp.player.data.DeviceMediaFile
 import com.retroamp.player.data.DeviceMediaScanner
 import com.retroamp.player.data.Playlist
 import com.retroamp.player.data.AppUpdateChecker
+import com.retroamp.player.data.PlayUpdateHelper
 import com.retroamp.player.data.ReadyUpdateApk
 import com.retroamp.player.data.RetroAmpPrefs
 import com.retroamp.player.data.ChatDmThread
@@ -162,6 +163,8 @@ class MainActivity : ComponentActivity() {
     private var offlineStorageMb by mutableStateOf("0.0")
     private var showPrefsDialog by mutableStateOf(false)
     private var readyUpdateApk by mutableStateOf<ReadyUpdateApk?>(null)
+    private var playUpdateReady by mutableStateOf(false)
+    private var playUpdateHelper: PlayUpdateHelper? = null
     private var updateBannerDismissed by mutableStateOf(false)
     private var batteryUnrestricted by mutableStateOf(false)
     private var eqEnabled by mutableStateOf(false)
@@ -198,6 +201,10 @@ class MainActivity : ComponentActivity() {
     ) {
         scanDeviceStorage()
     }
+
+    private val playUpdateLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { }
 
     private val filePickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
@@ -308,31 +315,44 @@ class MainActivity : ComponentActivity() {
         eqPreamp = savedEqPreamp
         stereoBalance = savedEqBalance
 
-        // Automatic background update check + silent APK pre-download
-        lifecycleScope.launch {
-            val cached = withContext(Dispatchers.IO) {
-                AppUpdateChecker.findReadyCachedUpdate(applicationContext)
+        // Automatic background update check: Google Play In-App Updates on Play builds, GitHub Releases on direct builds
+        if (BuildConfig.IS_PLAY_BUILD) {
+            val helper = PlayUpdateHelper(applicationContext) {
+                runOnUiThread {
+                    playUpdateReady = true
+                    updateBannerDismissed = false
+                }
             }
-            if (cached != null) {
-                readyUpdateApk = cached
+            playUpdateHelper = helper
+            if (RetroAmpPrefs.getAutoUpdateEnabled(applicationContext)) {
+                helper.checkForUpdate(playUpdateLauncher)
             }
-            while (true) {
-                if (RetroAmpPrefs.getAutoUpdateEnabled(applicationContext)) {
-                    val nowMs = System.currentTimeMillis()
-                    val lastMs = RetroAmpPrefs.getLastUpdateCheckMs(applicationContext)
-                    if (nowMs - lastMs >= 15L * 60_000L) {
-                        RetroAmpPrefs.setLastUpdateCheckMs(applicationContext, nowMs)
-                        val prepared = withContext(Dispatchers.IO) {
-                            AppUpdateChecker.checkAndPrepareBackgroundUpdate(applicationContext).getOrNull()
-                        }
-                        if (prepared != null && prepared.versionName != readyUpdateApk?.versionName) {
-                            readyUpdateApk = prepared
-                            updateBannerDismissed = false
-                            AppUpdateChecker.postUpdateReadyNotification(applicationContext, prepared)
+        } else {
+            lifecycleScope.launch {
+                val cached = withContext(Dispatchers.IO) {
+                    AppUpdateChecker.findReadyCachedUpdate(applicationContext)
+                }
+                if (cached != null) {
+                    readyUpdateApk = cached
+                }
+                while (true) {
+                    if (RetroAmpPrefs.getAutoUpdateEnabled(applicationContext)) {
+                        val nowMs = System.currentTimeMillis()
+                        val lastMs = RetroAmpPrefs.getLastUpdateCheckMs(applicationContext)
+                        if (nowMs - lastMs >= 15L * 60_000L) {
+                            RetroAmpPrefs.setLastUpdateCheckMs(applicationContext, nowMs)
+                            val prepared = withContext(Dispatchers.IO) {
+                                AppUpdateChecker.checkAndPrepareBackgroundUpdate(applicationContext).getOrNull()
+                            }
+                            if (prepared != null && prepared.versionName != readyUpdateApk?.versionName) {
+                                readyUpdateApk = prepared
+                                updateBannerDismissed = false
+                                AppUpdateChecker.postUpdateReadyNotification(applicationContext, prepared)
+                            }
                         }
                     }
+                    delay(4L * 60L * 60_000L) // Re-check every 4 hours while running
                 }
-                delay(4L * 60L * 60_000L) // Re-check every 4 hours while running
             }
         }
 
@@ -1054,18 +1074,26 @@ class MainActivity : ComponentActivity() {
             offlineStorageMb = offlineStorageMb,
             batteryUnrestricted = batteryUnrestricted,
             showPrefsDialog = showPrefsDialog,
-            readyUpdateTag = if (!updateBannerDismissed) readyUpdateApk?.tagName else null,
+            readyUpdateTag = when {
+                updateBannerDismissed -> null
+                playUpdateReady -> "PLAY UPDATE"
+                else -> readyUpdateApk?.tagName
+            },
             onInstallReadyUpdate = {
-                val staged = readyUpdateApk
-                if (staged != null) {
-                    AppUpdateChecker.launchApkInstaller(this@MainActivity, staged.apkFile)
-                        .onFailure { err ->
-                            Toast.makeText(
-                                this@MainActivity,
-                                "Install failed: ${err.message ?: "Error"}",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
+                if (playUpdateReady) {
+                    playUpdateHelper?.completeUpdate()
+                } else {
+                    val staged = readyUpdateApk
+                    if (staged != null) {
+                        AppUpdateChecker.launchApkInstaller(this@MainActivity, staged.apkFile)
+                            .onFailure { err ->
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    "Install failed: ${err.message ?: "Error"}",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                    }
                 }
             },
             onDismissUpdateBanner = { updateBannerDismissed = true },
@@ -1226,6 +1254,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (BuildConfig.IS_PLAY_BUILD) {
+            playUpdateHelper?.checkDownloadedOnResume()
+        }
         batteryUnrestricted = isBatteryUnrestricted()
         if (controller == null && controllerFuture == null) {
             connectMediaController()
@@ -1388,6 +1419,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        playUpdateHelper?.release()
+        playUpdateHelper = null
         AudioVisAnalyzer.stopMicCapture()
         audioDeviceCallback?.let { cb ->
             (getSystemService(AUDIO_SERVICE) as? AudioManager)?.unregisterAudioDeviceCallback(cb)

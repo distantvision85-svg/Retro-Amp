@@ -1,4 +1,4 @@
-name: Build Signed Android APK
+name: Build Signed Android APK & Play AAB
 
 on:
   push:
@@ -48,45 +48,54 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > app/release.jks
           else
-            echo "::warning title=Unsigned APK Build::KEYSTORE_BASE64 secret is missing; falling back to an unsigned release APK."
+            echo "::warning title=Unsigned Build::KEYSTORE_BASE64 secret is missing; falling back to unsigned release artifacts."
           fi
 
       - name: Run JVM Unit Tests
-        run: gradle testDebugUnitTest --no-daemon
+        run: gradle testGithubDebugUnitTest --no-daemon
 
       - name: Run Android Lint (non-blocking)
-        run: gradle lintDebug --no-daemon || echo "::warning title=Lint Warnings::Review lint report artifact for details."
+        run: gradle lintGithubDebug --no-daemon || echo "::warning title=Lint Warnings::Review lint report artifact for details."
 
-      - name: Build Release APK
+      - name: Build Release APK (github) & Play AAB (play)
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle assembleRelease --no-daemon
+        run: gradle assembleGithubRelease bundlePlayRelease --no-daemon
 
-      - name: Prepare APK Filename
+      - name: Prepare Release Filenames
         id: meta
         run: |
           VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts || echo "1.0.0")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
-            cp app/build/outputs/apk/release/app-release.apk "Retro-Amp-v${VERSION}.apk"
+          if [ -f app/build/outputs/apk/github/release/app-github-release.apk ]; then
+            cp app/build/outputs/apk/github/release/app-github-release.apk "Retro-Amp-v${VERSION}.apk"
           else
-            echo "::warning title=Unsigned Release Artifact::app-release.apk not found; packaging unsigned APK."
-            cp app/build/outputs/apk/release/app-release-unsigned.apk "Retro-Amp-v${VERSION}-unsigned.apk"
+            echo "::warning title=Unsigned Release Artifact::app-github-release.apk not found; packaging unsigned APK."
+            cp app/build/outputs/apk/github/release/app-github-release-unsigned.apk "Retro-Amp-v${VERSION}-unsigned.apk"
+          fi
+          if [ -f app/build/outputs/bundle/playRelease/app-play-release.aab ]; then
+            cp app/build/outputs/bundle/playRelease/app-play-release.aab "Retro-Amp-v${VERSION}.aab"
+          else
+            echo "::warning title=Missing Play AAB::app-play-release.aab not found."
           fi
 
-      - name: Upload APK Artifact
+      - name: Upload APK & AAB Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Retro-Amp-v${{ steps.meta.outputs.version }}-APK
-          path: Retro-Amp-v*.apk
+          name: Retro-Amp-v${{ steps.meta.outputs.version }}-Release
+          path: |
+            Retro-Amp-v*.apk
+            Retro-Amp-v*.aab
 
-      - name: Upload R8 Mapping Artifact
+      - name: Upload R8 Mapping Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: Retro-Amp-v${{ steps.meta.outputs.version }}-R8-Mapping
-          path: app/build/outputs/mapping/release/mapping.txt
+          path: |
+            app/build/outputs/mapping/githubRelease/mapping.txt
+            app/build/outputs/mapping/playRelease/mapping.txt
           if-no-files-found: ignore
 
   publish-release:
@@ -95,10 +104,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download APK Artifact
+      - name: Download Release Artifacts
         uses: actions/download-artifact@v4
         with:
-          name: Retro-Amp-v${{ needs.build-apk.outputs.version }}-APK
+          name: Retro-Amp-v${{ needs.build-apk.outputs.version }}-Release
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -107,6 +116,31 @@ jobs:
           name: Retro-Amp v${{ needs.build-apk.outputs.version }}
           body: |
             Classic Retro-Amp offline Android music & video player (Jetpack Media3).
-            Tap the `.apk` file below on your Android phone to install.
-          files: Retro-Amp-v*.apk
+            - **Direct install:** Tap the `.apk` file below on your Android phone.
+            - **Google Play Console:** Upload the `.aab` file to Internal Testing for automatic Play Store background updates.
+          files: |
+            Retro-Amp-v*.apk
+            Retro-Amp-v*.aab
           make_latest: true
+
+      - name: Check Google Play Service Account
+        id: play_check
+        env:
+          PLAY_SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$PLAY_SA" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish AAB to Google Play (Internal Testing)
+        if: steps.play_check.outputs.enabled == 'true'
+        uses: r0adkll/upload-google-play@v1
+        continue-on-error: true
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.retroamp.player
+          releaseFiles: Retro-Amp-v*.aab
+          track: internal
+          status: completed
