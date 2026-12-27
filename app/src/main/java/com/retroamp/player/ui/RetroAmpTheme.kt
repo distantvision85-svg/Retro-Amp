@@ -59,6 +59,8 @@ object RetroAmpColors {
 
     const val SKIN_CUSTOM = 5
     const val SKIN_LIVE = 6
+    const val THEME_LIBRARY_START_ID = 7
+    val MAX_SKIN_ID: Int get() = THEME_LIBRARY_START_ID + ThemeLibraryCatalog.entries.lastIndex
 
     const val LIVE_OIL_SLICK = 0
     const val LIVE_AURORA = 1
@@ -233,7 +235,11 @@ object RetroAmpColors {
             }
             else -> {
                 isLiveSkin = false
-                currentPalette = skins[skinId.coerceIn(0, skins.lastIndex)]
+                currentPalette = if (skinId >= THEME_LIBRARY_START_ID) {
+                    ThemeLibraryCatalog.findById(skinId)?.palette ?: skins[0]
+                } else {
+                    skins[skinId.coerceIn(0, skins.lastIndex)]
+                }
             }
         }
     }
@@ -439,13 +445,21 @@ fun RetroAmpButton(
     contentDescriptionText: String = label
 ) {
     val view = LocalView.current
+    val btnBg = if (active) RetroAmpColors.TitleBarActive else RetroAmpColors.ButtonFace
+    val isLightBg = (0.299f * btnBg.red + 0.587f * btnBg.green + 0.114f * btnBg.blue) > 0.58f
+    val labelColor = if (active) {
+        val accentLight = (0.299f * RetroAmpColors.NeonGreen.red + 0.587f * RetroAmpColors.NeonGreen.green + 0.114f * RetroAmpColors.NeonGreen.blue) > 0.58f
+        if (isLightBg && accentLight) Color(0xFF141824) else RetroAmpColors.NeonGreen
+    } else {
+        if (isLightBg) Color(0xFF1A1E2E) else Color(0xFFE0E5F5)
+    }
     Box(
         modifier = modifier
             .semantics {
                 contentDescription = contentDescriptionText
                 role = Role.Button
             }
-            .background(if (active) RetroAmpColors.TitleBarActive else RetroAmpColors.ButtonFace)
+            .background(btnBg)
             .retroAmpBevel(recessed = active)
             .clickable {
                 RetroAmpHaptics.tap(view)
@@ -456,7 +470,7 @@ fun RetroAmpButton(
     ) {
         Text(
             text = label,
-            color = if (active) RetroAmpColors.NeonGreen else Color(0xFFE0E5F5),
+            color = labelColor,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold,
             fontSize = fontSize,

@@ -33,9 +33,10 @@ object RetroAmpPrefs {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun getSkinId(context: Context): Int = prefs(context).getInt("skin_id", 0).coerceIn(0, skinNames.lastIndex)
+    fun getSkinId(context: Context): Int =
+        prefs(context).getInt("skin_id", 0).coerceIn(0, com.retroamp.player.ui.RetroAmpColors.MAX_SKIN_ID)
     fun setSkinId(context: Context, id: Int) {
-        prefs(context).edit().putInt("skin_id", id.coerceIn(0, skinNames.lastIndex)).apply()
+        prefs(context).edit().putInt("skin_id", id.coerceIn(0, com.retroamp.player.ui.RetroAmpColors.MAX_SKIN_ID)).apply()
     }
 
     fun getPlaybackSpeed(context: Context): Float = prefs(context).getFloat("playback_speed", 1.0f).coerceIn(0.5f, 2.0f)

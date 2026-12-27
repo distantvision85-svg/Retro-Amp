@@ -145,6 +145,11 @@ fun PrefsDialog(
     var downloadPct by remember { mutableIntStateOf(0) }
     var updateInfo by remember { mutableStateOf<ReleaseUpdateInfo?>(null) }
     var autoUpdateEnabled by remember { mutableStateOf(RetroAmpPrefs.getAutoUpdateEnabled(context)) }
+    val activeLibraryTheme = ThemeLibraryCatalog.findById(skinId)
+    var themeLibraryExpanded by remember { mutableStateOf(activeLibraryTheme != null) }
+    var selectedThemeCategory by remember {
+        mutableStateOf(activeLibraryTheme?.category ?: ThemeLibraryCatalog.categories.first())
+    }
     val cachedReadyUpdate = remember { AppUpdateChecker.findReadyCachedUpdate(context) }
     var updateStatus by remember {
         mutableStateOf(
@@ -458,6 +463,115 @@ fun PrefsDialog(
                                     modifier = Modifier.weight(1f),
                                     fontSize = 8.sp
                                 )
+                            }
+                        }
+                    }
+                }
+
+                val libLabel = if (activeLibraryTheme != null) {
+                    "THEME LIBRARY (92) • #${activeLibraryTheme.conceptNumber} ${activeLibraryTheme.name}"
+                } else if (themeLibraryExpanded) {
+                    "HIDE THEME LIBRARY (92 THEMES)"
+                } else {
+                    "THEME LIBRARY (92 THEMES • 10 PACKS)"
+                }
+                RetroAmpButton(
+                    label = libLabel,
+                    active = themeLibraryExpanded || activeLibraryTheme != null,
+                    onClick = { themeLibraryExpanded = !themeLibraryExpanded },
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 9.sp
+                )
+
+                if (themeLibraryExpanded) {
+                    val packThemes = ThemeLibraryCatalog.byCategory(selectedThemeCategory)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(RetroAmpColors.LcdBlack)
+                            .retroAmpBevel(recessed = true)
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "PACK: $selectedThemeCategory (${packThemes.size} THEMES)",
+                            color = RetroAmpColors.TitleBarGold,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.sp
+                        )
+                        ThemeLibraryCatalog.categories.chunked(5).forEach { catRow ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                catRow.forEach { cat ->
+                                    RetroAmpButton(
+                                        label = cat,
+                                        active = selectedThemeCategory == cat,
+                                        onClick = { selectedThemeCategory = cat },
+                                        modifier = Modifier.weight(1f),
+                                        fontSize = 7.sp
+                                    )
+                                }
+                            }
+                        }
+                        packThemes.chunked(2).forEach { pair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                pair.forEach { entry ->
+                                    val isSelected = skinId == entry.id
+                                    val cardBg = if (isSelected) RetroAmpColors.TitleBarActive else RetroAmpColors.ChassisMid
+                                    val isCardLight = (0.299f * cardBg.red + 0.587f * cardBg.green + 0.114f * cardBg.blue) > 0.58f
+                                    val cardTextColor = if (isSelected) {
+                                        if (isCardLight) Color(0xFF141824) else RetroAmpColors.NeonGreen
+                                    } else {
+                                        if (isCardLight) Color(0xFF1A1E2E) else Color(0xFFE0E5F5)
+                                    }
+                                    Row(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .background(cardBg)
+                                            .retroAmpBevel(recessed = isSelected)
+                                            .clickable { onSelectSkin(entry.id) }
+                                            .padding(horizontal = 6.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(9.dp)
+                                                .clip(CircleShape)
+                                                .background(entry.palette.chassisDark)
+                                                .border(1.dp, entry.palette.neonGreen, CircleShape)
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(9.dp)
+                                                .clip(CircleShape)
+                                                .background(entry.palette.titleBarActive)
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(9.dp)
+                                                .clip(CircleShape)
+                                                .background(entry.palette.neonGreen)
+                                        )
+                                        Text(
+                                            text = "${entry.conceptNumber}. ${entry.name}",
+                                            color = cardTextColor,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 8.sp,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                                if (pair.size == 1) {
+                                    Spacer(Modifier.weight(1f))
+                                }
                             }
                         }
                     }
