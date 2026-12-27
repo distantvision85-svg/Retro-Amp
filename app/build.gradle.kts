@@ -6,14 +6,14 @@ plugins {
 
 android {
     namespace = "com.retroamp.player"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.retroamp.player"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 77
-        versionName = "2.8.1"
+        targetSdk = 36
+        versionCode = 78
+        versionName = "2.8.2"
     }
 
     flavorDimensions += "distribution"
@@ -44,6 +44,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
