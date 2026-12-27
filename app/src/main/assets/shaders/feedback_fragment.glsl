@@ -342,10 +342,9 @@
             // === 15: ANIME 3D FLOATING CLOUD ISLAND HELPERS ===
             float ciCoastRad(vec2 xz) {
                 float a = atan(xz.y, xz.x);
-                return 1.18
-                    + 0.14 * sin(a * 3.0 + 0.55)
-                    + 0.085 * cos(a * 5.0 - 1.15)
-                    + 0.042 * sin(a * 7.0 + 0.35);
+                return 2.55
+                    + 0.045 * sin(a * 4.0 + 0.45)
+                    + 0.024 * cos(a * 7.0 - 1.10);
             }
 
             float ciAngleDiff(float a, float b) {
@@ -353,59 +352,75 @@
             }
 
             vec2 ciWaterMask(vec2 xz, float r, float rad) {
-                float lakeD = length(xz - vec2(-0.04, 0.12)) - 0.27;
-                float lakeM = smoothstep(0.055, -0.025, lakeD);
+                float rn = clamp(r / max(rad, 0.001), 0.0, 1.5);
                 float a = atan(xz.y, xz.x);
-                float meander = 0.11 * sin(r * 5.2 + 0.4);
-                float d1 = ciAngleDiff(a + meander, 0.45);
-                float d2 = ciAngleDiff(a - meander * 0.8, 2.55);
-                float d3 = ciAngleDiff(a + meander * 0.9, -1.58);
-                float minAng = min(d1, min(d2, d3));
-                float arcDist = minAng * max(r, 0.18);
-                float riverW = 0.065 + 0.025 * smoothstep(0.3, 1.1, r);
-                float riverM = smoothstep(riverW + 0.025, riverW - 0.015, arcDist)
-                             * smoothstep(0.16, 0.30, r)
-                             * smoothstep(rad + 0.04, rad - 0.03, r);
-                return vec2(max(lakeM, riverM), riverM);
+                // Procedural flat-earth continents surrounded by a vast world ocean
+                float contNoise = noise2d(xz * 0.95 + vec2(1.4, -0.8)) * 0.65
+                                + noise2d(xz * 2.10 - vec2(2.3, 1.7)) * 0.35;
+                // Central polar highland + 4 major surrounding continental lobes
+                float centerLand = smoothstep(0.30, 0.14, rn);
+                float ringContinents = smoothstep(0.46, 0.62, contNoise + 0.14 * cos(a * 3.0 - 0.4) * smoothstep(0.20, 0.65, rn))
+                                     * smoothstep(0.90, 0.72, rn)
+                                     * smoothstep(0.18, 0.32, rn);
+                float landMask = clamp(max(centerLand, ringContinents), 0.0, 1.0);
+                // Outer world ocean moat inside the glacial rim wall
+                float oceanMask = (1.0 - landMask) * smoothstep(0.94, 0.86, rn);
+                // 4 cardinal edge spillways breaching the outer ice wall into waterfalls
+                float d1 = ciAngleDiff(a, 0.45);
+                float d2 = ciAngleDiff(a, 2.02);
+                float d3 = ciAngleDiff(a, -1.12);
+                float d4 = ciAngleDiff(a, -2.69);
+                float minAng = min(min(d1, d2), min(d3, d4));
+                float arcDist = minAng * max(r, 0.40);
+                float spillM = smoothstep(0.15, 0.07, arcDist) * smoothstep(0.76, 0.88, rn);
+                return vec2(clamp(max(oceanMask, spillM), 0.0, 1.0), spillM);
             }
 
             vec4 ciTopSurface(vec2 xz, float r, float rad) {
                 float rn = clamp(r / max(rad, 0.001), 0.0, 1.5);
-                float edgeFade = smoothstep(1.04, 0.72, rn);
+                float edgeFade = smoothstep(1.02, 0.84, rn);
 
-                float meadow = 0.10 + 0.075 * noise2d(xz * 2.4 + vec2(1.3, 2.7))
-                             + 0.035 * noise2d(xz * 5.6 - vec2(0.8, 1.1));
+                float meadow = 0.11 + 0.065 * noise2d(xz * 1.6 + vec2(1.3, 2.7))
+                             + 0.032 * noise2d(xz * 4.2 - vec2(0.8, 1.1));
 
-                vec2 m1 = xz - vec2(-0.24, -0.34);
+                // Central polar peak + continental mountain ranges spread across the flat-earth disc
+                vec2 m1 = xz - vec2(-0.18, -0.22);
                 float d1 = length(m1);
-                float ridge1 = 0.09 * abs(sin(atan(m1.y, m1.x) * 4.0 + d1 * 5.0));
-                float peak1 = 0.74 * exp(-d1 * d1 * 4.4) * (1.0 + ridge1);
+                float ridge1 = 0.09 * abs(sin(atan(m1.y, m1.x) * 4.0 + d1 * 4.0));
+                float peak1 = 0.62 * exp(-d1 * d1 * 2.1) * (1.0 + ridge1);
 
-                vec2 m2 = xz - vec2(0.42, -0.26);
+                vec2 m2 = xz - vec2(1.15, -0.55);
                 float d2 = length(m2);
-                float peak2 = 0.48 * exp(-d2 * d2 * 6.2) * (1.0 + 0.08 * sin(atan(m2.y, m2.x) * 3.0));
+                float peak2 = 0.44 * exp(-d2 * d2 * 2.4) * (1.0 + 0.08 * sin(atan(m2.y, m2.x) * 3.0));
 
-                vec2 m3 = xz - vec2(0.48, 0.38);
-                float peak3 = 0.24 * exp(-dot(m3, m3) * 7.0);
+                vec2 m3 = xz - vec2(-1.05, 0.85);
+                float peak3 = 0.38 * exp(-dot(m3, m3) * 2.5);
 
-                float crag = 0.055 * noise2d(xz * 8.5) * smoothstep(0.18, 0.55, peak1 + peak2);
-                float mtnH = (peak1 + peak2 + peak3 + crag) * edgeFade;
+                vec2 m4 = xz - vec2(0.78, 1.05);
+                float peak4 = 0.34 * exp(-dot(m4, m4) * 2.8);
 
-                float baseH = meadow * edgeFade + mtnH;
+                float crag = 0.052 * noise2d(xz * 6.0) * smoothstep(0.14, 0.48, peak1 + peak2 + peak3 + peak4);
+                float mtnH = (peak1 + peak2 + peak3 + peak4 + crag) * edgeFade;
 
+                // Iconic Flat-Earth Outer Ice Wall / Perimeter Rim Ridge
                 vec2 wm = ciWaterMask(xz, r, rad);
-                float waterMask = wm.x * smoothstep(0.30, 0.14, mtnH);
-                float waterY = 0.085;
+                float rimWall = smoothstep(0.86, 0.93, rn) * smoothstep(1.01, 0.96, rn) * (1.0 - wm.y * 0.92);
+                float iceRidge = rimWall * (0.20 + 0.08 * noise2d(xz * 5.2 + vec2(2.1, -1.3)));
+
+                float baseH = meadow * edgeFade + mtnH + iceRidge;
+
+                float waterMask = wm.x * smoothstep(0.28, 0.12, mtnH) * (1.0 - rimWall * 0.85);
+                float waterY = 0.075;
                 baseH = mix(baseH, waterY, waterMask);
 
-                float forestZone = smoothstep(0.09, 0.15, baseH)
-                                 * smoothstep(0.37, 0.22, baseH)
-                                 * smoothstep(0.92, 0.74, rn)
+                float forestZone = smoothstep(0.09, 0.14, baseH)
+                                 * smoothstep(0.36, 0.20, baseH)
+                                 * smoothstep(0.84, 0.72, rn)
                                  * (1.0 - waterMask);
-                float canopy = noise2d(xz * 10.5 + vec2(3.1, 1.7)) * 0.65
-                             + noise2d(xz * 22.0 - vec2(2.4, 4.2)) * 0.35;
-                float treeMask = smoothstep(0.46, 0.64, canopy) * forestZone;
-                float treeBump = treeMask * (0.055 + 0.040 * noise2d(xz * 30.0));
+                float canopy = noise2d(xz * 7.5 + vec2(3.1, 1.7)) * 0.65
+                             + noise2d(xz * 16.0 - vec2(2.4, 4.2)) * 0.35;
+                float treeMask = smoothstep(0.45, 0.63, canopy) * forestZone;
+                float treeBump = treeMask * (0.045 + 0.032 * noise2d(xz * 22.0));
 
                 return vec4(baseH + treeBump, waterMask, treeMask, mtnH);
             }
@@ -418,11 +433,12 @@
                 vec4 surf = ciTopSurface(q.xz, r, rad);
                 float topY = surf.x;
 
-                float cone = pow(max(0.0, 1.0 - rn * rn), 0.76);
-                float strata = 0.045 * sin(q.y * 16.0 + noise2d(q.xz * 4.5) * 3.0);
-                float rockCrag = 0.11 * noise2d(q.xz * 3.8 + vec2(0.7, 2.1))
-                               + 0.055 * noise2d(q.xz * 9.0);
-                float botY = -1.16 * cone - 0.12 * exp(-r * r * 5.0) + (rockCrag + strata) * smoothstep(0.05, 0.4, rn);
+                // Wide flat-bottomed tectonic crust slab (Flat Earth profile)
+                float slab = pow(max(0.0, 1.0 - rn * rn), 0.34);
+                float strata = 0.038 * sin(q.y * 18.0 + noise2d(q.xz * 3.2) * 2.8);
+                float rockCrag = 0.09 * noise2d(q.xz * 2.4 + vec2(0.7, 2.1))
+                               + 0.045 * noise2d(q.xz * 6.5);
+                float botY = -0.68 * slab - 0.10 * exp(-r * r * 1.4) + (rockCrag + strata) * smoothstep(0.08, 0.55, rn);
 
                 float dSide = (r - rad) * 0.78;
                 float dTop = (q.y - topY) * 0.62;
@@ -440,7 +456,7 @@
                 for (int k = 0; k < 3; k++) {
                     float fk = float(k);
                     float ang = fk * 2.12 + t * (0.14 + fk * 0.03);
-                    float orbitR = 1.56 + fk * 0.16;
+                    float orbitR = 2.95 + fk * 0.22;
                     float oy = -0.18 - fk * 0.16 + sin(t * 1.1 + fk * 2.3) * 0.07 + bass * 0.025;
                     vec3 rp = q - vec3(cos(ang) * orbitR, oy, sin(ang) * orbitR);
                     float sz = 0.14 - fk * 0.022;
@@ -465,8 +481,8 @@
 
             vec3 ciRenderCloudIsland(vec2 p, float t, float bass, float mid, float treb, float beat, vec4 tilt) {
                 float camAng = t * 0.21 + tilt.x * 1.35;
-                float camPitch = clamp(0.56 - tilt.y * 0.34, 0.24, 0.92);
-                float camDist = 3.55 - bass * 0.10;
+                float camPitch = clamp(0.60 - tilt.y * 0.34, 0.24, 0.96);
+                float camDist = 4.55 - bass * 0.12;
                 float bob = sin(t * 0.85) * 0.042 + bass * 0.022;
 
                 vec3 ro = vec3(
@@ -586,7 +602,7 @@
 
                 vec3 oc = ro - vec3(0.0, bob, 0.0);
                 float bProj = dot(oc, rd);
-                float cSphere = dot(oc, oc) - 2.18 * 2.18;
+                float cSphere = dot(oc, oc) - 3.35 * 3.35;
                 float disc = bProj * bProj - cSphere;
 
                 float hitT = 100.0;
@@ -595,9 +611,9 @@
 
                 if (disc > 0.0) {
                     float tStart = max(0.2, -bProj - sqrt(disc));
-                    float tEnd = min(8.4, -bProj + sqrt(disc));
+                    float tEnd = min(12.8, -bProj + sqrt(disc));
                     float tm = tStart;
-                    float minStep = mix(0.036, 0.025, clamp(uPerfQuality, 0.0, 1.0));
+                    float minStep = mix(0.044, 0.028, clamp(uPerfQuality, 0.0, 1.0));
                     float hitEps = mix(0.012, 0.008, clamp(uPerfQuality, 0.0, 1.0));
                     for (int i = 0; i < 36; i++) {
                         if (uPerfQuality < 0.35 && i >= 26) break;
@@ -690,6 +706,13 @@
                         topMat = mix(topMat, treeCol, treeMask);
                         topMat = mix(topMat, mtnRock, rockSlope * (1.0 - treeMask * 0.7));
                         topMat = mix(topMat, snowCol, snowMask);
+                        // Outer Flat-Earth Glacial Ice Wall / Perimeter Rim coloring
+                        float iceWallRim = smoothstep(0.86, 0.93, rn) * (1.0 - waterMask);
+                        vec3 rimIceCol = mix(vec3(0.68, 0.88, 0.98), vec3(0.92, 0.97, 1.0), cel);
+                        if (scape > 0.5 && scape < 1.5) rimIceCol = mix(vec3(0.86, 0.72, 0.84), vec3(0.98, 0.90, 0.96), cel);
+                        else if (scape >= 1.5 && scape < 2.5) rimIceCol = mix(vec3(0.24, 0.12, 0.14), vec3(0.98, 0.42, 0.10), cel);
+                        else if (scape >= 3.5) rimIceCol = mix(vec3(0.90, 0.68, 0.44), vec3(1.0, 0.90, 0.70), cel);
+                        topMat = mix(topMat, rimIceCol, iceWallRim * 0.88);
 
                         if (waterMask > 0.05) {
                             float ripple = 0.5 + 0.5 * sin(r * 28.0 - t * 6.5 + noise2d(hitPos.xz * 12.0) * 3.0);
@@ -735,8 +758,8 @@
                     col = mix(matCol, mix(midSkyCol, horizCol, 0.55), clamp(fogAmt, 0.0, 0.42));
                 }
 
-                for (int w = 0; w < 3; w++) {
-                    float wfAng = (w == 0) ? 0.45 : ((w == 1) ? 2.55 : -1.58);
+                for (int w = 0; w < 4; w++) {
+                    float wfAng = (w == 0) ? 0.45 : ((w == 1) ? 2.02 : ((w == 2) ? -1.12 : -2.69));
                     vec2 dir2 = vec2(cos(wfAng), sin(wfAng));
                     float radW = ciCoastRad(dir2);
                     vec3 wfTop = vec3(dir2.x * (radW + 0.02), 0.09 + bob, dir2.y * (radW + 0.02));
@@ -773,7 +796,7 @@
                 for (int b = 0; b < 7; b++) {
                     float fb = float(b);
                     float bAng = t * (0.34 + 0.04 * mod(fb, 3.0)) + fb * 0.92;
-                    float bRad = 1.05 + 0.42 * sin(fb * 2.3) + 0.14 * sin(t * 0.6 + fb);
+                    float bRad = 1.65 + 0.78 * sin(fb * 2.3) + 0.18 * sin(t * 0.6 + fb);
                     float bAlt = 0.58 + bob + 0.24 * cos(fb * 1.7 + t * 0.45);
                     vec3 bPos = vec3(cos(bAng) * bRad, bAlt, sin(bAng) * bRad);
 
