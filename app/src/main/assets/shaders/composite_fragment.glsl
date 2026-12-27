@@ -139,7 +139,8 @@
                     vec2 lv = sampleUv - lCenter;
                     float ld = max(length(lv), 0.035);
                     float einstein = (0.012 + uAudio.x * 0.016) / (ld + 0.06);
-                    sampleUv = clamp(sampleUv - normalize(lv) * einstein, vec2(0.002), vec2(0.998));
+                    vec2 lDir = lv / max(length(lv), 0.0001);
+                    sampleUv = clamp(sampleUv - lDir * einstein, vec2(0.002), vec2(0.998));
                     shardEdge = exp(-abs(ld - 0.16 - beat * 0.04) * 42.0) * 0.55;
                 } else if (prMode >= 3.5) {
                     // 4: RAIN ON GLASS — sliding refractive droplets

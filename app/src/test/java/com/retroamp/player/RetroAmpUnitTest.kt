@@ -6,6 +6,7 @@ import com.retroamp.player.service.AudioEqController
 import com.retroamp.player.ui.ShaderLoader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -82,11 +83,10 @@ class RetroAmpUnitTest {
             File("app/src/main/assets/shaders")
         )
         val dir = candidates.firstOrNull { it.isDirectory }
-        if (dir != null) {
-            for (name in shaderNames) {
-                val f = File(dir, name)
-                assertTrue("Missing shader asset: ${f.path}", f.isFile && f.length() > 0L)
-            }
+        assertNotNull("Shader assets directory not found in expected paths", dir)
+        for (name in shaderNames) {
+            val f = File(dir!!, name)
+            assertTrue("Missing shader asset: ${f.path}", f.isFile && f.length() > 0L)
         }
     }
 }
