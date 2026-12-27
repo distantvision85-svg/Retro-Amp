@@ -7,31 +7,38 @@ import kotlin.random.Random
 /**
  * Independent per-visualization customization profile.
  * Every one of the 18 visualizations stores its own theme-scape (5 tailored worlds each),
- * brightness, effect sizing (shrink/zoom), effect direction/pattern, color palette override,
- * beat reaction settings, and all 15 modular FX layers.
+ * brightness, saturation, neon engine settings, animated frame, effect sizing (shrink/zoom),
+ * direction/flow pattern, speed multiplier, color palette override, beat reaction settings,
+ * and all 15 modular FX layers.
  */
 data class VisPresetProfile(
-    val themeScape: Int = 0,         // 0..4 tailored world for this visualization
-    val brightnessScale: Float = 1.0f, // 0.55=DIM, 0.80=SOFT, 1.00=NORMAL, 1.25=BRIGHT, 1.55=VIVID
-    val effectSize: Float = 1.0f,    // 0.55=WIDE/SHRINK, 0.75=PULL BACK, 1.00=1:1, 1.35=ZOOM IN, 1.80=MACRO
-    val effectDirection: Int = 0,    // 0=FORWARD, 1=REVERSE, 2=CLOCKWISE, 3=COUNTER-CW, 4=PING-PONG, 5=RADIAL OUT, 6=RADIAL IN
-    val colorModeOverride: Int = -1, // -1=GLOBAL PALETTE, 0..9=per-preset palette override
-    val colorTransform: Int = 0,     // 0=OFF, 1=HUE DRIFT, 2=FREQ RGB, 3=SOLARIZE, 4=BEAT INVERT, 5=POSTERIZE 6, 6=HOLO FOIL
-    val symmetryMode: Int = 0,       // 0=OFF, 1=H-MIRROR, 2=V-MIRROR, 3=QUAD MIRROR, 4=KALEID 6x, 5=KALEID 8x, 6=KALEID 12x
-    val spaceWarpMode: Int = 1,      // 0=OFF, 1=PRESET WARP, 2=SPIRAL TWIST, 3=POLAR TUNNEL, 4=FISHEYE LENS, 5=LIQUID RIPPLE, 6=TILE 2x2, 7=TILE 3x3
-    val trailMode: Int = 2,          // 0=OFF (CRISP), 1=SUBTLE, 2=MEDIUM, 3=LIQUID, 4=SLIT-SCAN
-    val motionFxMode: Int = 0,       // 0=OFF, 1=BEAT ZOOM, 2=SLOW SPIN, 3=ZOOM + SPIN, 4=DOUBLE VISION
-    val spectrumOverlay: Int = 0,    // 0=OFF, 1=BOTTOM BARS, 2=MIRROR BARS, 3=EQ RING, 4=SUNBURST RAYS
-    val waveformOverlay: Int = 0,    // 0=OFF, 1=MONO SCOPE, 2=STEREO L/R, 3=LISSAJOUS XY
-    val energyOverlay: Int = 1,      // 0=OFF, 1=SHOCKWAVE RING, 2=LASER BEAMS, 3=LIGHTNING ARCS, 4=BEAT STROBE
-    val particlePhysics: Int = 0,    // 0=PRESET AUTO, 1=BEAT BURSTS, 2=VORTEX SWIRL, 3=WARP STREAKS, 4=GRAVITY RAIN, 5=RISING EMBERS
-    val simulationLayer: Int = 0,    // 0=OFF, 1=CHLADNI PLATE, 2=CYMATIC WAVES, 3=FLUID MARBLE, 4=FERROFLUID, 5=TURING CORAL
-    val patternOverlay: Int = 0,     // 0=OFF, 1=TOPO CONTOURS, 2=CAUSTICS WEB, 3=STAINED GLASS, 4=MOIRE LATTICE, 5=LED DOT GRID
-    val glowMode: Int = 1,           // 0=OFF, 1=SOFT BLOOM, 2=HEAVY BLOOM, 3=GOD RAYS, 4=ZOOM BLUR
-    val prismLensMode: Int = 1,      // 0=OFF, 1=RGB SPLIT, 2=SHATTER PRISM, 3=GRAVITY LENS, 4=RAIN ON GLASS
-    val retroDisplayMode: Int = 0,   // 0=PRESET AUTO, 1=OFF, 2=CRT SCANLINES, 3=PHOSPHOR GRILLE, 4=VHS GLITCH, 5=PIXELATE 8-BIT, 6=ASCII GLYPHS, 7=HALFTONE DOTS, 8=NEON EDGES
-    val filmFramingMode: Int = 1,    // 0=OFF, 1=VIGNETTE, 2=FILM GRAIN, 3=VIGNETTE + GRAIN
-    val beatAmplitude: Float = 1.0f, // 0.0=OFF, 0.55=SUBTLE, 1.0=MED, 1.5=PUNCHY, 2.1=MAX
+    val themeScape: Int = 0,          // 0..4 tailored world for this visualization
+    val brightnessScale: Float = 1.0f,// 0.45..1.75 continuous brightness scale
+    val saturationScale: Float = 1.0f,// 0.40..1.80 continuous color saturation/vibrance
+    val effectSize: Float = 1.0f,     // 0.45..2.00 continuous shrink/zoom scale
+    val effectDirection: Int = 0,     // 0=FORWARD, 1=REVERSE, 2=CLOCKWISE, 3=COUNTER-CW, 4=PING-PONG, 5=RADIAL OUT, 6=RADIAL IN
+    val speedMultiplier: Float = 1.0f,// 0.35..2.00 per-preset animation speed multiplier
+    val neonIntensity: Float = 0.0f,  // 0.00..1.50 dedicated neon tube glow boost
+    val neonEdgeMode: Int = 0,        // 0=OFF, 1=SUBTLE RIM, 2=ELECTRIC OUTLINE, 3=HYPER CYBER
+    val neonFlicker: Float = 0.0f,    // 0.00..1.00 vintage neon hum/flicker synced to audio
+    val animatedFrameMode: Int = 0,   // 0=OFF, 1=NEON PULSE, 2=CYBER HUD, 3=EQ BORDER, 4=PLASMA RING, 5=CRT BEZEL, 6=PRISM SHIMMER
+    val colorModeOverride: Int = -1,  // -1=GLOBAL PALETTE, 0..9=per-preset palette override
+    val colorTransform: Int = 0,      // 0=OFF, 1=HUE DRIFT, 2=FREQ RGB, 3=SOLARIZE, 4=BEAT INVERT, 5=POSTERIZE 6, 6=HOLO FOIL
+    val symmetryMode: Int = 0,        // 0=OFF, 1=H-MIRROR, 2=V-MIRROR, 3=QUAD MIRROR, 4=KALEID 6x, 5=KALEID 8x, 6=KALEID 12x
+    val spaceWarpMode: Int = 1,       // 0=OFF, 1=PRESET WARP, 2=SPIRAL TWIST, 3=POLAR TUNNEL, 4=FISHEYE LENS, 5=LIQUID RIPPLE, 6=TILE 2x2, 7=TILE 3x3
+    val trailMode: Int = 2,           // 0=OFF (CRISP), 1=SUBTLE, 2=MEDIUM, 3=LIQUID, 4=SLIT-SCAN
+    val motionFxMode: Int = 0,        // 0=OFF, 1=BEAT ZOOM, 2=SLOW SPIN, 3=ZOOM + SPIN, 4=DOUBLE VISION
+    val spectrumOverlay: Int = 0,     // 0=OFF, 1=BOTTOM BARS, 2=MIRROR BARS, 3=EQ RING, 4=SUNBURST RAYS
+    val waveformOverlay: Int = 0,     // 0=OFF, 1=MONO SCOPE, 2=STEREO L/R, 3=LISSAJOUS XY
+    val energyOverlay: Int = 1,       // 0=OFF, 1=SHOCKWAVE RING, 2=LASER BEAMS, 3=LIGHTNING ARCS, 4=BEAT STROBE
+    val particlePhysics: Int = 0,     // 0=PRESET AUTO, 1=BEAT BURSTS, 2=VORTEX SWIRL, 3=WARP STREAKS, 4=GRAVITY RAIN, 5=RISING EMBERS
+    val simulationLayer: Int = 0,     // 0=OFF, 1=CHLADNI PLATE, 2=CYMATIC WAVES, 3=FLUID MARBLE, 4=FERROFLUID, 5=TURING CORAL
+    val patternOverlay: Int = 0,      // 0=OFF, 1=TOPO CONTOURS, 2=CAUSTICS WEB, 3=STAINED GLASS, 4=MOIRE LATTICE, 5=LED DOT GRID
+    val glowMode: Int = 1,            // 0=OFF, 1=SOFT BLOOM, 2=HEAVY BLOOM, 3=GOD RAYS, 4=ZOOM BLUR
+    val prismLensMode: Int = 1,       // 0=OFF, 1=RGB SPLIT, 2=SHATTER PRISM, 3=GRAVITY LENS, 4=RAIN ON GLASS
+    val retroDisplayMode: Int = 0,    // 0=PRESET AUTO, 1=OFF, 2=CRT SCANLINES, 3=PHOSPHOR GRILLE, 4=VHS GLITCH, 5=PIXELATE 8-BIT, 6=ASCII GLYPHS, 7=HALFTONE DOTS, 8=NEON EDGES
+    val filmFramingMode: Int = 1,     // 0=OFF, 1=VIGNETTE, 2=FILM GRAIN, 3=VIGNETTE + GRAIN
+    val beatAmplitude: Float = 1.0f,  // 0.00..2.10 continuous beat reaction amplitude
     val beatMask: Int = VisCustomConfig.BEAT_ALL
 ) {
     fun trailMultiplier(): Float = when (trailMode) {
@@ -43,12 +50,36 @@ data class VisPresetProfile(
         else -> 1.0f
     }
 
+    /**
+     * Estimates relative GPU fragment cost for live HUD feedback (0=LOW, 1=MED, 2=HIGH).
+     */
+    fun gpuLoadLevel(presetIndex: Int): Int {
+        var score = if (presetIndex == 15) 3 else if (presetIndex in listOf(12, 14, 16, 17)) 2 else 1
+        if (glowMode >= 2) score += 1
+        if (prismLensMode >= 2) score += 1
+        if (retroDisplayMode >= 6) score += 1
+        if (simulationLayer != 0) score += 1
+        if (neonEdgeMode >= 2) score += 1
+        if (animatedFrameMode != 0) score += 0 // lightweight perimeter pass
+        return when {
+            score >= 5 -> 2
+            score >= 3 -> 1
+            else -> 0
+        }
+    }
+
     fun activeCustomCount(): Int {
         var count = 0
         if (themeScape != 0) count++
-        if (abs(brightnessScale - 1.0f) > 0.05f) count++
-        if (abs(effectSize - 1.0f) > 0.05f) count++
+        if (abs(brightnessScale - 1.0f) > 0.04f) count++
+        if (abs(saturationScale - 1.0f) > 0.04f) count++
+        if (abs(effectSize - 1.0f) > 0.04f) count++
         if (effectDirection != 0) count++
+        if (abs(speedMultiplier - 1.0f) > 0.04f) count++
+        if (neonIntensity > 0.04f) count++
+        if (neonEdgeMode != 0) count++
+        if (neonFlicker > 0.04f) count++
+        if (animatedFrameMode != 0) count++
         if (colorModeOverride >= 0) count++
         if (colorTransform != 0) count++
         if (symmetryMode != 0) count++
@@ -65,7 +96,7 @@ data class VisPresetProfile(
         if (prismLensMode != 1) count++
         if (retroDisplayMode != 0) count++
         if (filmFramingMode != 1) count++
-        if (abs(beatAmplitude - 1.0f) > 0.05f) count++
+        if (abs(beatAmplitude - 1.0f) > 0.04f) count++
         if ((beatMask and VisCustomConfig.BEAT_ALL) != VisCustomConfig.BEAT_ALL) count++
         return count
     }
@@ -73,8 +104,14 @@ data class VisPresetProfile(
     fun toJsonObject(): JSONObject = JSONObject().apply {
         put("ts", themeScape)
         put("br", brightnessScale.toDouble())
+        put("sat", saturationScale.toDouble())
         put("sz", effectSize.toDouble())
         put("dr", effectDirection)
+        put("spd", speedMultiplier.toDouble())
+        put("ni", neonIntensity.toDouble())
+        put("ne", neonEdgeMode)
+        put("nf", neonFlicker.toDouble())
+        put("af", animatedFrameMode)
         put("cm", colorModeOverride)
         put("ct", colorTransform)
         put("sym", symmetryMode)
@@ -100,8 +137,14 @@ data class VisPresetProfile(
             VisPresetProfile(
                 themeScape = o.optInt("ts", fallback.themeScape).coerceIn(0, 4),
                 brightnessScale = o.optDouble("br", fallback.brightnessScale.toDouble()).toFloat().coerceIn(0.45f, 1.75f),
+                saturationScale = o.optDouble("sat", fallback.saturationScale.toDouble()).toFloat().coerceIn(0.40f, 1.80f),
                 effectSize = o.optDouble("sz", fallback.effectSize.toDouble()).toFloat().coerceIn(0.45f, 2.0f),
                 effectDirection = o.optInt("dr", fallback.effectDirection).coerceIn(0, VisCustomConfig.effectDirectionOptions.lastIndex),
+                speedMultiplier = o.optDouble("spd", fallback.speedMultiplier.toDouble()).toFloat().coerceIn(0.35f, 2.0f),
+                neonIntensity = o.optDouble("ni", fallback.neonIntensity.toDouble()).toFloat().coerceIn(0.0f, 1.50f),
+                neonEdgeMode = o.optInt("ne", fallback.neonEdgeMode).coerceIn(0, VisCustomConfig.neonEdgeOptions.lastIndex),
+                neonFlicker = o.optDouble("nf", fallback.neonFlicker.toDouble()).toFloat().coerceIn(0.0f, 1.0f),
+                animatedFrameMode = o.optInt("af", fallback.animatedFrameMode).coerceIn(0, VisCustomConfig.animatedFrameOptions.lastIndex),
                 colorModeOverride = o.optInt("cm", fallback.colorModeOverride).coerceIn(-1, 9),
                 colorTransform = o.optInt("ct", fallback.colorTransform).coerceIn(0, VisCustomConfig.colorTransformOptions.lastIndex),
                 symmetryMode = o.optInt("sym", fallback.symmetryMode).coerceIn(0, VisCustomConfig.symmetryOptions.lastIndex),
@@ -124,9 +167,15 @@ data class VisPresetProfile(
 
         fun randomMix(): VisPresetProfile = VisPresetProfile(
             themeScape = Random.nextInt(0, 5),
-            brightnessScale = VisCustomConfig.brightnessOptions[Random.nextInt(1, VisCustomConfig.brightnessOptions.size)].first,
-            effectSize = VisCustomConfig.effectSizeOptions[Random.nextInt(0, VisCustomConfig.effectSizeOptions.size)].first,
+            brightnessScale = (0.85f + Random.nextFloat() * 0.50f),
+            saturationScale = (0.90f + Random.nextFloat() * 0.55f),
+            effectSize = (0.65f + Random.nextFloat() * 0.90f),
             effectDirection = Random.nextInt(0, VisCustomConfig.effectDirectionOptions.size),
+            speedMultiplier = (0.75f + Random.nextFloat() * 0.65f),
+            neonIntensity = if (Random.nextFloat() < 0.55f) (0.25f + Random.nextFloat() * 0.85f) else 0.0f,
+            neonEdgeMode = if (Random.nextFloat() < 0.40f) Random.nextInt(1, VisCustomConfig.neonEdgeOptions.size) else 0,
+            neonFlicker = if (Random.nextFloat() < 0.30f) (0.15f + Random.nextFloat() * 0.50f) else 0.0f,
+            animatedFrameMode = if (Random.nextFloat() < 0.55f) Random.nextInt(1, VisCustomConfig.animatedFrameOptions.size) else 0,
             colorModeOverride = if (Random.nextFloat() < 0.35f) Random.nextInt(0, 10) else -1,
             colorTransform = if (Random.nextFloat() < 0.40f) Random.nextInt(1, VisCustomConfig.colorTransformOptions.size) else 0,
             symmetryMode = if (Random.nextFloat() < 0.40f) Random.nextInt(1, VisCustomConfig.symmetryOptions.size) else 0,
@@ -149,8 +198,8 @@ data class VisPresetProfile(
 
 /**
  * Modular mix-and-match OpenGL visualizer configuration with independent
- * per-visualization profiles (18 presets x 5 tailored theme-scapes = 90 worlds).
- * Top-level fields act as the fallback baseline for backward-compatible JSON loading.
+ * per-visualization profiles (18 presets x 5 tailored theme-scapes = 90 worlds)
+ * and adaptive GPU performance tiering.
  */
 data class VisCustomConfig(
     val colorTransform: Int = 0,
@@ -170,7 +219,8 @@ data class VisCustomConfig(
     val filmFramingMode: Int = 1,
     val beatAmplitude: Float = 1.0f,
     val beatTargetsByPreset: Map<Int, Int> = emptyMap(),
-    val profilesByPreset: Map<Int, VisPresetProfile> = emptyMap()
+    val profilesByPreset: Map<Int, VisPresetProfile> = emptyMap(),
+    val performanceMode: Int = 0 // 0=AUTO ADAPTIVE, 1=FAST (60 FPS), 2=BALANCED, 3=ULTRA HD
 ) {
     fun defaultProfile(): VisPresetProfile = VisPresetProfile(
         colorTransform = colorTransform,
@@ -288,7 +338,8 @@ data class VisCustomConfig(
     fun activeCustomCountFor(presetIndex: Int): Int = profileFor(presetIndex).activeCustomCount()
 
     fun toJson(): String = JSONObject().apply {
-        put("v", 2)
+        put("v", 3)
+        put("perf", performanceMode)
         put("ct", colorTransform)
         put("sym", symmetryMode)
         put("sw", spaceWarpMode)
@@ -318,6 +369,30 @@ data class VisCustomConfig(
     }.toString()
 
     companion object {
+        val performanceModeOptions = listOf(
+            "AUTO ADAPT",
+            "FAST 60FPS",
+            "BALANCED",
+            "ULTRA HD"
+        )
+
+        val neonEdgeOptions = listOf(
+            "OFF",
+            "SUBTLE RIM",
+            "ELECTRIC OUTLINE",
+            "HYPER CYBER"
+        )
+
+        val animatedFrameOptions = listOf(
+            "OFF",
+            "NEON PULSE",
+            "CYBER HUD",
+            "EQ BORDER",
+            "PLASMA RING",
+            "CRT BEZEL",
+            "PRISM SHIMMER"
+        )
+
         val brightnessOptions = listOf(
             0.55f to "DIM (55%)",
             0.80f to "SOFT (80%)",
@@ -345,49 +420,92 @@ data class VisCustomConfig(
         )
 
         /**
+         * Visual accent swatch pairs (start ARGB, end ARGB) for the 10 global Color Palettes.
+         */
+        val paletteSwatchColors: List<Pair<Long, Long>> = listOf(
+            0xFF00E5FFL to 0xFFFF2AD4L, // 0: Rainbow
+            0xFF00FF9CL to 0xFFFFD600L, // 1: Beat Shift
+            0xFFFF5500L to 0xFFFFD000L, // 2: Solar Fire
+            0xFF00D4FFL to 0xFF0055FFL, // 3: Ocean Ice
+            0xFF00FF66L to 0xFF008844L, // 4: Matrix Green
+            0xFFFF2A85L to 0xFF6B00FFL, // 5: Synthwave
+            0xFFFF9A00L to 0xFFFF1E6BL, // 6: Sunset Gold
+            0xFF9B4DFFL to 0xFF00F0FFL, // 7: Ultraviolet
+            0xFF00FFB8L to 0xFFFF00A8L, // 8: Hyper Cyber
+            0xFFE0E8FFL to 0xFF7080A0L  // 9: Monochrome Chrome
+        )
+
+        /**
          * 5 curated Theme-Scapes per visualization (18 presets x 5 = 90 tailored worlds).
          */
         val themeScapesByPreset: List<List<String>> = listOf(
-            // 0: HYPER TUNNEL
             listOf("CYBER NEON", "HYPERDRIVE BLUE", "CRIMSON CORE", "GOLDEN WARP", "QUANTUM MATRIX"),
-            // 1: LIQUID PLASMA
             listOf("ABYSSAL NEON", "MOLTEN MAGMA", "TOXIC MERCURY", "PEARL OPAL", "ROYAL AMETHYST"),
-            // 2: WARP STARFIELD
             listOf("DEEP GALAXY", "BLUE HYPERJUMP", "CRIMSON DRIFT", "EMERALD SECTOR", "GOLDEN QUASAR"),
-            // 3: INFERNO EQ
             listOf("SOLAR BLAZE", "BLUE PLASMA FIRE", "EMERALD WILDFIRE", "VIOLET HELLFIRE", "WHITE FORGE"),
-            // 4: KALEIDOSCOPE
             listOf("JEWEL MANDALA", "ROYAL GOLD", "CYBER PRISM", "EMERALD LOTUS", "ROSE QUARTZ"),
-            // 5: SYNTHWAVE GRID
             listOf("MIAMI SUNSET", "CYBER TOKYO", "GOLDEN OUTRUN", "MIDNIGHT ARCTIC", "CRIMSON HORIZON"),
-            // 6: BIO HELIX
             listOf("ABYSSAL TEAL", "CRIMSON PULSE", "GOLDEN GENOME", "ULTRAVIOLET LAB", "EMERALD SPORE"),
-            // 7: VORTEX SPIRAL
             listOf("COSMIC VORTEX", "SOLAR MAELSTROM", "ARCTIC CYCLONE", "VENOM SWIRL", "NEON SINGULARITY"),
-            // 8: SOLAR CORONA
             listOf("TOTAL ECLIPSE", "BLUE GIANT", "BLOOD MOON", "EMERALD FLARE", "BINARY GOLD"),
-            // 9: LASER MATRIX
             listOf("ARENA RAINBOW", "CLUB CYAN-PINK", "CRIMSON TACTICAL", "ACID GREEN", "GOLD STROBE"),
-            // 10: STEREO SCOPE
             listOf("EMERALD CRT", "AMBER PHOSPHOR", "ICE BLUE LAB", "MAGENTA VECTOR", "WHITE STUDIO"),
-            // 11: CYBER RAIN
             listOf("MATRIX GREEN", "NEON CYAN CITY", "CRIMSON BREACH", "AMBER TERMINAL", "VIOLET SYNTH"),
-            // 12: COSMIC NEBULA
             listOf("ORION QUASAR", "CARINA GOLD", "HORSEHEAD CRIMSON", "EMERALD PULSAR", "DEEP VOID ICE"),
-            // 13: ACID TRIP
             listOf("VELVET TIE-DYE", "ELECTRIC LIME", "SUNBURST PSYCH", "ARCTIC LIQUID", "INFRARED DREAM"),
-            // 14: OCEAN WAVES
             listOf("MOONLIT TIDE", "GOLDEN SUNSET", "TROPICAL LAGOON", "STORMY PACIFIC", "BIOLUMINESCENT"),
-            // 15: CLOUD ISLAND
             listOf("TROPICAL LAGOON", "SAKURA SHRINE", "VOLCANIC CALDERA", "GLACIER CITADEL", "GOLDEN SUNSET"),
-            // 16: AURORA FJORD
             listOf("ARCTIC EMERALD", "VIOLET STORM", "CRIMSON CORONA", "SOLAR GOLD", "GLACIAL CYAN"),
-            // 17: FRACTAL LOTUS
             listOf("ROYAL ORCHID", "GOLDEN TEMPLE", "JADE SANCTUARY", "CRYSTAL ICE", "CRIMSON BLOOM")
+        )
+
+        /**
+         * Curated 5-world accent gradient swatches for visual Theme-Scape chips.
+         */
+        val themeScapeSwatchesByPreset: List<List<Pair<Long, Long>>> = listOf(
+            // 0: HYPER TUNNEL
+            listOf(0xFF00E5FFL to 0xFFFF2AD4L, 0xFF0088FFL to 0xFF66F0FFL, 0xFFFF1E40L to 0xFFFF7A00L, 0xFFFFC400L to 0xFFFF6E00L, 0xFF00FF88L to 0xFF00C2FFL),
+            // 1: LIQUID PLASMA
+            listOf(0xFF00D4FFL to 0xFF7B2FFFL, 0xFFFF3D00L to 0xFFFFC107L, 0xFF00FF6AL to 0xFF00B8D4L, 0xFFE0F7FAL to 0xFFF8BBD0L, 0xFF9C27B0L to 0xFF3F51B5L),
+            // 2: WARP STARFIELD
+            listOf(0xFF2B4C9BL to 0xFF00E5FFL, 0xFF0066FFL to 0xFF80F0FFL, 0xFFB71C1CL to 0xFFFF5252L, 0xFF00796BL to 0xFF64FFDAL, 0xFFFF8F00L to 0xFFFFE57FL),
+            // 3: INFERNO EQ
+            listOf(0xFFFF3D00L to 0xFFFFD600L, 0xFF0080FFL to 0xFF66FFFFL, 0xFF00C853L to 0xFFB9F6CAL, 0xFF8E24AAL to 0xFFFF4081L, 0xFFCFD8DCL to 0xFFFFFFFFL),
+            // 4: KALEIDOSCOPE
+            listOf(0xFF8E24AAL to 0xFF00E5FFL, 0xFFFFB300L to 0xFFFFE082L, 0xFF00E5FFL to 0xFFFF00A8L, 0xFF00C853L to 0xFF1DE9B6L, 0xFFF06292L to 0xFFF8BBD0L),
+            // 5: SYNTHWAVE GRID
+            listOf(0xFFFF1E8AL to 0xFFFFB800L, 0xFF00F5C4L to 0xFFFF1E8AL, 0xFFFF6D00L to 0xFFFFEA00L, 0xFF00D4FFL to 0xFF448AFFL, 0xFFD50000L to 0xFFFF5252L),
+            // 6: BIO HELIX
+            listOf(0xFF00E5B0L to 0xFFFF2A85L, 0xFFFF1744L to 0xFFFF8A80L, 0xFFFFB300L to 0xFFFFF176L, 0xFF7C4DFFL to 0xFF00E5FFL, 0xFF00E676L to 0xFF69F0AEL),
+            // 7: VORTEX SPIRAL
+            listOf(0xFF6A1B9AL to 0xFF00E5FFL, 0xFFFF6D00L to 0xFFFFD600L, 0xFF0288D1L to 0xFF80DEEAL, 0xFF00C853L to 0xFFAEEA00L, 0xFFFF00A8L to 0xFF00F0FFL),
+            // 8: SOLAR CORONA
+            listOf(0xFFFF6D00L to 0xFFFFD54FL, 0xFF0091EAL to 0xFF80D8FFL, 0xFFB71C1CL to 0xFFFF5252L, 0xFF00C853L to 0xFF64FFDAL, 0xFFFFAB00L to 0xFFFFF59DL),
+            // 9: LASER MATRIX
+            listOf(0xFF00E5FFL to 0xFFFF2AD4L, 0xFF00F0FFL to 0xFFFF1E8AL, 0xFFFF1744L to 0xFFFF6E40L, 0xFF76FF03L to 0xFF00E676L, 0xFFFFD600L to 0xFFFFAB00L),
+            // 10: STEREO SCOPE
+            listOf(0xFF00E676L to 0xFF69F0AEL, 0xFFFF9100L to 0xFFFFD180L, 0xFF00B0FFL to 0xFF80D8FFL, 0xFFFF00A8L to 0xFFFF80ABL, 0xFFB0BEC5L to 0xFFFFFFFFL),
+            // 11: CYBER RAIN
+            listOf(0xFF00E676L to 0xFF00C853L, 0xFF00E5FFL to 0xFF2979FFL, 0xFFFF1744L to 0xFFD50000L, 0xFFFF9100L to 0xFFFFD600L, 0xFFAA00FFL to 0xFF00E5FFL),
+            // 12: COSMIC NEBULA
+            listOf(0xFF7C4DFFL to 0xFF00E5FFL, 0xFFFF8F00L to 0xFF40C4FFL, 0xFFD50032L to 0xFFFF6D00L, 0xFF00E676L to 0xFF18FFFFL, 0xFF1E88E5L to 0xFFB3E5FCL),
+            // 13: ACID TRIP
+            listOf(0xFF8E24AAL to 0xFFFF00A8L, 0xFF76FF03L to 0xFF00E5FFL, 0xFFFF6D00L to 0xFFFFEA00L, 0xFF00E5FFL to 0xFFE0F7FAL, 0xFFFF1744L to 0xFFFF9100L),
+            // 14: OCEAN WAVES
+            listOf(0xFF0D47A1L to 0xFF80DEEAL, 0xFFD84315L to 0xFFFFCA28L, 0xFF00838FL to 0xFF4DD0E1L, 0xFF37474FL to 0xFF90A4AEL, 0xFF006064L to 0xFF18FFFFL),
+            // 15: CLOUD ISLAND
+            listOf(0xFF00B8D4L to 0xFF66BB6AL, 0xFFAD1457L to 0xFFF48FB1L, 0xFF4E1111L to 0xFFFF6D00L, 0xFF0277BDL to 0xFFB3E5FCL, 0xFF6A1B9AL to 0xFFFF9800L),
+            // 16: AURORA FJORD
+            listOf(0xFF00E676L to 0xFF7C4DFFL, 0xFF7C4DFFL to 0xFFFF4081L, 0xFFFF1744L to 0xFFFF8A65L, 0xFFFFD600L to 0xFF00E676L, 0xFF00E5FFL to 0xFF448AFFL),
+            // 17: FRACTAL LOTUS
+            listOf(0xFFAB47BCL to 0xFFFFCA28L, 0xFFFF8F00L to 0xFFFFF59DL, 0xFF00BFA5L to 0xFF69F0AEL, 0xFF29B6F6L to 0xFFE1F5FEL, 0xFFC62828L to 0xFFFF8A80L)
         )
 
         fun themeScapesFor(presetIndex: Int): List<String> =
             themeScapesByPreset[presetIndex.coerceIn(0, themeScapesByPreset.lastIndex)]
+
+        fun themeScapeSwatchesFor(presetIndex: Int): List<Pair<Long, Long>> =
+            themeScapeSwatchesByPreset[presetIndex.coerceIn(0, themeScapeSwatchesByPreset.lastIndex)]
 
         val colorTransformOptions = listOf("OFF", "HUE DRIFT", "FREQ RGB", "SOLARIZE", "BEAT INVERT", "POSTERIZE 6", "HOLO FOIL")
         val symmetryOptions = listOf("OFF", "H-MIRROR", "V-MIRROR", "QUAD MIRROR", "KALEID 6x", "KALEID 8x", "KALEID 12x")
@@ -451,6 +569,7 @@ data class VisCustomConfig(
                     retroDisplayMode = o.optInt("ret", 0).coerceIn(0, retroDisplayOptions.lastIndex),
                     filmFramingMode = o.optInt("fm", 1).coerceIn(0, filmFramingOptions.lastIndex),
                     beatAmplitude = o.optDouble("ba", 1.0).toFloat().coerceIn(0.0f, 2.2f),
+                    performanceMode = o.optInt("perf", 0).coerceIn(0, performanceModeOptions.lastIndex),
                     beatTargetsByPreset = buildMap {
                         val bm = o.optJSONObject("bm")
                         if (bm != null) {

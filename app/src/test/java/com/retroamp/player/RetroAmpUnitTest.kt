@@ -135,5 +135,27 @@ class RetroAmpUnitTest {
         val copied = updated.copyProfileToAll(15, 18)
         assertEquals(2, copied.profileFor(0).themeScape)
         assertEquals(1.35f, copied.profileFor(17).effectSize, 0.001f)
+
+        assertEquals(18, VisCustomConfig.themeScapeSwatchesByPreset.size)
+        for (i in 0 until 18) {
+            assertEquals(5, VisCustomConfig.themeScapeSwatchesFor(i).size)
+        }
+        val neonCfg = updated
+            .copy(performanceMode = 1)
+            .updateProfile(14) {
+                it.copy(
+                    neonIntensity = 1.15f,
+                    neonEdgeMode = 2,
+                    neonFlicker = 0.35f,
+                    saturationScale = 1.40f,
+                    animatedFrameMode = 3,
+                    speedMultiplier = 1.25f
+                )
+            }
+        assertEquals(1, neonCfg.performanceMode)
+        assertEquals(1.15f, neonCfg.profileFor(14).neonIntensity, 0.001f)
+        assertEquals(2, neonCfg.profileFor(14).neonEdgeMode)
+        assertEquals(3, neonCfg.profileFor(14).animatedFrameMode)
+        assertTrue(neonCfg.profileFor(15).gpuLoadLevel(15) in 0..2)
     }
 }

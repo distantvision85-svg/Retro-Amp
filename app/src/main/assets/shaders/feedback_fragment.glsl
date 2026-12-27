@@ -18,6 +18,7 @@
             uniform vec4 uFxA;       // x=symmetry, y=spaceWarp, z=trailMode, w=simulationLayer
             uniform vec4 uBeatFx;    // x=beatAmp, y=beatMask(0..63), z=effBaseBeat, w=effColorBeat
             uniform vec4 uSceneFx;   // x=effectSize, y=effectDirection, z=themeScape(0..4), w=brightnessScale
+            uniform float uPerfQuality; // 0.0=FAST, 0.5=BALANCED, 1.0=ULTRA
 
             const float PI = 3.14159265;
             const float TAU = 6.28318530;
@@ -585,7 +586,7 @@
 
                 vec3 oc = ro - vec3(0.0, bob, 0.0);
                 float bProj = dot(oc, rd);
-                float cSphere = dot(oc, oc) - 2.35 * 2.35;
+                float cSphere = dot(oc, oc) - 2.18 * 2.18;
                 float disc = bProj * bProj - cSphere;
 
                 float hitT = 100.0;
@@ -594,19 +595,22 @@
 
                 if (disc > 0.0) {
                     float tStart = max(0.2, -bProj - sqrt(disc));
-                    float tEnd = min(9.0, -bProj + sqrt(disc));
+                    float tEnd = min(8.4, -bProj + sqrt(disc));
                     float tm = tStart;
-                    for (int i = 0; i < 40; i++) {
+                    float minStep = mix(0.036, 0.025, clamp(uPerfQuality, 0.0, 1.0));
+                    float hitEps = mix(0.012, 0.008, clamp(uPerfQuality, 0.0, 1.0));
+                    for (int i = 0; i < 36; i++) {
+                        if (uPerfQuality < 0.35 && i >= 26) break;
                         vec3 pos = ro + rd * tm;
                         vec3 q = pos - vec3(0.0, bob, 0.0);
                         vec2 h = ciIslandMap(q, t, bass);
-                        if (h.x < 0.008) {
+                        if (h.x < hitEps) {
                             hitT = tm;
                             hitId = h.y;
                             hitPos = q;
                             break;
                         }
-                        tm += max(h.x * 0.78, 0.025);
+                        tm += max(h.x * 0.82, minStep);
                         if (tm > tEnd) break;
                     }
                 }

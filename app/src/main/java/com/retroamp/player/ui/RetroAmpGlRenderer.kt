@@ -118,6 +118,7 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
     private var fbFxALoc = -1
     private var fbBeatFxLoc = -1
     private var fbSceneFxLoc = -1
+    private var fbPerfLoc = -1
 
     // Cached uniform/attribute locations — Pass 2 (Composite)
     private var cpPosLoc = -1
@@ -134,11 +135,28 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
     private var cpFx2Loc = -1
     private var cpFx3Loc = -1
     private var cpSceneFxLoc = -1
+    private var cpNeonFxLoc = -1
+    private var cpFrameFxLoc = -1
 
     private var lastFrameNs: Long = System.nanoTime()
     private var animTimeSec: Float = 0f
     private var beatHue: Float = 0f
     private var lastBeatPulse: Float = 0f
+
+    // Smooth parameter interpolation (zero snapping when dragging sliders)
+    private var smoothBrt: Float = 1.0f
+    private var smoothSize: Float = 1.0f
+    private var smoothNeon: Float = 0.0f
+    private var smoothFlicker: Float = 0.0f
+    private var smoothSat: Float = 1.0f
+    private var smoothSpeed: Float = 1.0f
+
+    // Live FPS telemetry & adaptive FBO resolution scaling
+    private var emaFrameMs: Float = 16.6f
+    private var fpsAccumSec: Float = 0f
+    private var fpsFrames: Int = 0
+    private var currentFboCap: Int = 760
+    private var adaptCooldownSec: Float = 0f
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         // Reset stale handles from any previous EGL context before reallocating
@@ -201,6 +219,7 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
             fbFxALoc = GLES20.glGetUniformLocation(feedbackProgram, "uFxA")
             fbBeatFxLoc = GLES20.glGetUniformLocation(feedbackProgram, "uBeatFx")
             fbSceneFxLoc = GLES20.glGetUniformLocation(feedbackProgram, "uSceneFx")
+            fbPerfLoc = GLES20.glGetUniformLocation(feedbackProgram, "uPerfQuality")
         }
 
         if (compositeProgram != 0) {
@@ -218,6 +237,8 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
             cpFx2Loc = GLES20.glGetUniformLocation(compositeProgram, "uFx2")
             cpFx3Loc = GLES20.glGetUniformLocation(compositeProgram, "uFx3")
             cpSceneFxLoc = GLES20.glGetUniformLocation(compositeProgram, "uSceneFx")
+            cpNeonFxLoc = GLES20.glGetUniformLocation(compositeProgram, "uNeonFx")
+            cpFrameFxLoc = GLES20.glGetUniformLocation(compositeProgram, "uFrameFx")
         }
 
         if (particleProgram != 0) {
@@ -241,13 +262,9 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
         viewWidth = max(1, width)
         viewHeight = max(1, height)
 
-        // High-definition FBO cap (up to 1080px) for razor-sharp geometric lines & fine detail
-        val maxDim = 1080f
-        val scale = min(1f, maxDim / max(viewWidth, viewHeight).toFloat())
-        fboWidth = max(256, (viewWidth * scale).toInt())
-        fboHeight = max(256, (viewHeight * scale).toInt())
-
-        initPingPongFbos(fboWidth, fboHeight)
+        val targetCap = targetFboCapFor(customConfig.performanceMode, activePreset)
+        currentFboCap = targetCap
+        applyFboCap(targetCap)
     }
 
     override fun onDrawFrame(gl: GL10?) {
@@ -288,14 +305,61 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
         val treble: Float
         val beat: Float
 
-        val spd = speedScale.coerceIn(0.4f, 2.0f)
+        // Live FPS telemetry & adaptive FBO streamlining
+        val frameMs = realDt * 1000f
+        emaFrameMs = emaFrameMs * 0.90f + frameMs * 0.10f
+        fpsAccumSec += realDt
+        fpsFrames++
+        if (fpsAccumSec >= 0.45f) {
+            latestFps = (fpsFrames / fpsAccumSec).toInt().coerceIn(1, 120)
+            fpsAccumSec = 0f
+            fpsFrames = 0
+        }
+
         val cfg = customConfig
         val profile = cfg.profileFor(activePreset)
-        val brt = (brightness.coerceIn(0.5f, 1.6f) * profile.brightnessScale.coerceIn(0.45f, 1.75f)).coerceIn(0.35f, 1.90f)
+        val perfMode = cfg.performanceMode.coerceIn(0, VisCustomConfig.performanceModeOptions.lastIndex)
+        adaptCooldownSec = (adaptCooldownSec - realDt).coerceAtLeast(0f)
+        val desiredCap = targetFboCapFor(perfMode, activePreset)
+        val adaptiveCap = if (perfMode == 0) {
+            when {
+                emaFrameMs > 21.5f && currentFboCap > 520 -> 520
+                emaFrameMs < 14.0f && currentFboCap < desiredCap -> desiredCap
+                else -> currentFboCap.coerceAtMost(desiredCap)
+            }
+        } else {
+            desiredCap
+        }
+        if (adaptiveCap != currentFboCap && adaptCooldownSec <= 0f && viewWidth > 1 && viewHeight > 1) {
+            currentFboCap = adaptiveCap
+            applyFboCap(adaptiveCap)
+            adaptCooldownSec = 1.4f
+        }
+        val perfQuality = when (perfMode) {
+            1 -> 0.0f
+            2 -> 0.55f
+            3 -> 1.0f
+            else -> if (currentFboCap <= 560) 0.25f else 0.75f
+        }
+
+        // Smooth parameter lerping (~180ms glide) so sliders & theme changes never pop
+        val lerpA = (realDt * 11f).coerceIn(0.08f, 1.0f)
+        val targetBrt = (brightness.coerceIn(0.5f, 1.6f) * profile.brightnessScale.coerceIn(0.45f, 1.75f)).coerceIn(0.35f, 1.90f)
+        val targetSize = profile.effectSize.coerceIn(0.45f, 2.0f)
+        val targetSpeed = (speedScale.coerceIn(0.4f, 2.0f) * profile.speedMultiplier.coerceIn(0.35f, 2.0f)).coerceIn(0.20f, 3.0f)
+        smoothBrt += (targetBrt - smoothBrt) * lerpA
+        smoothSize += (targetSize - smoothSize) * lerpA
+        smoothNeon += (profile.neonIntensity.coerceIn(0.0f, 1.50f) - smoothNeon) * lerpA
+        smoothFlicker += (profile.neonFlicker.coerceIn(0.0f, 1.0f) - smoothFlicker) * lerpA
+        smoothSat += (profile.saturationScale.coerceIn(0.40f, 1.80f) - smoothSat) * lerpA
+        smoothSpeed += (targetSpeed - smoothSpeed) * lerpA
+
+        val spd = smoothSpeed
+        val brt = smoothBrt
         val trl = trailLevel.coerceIn(0.7f, 1.15f)
         val cMode = if (profile.colorModeOverride >= 0) profile.colorModeOverride.coerceIn(0, 9) else colorMode.coerceIn(0, 9)
         val effTrail = if (profile.trailMode != 2) profile.trailMultiplier() else trl
-        val effSize = profile.effectSize.coerceIn(0.45f, 2.0f)
+        val effSize = smoothSize
         val effDir = profile.effectDirection.coerceIn(0, VisCustomConfig.effectDirectionOptions.lastIndex)
         val effScape = profile.themeScape.coerceIn(0, 4)
 
@@ -386,6 +450,9 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
                 profile.brightnessScale.coerceIn(0.45f, 1.75f)
             )
         }
+        if (fbPerfLoc >= 0) {
+            GLES20.glUniform1f(fbPerfLoc, perfQuality)
+        }
 
         drawQuad(fbPosLoc, fbUvLoc)
 
@@ -394,7 +461,12 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
         // ============================================================
         val pMode = particleMode.coerceIn(0, 2)
         if (particleProgram != 0 && pMode > 0) {
-            val activeCount = if (pMode == 2) maxParticles else 240
+            val baseCount = if (pMode == 2) maxParticles else 240
+            val activeCount = when {
+                perfMode == 1 || currentFboCap <= 540 -> min(baseCount, 140)
+                perfMode == 2 || perfMode == 0 -> min(baseCount, 240)
+                else -> baseCount
+            }
             stepAndDrawParticles(realDt, effParticleBass, mid, treble, effParticleBeat, tx, ty, vis3dMode, activePreset, spd, cMode, beatHue, activeCount, profile.particlePhysics, effDir)
         }
 
@@ -447,6 +519,24 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
                 effDir.toFloat(),
                 effScape.toFloat(),
                 profile.brightnessScale.coerceIn(0.45f, 1.75f)
+            )
+        }
+        if (cpNeonFxLoc >= 0) {
+            GLES20.glUniform4f(
+                cpNeonFxLoc,
+                smoothNeon,
+                profile.neonEdgeMode.toFloat(),
+                smoothFlicker,
+                smoothSat
+            )
+        }
+        if (cpFrameFxLoc >= 0) {
+            GLES20.glUniform4f(
+                cpFrameFxLoc,
+                profile.animatedFrameMode.toFloat(),
+                perfQuality,
+                beatAmp,
+                0.0f
             )
         }
 
@@ -849,7 +939,26 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
         return prog
     }
 
+    private fun targetFboCapFor(perfMode: Int, preset: Int): Int = when (perfMode) {
+        1 -> 540
+        2 -> 720
+        3 -> 1080
+        else -> if (preset == 15) 640 else 800
+    }
+
+    private fun applyFboCap(maxDimPx: Int) {
+        val scale = min(1f, maxDimPx.toFloat() / max(viewWidth, viewHeight).toFloat())
+        val nextW = max(256, (viewWidth * scale).toInt())
+        val nextH = max(256, (viewHeight * scale).toInt())
+        if (nextW != fboWidth || nextH != fboHeight || fboIds[0] == 0) {
+            fboWidth = nextW
+            fboHeight = nextH
+            initPingPongFbos(fboWidth, fboHeight)
+        }
+    }
+
     companion object {
         private const val TAG = "RetroAmpGlRenderer"
+        @Volatile var latestFps: Int = 60
     }
 }

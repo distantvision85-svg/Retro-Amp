@@ -17,6 +17,8 @@
             uniform vec4 uFx2;       // x=energyOverlay, y=patternOverlay, z=glowMode, w=prismLens
             uniform vec4 uFx3;       // x=retroDisplay, y=filmFraming, z=beatAmp, w=beatMask(0..63)
             uniform vec4 uSceneFx;   // x=effectSize, y=effectDirection, z=themeScape(0..4), w=brightnessScale
+            uniform vec4 uNeonFx;    // x=neonIntensity, y=neonEdgeMode, z=neonFlicker, w=saturationScale
+            uniform vec4 uFrameFx;   // x=animatedFrameMode(0..6), y=perfQuality, z=beatAmp, w=reserved
 
             float visLuma(vec3 c) {
                 return dot(c, vec3(0.299, 0.587, 0.114));
@@ -431,6 +433,49 @@
                     col += vec3(grain);
                 }
 
+                // === DEDICATED NEON ENGINE (Saturation, Tube Glow, Neon Outlines, Flicker) ===
+                float satScale = clamp(uNeonFx.w, 0.40, 1.85);
+                if (abs(satScale - 1.0) > 0.02) {
+                    float lSat = visLuma(col);
+                    col = max(mix(vec3(lSat), col, satScale), vec3(0.0));
+                }
+
+                float neonBoost = clamp(uNeonFx.x, 0.0, 1.50);
+                if (neonBoost > 0.02) {
+                    float nLum = visLuma(col);
+                    float midGlow = smoothstep(0.14, 0.72, nLum);
+                    vec3 satCol = max(col - vec3(nLum * 0.35), vec3(0.0));
+                    col += (satCol * 0.95 + col * 0.38) * midGlow * neonBoost * (0.85 + beat * 0.30);
+                }
+
+                float neonEdge = uNeonFx.y;
+                if (neonEdge > 0.5) {
+                    vec3 nL = texture2D(uSceneTex, clamp(sampleUv - vec2(px.x * 1.8, 0.0), 0.0, 1.0)).rgb;
+                    vec3 nR = texture2D(uSceneTex, clamp(sampleUv + vec2(px.x * 1.8, 0.0), 0.0, 1.0)).rgb;
+                    vec3 nD = texture2D(uSceneTex, clamp(sampleUv - vec2(0.0, px.y * 1.8), 0.0, 1.0)).rgb;
+                    vec3 nU = texture2D(uSceneTex, clamp(sampleUv + vec2(0.0, px.y * 1.8), 0.0, 1.0)).rgb;
+                    float nEdge = length(nR - nL) + length(nU - nD);
+                    vec3 edgeTint = mix(normalize(col + vec3(0.08)), fxHsv2Rgb(vec3(fract(uVisParams.w + vUv.x * 0.35 + uTime * 0.06), 0.92, 1.0)), 0.45);
+                    if (neonEdge < 1.5) {
+                        // 1: SUBTLE RIM
+                        col += edgeTint * nEdge * (0.65 + beat * 0.25);
+                    } else if (neonEdge < 2.5) {
+                        // 2: ELECTRIC OUTLINE
+                        col = col * 0.72 + edgeTint * nEdge * (1.45 + beat * 0.40);
+                    } else {
+                        // 3: HYPER CYBER
+                        col = col * 0.30 + edgeTint * nEdge * (2.25 + beat * 0.55);
+                    }
+                }
+
+                float neonFlick = clamp(uNeonFx.z, 0.0, 1.0);
+                if (neonFlick > 0.02) {
+                    float buzz = 0.88 + 0.12 * sin(uTime * 52.0 + sin(uTime * 19.0) * 3.0);
+                    float dropPulse = step(0.06, fract(sin(floor(uTime * 16.0) * 91.7) * 43758.5453));
+                    float flickMul = mix(1.0, buzz * mix(0.68, 1.08, dropPulse), neonFlick * (0.65 + uAudio.z * 0.35));
+                    col *= flickMul;
+                }
+
                 // Anti-whiteout exposure control + smooth Reinhard soft shoulder tone-mapping
                 col = max(col, vec3(0.0));
                 float expGain = clamp(uVisParams.x, 0.40, 1.85) * 0.98;
@@ -438,6 +483,65 @@
                 col = col / (vec3(1.0) + col * 0.85);
                 col = clamp(col, 0.0, 1.0);
                 col = pow(max(col, vec3(0.0001)), vec3(1.06));
+
+                // === 6 BEAT-REACTIVE ANIMATED FRAMES (Native Resolution Crisp Perimeter) ===
+                float frameMode = uFrameFx.x;
+                if (frameMode > 0.5) {
+                    vec2 edgeDist = min(vUv, 1.0 - vUv);
+                    float minE = min(edgeDist.x, edgeDist.y);
+                    float aspectF = uRes.x / max(uRes.y, 1.0);
+                    vec2 edgeAspect = vec2(edgeDist.x * aspectF, edgeDist.y);
+                    float borderD = min(edgeAspect.x, edgeAspect.y);
+                    float perimAng = atan(vUv.y - 0.5, vUv.x - 0.5);
+
+                    if (frameMode < 1.5) {
+                        // 1: NEON PULSE FRAME
+                        float outerLine = exp(-abs(borderD - 0.016) * 240.0);
+                        float innerLine = exp(-abs(borderD - (0.036 + uAudio.x * 0.008)) * 210.0);
+                        float glow = exp(-borderD * 34.0) * (0.28 + beat * 0.36);
+                        vec3 fCol = fxHsv2Rgb(vec3(fract(uVisParams.w + perimAng * 0.159 + uTime * 0.08), 0.92, 1.0));
+                        col += fCol * (outerLine * (0.95 + beat * 0.35) + innerLine * 0.65 + glow);
+                    } else if (frameMode < 2.5) {
+                        // 2: CYBER HUD CORNERS
+                        vec2 corner = max(abs(vUv - 0.5) - vec2(0.36, 0.34), vec2(0.0));
+                        float inCorner = step(0.001, corner.x) * step(0.001, corner.y);
+                        float bracket = exp(-abs(borderD - 0.022) * 280.0) * inCorner;
+                        float tickX = step(0.76, fract(vUv.x * 24.0 + uTime * 0.5)) * exp(-abs(edgeDist.y - 0.018) * 260.0);
+                        float scanBar = exp(-abs(vUv.x - fract(uTime * 0.25)) * 28.0) * exp(-borderD * 65.0);
+                        vec3 hudCol = mix(vec3(0.06, 0.94, 0.88), vec3(1.0, 0.78, 0.18), beat * 0.7);
+                        col += hudCol * (bracket * (1.0 + beat * 0.4) + tickX * 0.45 + scanBar * 0.65);
+                    } else if (frameMode < 3.5) {
+                        // 3: EQ BORDER (Live 64-band spectrum wrapping top & bottom edges)
+                        float eqSpec = texture2D(uAudioTex, vec2(abs(vUv.x * 2.0 - 1.0), 0.5)).r;
+                        float barH = 0.014 + eqSpec * (0.065 + ovBeat * 0.025);
+                        float segMask = step(0.18, fract(vUv.x * 48.0));
+                        float inBar = smoothstep(barH + 0.004, barH - 0.004, edgeDist.y) * segMask;
+                        vec3 eqCol = fxHsv2Rgb(vec3(fract(0.52 - eqSpec * 0.42 + uTime * 0.03), 0.92, 1.0));
+                        col = mix(col, max(col, eqCol * 1.15), inBar * 0.88);
+                        col += eqCol * exp(-abs(edgeDist.y - barH) * 180.0) * 0.45;
+                    } else if (frameMode < 4.5) {
+                        // 4: PLASMA RING
+                        float wave = 0.024 + 0.010 * sin(perimAng * 8.0 + uTime * 3.4) + 0.006 * cos(perimAng * 14.0 - uTime * 2.5);
+                        float ribbon = exp(-abs(borderD - wave) * 140.0);
+                        float halo = exp(-borderD * 28.0) * 0.24;
+                        vec3 pCol = fxHsv2Rgb(vec3(fract(perimAng * 0.318 + uTime * 0.14 + uAudio.y * 0.2), 0.95, 1.0));
+                        col += pCol * (ribbon * (0.95 + beat * 0.35) + halo);
+                    } else if (frameMode < 5.5) {
+                        // 5: CRT BEZEL (Curved glass tube mask + corner specular sheen)
+                        vec2 q = abs(vUv - 0.5) * 2.0;
+                        float rSq = pow(q.x, 4.0) + pow(q.y, 4.0);
+                        float bezelMask = smoothstep(0.96, 0.86, rSq);
+                        float rimGlow = exp(-abs(rSq - 0.87) * 26.0) * (0.35 + uAudio.x * 0.25);
+                        col = col * bezelMask + vec3(0.28, 0.52, 0.64) * rimGlow;
+                    } else {
+                        // 6: PRISM SHIMMER
+                        float shBand = exp(-abs(borderD - 0.020) * 180.0) + exp(-borderD * 38.0) * 0.32;
+                        float pHue = fract(vUv.x * 0.8 + vUv.y * 0.6 + uTime * 0.16 + uTilt3d.x * 0.45);
+                        vec3 prCol = fxHsv2Rgb(vec3(pHue, 0.88, 1.0));
+                        col += prCol * shBand * (0.85 + uAudio.z * 0.35 + beat * 0.25);
+                    }
+                    col = clamp(col, 0.0, 1.0);
+                }
 
                 gl_FragColor = vec4(col, 1.0);
             }
