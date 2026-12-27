@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -150,6 +153,10 @@ fun PrefsDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
+                .fillMaxHeight(0.86f)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(vertical = 12.dp)
                 .background(RetroAmpColors.ChassisMid)
                 .retroAmpBevel(recessed = false)
                 .padding(6.dp)
@@ -178,6 +185,7 @@ fun PrefsDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .background(RetroAmpColors.ChassisDark)
                     .retroAmpBevel(recessed = true)
@@ -1062,6 +1070,7 @@ fun PrefsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     fontSize = 9.sp
                 )
+                Spacer(Modifier.height(24.dp))
             }
         }
     }
