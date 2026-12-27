@@ -571,4 +571,42 @@ object RetroAmpPrefs {
     fun clearSavedWasPlaying(context: Context) {
         prefs(context).edit().putBoolean("saved_was_playing", false).apply()
     }
+
+    fun getChatModerationEnabled(context: Context): Boolean =
+        prefs(context).getBoolean("chat_moderation_enabled", true)
+
+    fun setChatModerationEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean("chat_moderation_enabled", enabled).apply()
+    }
+
+    fun getChatInviteOnlyMode(context: Context): Boolean =
+        prefs(context).getBoolean("chat_invite_only_mode", false)
+
+    fun setChatInviteOnlyMode(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean("chat_invite_only_mode", enabled).apply()
+    }
+
+    fun getReportedMessageIds(context: Context): Set<String> =
+        prefs(context).getStringSet("chat_reported_msg_ids", emptySet())?.toSet() ?: emptySet()
+
+    fun addReportedMessageId(context: Context, msgId: Long) {
+        if (msgId <= 0L) return
+        val updated = getReportedMessageIds(context).toMutableSet()
+        updated.add(msgId.toString())
+        prefs(context).edit().putStringSet("chat_reported_msg_ids", updated).apply()
+    }
+
+    fun recordModerationReport(
+        context: Context,
+        targetHandle: String,
+        targetId: String,
+        room: String,
+        reason: String,
+        excerpt: String
+    ) {
+        val existing = prefs(context).getString("chat_moderation_reports_log", "") ?: ""
+        val entry = "${System.currentTimeMillis()}|$room|$targetHandle($targetId)|$reason|${excerpt.take(120)}"
+        val combined = (listOf(entry) + existing.lines().filter { it.isNotBlank() }).take(50).joinToString("\n")
+        prefs(context).edit().putString("chat_moderation_reports_log", combined).apply()
+    }
 }

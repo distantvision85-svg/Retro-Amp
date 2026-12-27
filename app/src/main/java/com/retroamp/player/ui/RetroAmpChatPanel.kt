@@ -37,12 +37,25 @@ import androidx.compose.ui.unit.sp
 import com.retroamp.player.data.ChatDmThread
 import com.retroamp.player.data.ChatMessage
 import com.retroamp.player.data.ChatRoom
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import com.retroamp.player.data.ChatSafetyModerator
 import com.retroamp.player.data.ChatUser
+import com.retroamp.player.data.RetroAmpPrefs
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val PUBLIC_LOUNGE_CODES = setOf("#lounge", "#synthwave", "#rock", "#chill", "#vinyl")
+private val PUBLIC_LOUNGE_CODES = ChatSafetyModerator.PUBLIC_LOUNGE_CODES
+
+private data class PendingChatReport(
+    val targetUserId: String,
+    val targetHandle: String,
+    val room: String,
+    val messageId: Long = 0L,
+    val excerpt: String = ""
+)
 
 @Composable
 fun RetroAmpChatPanel(
@@ -82,9 +95,29 @@ fun RetroAmpChatPanel(
     var showKeyDialog by remember { mutableStateOf(false) }
     var keyDraft by remember(activeRoom, activeRoomPassphrase) { mutableStateOf(activeRoomPassphrase) }
 
+    val context = LocalContext.current
+    var moderationEnabled by remember { mutableStateOf(RetroAmpPrefs.getChatModerationEnabled(context)) }
+    var inviteOnlyMode by remember { mutableStateOf(RetroAmpPrefs.getChatInviteOnlyMode(context)) }
+    var reportedMsgIds by remember { mutableStateOf(RetroAmpPrefs.getReportedMessageIds(context)) }
+    var safetyBanner by remember { mutableStateOf<String?>(null) }
+    var pendingReport by remember { mutableStateOf<PendingChatReport?>(null) }
+    var selectedReportReason by remember { mutableStateOf(ChatSafetyModerator.REPORT_REASONS.first()) }
+    var blockOnReport by remember { mutableStateOf(true) }
+
     val isPrivateRoom = !activeRoom.startsWith("dm:") && activeRoom.lowercase() !in PUBLIC_LOUNGE_CODES
-    val visibleMessages = remember(messages, mutedUserIds) {
-        messages.filter { it.senderId !in mutedUserIds }
+    val isPublicBlockedByInviteOnly = inviteOnlyMode && ChatSafetyModerator.isPublicLounge(activeRoom)
+    val visibleRooms = remember(rooms, inviteOnlyMode) {
+        if (inviteOnlyMode) rooms.filter { !ChatSafetyModerator.isPublicLounge(it.code) } else rooms
+    }
+    val visibleOnlineUsers = remember(onlineUsers, inviteOnlyMode, myClientId) {
+        if (inviteOnlyMode) {
+            onlineUsers.filter { it.clientId == myClientId || !ChatSafetyModerator.isPublicLounge(it.room) }
+        } else {
+            onlineUsers
+        }
+    }
+    val visibleMessages = remember(messages, mutedUserIds, reportedMsgIds) {
+        messages.filter { it.senderId !in mutedUserIds && it.id.toString() !in reportedMsgIds }
     }
 
     val listState = rememberLazyListState()
@@ -151,14 +184,14 @@ fun RetroAmpChatPanel(
                 fontSize = 9.sp
             )
             RetroAmpButton(
-                label = "ROOMS (${rooms.size})",
+                label = "ROOMS (${visibleRooms.size})",
                 onClick = { activeTab = 1; onRefresh() },
                 modifier = Modifier.weight(1f),
                 active = activeTab == 1,
                 fontSize = 9.sp
             )
             RetroAmpButton(
-                label = "ONLINE (${onlineUsers.size})",
+                label = "ONLINE (${visibleOnlineUsers.size})",
                 onClick = { activeTab = 2; onRefresh() },
                 modifier = Modifier.weight(1f),
                 active = activeTab == 2,
@@ -171,6 +204,70 @@ fun RetroAmpChatPanel(
                 active = activeTab == 3,
                 fontSize = 8.5.sp
             )
+        }
+
+        Spacer(Modifier.height(3.dp))
+
+        // Safety & Moderation Bar (Chat Moderation + Invite-Only Mode)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RetroAmpButton(
+                label = if (moderationEnabled) "🛡 MOD: ON" else "🛡 MOD: OFF",
+                onClick = {
+                    moderationEnabled = !moderationEnabled
+                    RetroAmpPrefs.setChatModerationEnabled(context, moderationEnabled)
+                    safetyBanner = if (moderationEnabled) {
+                        "Chat moderation filter & anti-spam enabled."
+                    } else {
+                        "Chat moderation filter paused."
+                    }
+                },
+                active = moderationEnabled,
+                modifier = Modifier.weight(1f),
+                fontSize = 8.sp
+            )
+            RetroAmpButton(
+                label = if (inviteOnlyMode) "🔒 INVITE-ONLY: ON" else "🌐 INVITE-ONLY: OFF",
+                onClick = {
+                    inviteOnlyMode = !inviteOnlyMode
+                    RetroAmpPrefs.setChatInviteOnlyMode(context, inviteOnlyMode)
+                    safetyBanner = if (inviteOnlyMode) {
+                        "Invite-Only Mode ON: public lounges hidden. Use private rooms or DMs."
+                    } else {
+                        "Invite-Only Mode OFF: public lounges visible."
+                    }
+                },
+                active = inviteOnlyMode,
+                modifier = Modifier.weight(1.2f),
+                fontSize = 8.sp
+            )
+        }
+
+        if (!safetyBanner.isNullOrBlank()) {
+            Spacer(Modifier.height(3.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF14242E))
+                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = safetyBanner ?: "",
+                    color = RetroAmpColors.TitleBarGold,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 8.5.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(4.dp))
+                RetroAmpButton(label = "OK", onClick = { safetyBanner = null }, fontSize = 7.5.sp)
+            }
         }
 
         if (!statusError.isNullOrBlank()) {
@@ -210,7 +307,32 @@ fun RetroAmpChatPanel(
                         .retroAmpBevel(recessed = true)
                         .padding(5.dp)
                 ) {
-                    if (visibleMessages.isEmpty()) {
+                    if (isPublicBlockedByInviteOnly) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "🔒 INVITE-ONLY MODE ACTIVE\nPublic lounge $activeRoomLabel is hidden. Create a private room or join an invited #CODE room to chat with friends only.",
+                                color = RetroAmpColors.TitleBarGold,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 10.sp
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                RetroAmpButton(
+                                    label = "+ 🔒 CREATE PRIVATE ROOM",
+                                    onClick = { onCreatePrivateRoom() },
+                                    active = true,
+                                    fontSize = 9.sp
+                                )
+                                RetroAmpButton(
+                                    label = "JOIN #CODE",
+                                    onClick = { activeTab = 1 },
+                                    fontSize = 9.sp
+                                )
+                            }
+                        }
+                    } else if (visibleMessages.isEmpty()) {
                         val encNote = when {
                             activeRoom.startsWith("dm:") && isE2eeActive -> "\n🔒 End-to-End Encrypted DM (ECDH P-256 + AES-256-GCM)"
                             isPrivateRoom && activeRoomPassphrase.isNotBlank() -> "\n🔒 E2EE Private Room (KEY: $activeRoomPassphrase)"
@@ -258,12 +380,35 @@ fun RetroAmpChatPanel(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 10.sp,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
                                         )
+                                        if (!isMine) {
+                                            Text(
+                                                text = "⚑",
+                                                color = Color(0xFFFF9966),
+                                                fontFamily = FontFamily.Monospace,
+                                                fontSize = 10.sp,
+                                                modifier = Modifier
+                                                    .clickable {
+                                                        selectedReportReason = ChatSafetyModerator.REPORT_REASONS.first()
+                                                        blockOnReport = true
+                                                        pendingReport = PendingChatReport(
+                                                            targetUserId = msg.senderId,
+                                                            targetHandle = msg.senderHandle,
+                                                            room = activeRoom,
+                                                            messageId = msg.id,
+                                                            excerpt = msg.text
+                                                        )
+                                                    }
+                                                    .padding(horizontal = 4.dp)
+                                            )
+                                        }
                                     }
                                     if (msg.text.isNotBlank()) {
+                                        val displayMsgText = ChatSafetyModerator.filterMessage(msg.text, moderationEnabled)
                                         Text(
-                                            text = msg.text,
+                                            text = displayMsgText,
                                             color = RetroAmpColors.PlaylistActiveText,
                                             fontFamily = FontFamily.Monospace,
                                             fontSize = 11.sp
@@ -341,13 +486,23 @@ fun RetroAmpChatPanel(
                     RetroAmpButton(
                         label = "SEND",
                         onClick = {
-                            val t = draftText.trim()
-                            if (t.isNotEmpty()) {
-                                onSendMessage(t)
-                                draftText = ""
+                            if (isPublicBlockedByInviteOnly) {
+                                safetyBanner = "Invite-Only Mode is ON. Create or join a private room first."
+                            } else {
+                                val t = draftText.trim()
+                                if (t.isNotEmpty()) {
+                                    val spamErr = if (moderationEnabled) ChatSafetyModerator.checkOutgoingSpam(t) else null
+                                    if (spamErr != null) {
+                                        safetyBanner = spamErr
+                                    } else {
+                                        val cleanText = ChatSafetyModerator.filterMessage(t, moderationEnabled)
+                                        onSendMessage(cleanText)
+                                        draftText = ""
+                                    }
+                                }
                             }
                         },
-                        active = draftText.isNotBlank(),
+                        active = draftText.isNotBlank() && !isPublicBlockedByInviteOnly,
                         fontSize = 10.sp
                     )
                 }
@@ -406,9 +561,13 @@ fun RetroAmpChatPanel(
                             onClick = {
                                 val code = joinCodeText.trim().let { if (it.startsWith("#")) it else "#$it" }
                                 if (code.length >= 5) {
-                                    onSelectRoom(code, code)
-                                    joinCodeText = ""
-                                    activeTab = 0
+                                    if (inviteOnlyMode && ChatSafetyModerator.isPublicLounge(code)) {
+                                        safetyBanner = "Invite-Only Mode is ON — public lounge $code is blocked."
+                                    } else {
+                                        onSelectRoom(code, code)
+                                        joinCodeText = ""
+                                        activeTab = 0
+                                    }
                                 }
                             },
                             fontSize = 9.sp
@@ -418,7 +577,7 @@ fun RetroAmpChatPanel(
                     Spacer(Modifier.height(6.dp))
 
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        items(rooms, key = { it.code }) { room ->
+                        items(visibleRooms, key = { it.code }) { room ->
                             val selected = activeRoom.equals(room.code, ignoreCase = true)
                             Row(
                                 modifier = Modifier
@@ -482,7 +641,7 @@ fun RetroAmpChatPanel(
                             fontSize = 9.sp
                         )
                     }
-                    if (onlineUsers.isEmpty()) {
+                    if (visibleOnlineUsers.isEmpty()) {
                         item {
                             Text(
                                 text = "No other listeners online right now.",
@@ -492,7 +651,7 @@ fun RetroAmpChatPanel(
                             )
                         }
                     } else {
-                        items(onlineUsers, key = { "u_${it.clientId}" }) { user ->
+                        items(visibleOnlineUsers, key = { "u_${it.clientId}" }) { user ->
                             val isMe = user.clientId == myClientId
                             val isMuted = user.clientId in mutedUserIds
                             Row(
@@ -528,9 +687,22 @@ fun RetroAmpChatPanel(
                                 }
                                 if (!isMe) {
                                     RetroAmpButton(
-                                        label = if (isMuted) "UNMUTE" else "MUTE",
+                                        label = if (isMuted) "UNBLOCK" else "BLOCK",
                                         onClick = { onToggleMuteUser(user.clientId) },
                                         active = isMuted,
+                                        fontSize = 7.5.sp
+                                    )
+                                    RetroAmpButton(
+                                        label = "⚑",
+                                        onClick = {
+                                            selectedReportReason = ChatSafetyModerator.REPORT_REASONS.first()
+                                            blockOnReport = true
+                                            pendingReport = PendingChatReport(
+                                                targetUserId = user.clientId,
+                                                targetHandle = user.handle,
+                                                room = user.room
+                                            )
+                                        },
                                         fontSize = 8.sp
                                     )
                                     Text(
@@ -701,6 +873,132 @@ fun RetroAmpChatPanel(
             },
             dismissButton = {
                 RetroAmpButton(label = "CANCEL", onClick = { showKeyDialog = false })
+            }
+        )
+    }
+
+    val activeReport = pendingReport
+    if (activeReport != null) {
+        AlertDialog(
+            onDismissRequest = { pendingReport = null },
+            containerColor = RetroAmpColors.ChassisMid,
+            title = {
+                Text(
+                    "⚑ REPORT USER / CONTENT",
+                    color = RetroAmpColors.TitleBarGold,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Reporting ${activeReport.targetHandle} in ${activeReport.room}",
+                        color = RetroAmpColors.PlaylistActiveText,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp
+                    )
+                    if (activeReport.excerpt.isNotBlank()) {
+                        Text(
+                            text = "\"${activeReport.excerpt.take(100)}\"",
+                            color = RetroAmpColors.DimGreen,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 9.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    ChatSafetyModerator.REPORT_REASONS.forEach { reason ->
+                        RetroAmpButton(
+                            label = if (selectedReportReason == reason) "● $reason" else "○ $reason",
+                            onClick = { selectedReportReason = reason },
+                            active = selectedReportReason == reason,
+                            modifier = Modifier.fillMaxWidth(),
+                            fontSize = 8.5.sp
+                        )
+                    }
+                    RetroAmpButton(
+                        label = if (blockOnReport) "[X] ALSO BLOCK THIS USER" else "[ ] ALSO BLOCK THIS USER",
+                        onClick = { blockOnReport = !blockOnReport },
+                        active = blockOnReport,
+                        modifier = Modifier.fillMaxWidth(),
+                        fontSize = 8.5.sp
+                    )
+                }
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    RetroAmpButton(
+                        label = "REPORT",
+                        active = true,
+                        onClick = {
+                            if (activeReport.messageId > 0L) {
+                                RetroAmpPrefs.addReportedMessageId(context, activeReport.messageId)
+                                reportedMsgIds = RetroAmpPrefs.getReportedMessageIds(context)
+                            }
+                            RetroAmpPrefs.recordModerationReport(
+                                context = context,
+                                targetHandle = activeReport.targetHandle,
+                                targetId = activeReport.targetUserId,
+                                room = activeReport.room,
+                                reason = selectedReportReason,
+                                excerpt = activeReport.excerpt
+                            )
+                            if (blockOnReport && activeReport.targetUserId !in mutedUserIds) {
+                                onToggleMuteUser(activeReport.targetUserId)
+                            }
+                            safetyBanner = if (blockOnReport) {
+                                "Reported ${activeReport.targetHandle} ($selectedReportReason) & blocked."
+                            } else {
+                                "Reported ${activeReport.targetHandle} ($selectedReportReason)."
+                            }
+                            pendingReport = null
+                        },
+                        fontSize = 9.sp
+                    )
+                    RetroAmpButton(
+                        label = "EMAIL MOD",
+                        onClick = {
+                            if (activeReport.messageId > 0L) {
+                                RetroAmpPrefs.addReportedMessageId(context, activeReport.messageId)
+                                reportedMsgIds = RetroAmpPrefs.getReportedMessageIds(context)
+                            }
+                            RetroAmpPrefs.recordModerationReport(
+                                context = context,
+                                targetHandle = activeReport.targetHandle,
+                                targetId = activeReport.targetUserId,
+                                room = activeReport.room,
+                                reason = selectedReportReason,
+                                excerpt = activeReport.excerpt
+                            )
+                            if (blockOnReport && activeReport.targetUserId !in mutedUserIds) {
+                                onToggleMuteUser(activeReport.targetUserId)
+                            }
+                            val subject = Uri.encode("Retro-Amp Chat Report: ${activeReport.targetHandle}")
+                            val body = Uri.encode(
+                                "Room: ${activeReport.room}\n" +
+                                "User: ${activeReport.targetHandle} (${activeReport.targetUserId})\n" +
+                                "Reason: $selectedReportReason\n" +
+                                "Message: ${activeReport.excerpt}"
+                            )
+                            try {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_SENDTO,
+                                        Uri.parse("mailto:${ChatSafetyModerator.MODERATION_EMAIL}?subject=$subject&body=$body")
+                                    )
+                                )
+                            } catch (_: Exception) {}
+                            safetyBanner = "Report saved & moderator email opened."
+                            pendingReport = null
+                        },
+                        fontSize = 8.5.sp
+                    )
+                }
+            },
+            dismissButton = {
+                RetroAmpButton(label = "CANCEL", onClick = { pendingReport = null }, fontSize = 9.sp)
             }
         )
     }
