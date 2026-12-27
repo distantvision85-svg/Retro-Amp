@@ -57,12 +57,19 @@ jobs:
       - name: Run Android Lint (non-blocking)
         run: gradle lintGithubDebug --no-daemon || echo "::warning title=Lint Warnings::Review lint report artifact for details."
 
-      - name: Build Release APK (github) & Play AAB (play)
+      - name: Build Release APK (github)
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle assembleGithubRelease bundlePlayRelease --no-daemon
+        run: gradle assembleGithubRelease --no-daemon
+
+      - name: Build Play Store AAB (play)
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle bundlePlayRelease --no-daemon
 
       - name: Prepare Release Filenames
         id: meta

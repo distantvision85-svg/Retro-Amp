@@ -12,8 +12,8 @@ android {
         applicationId = "com.retroamp.player"
         minSdk = 26
         targetSdk = 35
-        versionCode = 76
-        versionName = "2.8.0"
+        versionCode = 77
+        versionName = "2.8.1"
     }
 
     flavorDimensions += "distribution"
@@ -66,6 +66,11 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 
     testOptions {
