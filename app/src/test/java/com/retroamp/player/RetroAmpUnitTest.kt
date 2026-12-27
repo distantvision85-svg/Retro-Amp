@@ -3,6 +3,10 @@ package com.retroamp.player
 import com.retroamp.player.data.AlbumArtLoader
 import com.retroamp.player.data.Track
 import com.retroamp.player.data.AppUpdateChecker
+import com.retroamp.player.data.ChatMessage
+import com.retroamp.player.data.ChessColor
+import com.retroamp.player.data.ChessStatus
+import com.retroamp.player.data.RetroChessEngine
 import com.retroamp.player.data.LrcLyricsLoader
 import com.retroamp.player.data.VisCustomConfig
 import com.retroamp.player.service.AudioEqController
@@ -229,5 +233,42 @@ class RetroAmpUnitTest {
         assertTrue(AudioEqController.isLimiterActive(windowMs = 1000L))
         AudioEqController.recordLimiterHit(now - 5_000L)
         assertFalse(AudioEqController.isLimiterActive(windowMs = 350L))
+    }
+
+    @Test
+    fun retroChessEngineValidatesInitialMovesCheckmateBotAndRoomSync() {
+        val init = RetroChessEngine.initialState()
+        assertEquals(20, RetroChessEngine.allLegalMoves(init).size)
+        assertEquals(ChessStatus.IN_PROGRESS, RetroChessEngine.gameStatus(init))
+
+        // Scholar's Mate: 1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#
+        var st = RetroChessEngine.applyUciMove(init, "e2e4")!!
+        st = RetroChessEngine.applyUciMove(st, "e7e5")!!
+        st = RetroChessEngine.applyUciMove(st, "d1h5")!!
+        st = RetroChessEngine.applyUciMove(st, "b8c6")!!
+        st = RetroChessEngine.applyUciMove(st, "f1c4")!!
+        st = RetroChessEngine.applyUciMove(st, "g8f6")!!
+        st = RetroChessEngine.applyUciMove(st, "h5f7")!!
+        assertEquals(ChessStatus.CHECKMATE, RetroChessEngine.gameStatus(st))
+        assertEquals(ChessColor.BLACK, st.turn)
+
+        // Retro-Bot AI picks a legal reply after 1. e4
+        val afterE4 = RetroChessEngine.applyUciMove(init, "e2e4")!!
+        val botMove = RetroChessEngine.chooseBestMove(afterE4, depth = 2)
+        assertNotNull(botMove)
+        assertNotNull(RetroChessEngine.applyLegalMove(afterE4, botMove!!.from, botMove.to))
+
+        // Live chat room replay reconstructs state & players
+        val chatMsgs = listOf(
+            ChatMessage(1L, "#lounge", "u1", "Alice", "[CHESS] NEW", "", "", 1000L),
+            ChatMessage(2L, "#lounge", "u1", "Alice", "[CHESS] MOVE e2e4", "", "", 2000L),
+            ChatMessage(3L, "#lounge", "u2", "Bob", "[CHESS] MOVE e7e5", "", "", 3000L)
+        )
+        val snap = RetroChessEngine.replayFromChatMessages(chatMsgs)
+        assertTrue(snap.hasActiveRoomGame)
+        assertEquals("Alice", snap.whiteHandle)
+        assertEquals("Bob", snap.blackHandle)
+        assertEquals(ChessColor.WHITE, snap.state.turn)
+        assertEquals(2, snap.state.moveHistory.size)
     }
 }

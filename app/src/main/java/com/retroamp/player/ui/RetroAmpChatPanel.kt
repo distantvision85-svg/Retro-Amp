@@ -73,7 +73,7 @@ fun RetroAmpChatPanel(
     onRefresh: () -> Unit,
     onClose: () -> Unit
 ) {
-    // 0 = CHAT, 1 = ROOMS, 2 = USERS / DMs
+    // 0 = CHAT, 1 = ROOMS, 2 = USERS / DMs, 3 = GAMES (CHESS)
     var activeTab by remember { mutableIntStateOf(0) }
     var draftText by remember { mutableStateOf("") }
     var joinCodeText by remember { mutableStateOf("") }
@@ -162,7 +162,14 @@ fun RetroAmpChatPanel(
                 onClick = { activeTab = 2; onRefresh() },
                 modifier = Modifier.weight(1f),
                 active = activeTab == 2,
-                fontSize = 9.sp
+                fontSize = 8.5.sp
+            )
+            RetroAmpButton(
+                label = "GAMES",
+                onClick = { activeTab = 3 },
+                modifier = Modifier.weight(0.9f),
+                active = activeTab == 3,
+                fontSize = 8.5.sp
             )
         }
 
@@ -587,6 +594,16 @@ fun RetroAmpChatPanel(
                         }
                     }
                 }
+            }
+            3 -> {
+                RetroChessGameView(
+                    myClientId = myClientId,
+                    myHandle = myHandle,
+                    activeRoomLabel = activeRoomLabel,
+                    isOnline = isOnline,
+                    messages = visibleMessages,
+                    onSendChatMessage = onSendMessage
+                )
             }
         }
     }
