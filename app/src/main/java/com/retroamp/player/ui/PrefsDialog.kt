@@ -468,12 +468,14 @@ fun PrefsDialog(
                     }
                 }
 
+                val totalThemes = ThemeLibraryCatalog.entries.size
+                val totalPacks = ThemeLibraryCatalog.categories.size
                 val libLabel = if (activeLibraryTheme != null) {
-                    "THEME LIBRARY (92) • #${activeLibraryTheme.conceptNumber} ${activeLibraryTheme.name}"
+                    "THEME LIBRARY ($totalThemes) • #${activeLibraryTheme.conceptNumber} ${activeLibraryTheme.name}"
                 } else if (themeLibraryExpanded) {
-                    "HIDE THEME LIBRARY (92 THEMES)"
+                    "HIDE THEME LIBRARY ($totalThemes THEMES)"
                 } else {
-                    "THEME LIBRARY (92 THEMES • 10 PACKS)"
+                    "THEME LIBRARY ($totalThemes THEMES • $totalPacks PACKS)"
                 }
                 RetroAmpButton(
                     label = libLabel,
@@ -513,6 +515,11 @@ fun PrefsDialog(
                                         modifier = Modifier.weight(1f),
                                         fontSize = 7.sp
                                     )
+                                }
+                                if (catRow.size < 5) {
+                                    repeat(5 - catRow.size) {
+                                        Spacer(Modifier.weight(1f))
+                                    }
                                 }
                             }
                         }

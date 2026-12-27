@@ -12,8 +12,8 @@ android {
         applicationId = "com.retroamp.player"
         minSdk = 26
         targetSdk = 36
-        versionCode = 79
-        versionName = "2.9.0"
+        versionCode = 80
+        versionName = "2.9.1"
     }
 
     flavorDimensions += "distribution"
