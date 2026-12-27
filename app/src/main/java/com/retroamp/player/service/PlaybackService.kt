@@ -85,6 +85,7 @@ class PlaybackService : MediaSessionService() {
         player.addListener(servicePlayerListener)
         exoPlayer = player
         activePlayerRef = player
+        activeServiceRef = this
 
         val launchIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -106,24 +107,49 @@ class PlaybackService : MediaSessionService() {
             performFullShutdown()
             return START_NOT_STICKY
         }
-        return super.onStartCommand(intent, flags, startId)
+        super.onStartCommand(intent, flags, startId)
+        return START_NOT_STICKY
     }
 
-    private fun performFullShutdown() {
+    internal fun performFullShutdown() {
         cancelSleepTimer()
         try {
             exoPlayer?.let { p ->
+                p.removeListener(servicePlayerListener)
                 p.playWhenReady = false
+                p.pause()
                 p.stop()
                 p.clearMediaItems()
+                p.setWakeMode(C.WAKE_MODE_NONE)
             }
+        } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
+        try {
+            AudioVisAnalyzer.reset()
+            AudioEqController.release()
+        } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
+        try {
+            mediaSession?.run {
+                release()
+            }
+            mediaSession = null
+        } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
+        try {
+            exoPlayer?.release()
+        } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
+        if (activePlayerRef === exoPlayer) {
+            activePlayerRef = null
+        }
+        exoPlayer = null
+        if (activeServiceRef === this) {
+            activeServiceRef = null
+        }
+        try {
+            stopForeground(STOP_FOREGROUND_REMOVE)
         } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
         try {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             nm.cancel(NOTIF_ID)
-        } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
-        try {
-            stopForeground(STOP_FOREGROUND_REMOVE)
+            nm.cancelAll()
         } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
         stopSelf()
     }
@@ -144,16 +170,28 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         cancelSleepTimer()
+        if (activeServiceRef === this) {
+            activeServiceRef = null
+        }
         if (activePlayerRef === exoPlayer) {
             activePlayerRef = null
         }
-        mediaSession?.player?.removeListener(servicePlayerListener)
-        AudioEqController.release()
-        mediaSession?.run {
-            player.release()
-            release()
+        try {
+            exoPlayer?.removeListener(servicePlayerListener)
+        } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
+        try {
+            AudioVisAnalyzer.reset()
+            AudioEqController.release()
+        } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
+        try {
+            mediaSession?.run {
+                release()
+            }
             mediaSession = null
-        }
+        } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
+        try {
+            exoPlayer?.release()
+        } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
         exoPlayer = null
         super.onDestroy()
     }
@@ -182,25 +220,38 @@ class PlaybackService : MediaSessionService() {
 
         fun shutdownNow(context: Context) {
             cancelSleepTimer()
-            activePlayerRef?.let { p ->
-                try {
-                    Handler(p.applicationLooper).post {
-                        try {
-                            p.playWhenReady = false
-                            p.stop()
-                            p.clearMediaItems()
-                        } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
-                    }
-                } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
+            val svc = activeServiceRef
+            if (svc != null) {
+                if (Looper.myLooper() == Looper.getMainLooper()) {
+                    svc.performFullShutdown()
+                } else {
+                    Handler(Looper.getMainLooper()).post { svc.performFullShutdown() }
+                }
+            } else {
+                activePlayerRef?.let { p ->
+                    try {
+                        Handler(p.applicationLooper).post {
+                            try {
+                                p.playWhenReady = false
+                                p.stop()
+                                p.clearMediaItems()
+                            } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
+                        }
+                    } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
+                }
             }
             try {
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 nm.cancel(NOTIF_ID)
+                nm.cancelAll()
             } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
             try {
                 context.stopService(Intent(context, PlaybackService::class.java))
             } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
         }
+
+        @Volatile
+        private var activeServiceRef: PlaybackService? = null
 
         @Volatile
         private var activePlayerRef: ExoPlayer? = null

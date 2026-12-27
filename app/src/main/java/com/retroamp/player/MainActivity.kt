@@ -1268,11 +1268,7 @@ class MainActivity : ComponentActivity() {
             db.close()
         } catch (e: Exception) { Log.w("MainActivity", "Ignored non-fatal error: ${e.message}") }
 
-        finishAffinity()
         finishAndRemoveTask()
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            android.os.Process.killProcess(android.os.Process.myPid())
-        }, 150L)
     }
 
     override fun onDestroy() {
