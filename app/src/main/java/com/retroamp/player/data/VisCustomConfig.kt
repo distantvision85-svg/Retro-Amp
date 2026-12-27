@@ -1,15 +1,21 @@
 package com.retroamp.player.data
 
 import org.json.JSONObject
+import kotlin.math.abs
 import kotlin.random.Random
 
 /**
- * Modular mix-and-match OpenGL visualizer configuration.
- * Defaults preserve Retro-Amp's signature balanced look while allowing
- * every layer, warp, simulation, overlay, optical, and retro effect
- * to be mixed and matched independently.
+ * Independent per-visualization customization profile.
+ * Every one of the 18 visualizations stores its own theme-scape (5 tailored worlds each),
+ * brightness, effect sizing (shrink/zoom), effect direction/pattern, color palette override,
+ * beat reaction settings, and all 15 modular FX layers.
  */
-data class VisCustomConfig(
+data class VisPresetProfile(
+    val themeScape: Int = 0,         // 0..4 tailored world for this visualization
+    val brightnessScale: Float = 1.0f, // 0.55=DIM, 0.80=SOFT, 1.00=NORMAL, 1.25=BRIGHT, 1.55=VIVID
+    val effectSize: Float = 1.0f,    // 0.55=WIDE/SHRINK, 0.75=PULL BACK, 1.00=1:1, 1.35=ZOOM IN, 1.80=MACRO
+    val effectDirection: Int = 0,    // 0=FORWARD, 1=REVERSE, 2=CLOCKWISE, 3=COUNTER-CW, 4=PING-PONG, 5=RADIAL OUT, 6=RADIAL IN
+    val colorModeOverride: Int = -1, // -1=GLOBAL PALETTE, 0..9=per-preset palette override
     val colorTransform: Int = 0,     // 0=OFF, 1=HUE DRIFT, 2=FREQ RGB, 3=SOLARIZE, 4=BEAT INVERT, 5=POSTERIZE 6, 6=HOLO FOIL
     val symmetryMode: Int = 0,       // 0=OFF, 1=H-MIRROR, 2=V-MIRROR, 3=QUAD MIRROR, 4=KALEID 6x, 5=KALEID 8x, 6=KALEID 12x
     val spaceWarpMode: Int = 1,      // 0=OFF, 1=PRESET WARP, 2=SPIRAL TWIST, 3=POLAR TUNNEL, 4=FISHEYE LENS, 5=LIQUID RIPPLE, 6=TILE 2x2, 7=TILE 3x3
@@ -26,35 +32,8 @@ data class VisCustomConfig(
     val retroDisplayMode: Int = 0,   // 0=PRESET AUTO, 1=OFF, 2=CRT SCANLINES, 3=PHOSPHOR GRILLE, 4=VHS GLITCH, 5=PIXELATE 8-BIT, 6=ASCII GLYPHS, 7=HALFTONE DOTS, 8=NEON EDGES
     val filmFramingMode: Int = 1,    // 0=OFF, 1=VIGNETTE, 2=FILM GRAIN, 3=VIGNETTE + GRAIN
     val beatAmplitude: Float = 1.0f, // 0.0=OFF, 0.55=SUBTLE, 1.0=MED, 1.5=PUNCHY, 2.1=MAX
-    val beatTargetsByPreset: Map<Int, Int> = emptyMap() // presetIndex -> 6-bit mask (default BEAT_ALL = 0x3F)
+    val beatMask: Int = VisCustomConfig.BEAT_ALL
 ) {
-    fun beatMaskFor(presetIndex: Int): Int =
-        (beatTargetsByPreset[presetIndex] ?: BEAT_ALL) and BEAT_ALL
-
-    fun isBeatEnabled(presetIndex: Int, bit: Int): Boolean =
-        (beatMaskFor(presetIndex) and bit) != 0
-
-    fun toggleBeatTarget(presetIndex: Int, bit: Int): VisCustomConfig {
-        val next = beatMaskFor(presetIndex) xor bit
-        val updated = beatTargetsByPreset.toMutableMap()
-        if (next == BEAT_ALL) updated.remove(presetIndex) else updated[presetIndex] = next
-        return copy(beatTargetsByPreset = updated)
-    }
-
-    fun setBeatMaskForPreset(presetIndex: Int, mask: Int): VisCustomConfig {
-        val clean = mask and BEAT_ALL
-        val updated = beatTargetsByPreset.toMutableMap()
-        if (clean == BEAT_ALL) updated.remove(presetIndex) else updated[presetIndex] = clean
-        return copy(beatTargetsByPreset = updated)
-    }
-
-    fun applyBeatMaskToAll(mask: Int, presetCount: Int): VisCustomConfig {
-        val clean = mask and BEAT_ALL
-        if (clean == BEAT_ALL) return copy(beatTargetsByPreset = emptyMap())
-        val map = LinkedHashMap<Int, Int>(presetCount)
-        for (i in 0 until presetCount) map[i] = clean
-        return copy(beatTargetsByPreset = map)
-    }
     fun trailMultiplier(): Float = when (trailMode) {
         0 -> 0.0f
         1 -> 0.80f
@@ -66,6 +45,11 @@ data class VisCustomConfig(
 
     fun activeCustomCount(): Int {
         var count = 0
+        if (themeScape != 0) count++
+        if (abs(brightnessScale - 1.0f) > 0.05f) count++
+        if (abs(effectSize - 1.0f) > 0.05f) count++
+        if (effectDirection != 0) count++
+        if (colorModeOverride >= 0) count++
         if (colorTransform != 0) count++
         if (symmetryMode != 0) count++
         if (spaceWarpMode != 1) count++
@@ -81,12 +65,230 @@ data class VisCustomConfig(
         if (prismLensMode != 1) count++
         if (retroDisplayMode != 0) count++
         if (filmFramingMode != 1) count++
-        if (kotlin.math.abs(beatAmplitude - 1.0f) > 0.05f) count++
-        if (beatTargetsByPreset.isNotEmpty()) count++
+        if (abs(beatAmplitude - 1.0f) > 0.05f) count++
+        if ((beatMask and VisCustomConfig.BEAT_ALL) != VisCustomConfig.BEAT_ALL) count++
         return count
     }
 
+    fun toJsonObject(): JSONObject = JSONObject().apply {
+        put("ts", themeScape)
+        put("br", brightnessScale.toDouble())
+        put("sz", effectSize.toDouble())
+        put("dr", effectDirection)
+        put("cm", colorModeOverride)
+        put("ct", colorTransform)
+        put("sym", symmetryMode)
+        put("sw", spaceWarpMode)
+        put("tr", trailMode)
+        put("mf", motionFxMode)
+        put("sp", spectrumOverlay)
+        put("wf", waveformOverlay)
+        put("en", energyOverlay)
+        put("pp", particlePhysics)
+        put("sim", simulationLayer)
+        put("pat", patternOverlay)
+        put("gl", glowMode)
+        put("pr", prismLensMode)
+        put("ret", retroDisplayMode)
+        put("fm", filmFramingMode)
+        put("ba", beatAmplitude.toDouble())
+        put("bm", beatMask and VisCustomConfig.BEAT_ALL)
+    }
+
+    companion object {
+        fun fromJsonObject(o: JSONObject, fallback: VisPresetProfile = VisPresetProfile()): VisPresetProfile =
+            VisPresetProfile(
+                themeScape = o.optInt("ts", fallback.themeScape).coerceIn(0, 4),
+                brightnessScale = o.optDouble("br", fallback.brightnessScale.toDouble()).toFloat().coerceIn(0.45f, 1.75f),
+                effectSize = o.optDouble("sz", fallback.effectSize.toDouble()).toFloat().coerceIn(0.45f, 2.0f),
+                effectDirection = o.optInt("dr", fallback.effectDirection).coerceIn(0, VisCustomConfig.effectDirectionOptions.lastIndex),
+                colorModeOverride = o.optInt("cm", fallback.colorModeOverride).coerceIn(-1, 9),
+                colorTransform = o.optInt("ct", fallback.colorTransform).coerceIn(0, VisCustomConfig.colorTransformOptions.lastIndex),
+                symmetryMode = o.optInt("sym", fallback.symmetryMode).coerceIn(0, VisCustomConfig.symmetryOptions.lastIndex),
+                spaceWarpMode = o.optInt("sw", fallback.spaceWarpMode).coerceIn(0, VisCustomConfig.spaceWarpOptions.lastIndex),
+                trailMode = o.optInt("tr", fallback.trailMode).coerceIn(0, VisCustomConfig.trailModeOptions.lastIndex),
+                motionFxMode = o.optInt("mf", fallback.motionFxMode).coerceIn(0, VisCustomConfig.motionFxOptions.lastIndex),
+                spectrumOverlay = o.optInt("sp", fallback.spectrumOverlay).coerceIn(0, VisCustomConfig.spectrumOverlayOptions.lastIndex),
+                waveformOverlay = o.optInt("wf", fallback.waveformOverlay).coerceIn(0, VisCustomConfig.waveformOverlayOptions.lastIndex),
+                energyOverlay = o.optInt("en", fallback.energyOverlay).coerceIn(0, VisCustomConfig.energyOverlayOptions.lastIndex),
+                particlePhysics = o.optInt("pp", fallback.particlePhysics).coerceIn(0, VisCustomConfig.particlePhysicsOptions.lastIndex),
+                simulationLayer = o.optInt("sim", fallback.simulationLayer).coerceIn(0, VisCustomConfig.simulationLayerOptions.lastIndex),
+                patternOverlay = o.optInt("pat", fallback.patternOverlay).coerceIn(0, VisCustomConfig.patternOverlayOptions.lastIndex),
+                glowMode = o.optInt("gl", fallback.glowMode).coerceIn(0, VisCustomConfig.glowModeOptions.lastIndex),
+                prismLensMode = o.optInt("pr", fallback.prismLensMode).coerceIn(0, VisCustomConfig.prismLensOptions.lastIndex),
+                retroDisplayMode = o.optInt("ret", fallback.retroDisplayMode).coerceIn(0, VisCustomConfig.retroDisplayOptions.lastIndex),
+                filmFramingMode = o.optInt("fm", fallback.filmFramingMode).coerceIn(0, VisCustomConfig.filmFramingOptions.lastIndex),
+                beatAmplitude = o.optDouble("ba", fallback.beatAmplitude.toDouble()).toFloat().coerceIn(0.0f, 2.2f),
+                beatMask = o.optInt("bm", fallback.beatMask) and VisCustomConfig.BEAT_ALL
+            )
+
+        fun randomMix(): VisPresetProfile = VisPresetProfile(
+            themeScape = Random.nextInt(0, 5),
+            brightnessScale = VisCustomConfig.brightnessOptions[Random.nextInt(1, VisCustomConfig.brightnessOptions.size)].first,
+            effectSize = VisCustomConfig.effectSizeOptions[Random.nextInt(0, VisCustomConfig.effectSizeOptions.size)].first,
+            effectDirection = Random.nextInt(0, VisCustomConfig.effectDirectionOptions.size),
+            colorModeOverride = if (Random.nextFloat() < 0.35f) Random.nextInt(0, 10) else -1,
+            colorTransform = if (Random.nextFloat() < 0.40f) Random.nextInt(1, VisCustomConfig.colorTransformOptions.size) else 0,
+            symmetryMode = if (Random.nextFloat() < 0.40f) Random.nextInt(1, VisCustomConfig.symmetryOptions.size) else 0,
+            spaceWarpMode = Random.nextInt(0, VisCustomConfig.spaceWarpOptions.size),
+            trailMode = Random.nextInt(0, VisCustomConfig.trailModeOptions.size),
+            motionFxMode = if (Random.nextFloat() < 0.45f) Random.nextInt(1, VisCustomConfig.motionFxOptions.size) else 0,
+            spectrumOverlay = if (Random.nextFloat() < 0.50f) Random.nextInt(1, VisCustomConfig.spectrumOverlayOptions.size) else 0,
+            waveformOverlay = if (Random.nextFloat() < 0.35f) Random.nextInt(1, VisCustomConfig.waveformOverlayOptions.size) else 0,
+            energyOverlay = Random.nextInt(0, VisCustomConfig.energyOverlayOptions.size),
+            particlePhysics = Random.nextInt(0, VisCustomConfig.particlePhysicsOptions.size),
+            simulationLayer = if (Random.nextFloat() < 0.45f) Random.nextInt(1, VisCustomConfig.simulationLayerOptions.size) else 0,
+            patternOverlay = if (Random.nextFloat() < 0.40f) Random.nextInt(1, VisCustomConfig.patternOverlayOptions.size) else 0,
+            glowMode = Random.nextInt(1, VisCustomConfig.glowModeOptions.size),
+            prismLensMode = Random.nextInt(0, VisCustomConfig.prismLensOptions.size),
+            retroDisplayMode = if (Random.nextFloat() < 0.35f) Random.nextInt(2, VisCustomConfig.retroDisplayOptions.size) else 1,
+            filmFramingMode = Random.nextInt(0, VisCustomConfig.filmFramingOptions.size)
+        )
+    }
+}
+
+/**
+ * Modular mix-and-match OpenGL visualizer configuration with independent
+ * per-visualization profiles (18 presets x 5 tailored theme-scapes = 90 worlds).
+ * Top-level fields act as the fallback baseline for backward-compatible JSON loading.
+ */
+data class VisCustomConfig(
+    val colorTransform: Int = 0,
+    val symmetryMode: Int = 0,
+    val spaceWarpMode: Int = 1,
+    val trailMode: Int = 2,
+    val motionFxMode: Int = 0,
+    val spectrumOverlay: Int = 0,
+    val waveformOverlay: Int = 0,
+    val energyOverlay: Int = 1,
+    val particlePhysics: Int = 0,
+    val simulationLayer: Int = 0,
+    val patternOverlay: Int = 0,
+    val glowMode: Int = 1,
+    val prismLensMode: Int = 1,
+    val retroDisplayMode: Int = 0,
+    val filmFramingMode: Int = 1,
+    val beatAmplitude: Float = 1.0f,
+    val beatTargetsByPreset: Map<Int, Int> = emptyMap(),
+    val profilesByPreset: Map<Int, VisPresetProfile> = emptyMap()
+) {
+    fun defaultProfile(): VisPresetProfile = VisPresetProfile(
+        colorTransform = colorTransform,
+        symmetryMode = symmetryMode,
+        spaceWarpMode = spaceWarpMode,
+        trailMode = trailMode,
+        motionFxMode = motionFxMode,
+        spectrumOverlay = spectrumOverlay,
+        waveformOverlay = waveformOverlay,
+        energyOverlay = energyOverlay,
+        particlePhysics = particlePhysics,
+        simulationLayer = simulationLayer,
+        patternOverlay = patternOverlay,
+        glowMode = glowMode,
+        prismLensMode = prismLensMode,
+        retroDisplayMode = retroDisplayMode,
+        filmFramingMode = filmFramingMode,
+        beatAmplitude = beatAmplitude,
+        beatMask = BEAT_ALL
+    )
+
+    fun profileFor(presetIndex: Int): VisPresetProfile {
+        val existing = profilesByPreset[presetIndex]
+        if (existing != null) return existing
+        val legacyMask = (beatTargetsByPreset[presetIndex] ?: BEAT_ALL) and BEAT_ALL
+        return defaultProfile().copy(beatMask = legacyMask)
+    }
+
+    fun updateProfile(presetIndex: Int, transform: (VisPresetProfile) -> VisPresetProfile): VisCustomConfig {
+        val updatedProfile = transform(profileFor(presetIndex))
+        val nextProfiles = profilesByPreset.toMutableMap()
+        if (updatedProfile == defaultProfile()) {
+            nextProfiles.remove(presetIndex)
+        } else {
+            nextProfiles[presetIndex] = updatedProfile
+        }
+        val nextMasks = beatTargetsByPreset.toMutableMap()
+        val cleanMask = updatedProfile.beatMask and BEAT_ALL
+        if (cleanMask == BEAT_ALL) nextMasks.remove(presetIndex) else nextMasks[presetIndex] = cleanMask
+        return copy(
+            profilesByPreset = nextProfiles,
+            beatTargetsByPreset = nextMasks
+        )
+    }
+
+    fun resetProfile(presetIndex: Int): VisCustomConfig {
+        val nextProfiles = profilesByPreset.toMutableMap().apply { remove(presetIndex) }
+        val nextMasks = beatTargetsByPreset.toMutableMap().apply { remove(presetIndex) }
+        return copy(
+            profilesByPreset = nextProfiles,
+            beatTargetsByPreset = nextMasks
+        )
+    }
+
+    fun copyProfileToAll(sourcePresetIndex: Int, presetCount: Int): VisCustomConfig {
+        val src = profileFor(sourcePresetIndex)
+        val nextProfiles = LinkedHashMap<Int, VisPresetProfile>(presetCount)
+        val nextMasks = LinkedHashMap<Int, Int>(presetCount)
+        val cleanMask = src.beatMask and BEAT_ALL
+        for (i in 0 until presetCount) {
+            nextProfiles[i] = src
+            if (cleanMask != BEAT_ALL) nextMasks[i] = cleanMask
+        }
+        return copy(
+            profilesByPreset = nextProfiles,
+            beatTargetsByPreset = nextMasks
+        )
+    }
+
+    fun customizedPresetCount(): Int =
+        profilesByPreset.values.count { it.activeCustomCount() > 0 }
+
+    fun beatMaskFor(presetIndex: Int): Int =
+        (profilesByPreset[presetIndex]?.beatMask ?: beatTargetsByPreset[presetIndex] ?: BEAT_ALL) and BEAT_ALL
+
+    fun isBeatEnabled(presetIndex: Int, bit: Int): Boolean =
+        (beatMaskFor(presetIndex) and bit) != 0
+
+    fun toggleBeatTarget(presetIndex: Int, bit: Int): VisCustomConfig {
+        val next = beatMaskFor(presetIndex) xor bit
+        return setBeatMaskForPreset(presetIndex, next)
+    }
+
+    fun setBeatMaskForPreset(presetIndex: Int, mask: Int): VisCustomConfig {
+        val clean = mask and BEAT_ALL
+        return updateProfile(presetIndex) { it.copy(beatMask = clean) }
+    }
+
+    fun applyBeatMaskToAll(mask: Int, presetCount: Int): VisCustomConfig {
+        val clean = mask and BEAT_ALL
+        val nextProfiles = profilesByPreset.toMutableMap()
+        val nextMasks = LinkedHashMap<Int, Int>(presetCount)
+        for (i in 0 until presetCount) {
+            if (clean != BEAT_ALL) nextMasks[i] = clean
+            val existing = nextProfiles[i]
+            if (existing != null) {
+                nextProfiles[i] = existing.copy(beatMask = clean)
+            }
+        }
+        return copy(
+            profilesByPreset = nextProfiles,
+            beatTargetsByPreset = if (clean == BEAT_ALL) emptyMap() else nextMasks
+        )
+    }
+
+    fun trailMultiplier(): Float = defaultProfile().trailMultiplier()
+
+    fun activeCustomCount(): Int {
+        val baseCount = defaultProfile().activeCustomCount()
+        val presetSum = profilesByPreset.values.sumOf { it.activeCustomCount() }
+        val legacyMasksOnly = beatTargetsByPreset.keys.count { it !in profilesByPreset }
+        return baseCount + presetSum + legacyMasksOnly
+    }
+
+    fun activeCustomCountFor(presetIndex: Int): Int = profileFor(presetIndex).activeCustomCount()
+
     fun toJson(): String = JSONObject().apply {
+        put("v", 2)
         put("ct", colorTransform)
         put("sym", symmetryMode)
         put("sw", spaceWarpMode)
@@ -108,9 +310,85 @@ data class VisCustomConfig(
             beatTargetsByPreset.forEach { (k, v) -> bmObj.put(k.toString(), v and BEAT_ALL) }
             put("bm", bmObj)
         }
+        if (profilesByPreset.isNotEmpty()) {
+            val profObj = JSONObject()
+            profilesByPreset.forEach { (k, profile) -> profObj.put(k.toString(), profile.toJsonObject()) }
+            put("pp_map", profObj)
+        }
     }.toString()
 
     companion object {
+        val brightnessOptions = listOf(
+            0.55f to "DIM (55%)",
+            0.80f to "SOFT (80%)",
+            1.00f to "NORMAL (100%)",
+            1.25f to "BRIGHT (125%)",
+            1.55f to "VIVID (155%)"
+        )
+
+        val effectSizeOptions = listOf(
+            0.55f to "WIDE / SHRINK",
+            0.75f to "PULL BACK",
+            1.00f to "1:1 NORMAL",
+            1.35f to "ZOOM IN",
+            1.80f to "MACRO ZOOM"
+        )
+
+        val effectDirectionOptions = listOf(
+            "FORWARD",
+            "REVERSE",
+            "CLOCKWISE",
+            "COUNTER-CW",
+            "PING-PONG",
+            "RADIAL OUT",
+            "RADIAL IN"
+        )
+
+        /**
+         * 5 curated Theme-Scapes per visualization (18 presets x 5 = 90 tailored worlds).
+         */
+        val themeScapesByPreset: List<List<String>> = listOf(
+            // 0: HYPER TUNNEL
+            listOf("CYBER NEON", "HYPERDRIVE BLUE", "CRIMSON CORE", "GOLDEN WARP", "QUANTUM MATRIX"),
+            // 1: LIQUID PLASMA
+            listOf("ABYSSAL NEON", "MOLTEN MAGMA", "TOXIC MERCURY", "PEARL OPAL", "ROYAL AMETHYST"),
+            // 2: WARP STARFIELD
+            listOf("DEEP GALAXY", "BLUE HYPERJUMP", "CRIMSON DRIFT", "EMERALD SECTOR", "GOLDEN QUASAR"),
+            // 3: INFERNO EQ
+            listOf("SOLAR BLAZE", "BLUE PLASMA FIRE", "EMERALD WILDFIRE", "VIOLET HELLFIRE", "WHITE FORGE"),
+            // 4: KALEIDOSCOPE
+            listOf("JEWEL MANDALA", "ROYAL GOLD", "CYBER PRISM", "EMERALD LOTUS", "ROSE QUARTZ"),
+            // 5: SYNTHWAVE GRID
+            listOf("MIAMI SUNSET", "CYBER TOKYO", "GOLDEN OUTRUN", "MIDNIGHT ARCTIC", "CRIMSON HORIZON"),
+            // 6: BIO HELIX
+            listOf("ABYSSAL TEAL", "CRIMSON PULSE", "GOLDEN GENOME", "ULTRAVIOLET LAB", "EMERALD SPORE"),
+            // 7: VORTEX SPIRAL
+            listOf("COSMIC VORTEX", "SOLAR MAELSTROM", "ARCTIC CYCLONE", "VENOM SWIRL", "NEON SINGULARITY"),
+            // 8: SOLAR CORONA
+            listOf("TOTAL ECLIPSE", "BLUE GIANT", "BLOOD MOON", "EMERALD FLARE", "BINARY GOLD"),
+            // 9: LASER MATRIX
+            listOf("ARENA RAINBOW", "CLUB CYAN-PINK", "CRIMSON TACTICAL", "ACID GREEN", "GOLD STROBE"),
+            // 10: STEREO SCOPE
+            listOf("EMERALD CRT", "AMBER PHOSPHOR", "ICE BLUE LAB", "MAGENTA VECTOR", "WHITE STUDIO"),
+            // 11: CYBER RAIN
+            listOf("MATRIX GREEN", "NEON CYAN CITY", "CRIMSON BREACH", "AMBER TERMINAL", "VIOLET SYNTH"),
+            // 12: COSMIC NEBULA
+            listOf("ORION QUASAR", "CARINA GOLD", "HORSEHEAD CRIMSON", "EMERALD PULSAR", "DEEP VOID ICE"),
+            // 13: ACID TRIP
+            listOf("VELVET TIE-DYE", "ELECTRIC LIME", "SUNBURST PSYCH", "ARCTIC LIQUID", "INFRARED DREAM"),
+            // 14: OCEAN WAVES
+            listOf("MOONLIT TIDE", "GOLDEN SUNSET", "TROPICAL LAGOON", "STORMY PACIFIC", "BIOLUMINESCENT"),
+            // 15: CLOUD ISLAND
+            listOf("TROPICAL LAGOON", "SAKURA SHRINE", "VOLCANIC CALDERA", "GLACIER CITADEL", "GOLDEN SUNSET"),
+            // 16: AURORA FJORD
+            listOf("ARCTIC EMERALD", "VIOLET STORM", "CRIMSON CORONA", "SOLAR GOLD", "GLACIAL CYAN"),
+            // 17: FRACTAL LOTUS
+            listOf("ROYAL ORCHID", "GOLDEN TEMPLE", "JADE SANCTUARY", "CRYSTAL ICE", "CRIMSON BLOOM")
+        )
+
+        fun themeScapesFor(presetIndex: Int): List<String> =
+            themeScapesByPreset[presetIndex.coerceIn(0, themeScapesByPreset.lastIndex)]
+
         val colorTransformOptions = listOf("OFF", "HUE DRIFT", "FREQ RGB", "SOLARIZE", "BEAT INVERT", "POSTERIZE 6", "HOLO FOIL")
         val symmetryOptions = listOf("OFF", "H-MIRROR", "V-MIRROR", "QUAD MIRROR", "KALEID 6x", "KALEID 8x", "KALEID 12x")
         val spaceWarpOptions = listOf("OFF", "PRESET WARP", "SPIRAL TWIST", "POLAR TUNNEL", "FISHEYE LENS", "LIQUID RIPPLE", "TILE 2x2", "TILE 3x3")
@@ -156,7 +434,7 @@ data class VisCustomConfig(
             if (raw.isNullOrBlank()) return VisCustomConfig()
             return try {
                 val o = JSONObject(raw)
-                VisCustomConfig(
+                val baseConfig = VisCustomConfig(
                     colorTransform = o.optInt("ct", 0).coerceIn(0, colorTransformOptions.lastIndex),
                     symmetryMode = o.optInt("sym", 0).coerceIn(0, symmetryOptions.lastIndex),
                     spaceWarpMode = o.optInt("sw", 1).coerceIn(0, spaceWarpOptions.lastIndex),
@@ -188,6 +466,22 @@ data class VisCustomConfig(
                         }
                     }
                 )
+                val fallbackProfile = baseConfig.defaultProfile()
+                val loadedProfiles = buildMap {
+                    val profObj = o.optJSONObject("pp_map")
+                    if (profObj != null) {
+                        val keys = profObj.keys()
+                        while (keys.hasNext()) {
+                            val k = keys.next()
+                            val idx = k.toIntOrNull()
+                            val item = profObj.optJSONObject(k)
+                            if (idx != null && idx >= 0 && item != null) {
+                                put(idx, VisPresetProfile.fromJsonObject(item, fallbackProfile))
+                            }
+                        }
+                    }
+                }
+                baseConfig.copy(profilesByPreset = loadedProfiles)
             } catch (_: Exception) {
                 VisCustomConfig()
             }

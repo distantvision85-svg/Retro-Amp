@@ -16,6 +16,7 @@
             uniform vec4 uFx1;       // x=colorTransform, y=motionFx, z=spectrumOverlay, w=waveformOverlay
             uniform vec4 uFx2;       // x=energyOverlay, y=patternOverlay, z=glowMode, w=prismLens
             uniform vec4 uFx3;       // x=retroDisplay, y=filmFraming, z=beatAmp, w=beatMask(0..63)
+            uniform vec4 uSceneFx;   // x=effectSize, y=effectDirection, z=themeScape(0..4), w=brightnessScale
 
             float visLuma(vec3 c) {
                 return dot(c, vec3(0.299, 0.587, 0.114));
@@ -432,7 +433,7 @@
 
                 // Anti-whiteout exposure control + smooth Reinhard soft shoulder tone-mapping
                 col = max(col, vec3(0.0));
-                float expGain = clamp(uVisParams.x, 0.55, 1.25) * 0.98;
+                float expGain = clamp(uVisParams.x, 0.40, 1.85) * 0.98;
                 col *= expGain;
                 col = col / (vec3(1.0) + col * 0.85);
                 col = clamp(col, 0.0, 1.0);

@@ -36,6 +36,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.retroamp.player.data.RetroAmpPrefs
 import com.retroamp.player.data.VisCustomConfig
+import com.retroamp.player.data.VisPresetProfile
 
 @Composable
 fun VisualizerCustomizerDialog(
@@ -59,8 +60,17 @@ fun VisualizerCustomizerDialog(
     onUpdateCustomConfig: (VisCustomConfig) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val activeFxCount = customConfig.activeCustomCount()
     val safePreset = visPresetIndex.coerceIn(0, VIS_PRESET_NAMES.lastIndex)
+    val profile = customConfig.profileFor(safePreset)
+    val presetFxCount = profile.activeCustomCount()
+    val customPresetsCount = customConfig.customizedPresetCount()
+    val themeScapes = VisCustomConfig.themeScapesFor(safePreset)
+    val safeScape = profile.themeScape.coerceIn(0, themeScapes.lastIndex)
+    val safeGlobalColor = visColorMode.coerceIn(0, RetroAmpPrefs.visColorModes.lastIndex)
+
+    fun updateThisPreset(transform: (VisPresetProfile) -> VisPresetProfile) {
+        onUpdateCustomConfig(customConfig.updateProfile(safePreset, transform))
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -85,7 +95,7 @@ fun VisualizerCustomizerDialog(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "VISUALIZER CUSTOMIZER" + if (activeFxCount > 0) " [$activeFxCount FX]" else "",
+                    text = "VISUALIZER CUSTOMIZER" + if (presetFxCount > 0) " [$presetFxCount FX]" else "",
                     color = RetroAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
@@ -102,7 +112,7 @@ fun VisualizerCustomizerDialog(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(172.dp)
+                    .height(170.dp)
                     .background(RetroAmpColors.LcdBlack)
                     .retroAmpBevel(recessed = true)
                     .padding(2.dp)
@@ -132,18 +142,35 @@ fun VisualizerCustomizerDialog(
                         .padding(horizontal = 5.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = "LIVE PREVIEW: ${VIS_PRESET_NAMES[safePreset]}",
+                        text = "${VIS_PRESET_NAMES[safePreset]} • ${themeScapes[safeScape]}",
                         color = RetroAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 8.sp
+                        fontSize = 8.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(4.dp)
+                        .background(Color(0xAA000000))
+                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "CUSTOMIZED: $customPresetsCount/${VIS_PRESET_NAMES.size}",
+                        color = RetroAmpColors.TitleBarGold,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 7.sp
                     )
                 }
             }
 
             Spacer(Modifier.height(5.dp))
 
-            // Quick Preview Controls: Prev / Next / Randomize / Reset
+            // Row 1: Quick Preview Controls (Per-Preset)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -168,7 +195,7 @@ fun VisualizerCustomizerDialog(
                 RetroAmpButton(
                     label = "RANDOM",
                     onClick = {
-                        onUpdateCustomConfig(VisCustomConfig.randomMix())
+                        updateThisPreset { VisPresetProfile.randomMix() }
                     },
                     modifier = Modifier.weight(1f),
                     fontSize = 8.sp
@@ -176,16 +203,42 @@ fun VisualizerCustomizerDialog(
                 RetroAmpButton(
                     label = "RESET",
                     onClick = {
-                        onUpdateCustomConfig(VisCustomConfig())
+                        onUpdateCustomConfig(customConfig.resetProfile(safePreset))
                     },
                     modifier = Modifier.weight(1f),
                     fontSize = 8.sp
                 )
             }
 
+            Spacer(Modifier.height(4.dp))
+
+            // Row 2: Cross-Preset Copy / Reset All Controls
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RetroAmpButton(
+                    label = "COPY TO ALL (${VIS_PRESET_NAMES.size})",
+                    onClick = {
+                        onUpdateCustomConfig(customConfig.copyProfileToAll(safePreset, VIS_PRESET_NAMES.size))
+                    },
+                    modifier = Modifier.weight(1.3f),
+                    fontSize = 7.5.sp
+                )
+                RetroAmpButton(
+                    label = "RESET ALL",
+                    onClick = {
+                        onUpdateCustomConfig(VisCustomConfig())
+                    },
+                    modifier = Modifier.weight(1f),
+                    fontSize = 7.5.sp
+                )
+            }
+
             Spacer(Modifier.height(6.dp))
 
-            // Categorized Dropdown Menus
+            // Categorized Per-Visualization Dropdown Menus
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -193,22 +246,86 @@ fun VisualizerCustomizerDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                // 0. BEAT REACTION AMPLITUDE & PER-VISUALIZATION TARGETS
-                CustomizerCategoryHeader("BEAT REACTION (${VIS_PRESET_NAMES[safePreset]})")
+                // 1. SCENE, THEME-SCAPE, BRIGHTNESS, SIZING & DIRECTION (PER-VISUALIZATION)
+                CustomizerCategoryHeader("1. SCENE & THEME-SCAPE (${VIS_PRESET_NAMES[safePreset]})")
+                RetroDropdownRow(
+                    label = "BASE THEME",
+                    options = VIS_PRESET_NAMES,
+                    selectedIndex = safePreset,
+                    onSelect = onSelectVisPreset
+                )
+                RetroDropdownRow(
+                    label = "THEME-SCAPE (5)",
+                    options = themeScapes,
+                    selectedIndex = safeScape,
+                    onSelect = { idx -> updateThisPreset { it.copy(themeScape = idx) } }
+                )
+                val brtIdx = VisCustomConfig.brightnessOptions.indexOfFirst {
+                    kotlin.math.abs(it.first - profile.brightnessScale) < 0.08f
+                }.coerceAtLeast(0)
+                RetroDropdownRow(
+                    label = "BRIGHTNESS",
+                    options = VisCustomConfig.brightnessOptions.map { it.second },
+                    selectedIndex = brtIdx,
+                    onSelect = { idx ->
+                        updateThisPreset { it.copy(brightnessScale = VisCustomConfig.brightnessOptions[idx].first) }
+                    }
+                )
+                val szIdx = VisCustomConfig.effectSizeOptions.indexOfFirst {
+                    kotlin.math.abs(it.first - profile.effectSize) < 0.08f
+                }.coerceAtLeast(0)
+                RetroDropdownRow(
+                    label = "EFFECT SIZING",
+                    options = VisCustomConfig.effectSizeOptions.map { it.second },
+                    selectedIndex = szIdx,
+                    onSelect = { idx ->
+                        updateThisPreset { it.copy(effectSize = VisCustomConfig.effectSizeOptions[idx].first) }
+                    }
+                )
+                RetroDropdownRow(
+                    label = "DIRECTION / FLOW",
+                    options = VisCustomConfig.effectDirectionOptions,
+                    selectedIndex = profile.effectDirection,
+                    onSelect = { idx -> updateThisPreset { it.copy(effectDirection = idx) } }
+                )
+                val paletteOptions = remember(safeGlobalColor) {
+                    listOf("GLOBAL (${RetroAmpPrefs.visColorModes[safeGlobalColor]})") + RetroAmpPrefs.visColorModes
+                }
+                RetroDropdownRow(
+                    label = "COLOR PALETTE",
+                    options = paletteOptions,
+                    selectedIndex = (profile.colorModeOverride + 1).coerceIn(0, paletteOptions.lastIndex),
+                    onSelect = { idx ->
+                        val override = idx - 1
+                        updateThisPreset { it.copy(colorModeOverride = override) }
+                        if (override >= 0) {
+                            // Keep global callback available without overriding other presets
+                        } else {
+                            onSelectVisColorMode(safeGlobalColor)
+                        }
+                    }
+                )
+                RetroDropdownRow(
+                    label = "COLOR FX",
+                    options = VisCustomConfig.colorTransformOptions,
+                    selectedIndex = profile.colorTransform,
+                    onSelect = { idx -> updateThisPreset { it.copy(colorTransform = idx) } }
+                )
+
+                // 2. BEAT REACTION AMPLITUDE & PER-VISUALIZATION TARGETS
+                CustomizerCategoryHeader("2. BEAT REACTION (${VIS_PRESET_NAMES[safePreset]})")
                 val ampIndex = VisCustomConfig.beatAmplitudeOptions.indexOfFirst {
-                    kotlin.math.abs(it.first - customConfig.beatAmplitude) < 0.08f
+                    kotlin.math.abs(it.first - profile.beatAmplitude) < 0.08f
                 }.coerceAtLeast(0)
                 RetroDropdownRow(
                     label = "BEAT AMPLITUDE",
                     options = VisCustomConfig.beatAmplitudeOptions.map { it.second },
                     selectedIndex = ampIndex,
                     onSelect = { idx ->
-                        onUpdateCustomConfig(
-                            customConfig.copy(beatAmplitude = VisCustomConfig.beatAmplitudeOptions[idx].first)
-                        )
+                        updateThisPreset { it.copy(beatAmplitude = VisCustomConfig.beatAmplitudeOptions[idx].first) }
                     }
                 )
-                val previewBeatMask = customConfig.beatMaskFor(safePreset)
+                val previewBeatMask = profile.beatMask and VisCustomConfig.BEAT_ALL
                 VisCustomConfig.beatTargetOptions.chunked(3).forEach { rowTargets ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -228,77 +345,56 @@ fun VisualizerCustomizerDialog(
                     }
                 }
 
-                // CATEGORY 1: BASE THEME & COLOR
-                CustomizerCategoryHeader("1. BASE THEME & COLOR")
-                RetroDropdownRow(
-                    label = "BASE THEME",
-                    options = VIS_PRESET_NAMES,
-                    selectedIndex = safePreset,
-                    onSelect = onSelectVisPreset
-                )
-                RetroDropdownRow(
-                    label = "COLOR PALETTE",
-                    options = RetroAmpPrefs.visColorModes,
-                    selectedIndex = visColorMode.coerceIn(0, RetroAmpPrefs.visColorModes.lastIndex),
-                    onSelect = onSelectVisColorMode
-                )
-                RetroDropdownRow(
-                    label = "COLOR FX",
-                    options = VisCustomConfig.colorTransformOptions,
-                    selectedIndex = customConfig.colorTransform,
-                    onSelect = { onUpdateCustomConfig(customConfig.copy(colorTransform = it)) }
-                )
-
-                // CATEGORY 2: GEOMETRY & SPACE WARPS
-                CustomizerCategoryHeader("2. GEOMETRY & SPACE WARPS")
+                // 3. GEOMETRY & SPACE WARPS
+                CustomizerCategoryHeader("3. GEOMETRY & SPACE WARPS")
                 RetroDropdownRow(
                     label = "SYMMETRY / KALEID",
                     options = VisCustomConfig.symmetryOptions,
-                    selectedIndex = customConfig.symmetryMode,
-                    onSelect = { onUpdateCustomConfig(customConfig.copy(symmetryMode = it)) }
+                    selectedIndex = profile.symmetryMode,
+                    onSelect = { idx -> updateThisPreset { it.copy(symmetryMode = idx) } }
                 )
                 RetroDropdownRow(
                     label = "SPACE WARP / LENS",
                     options = VisCustomConfig.spaceWarpOptions,
-                    selectedIndex = customConfig.spaceWarpMode,
-                    onSelect = { onUpdateCustomConfig(customConfig.copy(spaceWarpMode = it)) }
+                    selectedIndex = profile.spaceWarpMode,
+                    onSelect = { idx -> updateThisPreset { it.copy(spaceWarpMode = idx) } }
                 )
                 RetroDropdownRow(
                     label = "FEEDBACK TRAILS",
                     options = VisCustomConfig.trailModeOptions,
-                    selectedIndex = customConfig.trailMode,
-                    onSelect = { onUpdateCustomConfig(customConfig.copy(trailMode = it)) }
+                    selectedIndex = profile.trailMode,
+                    onSelect = { idx -> updateThisPreset { it.copy(trailMode = idx) } }
                 )
                 RetroDropdownRow(
                     label = "BEAT ZOOM & SPIN",
                     options = VisCustomConfig.motionFxOptions,
-                    selectedIndex = customConfig.motionFxMode,
-                    onSelect = { onUpdateCustomConfig(customConfig.copy(motionFxMode = it)) }
+                    selectedIndex = profile.motionFxMode,
+                    onSelect = { idx -> updateThisPreset { it.copy(motionFxMode = idx) } }
                 )
 
-                // CATEGORY 3: AUDIO-REACTIVE OVERLAYS
-                CustomizerCategoryHeader("3. AUDIO-REACTIVE OVERLAYS")
+                // 4. AUDIO-REACTIVE OVERLAYS
+                CustomizerCategoryHeader("4. AUDIO-REACTIVE OVERLAYS")
                 RetroDropdownRow(
                     label = "SPECTRUM OVERLAY",
                     options = VisCustomConfig.spectrumOverlayOptions,
-                    selectedIndex = customConfig.spectrumOverlay,
-                    onSelect = { onUpdateCustomConfig(customConfig.copy(spectrumOverlay = it)) }
+                    selectedIndex = profile.spectrumOverlay,
+                    onSelect = { idx -> updateThisPreset { it.copy(spectrumOverlay = idx) } }
                 )
                 RetroDropdownRow(
                     label = "WAVEFORM / SCOPE",
                     options = VisCustomConfig.waveformOverlayOptions,
-                    selectedIndex = customConfig.waveformOverlay,
-                    onSelect = { onUpdateCustomConfig(customConfig.copy(waveformOverlay = it)) }
+                    selectedIndex = profile.waveformOverlay,
+                    onSelect = { idx -> updateThisPreset { it.copy(waveformOverlay = idx) } }
                 )
                 RetroDropdownRow(
                     label = "ENERGY & BEAMS",
                     options = VisCustomConfig.energyOverlayOptions,
-                    selectedIndex = customConfig.energyOverlay,
-                    onSelect = { onUpdateCustomConfig(customConfig.copy(energyOverlay = it)) }
+                    selectedIndex = profile.energyOverlay,
+                    onSelect = { idx -> updateThisPreset { it.copy(energyOverlay = idx) } }
                 )
 
-                // CATEGORY 4: PHYSICS & GENERATIVE LAYERS
-                CustomizerCategoryHeader("4. PHYSICS & GENERATIVE LAYERS")
+                // 5. PHYSICS & GENERATIVE LAYERS
+                CustomizerCategoryHeader("5. PHYSICS & GENERATIVE LAYERS")
                 RetroDropdownRow(
                     label = "PARTICLE DENSITY",
                     options = RetroAmpPrefs.visParticlesModes,
@@ -308,35 +404,35 @@ fun VisualizerCustomizerDialog(
                 RetroDropdownRow(
                     label = "PARTICLE PHYSICS",
                     options = VisCustomConfig.particlePhysicsOptions,
-                    selectedIndex = customConfig.particlePhysics,
-                    onSelect = { onUpdateCustomConfig(customConfig.copy(particlePhysics = it)) }
+                    selectedIndex = profile.particlePhysics,
+                    onSelect = { idx -> updateThisPreset { it.copy(particlePhysics = idx) } }
                 )
                 RetroDropdownRow(
                     label = "SIMULATION LAYER",
                     options = VisCustomConfig.simulationLayerOptions,
-                    selectedIndex = customConfig.simulationLayer,
-                    onSelect = { onUpdateCustomConfig(customConfig.copy(simulationLayer = it)) }
+                    selectedIndex = profile.simulationLayer,
+                    onSelect = { idx -> updateThisPreset { it.copy(simulationLayer = idx) } }
                 )
                 RetroDropdownRow(
                     label = "PATTERN OVERLAY",
                     options = VisCustomConfig.patternOverlayOptions,
-                    selectedIndex = customConfig.patternOverlay,
-                    onSelect = { onUpdateCustomConfig(customConfig.copy(patternOverlay = it)) }
+                    selectedIndex = profile.patternOverlay,
+                    onSelect = { idx -> updateThisPreset { it.copy(patternOverlay = idx) } }
                 )
 
-                // CATEGORY 5: OPTICAL & GLASS EFFECTS
-                CustomizerCategoryHeader("5. OPTICAL & GLASS EFFECTS")
+                // 6. OPTICAL & GLASS EFFECTS
+                CustomizerCategoryHeader("6. OPTICAL & GLASS EFFECTS")
                 RetroDropdownRow(
                     label = "GLOW & LIGHT",
                     options = VisCustomConfig.glowModeOptions,
-                    selectedIndex = customConfig.glowMode,
-                    onSelect = { onUpdateCustomConfig(customConfig.copy(glowMode = it)) }
+                    selectedIndex = profile.glowMode,
+                    onSelect = { idx -> updateThisPreset { it.copy(glowMode = idx) } }
                 )
                 RetroDropdownRow(
                     label = "PRISM & LENS FX",
                     options = VisCustomConfig.prismLensOptions,
-                    selectedIndex = customConfig.prismLensMode,
-                    onSelect = { onUpdateCustomConfig(customConfig.copy(prismLensMode = it)) }
+                    selectedIndex = profile.prismLensMode,
+                    onSelect = { idx -> updateThisPreset { it.copy(prismLensMode = idx) } }
                 )
                 RetroDropdownRow(
                     label = "3D CONCAVE TILT",
@@ -347,19 +443,19 @@ fun VisualizerCustomizerDialog(
                     }
                 )
 
-                // CATEGORY 6: RETRO & POST-PROCESSING
-                CustomizerCategoryHeader("6. RETRO & POST-PROCESSING")
+                // 7. RETRO & POST-PROCESSING
+                CustomizerCategoryHeader("7. RETRO & POST-PROCESSING")
                 RetroDropdownRow(
                     label = "RETRO DISPLAY",
                     options = VisCustomConfig.retroDisplayOptions,
-                    selectedIndex = customConfig.retroDisplayMode,
-                    onSelect = { onUpdateCustomConfig(customConfig.copy(retroDisplayMode = it)) }
+                    selectedIndex = profile.retroDisplayMode,
+                    onSelect = { idx -> updateThisPreset { it.copy(retroDisplayMode = idx) } }
                 )
                 RetroDropdownRow(
                     label = "FILM & FRAMING",
                     options = VisCustomConfig.filmFramingOptions,
-                    selectedIndex = customConfig.filmFramingMode,
-                    onSelect = { onUpdateCustomConfig(customConfig.copy(filmFramingMode = it)) }
+                    selectedIndex = profile.filmFramingMode,
+                    onSelect = { idx -> updateThisPreset { it.copy(filmFramingMode = idx) } }
                 )
 
                 Spacer(Modifier.height(6.dp))
@@ -416,7 +512,7 @@ private fun RetroDropdownRow(
         Box {
             Row(
                 modifier = Modifier
-                    .width(138.dp)
+                    .width(146.dp)
                     .background(if (isActive) RetroAmpColors.TitleBarActive else RetroAmpColors.LcdBlack)
                     .retroAmpBevel(recessed = true)
                     .clickable {
@@ -432,7 +528,7 @@ private fun RetroDropdownRow(
                     color = if (isActive) RetroAmpColors.NeonGreen else Color(0xFF9AA2BE),
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 9.sp,
+                    fontSize = 8.5.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)

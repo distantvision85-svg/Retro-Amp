@@ -17,6 +17,7 @@
             uniform vec4 uTilt3d;    // x=tiltX, y=tiltY, z=is3dMode, w=speedScale
             uniform vec4 uFxA;       // x=symmetry, y=spaceWarp, z=trailMode, w=simulationLayer
             uniform vec4 uBeatFx;    // x=beatAmp, y=beatMask(0..63), z=effBaseBeat, w=effColorBeat
+            uniform vec4 uSceneFx;   // x=effectSize, y=effectDirection, z=themeScape(0..4), w=brightnessScale
 
             const float PI = 3.14159265;
             const float TAU = 6.28318530;
@@ -478,19 +479,59 @@
                 vec3 cv = cross(cu, cw);
                 vec3 rd = normalize(p.x * cu + p.y * cv + 1.48 * cw);
 
-                // Warm golden-hour tropical sky dome (controlled brightness to prevent whiteout)
+                // 5 Tailored Island Biomes (uSceneFx.z):
+                // 0=TROPICAL LAGOON, 1=SAKURA SHRINE, 2=VOLCANIC CALDERA, 3=GLACIER CITADEL, 4=GOLDEN SUNSET
+                float scape = uSceneFx.z;
                 vec3 sunDir = normalize(vec3(0.68, 0.44, -0.58));
+                if (scape > 3.5) {
+                    sunDir = normalize(vec3(0.78, 0.24, -0.58));
+                }
                 float skyH = clamp(rd.y * 0.88 + 0.26, 0.0, 1.0);
                 vec3 zenithCol = vec3(0.05, 0.20, 0.56) + vec3(0.02, 0.04, 0.08) * mid;
                 vec3 midSkyCol = vec3(0.16, 0.48, 0.82);
                 vec3 horizCol = vec3(0.86, 0.62, 0.44);
+                vec3 sunHaloCol = vec3(0.95, 0.72, 0.42);
+                vec3 sunCoreCol = vec3(1.0, 0.92, 0.74);
+                if (scape > 0.5 && scape < 1.5) {
+                    // 1: SAKURA SHRINE — rose-violet twilight sky
+                    zenithCol = vec3(0.16, 0.09, 0.36) + vec3(0.03, 0.02, 0.06) * mid;
+                    midSkyCol = vec3(0.56, 0.28, 0.54);
+                    horizCol = vec3(0.94, 0.64, 0.72);
+                    sunHaloCol = vec3(0.98, 0.58, 0.72);
+                    sunCoreCol = vec3(1.0, 0.88, 0.92);
+                } else if (scape >= 1.5 && scape < 2.5) {
+                    // 2: VOLCANIC CALDERA — dramatic obsidian & glowing ember sky
+                    zenithCol = vec3(0.08, 0.03, 0.06) + vec3(0.04, 0.015, 0.01) * mid;
+                    midSkyCol = vec3(0.30, 0.08, 0.09);
+                    horizCol = vec3(0.82, 0.30, 0.10);
+                    sunHaloCol = vec3(0.98, 0.36, 0.08);
+                    sunCoreCol = vec3(1.0, 0.76, 0.34);
+                } else if (scape >= 2.5 && scape < 3.5) {
+                    // 3: GLACIER CITADEL — crisp arctic sapphire & aurora sky
+                    zenithCol = vec3(0.02, 0.09, 0.24) + vec3(0.01, 0.05, 0.07) * mid;
+                    midSkyCol = vec3(0.08, 0.34, 0.56);
+                    horizCol = vec3(0.54, 0.82, 0.92);
+                    sunHaloCol = vec3(0.46, 0.90, 0.96);
+                    sunCoreCol = vec3(0.88, 0.98, 1.0);
+                } else if (scape >= 3.5) {
+                    // 4: GOLDEN SUNSET — rich amber-magenta golden hour
+                    zenithCol = vec3(0.14, 0.08, 0.30) + vec3(0.04, 0.02, 0.05) * mid;
+                    midSkyCol = vec3(0.62, 0.24, 0.34);
+                    horizCol = vec3(0.98, 0.58, 0.24);
+                    sunHaloCol = vec3(1.0, 0.62, 0.22);
+                    sunCoreCol = vec3(1.0, 0.92, 0.64);
+                }
                 vec3 sky = mix(horizCol, midSkyCol, smoothstep(0.02, 0.42, skyH));
                 sky = mix(sky, zenithCol, smoothstep(0.38, 0.96, skyH));
 
-                // Sun disc + soft golden halo (exposure-clamped)
+                // Sun disc + soft biome halo + arctic aurora ribbon on Glacier Citadel
                 float sunAmt = max(dot(rd, sunDir), 0.0);
-                sky += vec3(0.95, 0.72, 0.42) * pow(sunAmt, 8.0) * 0.28;
-                sky += vec3(1.0, 0.92, 0.74) * pow(sunAmt, 110.0) * 0.62;
+                sky += sunHaloCol * pow(sunAmt, 7.0) * 0.32;
+                sky += sunCoreCol * pow(sunAmt, 105.0) * 0.66;
+                if (scape >= 2.5 && scape < 3.5 && rd.y > 0.06) {
+                    float aur = pow(0.5 + 0.5 * sin(rd.x * 7.5 + t * 0.6 + sin(rd.z * 4.0) * 1.4), 3.0);
+                    sky += mix(vec3(0.08, 0.90, 0.56), vec3(0.42, 0.30, 0.95), clamp(rd.y * 1.8, 0.0, 1.0)) * aur * smoothstep(0.06, 0.36, rd.y) * 0.32;
+                }
 
                 if (rd.y > 0.02) {
                     vec2 skyUv = rd.xz / (rd.y + 0.22);
@@ -510,10 +551,28 @@
                         float c2 = fbmFog(cuv * 2.1 + vec2(3.7, -1.9), t * 0.20);
                         float puffs = clamp(c1 * 0.70 + c2 * 0.40, 0.0, 1.0);
                         float cloudShade = smoothstep(0.32, 0.80, puffs);
-                        vec3 seaBase = mix(vec3(0.04, 0.24, 0.46), vec3(0.08, 0.44, 0.64), 0.5 + 0.5 * sin(cp.x * 2.2 - t * 1.1 + cp.z * 1.5));
+                        float seaWave = 0.5 + 0.5 * sin(cp.x * 2.2 - t * 1.1 + cp.z * 1.5);
+                        vec3 seaBase = mix(vec3(0.04, 0.24, 0.46), vec3(0.08, 0.46, 0.66), seaWave);
                         vec3 cShadow = vec3(0.30, 0.40, 0.62);
                         vec3 cLit = vec3(0.88, 0.86, 0.84);
-                        vec3 cGold = vec3(0.95, 0.76, 0.54) * pow(sunAmt, 4.0) * 0.30;
+                        vec3 cGold = sunHaloCol * pow(sunAmt, 4.0) * 0.34;
+                        if (scape > 0.5 && scape < 1.5) {
+                            seaBase = mix(vec3(0.16, 0.14, 0.34), vec3(0.34, 0.22, 0.48), seaWave);
+                            cShadow = vec3(0.38, 0.26, 0.48);
+                            cLit = vec3(0.94, 0.82, 0.88);
+                        } else if (scape >= 1.5 && scape < 2.5) {
+                            seaBase = mix(vec3(0.12, 0.04, 0.06), vec3(0.42, 0.12, 0.05), seaWave);
+                            cShadow = vec3(0.22, 0.12, 0.14);
+                            cLit = vec3(0.76, 0.46, 0.34);
+                        } else if (scape >= 2.5 && scape < 3.5) {
+                            seaBase = mix(vec3(0.03, 0.16, 0.32), vec3(0.12, 0.42, 0.62), seaWave);
+                            cShadow = vec3(0.26, 0.44, 0.64);
+                            cLit = vec3(0.86, 0.94, 0.98);
+                        } else if (scape >= 3.5) {
+                            seaBase = mix(vec3(0.16, 0.10, 0.24), vec3(0.46, 0.22, 0.26), seaWave);
+                            cShadow = vec3(0.42, 0.24, 0.36);
+                            cLit = vec3(0.96, 0.80, 0.62);
+                        }
                         vec3 cloudCol = mix(cShadow, cLit, cloudShade) + cGold;
                         vec3 surfaceBelow = mix(seaBase, cloudCol, smoothstep(0.28, 0.62, puffs) * 0.78);
                         // Sun reflection shimmer on the water below
@@ -568,26 +627,60 @@
                         float treeMask = surf.z;
                         float mtnH = surf.w;
 
-                        float strataBand = 0.5 + 0.5 * sin(hitPos.y * 22.0 + noise2d(hitPos.xz * 5.0) * 2.5);
-                        vec3 cliffLit = mix(vec3(0.50, 0.38, 0.30), vec3(0.36, 0.28, 0.32), strataBand);
-                        vec3 cliffDark = vec3(0.20, 0.17, 0.30);
+                        float strataBand = 0.5 + 0.5 * sin(hitPos.y * 24.0 + noise2d(hitPos.xz * 5.2) * 2.8);
+                        vec3 cliffLit = mix(vec3(0.52, 0.40, 0.30), vec3(0.36, 0.28, 0.32), strataBand);
+                        vec3 cliffDark = vec3(0.18, 0.16, 0.28);
 
                         float upMask = smoothstep(0.32, 0.64, n.y) * smoothstep(-0.02, 0.08, hitPos.y);
-                        vec3 grassCol = mix(vec3(0.14, 0.56, 0.26), vec3(0.36, 0.74, 0.30), noise2d(hitPos.xz * 4.2));
+                        vec3 grassCol = mix(vec3(0.12, 0.58, 0.28), vec3(0.38, 0.78, 0.32), noise2d(hitPos.xz * 4.2));
 
                         // Warm sandy coastal rim around outer plateau edge
-                        float sandMask = smoothstep(0.76, 0.96, rn) * smoothstep(0.22, 0.08, mtnH) * (1.0 - waterMask);
-                        vec3 sandCol = vec3(0.84, 0.72, 0.48);
+                        float sandMask = smoothstep(0.74, 0.96, rn) * smoothstep(0.24, 0.08, mtnH) * (1.0 - waterMask);
+                        vec3 sandCol = vec3(0.88, 0.76, 0.50);
 
-                        float sakura = smoothstep(0.62, 0.76, noise2d(hitPos.xz * 3.1 + vec2(5.2, -2.1)));
-                        vec3 pineCol = mix(vec3(0.06, 0.38, 0.20), vec3(0.18, 0.58, 0.28), cel);
-                        vec3 sakuraCol = mix(vec3(0.86, 0.46, 0.62), vec3(0.95, 0.72, 0.80), cel);
-                        vec3 treeCol = mix(pineCol, sakuraCol, sakura * 0.60);
+                        float sakura = smoothstep(0.58, 0.74, noise2d(hitPos.xz * 3.1 + vec2(5.2, -2.1)));
+                        vec3 pineCol = mix(vec3(0.05, 0.40, 0.22), vec3(0.18, 0.62, 0.30), cel);
+                        vec3 sakuraCol = mix(vec3(0.88, 0.46, 0.64), vec3(0.98, 0.74, 0.84), cel);
+                        vec3 treeCol = mix(pineCol, sakuraCol, sakura * 0.55);
 
                         float rockSlope = smoothstep(0.24, 0.44, mtnH);
-                        vec3 mtnRock = mix(vec3(0.30, 0.32, 0.42), vec3(0.46, 0.44, 0.52), strataBand);
-                        float snowMask = smoothstep(0.44, 0.56, hitPos.y + n.y * 0.08);
-                        vec3 snowCol = mix(vec3(0.68, 0.78, 0.90), vec3(0.90, 0.89, 0.87), cel);
+                        vec3 mtnRock = mix(vec3(0.30, 0.32, 0.42), vec3(0.48, 0.45, 0.54), strataBand);
+                        float snowMask = smoothstep(0.42, 0.55, hitPos.y + n.y * 0.08);
+                        vec3 snowCol = mix(vec3(0.68, 0.78, 0.90), vec3(0.92, 0.92, 0.90), cel);
+
+                        // Biome material overrides
+                        if (scape > 0.5 && scape < 1.5) {
+                            // 1: SAKURA SHRINE
+                            grassCol = mix(vec3(0.18, 0.48, 0.30), vec3(0.46, 0.64, 0.42), noise2d(hitPos.xz * 4.2));
+                            treeCol = mix(sakuraCol, vec3(0.98, 0.82, 0.88), 0.35 + sakura * 0.55);
+                            cliffLit = mix(vec3(0.44, 0.34, 0.42), vec3(0.32, 0.24, 0.36), strataBand);
+                            sandCol = vec3(0.88, 0.74, 0.72);
+                        } else if (scape >= 1.5 && scape < 2.5) {
+                            // 2: VOLCANIC CALDERA
+                            float lavaCrack = pow(smoothstep(0.68, 0.94, strataBand), 2.0);
+                            cliffLit = mix(vec3(0.20, 0.16, 0.18), vec3(0.12, 0.09, 0.11), strataBand) + vec3(0.96, 0.30, 0.04) * lavaCrack * (0.45 + bass * 0.35);
+                            cliffDark = vec3(0.08, 0.06, 0.08);
+                            grassCol = mix(vec3(0.16, 0.14, 0.15), vec3(0.28, 0.20, 0.16), noise2d(hitPos.xz * 4.2));
+                            sandCol = vec3(0.24, 0.18, 0.16);
+                            treeCol = mix(vec3(0.26, 0.14, 0.10), vec3(0.76, 0.24, 0.06), cel);
+                            mtnRock = vec3(0.16, 0.13, 0.15);
+                            snowCol = mix(vec3(0.92, 0.30, 0.06), vec3(1.0, 0.68, 0.18), cel);
+                        } else if (scape >= 2.5 && scape < 3.5) {
+                            // 3: GLACIER CITADEL
+                            cliffLit = mix(vec3(0.36, 0.58, 0.78), vec3(0.54, 0.78, 0.92), strataBand);
+                            cliffDark = vec3(0.12, 0.24, 0.44);
+                            grassCol = mix(vec3(0.62, 0.80, 0.92), vec3(0.84, 0.93, 0.98), noise2d(hitPos.xz * 4.2));
+                            sandCol = vec3(0.78, 0.92, 0.98);
+                            treeCol = mix(vec3(0.10, 0.34, 0.42), vec3(0.58, 0.84, 0.94), cel);
+                            mtnRock = mix(vec3(0.28, 0.46, 0.64), vec3(0.58, 0.78, 0.90), strataBand);
+                            snowMask = smoothstep(0.22, 0.42, hitPos.y + n.y * 0.10);
+                        } else if (scape >= 3.5) {
+                            // 4: GOLDEN SUNSET
+                            cliffLit = mix(vec3(0.62, 0.38, 0.24), vec3(0.44, 0.26, 0.28), strataBand);
+                            grassCol = mix(vec3(0.48, 0.42, 0.14), vec3(0.78, 0.54, 0.18), noise2d(hitPos.xz * 4.2));
+                            treeCol = mix(vec3(0.76, 0.34, 0.12), vec3(0.96, 0.64, 0.20), cel);
+                            sandCol = vec3(0.94, 0.74, 0.44);
+                        }
 
                         vec3 topMat = mix(grassCol, sandCol, sandMask * 0.85);
                         topMat = mix(topMat, treeCol, treeMask);
@@ -596,12 +689,21 @@
 
                         if (waterMask > 0.05) {
                             float ripple = 0.5 + 0.5 * sin(r * 28.0 - t * 6.5 + noise2d(hitPos.xz * 12.0) * 3.0);
-                            vec3 waterCol = mix(vec3(0.05, 0.46, 0.70), vec3(0.26, 0.80, 0.90), ripple * 0.55 + 0.30);
+                            vec3 waterCol = mix(vec3(0.04, 0.50, 0.74), vec3(0.24, 0.86, 0.94), ripple * 0.55 + 0.30);
+                            if (scape >= 1.5 && scape < 2.5) {
+                                // Glowing molten lava caldera lake
+                                waterCol = mix(vec3(0.86, 0.18, 0.02), vec3(1.0, 0.78, 0.22), ripple * 0.65 + bass * 0.25);
+                            } else if (scape >= 2.5 && scape < 3.5) {
+                                waterCol = mix(vec3(0.22, 0.68, 0.90), vec3(0.74, 0.95, 1.0), ripple * 0.55 + 0.30);
+                            } else if (scape >= 3.5) {
+                                waterCol = mix(vec3(0.32, 0.22, 0.44), vec3(0.96, 0.64, 0.30), ripple * 0.55 + 0.30);
+                            }
                             vec3 refl = reflect(rd, normalize(n + vec3(ripple * 0.06, 0.0, 0.0)));
                             float spec = pow(max(dot(refl, sunDir), 0.0), 32.0);
-                            waterCol += vec3(0.98, 0.88, 0.72) * spec * (0.55 + treb * 0.25);
+                            waterCol += sunCoreCol * spec * (0.58 + treb * 0.25);
                             float bankFoam = smoothstep(0.15, 0.45, waterMask) * smoothstep(0.85, 0.45, waterMask);
-                            waterCol = mix(waterCol, vec3(0.86, 0.94, 0.96), bankFoam * 0.40);
+                            vec3 foamTint = (scape >= 1.5 && scape < 2.5) ? vec3(1.0, 0.56, 0.16) : vec3(0.88, 0.95, 0.98);
+                            waterCol = mix(waterCol, foamTint, bankFoam * 0.42);
                             topMat = mix(topMat, waterCol, smoothstep(0.15, 0.55, waterMask));
                         }
 
@@ -616,8 +718,13 @@
                         vec3 cap = mix(vec3(0.12, 0.48, 0.26), vec3(0.38, 0.76, 0.34), cel);
                         matCol = mix(rock, cap, moss) + vec3(0.95, 0.80, 0.58) * rim * 0.22;
                     } else {
-                        matCol = vec3(0.42, 0.84, 0.94) * (0.78 + beat * 0.25 + bass * 0.18)
-                               + vec3(0.92, 0.84, 0.64) * rim * 0.38;
+                        vec3 spireCol = vec3(0.42, 0.86, 0.96);
+                        if (scape > 0.5 && scape < 1.5) spireCol = vec3(0.94, 0.24, 0.32);
+                        else if (scape >= 1.5 && scape < 2.5) spireCol = vec3(1.0, 0.44, 0.10);
+                        else if (scape >= 2.5 && scape < 3.5) spireCol = vec3(0.68, 0.95, 1.0);
+                        else if (scape >= 3.5) spireCol = vec3(1.0, 0.78, 0.32);
+                        matCol = spireCol * (0.80 + beat * 0.26 + bass * 0.20)
+                               + sunCoreCol * rim * 0.42;
                     }
 
                     float fogAmt = 1.0 - exp(-max(hitT - 2.2, 0.0) * 0.08);
@@ -643,7 +750,13 @@
                                 float wfFade = smoothstep(-0.04, 0.08, fallY) * smoothstep(1.75, 1.10, fallY);
                                 float streak = 0.62 + 0.38 * sin(fallY * 26.0 - t * 14.0 + lateral * 42.0);
                                 float sparkle = pow(0.5 + 0.5 * sin(fallY * 45.0 - t * 18.0 + float(w) * 2.0), 3.0);
-                                vec3 wfCol = mix(vec3(0.36, 0.78, 0.92), vec3(0.88, 0.95, 0.98), streak * 0.70 + sparkle * 0.24);
+                                vec3 wfBase = vec3(0.32, 0.80, 0.94);
+                                vec3 wfHi = vec3(0.90, 0.96, 1.0);
+                                if (scape > 0.5 && scape < 1.5) { wfBase = vec3(0.66, 0.68, 0.94); wfHi = vec3(0.98, 0.86, 0.94); }
+                                else if (scape >= 1.5 && scape < 2.5) { wfBase = vec3(0.96, 0.24, 0.04); wfHi = vec3(1.0, 0.84, 0.26); }
+                                else if (scape >= 2.5 && scape < 3.5) { wfBase = vec3(0.42, 0.84, 0.98); wfHi = vec3(0.92, 0.99, 1.0); }
+                                else if (scape >= 3.5) { wfBase = vec3(0.92, 0.56, 0.36); wfHi = vec3(1.0, 0.90, 0.72); }
+                                vec3 wfCol = mix(wfBase, wfHi, streak * 0.70 + sparkle * 0.24);
                                 float mistZone = smoothstep(0.85, 1.45, fallY) * smoothstep(1.75, 1.25, fallY);
                                 float mistPuff = exp(-lateral * lateral * 14.0) * mistZone * (0.65 + 0.20 * sin(t * 2.5 + float(w)));
                                 col = mix(col, wfCol, wfEdge * wfFade * (0.74 + treb * 0.14));
@@ -750,17 +863,27 @@
                     vec3 col = bg + c2 * glow * (0.55 + bass * 0.22) + c1 * line;
                     return softClip(col);
                 } else if (pid < 2.5) {
-                    // 2 (#3): WARP STARFIELD — deep galactic nebula backdrop + 10-layer parallax warp stars & streaks
+                    // 2 (#3): WARP STARFIELD — 5 tailored space worlds + galactic dust band + 10-layer parallax warp stars
+                    float scape = uSceneFx.z;
                     float dust = fbmFog(rot2d(p, t * 0.03) * 1.8, t * 0.12);
-                    vec3 bg = mix(vec3(0.008, 0.012, 0.045), vec3(0.045, 0.025, 0.12), smoothstep(0.30, 0.85, dust));
-                    bg += vec3(0.02, 0.06, 0.12) * exp(-abs(p.y + p.x * 0.35) * 2.4) * (0.65 + mid * 0.35);
+                    float dust2 = fbmFog(rot2d(p, -t * 0.02) * 3.4 + vec2(2.1, -1.3), t * 0.16);
+                    vec3 spDeep = vec3(0.008, 0.012, 0.045);
+                    vec3 spNeb = vec3(0.055, 0.028, 0.14);
+                    vec3 spBand = vec3(0.03, 0.08, 0.16);
+                    float hueBase = 0.54;
+                    if (scape > 0.5 && scape < 1.5) { spDeep = vec3(0.006, 0.018, 0.065); spNeb = vec3(0.02, 0.09, 0.22); spBand = vec3(0.04, 0.16, 0.28); hueBase = 0.58; }
+                    else if (scape >= 1.5 && scape < 2.5) { spDeep = vec3(0.045, 0.008, 0.020); spNeb = vec3(0.16, 0.025, 0.06); spBand = vec3(0.22, 0.05, 0.09); hueBase = 0.96; }
+                    else if (scape >= 2.5 && scape < 3.5) { spDeep = vec3(0.006, 0.032, 0.028); spNeb = vec3(0.02, 0.12, 0.09); spBand = vec3(0.04, 0.18, 0.14); hueBase = 0.42; }
+                    else if (scape >= 3.5) { spDeep = vec3(0.032, 0.018, 0.008); spNeb = vec3(0.14, 0.075, 0.02); spBand = vec3(0.20, 0.12, 0.04); hueBase = 0.10; }
+                    vec3 bg = mix(spDeep, spNeb, smoothstep(0.28, 0.84, dust));
+                    bg += spBand * exp(-abs(p.y + p.x * 0.35) * 2.2) * (0.55 + dust2 * 0.55 + mid * 0.35);
                     vec3 acc = bg;
 
                     float logR = log(max(r, 0.025));
                     float sp = specAt(abs(angNorm * 2.0 - 1.0));
                     float slip1 = sin(ang * 5.0 - logR * 10.0 + t * (2.8 + bass * 1.1));
                     float slipRibbon = exp(-abs(slip1) * (12.0 + r * 10.0)) * smoothstep(0.06, 0.25, r) * smoothstep(1.55, 0.35, r);
-                    vec3 slipCol = hsv2rgb(vec3(fract(0.56 + logR * 0.10 - t * 0.04), 0.86, 0.62));
+                    vec3 slipCol = hsv2rgb(vec3(fract(hueBase + logR * 0.10 - t * 0.04), 0.86, 0.68));
                     acc += slipCol * slipRibbon * (0.36 + sp * 0.25);
 
                     for (int i = 0; i < 10; i++) {
@@ -788,12 +911,13 @@
                         float inStreak = smoothstep(-streakLen, 0.0, along) * smoothstep(0.012, -0.002, along);
                         float streak = exp(-perp / (0.0026 + starR * 0.0036)) * inStreak * fadeIn * (0.50 + beat * 0.35);
 
-                        float starHue = fract(0.54 + h2 * 0.34 + t * 0.02);
+                        float starHue = fract(hueBase + h2 * 0.24 + t * 0.02);
                         vec3 sCol = hsv2rgb(vec3(starHue, mix(0.22, 0.74, h), 0.90));
                         acc += sCol * (pt * 0.90 + streak * 0.65);
                     }
                     float hudR = 0.11 + bass * 0.05 + sp * 0.03;
-                    acc += vec3(0.20, 0.85, 0.98) * exp(-abs(r - hudR) * 115.0) * (0.48 + beat * 0.28);
+                    vec3 hudCol = hsv2rgb(vec3(fract(hueBase + 0.04), 0.82, 0.96));
+                    acc += hudCol * (exp(-abs(r - hudR) * 110.0) * (0.52 + beat * 0.30) + exp(-abs(r - hudR * 1.65) * 70.0) * 0.22);
                     return softClip(acc);
                 } else if (pid < 3.5) {
                     // 3 (#4): INFERNO EQ — real layered turbulent flames rising organically from the bottom
@@ -903,11 +1027,41 @@
                     col += hsv2rgb(vec3(fract(t * 0.06 + 0.84), 0.88, 0.84)) * exp(-abs(r - r3) * 105.0) * 0.58;
                     return softClip(col);
                 } else if (pid < 5.5) {
-                    // 5: SYNTHWAVE GRID — sunset twilight sky, twinkling stars, mountain silhouette, sliced sun & neon grid
+                    // 5: SYNTHWAVE GRID — 5 tailored retro worlds + dual parallax mountain ridges, sliced sun & neon grid
+                    float scape = uSceneFx.z;
                     float horizon = 0.50;
+                    vec3 swGridA = vec3(0.0, 0.88, 0.98);
+                    vec3 swGridB = vec3(0.95, 0.16, 0.72);
+                    vec3 swSkyLow = vec3(0.42, 0.10, 0.30);
+                    vec3 swSkyMid = vec3(0.14, 0.04, 0.26);
+                    vec3 swSkyTop = vec3(0.02, 0.015, 0.09);
+                    vec3 swSunBot = vec3(0.95, 0.14, 0.48);
+                    vec3 swSunTop = vec3(1.0, 0.78, 0.18);
+                    vec3 swRidgeCol = vec3(0.12, 0.94, 0.86);
+                    if (scape > 0.5 && scape < 1.5) {
+                        // 1: CYBER TOKYO — electric teal & hot neon pink
+                        swGridA = vec3(0.06, 0.96, 0.76); swGridB = vec3(1.0, 0.14, 0.56);
+                        swSkyLow = vec3(0.08, 0.26, 0.38); swSkyMid = vec3(0.04, 0.10, 0.24); swSkyTop = vec3(0.01, 0.02, 0.08);
+                        swSunBot = vec3(0.98, 0.14, 0.68); swSunTop = vec3(0.20, 0.96, 0.94); swRidgeCol = vec3(0.98, 0.22, 0.72);
+                    } else if (scape >= 1.5 && scape < 2.5) {
+                        // 2: GOLDEN OUTRUN — desert amber & sunset gold
+                        swGridA = vec3(1.0, 0.72, 0.16); swGridB = vec3(0.96, 0.26, 0.12);
+                        swSkyLow = vec3(0.52, 0.22, 0.08); swSkyMid = vec3(0.24, 0.08, 0.14); swSkyTop = vec3(0.05, 0.02, 0.06);
+                        swSunBot = vec3(0.96, 0.28, 0.06); swSunTop = vec3(1.0, 0.92, 0.44); swRidgeCol = vec3(1.0, 0.76, 0.22);
+                    } else if (scape >= 2.5 && scape < 3.5) {
+                        // 3: MIDNIGHT ARCTIC — glacial cyan & sapphire
+                        swGridA = vec3(0.24, 0.92, 1.0); swGridB = vec3(0.28, 0.44, 0.98);
+                        swSkyLow = vec3(0.08, 0.24, 0.42); swSkyMid = vec3(0.04, 0.09, 0.26); swSkyTop = vec3(0.01, 0.02, 0.07);
+                        swSunBot = vec3(0.22, 0.62, 0.98); swSunTop = vec3(0.84, 0.98, 1.0); swRidgeCol = vec3(0.46, 0.94, 1.0);
+                    } else if (scape >= 3.5) {
+                        // 4: CRIMSON HORIZON — blood-red & obsidian
+                        swGridA = vec3(1.0, 0.22, 0.18); swGridB = vec3(0.92, 0.06, 0.36);
+                        swSkyLow = vec3(0.44, 0.06, 0.10); swSkyMid = vec3(0.18, 0.02, 0.08); swSkyTop = vec3(0.03, 0.008, 0.02);
+                        swSunBot = vec3(0.88, 0.06, 0.14); swSunTop = vec3(1.0, 0.58, 0.16); swRidgeCol = vec3(1.0, 0.30, 0.22);
+                    }
                     vec3 col;
                     if (uv.y < horizon) {
-                        vec3 groundBg = mix(vec3(0.03, 0.012, 0.08), vec3(0.12, 0.025, 0.18), smoothstep(0.0, horizon, uv.y));
+                        vec3 groundBg = mix(swSkyTop * 1.4, swSkyLow * 0.36, smoothstep(0.0, horizon, uv.y));
                         float depth = 0.26 / max(horizon - uv.y, 0.01);
                         float gx = (uv.x - 0.5) * depth * aspect;
                         float gz = depth + t * (1.45 + bass * 0.65);
@@ -915,41 +1069,44 @@
                         float lz = abs(fract(gz * 0.5) - 0.5);
                         float grid = max(exp(-lx * 46.0), exp(-lz * 40.0));
                         float fade = smoothstep(horizon, horizon - 0.16, uv.y);
-                        vec3 gridCol = mix(vec3(0.0, 0.88, 0.98), vec3(0.95, 0.16, 0.72), clamp(uv.y * 1.9, 0.0, 1.0));
-                        col = groundBg + gridCol * grid * fade * (0.72 + beat * 0.22);
+                        vec3 gridCol = mix(swGridA, swGridB, clamp(uv.y * 1.9, 0.0, 1.0));
+                        col = groundBg + gridCol * grid * fade * (0.76 + beat * 0.24);
+                        // Horizon reflection glow on road
+                        col += swGridB * exp(-abs(uv.x - 0.5) * 4.5) * smoothstep(0.0, horizon, uv.y) * 0.14;
                     } else {
                         float skyT = clamp((uv.y - horizon) / 0.50, 0.0, 1.0);
-                        vec3 skyLow = vec3(0.42, 0.10, 0.30) + vec3(0.08, 0.02, 0.06) * bass;
-                        vec3 skyMid = vec3(0.14, 0.04, 0.26);
-                        vec3 skyTop = vec3(0.02, 0.015, 0.09);
-                        col = mix(skyLow, skyMid, smoothstep(0.0, 0.52, skyT));
-                        col = mix(col, skyTop, smoothstep(0.45, 1.0, skyT));
+                        col = mix(swSkyLow + swSkyLow * 0.18 * bass, swSkyMid, smoothstep(0.0, 0.52, skyT));
+                        col = mix(col, swSkyTop, smoothstep(0.45, 1.0, skyT));
 
-                        // Twinkling stars in upper twilight sky
                         vec2 sCell = floor(uv * 34.0);
                         float sh = hash21(sCell);
-                        if (sh > 0.93 && skyT > 0.28) {
+                        if (sh > 0.925 && skyT > 0.24) {
                             float sd = length(fract(uv * 34.0) - 0.5);
-                            col += vec3(0.86, 0.90, 1.0) * exp(-sd * 16.0) * (0.55 + 0.45 * sin(t * 5.0 + sh * 40.0)) * skyT;
+                            col += vec3(0.88, 0.92, 1.0) * exp(-sd * 16.0) * (0.55 + 0.45 * sin(t * 5.0 + sh * 40.0)) * skyT;
                         }
 
                         vec2 sp = vec2((uv.x - 0.5) * aspect, uv.y - (horizon + 0.17));
                         float sr = length(sp);
-                        float sunR = 0.20 + bass * 0.02;
+                        float sunR = 0.20 + bass * 0.022;
                         float sunMask = smoothstep(sunR + 0.005, sunR - 0.004, sr);
                         float slices = step(0.22, fract((uv.y - horizon) * 28.0 - t * 0.22)) + step(horizon + 0.23, uv.y);
-                        vec3 sunCol = mix(vec3(0.95, 0.14, 0.48), vec3(1.0, 0.78, 0.18), clamp((uv.y - horizon) * 3.1, 0.0, 1.0));
+                        vec3 sunCol = mix(swSunBot, swSunTop, clamp((uv.y - horizon) * 3.1, 0.0, 1.0));
                         col = mix(col, sunCol, sunMask * clamp(slices, 0.0, 1.0) * 0.92);
-                        col += vec3(0.92, 0.18, 0.52) * exp(-sr * 8.0) * 0.22;
+                        col += swSunBot * exp(-sr * 7.5) * 0.26;
                     }
-                    // Mountain silhouette fill + neon FFT wireframe edge
-                    float mH = horizon + specAt(abs(uv.x * 2.0 - 1.0)) * 0.18 + 0.025 * abs(sin(uv.x * 14.0));
+                    // Dual parallax mountain ridges + neon FFT wireframe edges
+                    float mBack = horizon + 0.04 + 0.08 * abs(sin(uv.x * 8.5 + 0.6)) + 0.03 * abs(cos(uv.x * 19.0));
+                    if (uv.y >= horizon && uv.y < mBack) {
+                        col = mix(col, swSkyTop * 1.8, 0.72);
+                    }
+                    float mBackLine = exp(-abs(uv.y - mBack) * 140.0) * 0.42;
+                    float mH = horizon + specAt(abs(uv.x * 2.0 - 1.0)) * 0.18 + 0.028 * abs(sin(uv.x * 14.0));
                     if (uv.y >= horizon && uv.y < mH) {
-                        col = mix(col, vec3(0.035, 0.015, 0.09), 0.92);
+                        col = mix(col, swSkyTop * 1.15, 0.92);
                     }
-                    float hLine = exp(-abs(uv.y - horizon) * 150.0) * 0.65;
-                    float mLine = exp(-abs(uv.y - mH) * 125.0) * 0.85;
-                    col += vec3(1.0, 0.18, 0.74) * hLine + vec3(0.12, 0.94, 0.86) * mLine;
+                    float hLine = exp(-abs(uv.y - horizon) * 150.0) * 0.70;
+                    float mLine = exp(-abs(uv.y - mH) * 125.0) * 0.88;
+                    col += swGridB * (hLine + mBackLine) + swRidgeCol * mLine;
                     return softClip(col);
                 } else if (pid < 6.5) {
                     // 6: BIO HELIX — deep abyssal bioluminescent backdrop + drifting bokeh cells + 3D DNA double helix
@@ -994,25 +1151,53 @@
                     vec3 ringCol = hsv2rgb(vec3(fract(0.55 + r * 0.3 + t * 0.04), 0.84, 0.72));
                     return softClip(bg + armCol * armLine + ringCol * ringLine + vec3(0.95, 0.80, 0.40) * coreRing);
                 } else {
-                    // 8: SOLAR CORONA — eclipse sapphire-crimson twilight sky, stars, dark moon & sweeping coronal flares
-                    vec3 bg = mix(vec3(0.10, 0.03, 0.06), vec3(0.015, 0.025, 0.085), smoothstep(0.25, 1.35, r));
+                    // 8: SOLAR CORONA — 5 tailored stellar eclipse worlds + magnetic coronal loops & diamond-ring glint
+                    float scape = uSceneFx.z;
+                    vec3 cBgIn = vec3(0.10, 0.03, 0.06);
+                    vec3 cBgOut = vec3(0.015, 0.025, 0.085);
+                    vec3 rimCol = vec3(1.0, 0.76, 0.24);
+                    vec3 flareIn = vec3(0.98, 0.34, 0.04);
+                    vec3 flareOut = vec3(0.84, 0.08, 0.26);
+                    if (scape > 0.5 && scape < 1.5) {
+                        // 1: BLUE GIANT
+                        cBgIn = vec3(0.03, 0.07, 0.18); cBgOut = vec3(0.008, 0.018, 0.065);
+                        rimCol = vec3(0.68, 0.94, 1.0); flareIn = vec3(0.14, 0.68, 1.0); flareOut = vec3(0.24, 0.22, 0.92);
+                    } else if (scape >= 1.5 && scape < 2.5) {
+                        // 2: BLOOD MOON
+                        cBgIn = vec3(0.14, 0.015, 0.03); cBgOut = vec3(0.03, 0.006, 0.02);
+                        rimCol = vec3(1.0, 0.28, 0.16); flareIn = vec3(0.92, 0.08, 0.12); flareOut = vec3(0.56, 0.02, 0.18);
+                    } else if (scape >= 2.5 && scape < 3.5) {
+                        // 3: EMERALD FLARE
+                        cBgIn = vec3(0.02, 0.10, 0.08); cBgOut = vec3(0.008, 0.03, 0.05);
+                        rimCol = vec3(0.52, 1.0, 0.76); flareIn = vec3(0.06, 0.88, 0.52); flareOut = vec3(0.08, 0.56, 0.84);
+                    } else if (scape >= 3.5) {
+                        // 4: BINARY GOLD
+                        cBgIn = vec3(0.12, 0.07, 0.02); cBgOut = vec3(0.025, 0.015, 0.04);
+                        rimCol = vec3(1.0, 0.92, 0.56); flareIn = vec3(1.0, 0.66, 0.12); flareOut = vec3(0.92, 0.34, 0.08);
+                    }
+                    vec3 bg = mix(cBgIn, cBgOut, smoothstep(0.25, 1.35, r));
                     vec2 sCell = floor(p * 26.0);
                     float sh = hash21(sCell);
-                    if (sh > 0.94 && r > 0.34) {
+                    if (sh > 0.935 && r > 0.32) {
                         float sd = length(fract(p * 26.0) - 0.5);
-                        bg += vec3(0.85, 0.90, 1.0) * exp(-sd * 16.0) * (0.5 + 0.5 * sin(t * 4.5 + sh * 40.0));
+                        bg += vec3(0.86, 0.92, 1.0) * exp(-sd * 16.0) * (0.5 + 0.5 * sin(t * 4.5 + sh * 40.0));
                     }
                     float sp = specAt(abs(angNorm * 2.0 - 1.0));
                     float moonR = 0.24 + bass * 0.025;
                     float coronaR = moonR + 0.045 + sp * 0.22 + 0.025 * sin(ang * 9.0 + t * 1.4);
                     float rim = exp(-abs(r - moonR) * 105.0) * (0.85 + beat * 0.25);
                     float outerArc = exp(-abs(r - coronaR) * 78.0) * (0.62 + sp * 0.38);
+                    // Sweeping magnetic coronal loops
+                    float loopR = moonR + 0.08 + 0.10 * abs(sin(ang * 3.0 - t * 0.55));
+                    float loops = exp(-abs(r - loopR) * 58.0) * smoothstep(moonR, moonR + 0.04, r) * (0.45 + mid * 0.35);
                     float rays = pow(max(0.5 + 0.5 * sin(ang * 16.0 + t * 0.8 + sin(r * 9.0 - t)), 0.0001), 9.0) *
-                        smoothstep(moonR, moonR + 0.05, r) * exp(-max(r - moonR, 0.0) * 4.4) * (0.42 + treb * 0.48);
+                        smoothstep(moonR, moonR + 0.05, r) * exp(-max(r - moonR, 0.0) * 4.2) * (0.46 + treb * 0.48);
+                    // Diamond-ring eclipse glint
+                    vec2 glintPos = vec2(cos(0.75 + t * 0.08), sin(0.75 + t * 0.08)) * (moonR + 0.01);
+                    float glint = exp(-length(p - glintPos) * 24.0) * (0.65 + beat * 0.45);
                     float outsideMoon = smoothstep(moonR - 0.008, moonR + 0.006, r);
-                    vec3 rimCol = vec3(1.0, 0.76, 0.24);
-                    vec3 flareCol = mix(vec3(0.98, 0.34, 0.04), vec3(0.84, 0.08, 0.26), clamp((r - moonR) * 2.2, 0.0, 1.0));
-                    return softClip((bg + rimCol * rim + flareCol * (outerArc + rays)) * outsideMoon);
+                    vec3 flareCol = mix(flareIn, flareOut, clamp((r - moonR) * 2.2, 0.0, 1.0));
+                    return softClip((bg + rimCol * (rim + glint * 0.85) + flareCol * (outerArc + rays + loops)) * outsideMoon);
                 }
             }
 
@@ -1126,20 +1311,63 @@
                     vec3 rainCol = mix(vec3(0.0, 0.88, 0.34), vec3(0.05, 0.78, 0.95), sp);
                     return softClip(bg + vec3(0.68, 0.98, 0.78) * head * (0.76 + beat * 0.20) + rainCol * trail * (0.20 + glyph * 0.50) * (0.48 + sp * 0.52));
                 } else if (pid < 12.5) {
-                    // 12: COSMIC NEBULA — deep galactic starfield, emission nebulae, quasar disk, twin jets & black hole
-                    vec3 acc = mix(vec3(0.012, 0.008, 0.042), vec3(0.03, 0.015, 0.085), exp(-r * 1.15));
+                    // 12: COSMIC NEBULA — 5 tailored galactic worlds, spiral dust lanes, comet, quasar disk & black hole
+                    float scape = uSceneFx.z;
+                    vec3 nebBgOut = vec3(0.012, 0.008, 0.042);
+                    vec3 nebBgIn = vec3(0.035, 0.018, 0.095);
+                    vec3 ndA = vec3(0.14, 0.02, 0.34); vec3 ndB = vec3(0.02, 0.22, 0.40);
+                    vec3 ngA = vec3(0.84, 0.14, 0.56); vec3 ngB = vec3(0.10, 0.82, 0.92);
+                    vec3 dkA = vec3(0.98, 0.64, 0.16); vec3 dkB = vec3(0.92, 0.16, 0.60);
+                    vec3 jetCol = vec3(0.20, 0.84, 0.96);
+                    if (scape > 0.5 && scape < 1.5) {
+                        // 1: CARINA GOLD
+                        nebBgOut = vec3(0.028, 0.014, 0.008); nebBgIn = vec3(0.09, 0.045, 0.018);
+                        ndA = vec3(0.32, 0.14, 0.03); ndB = vec3(0.12, 0.20, 0.34);
+                        ngA = vec3(1.0, 0.68, 0.18); ngB = vec3(0.30, 0.80, 0.95);
+                        dkA = vec3(1.0, 0.86, 0.36); dkB = vec3(0.92, 0.34, 0.08); jetCol = vec3(1.0, 0.78, 0.34);
+                    } else if (scape >= 1.5 && scape < 2.5) {
+                        // 2: HORSEHEAD CRIMSON
+                        nebBgOut = vec3(0.035, 0.006, 0.014); nebBgIn = vec3(0.11, 0.018, 0.036);
+                        ndA = vec3(0.34, 0.03, 0.08); ndB = vec3(0.18, 0.02, 0.18);
+                        ngA = vec3(0.98, 0.16, 0.24); ngB = vec3(0.96, 0.46, 0.14);
+                        dkA = vec3(1.0, 0.42, 0.18); dkB = vec3(0.86, 0.06, 0.22); jetCol = vec3(1.0, 0.34, 0.42);
+                    } else if (scape >= 2.5 && scape < 3.5) {
+                        // 3: EMERALD PULSAR
+                        nebBgOut = vec3(0.006, 0.028, 0.028); nebBgIn = vec3(0.018, 0.085, 0.075);
+                        ndA = vec3(0.02, 0.28, 0.22); ndB = vec3(0.04, 0.18, 0.36);
+                        ngA = vec3(0.08, 0.94, 0.56); ngB = vec3(0.18, 0.86, 0.98);
+                        dkA = vec3(0.42, 1.0, 0.74); dkB = vec3(0.06, 0.70, 0.92); jetCol = vec3(0.24, 0.98, 0.72);
+                    } else if (scape >= 3.5) {
+                        // 4: DEEP VOID ICE
+                        nebBgOut = vec3(0.006, 0.012, 0.032); nebBgIn = vec3(0.018, 0.042, 0.105);
+                        ndA = vec3(0.04, 0.14, 0.34); ndB = vec3(0.14, 0.26, 0.42);
+                        ngA = vec3(0.46, 0.86, 1.0); ngB = vec3(0.76, 0.88, 1.0);
+                        dkA = vec3(0.82, 0.96, 1.0); dkB = vec3(0.22, 0.54, 0.98); jetCol = vec3(0.70, 0.92, 1.0);
+                    }
+                    vec3 acc = mix(nebBgOut, nebBgIn, exp(-r * 1.15));
 
                     vec2 q = rot2d(p, t * 0.06) * 1.9;
                     float n1 = sin(q.x * 1.5 + t * 0.35 + sin(q.y * 1.7 - t * 0.28));
                     float n2 = cos(q.y * 1.8 - t * 0.30 + cos(q.x * 1.6 + t * 0.24));
                     float n3 = sin((q.x + q.y) * 2.4 + n1 * 1.4 - t * 0.42);
                     float cloud = clamp(0.5 + 0.5 * (n1 * 0.45 + n2 * 0.35 + n3 * 0.20), 0.0, 1.0);
-                    float dustLane = smoothstep(0.30, 0.72, cloud);
-                    float filament = exp(-abs(fract(cloud * 2.4 + mid * 0.30) - 0.5) * 16.0) * (0.38 + treb * 0.42);
+                    float dustLane = smoothstep(0.28, 0.72, cloud);
+                    float filament = exp(-abs(fract(cloud * 2.4 + mid * 0.30) - 0.5) * 16.0) * (0.42 + treb * 0.42);
 
-                    vec3 nebDeep = mix(vec3(0.14, 0.02, 0.34), vec3(0.02, 0.22, 0.40), clamp(0.5 + 0.5 * n2, 0.0, 1.0));
-                    vec3 nebGlow = mix(vec3(0.84, 0.14, 0.56), vec3(0.10, 0.82, 0.92), clamp(0.5 + 0.5 * n3, 0.0, 1.0));
-                    acc += nebDeep * dustLane * (0.40 + mid * 0.26) + nebGlow * filament * 0.48;
+                    vec3 nebDeep = mix(ndA, ndB, clamp(0.5 + 0.5 * n2, 0.0, 1.0));
+                    vec3 nebGlow = mix(ngA, ngB, clamp(0.5 + 0.5 * n3, 0.0, 1.0));
+                    acc += nebDeep * dustLane * (0.44 + mid * 0.28) + nebGlow * filament * 0.52;
+
+                    // Diagonal shooting comet streak across deep space
+                    float cometPhase = fract(t * 0.11);
+                    vec2 cometPos = vec2(-1.4 + cometPhase * 2.8, 0.72 - cometPhase * 1.05);
+                    vec2 cometDir = normalize(vec2(2.8, -1.05));
+                    vec2 cRel = p - cometPos;
+                    float cAlong = dot(cRel, cometDir);
+                    float cPerp = length(cRel - cometDir * cAlong);
+                    float cTail = smoothstep(-0.42, 0.0, cAlong) * smoothstep(0.02, -0.005, cAlong) * exp(-cPerp * 110.0);
+                    float cHead = exp(-length(cRel) * 58.0);
+                    acc += mix(jetCol, vec3(0.98, 0.96, 1.0), 0.55) * (cHead * 0.85 + cTail * 0.60);
 
                     vec2 dp = rot2d(p, 0.42 + sin(t * 0.18) * 0.14);
                     vec2 diskP = vec2(dp.x, dp.y * 3.1);
@@ -1148,14 +1376,14 @@
                     float sp = specAt(clamp((diskR - 0.14) * 1.15, 0.0, 1.0));
                     float swirlBands = 0.5 + 0.5 * sin(diskR * 28.0 - t * 2.2 + diskAng * 2.0);
                     float diskMask = smoothstep(0.15, 0.21, diskR) * smoothstep(0.95, 0.28, diskR);
-                    float diskLine = exp(-abs(dp.y) * (24.0 - bass * 5.0)) * diskMask * (0.46 + sp * 0.52 + swirlBands * 0.26);
-                    vec3 diskCol = mix(vec3(0.98, 0.64, 0.16), vec3(0.92, 0.16, 0.60), clamp((diskR - 0.18) * 1.4, 0.0, 1.0));
+                    float diskLine = exp(-abs(dp.y) * (24.0 - bass * 5.0)) * diskMask * (0.48 + sp * 0.52 + swirlBands * 0.26);
+                    vec3 diskCol = mix(dkA, dkB, clamp((diskR - 0.18) * 1.4, 0.0, 1.0));
                     acc += diskCol * diskLine;
 
                     float jetCore = exp(-abs(dp.x) * (58.0 + abs(dp.y) * 28.0));
                     float jetLen = 0.45 + bass * 0.36 + beat * 0.22;
                     float jetMask = smoothstep(0.12, 0.20, abs(dp.y)) * smoothstep(jetLen + 0.25, 0.18, abs(dp.y));
-                    acc += vec3(0.20, 0.84, 0.96) * jetCore * jetMask * (0.55 + beat * 0.38);
+                    acc += jetCol * jetCore * jetMask * (0.58 + beat * 0.38);
 
                     float shockR = fract(t * 0.15) * 1.25 + 0.16;
                     float shock = exp(-abs(r - shockR) * 85.0) * smoothstep(1.30, 0.35, shockR) * (0.36 + beat * 0.45);
@@ -1207,44 +1435,81 @@
                     col += hsv2rgb(vec3(fract(t * 0.14 + 0.5), 0.86, 0.90)) * eye * (0.58 + beat * 0.30);
                     return softClip(col);
                 } else if (pid < 14.5) {
-                    // 14: OCEAN WAVES — bigger dramatic layered swelling waves, whitecap foam, sky/moon & shimmer
+                    // 14: OCEAN WAVES — 5 tailored ocean worlds + distant coastal headland, swelling waves & sparkling foam
+                    float scape = uSceneFx.z;
                     float horizon = 0.18 + 0.02 * sin(t * 0.35);
-                    vec3 col = vec3(0.0);
+                    vec3 oSkyLow = vec3(0.06, 0.24, 0.42);
+                    vec3 oSkyHigh = vec3(0.01, 0.03, 0.12);
+                    vec3 oOrbHalo = vec3(0.42, 0.72, 0.92);
+                    vec3 oOrbCore = vec3(0.88, 0.94, 0.98);
+                    vec3 oTroughA = vec3(0.015, 0.12, 0.26); vec3 oTroughB = vec3(0.006, 0.04, 0.11);
+                    vec3 oCrestA = vec3(0.06, 0.44, 0.62); vec3 oCrestB = vec3(0.08, 0.62, 0.78);
+                    vec3 oFoam = vec3(0.84, 0.94, 0.98);
+                    if (scape > 0.5 && scape < 1.5) {
+                        // 1: GOLDEN SUNSET
+                        oSkyLow = vec3(0.68, 0.26, 0.18); oSkyHigh = vec3(0.10, 0.05, 0.20);
+                        oOrbHalo = vec3(1.0, 0.56, 0.18); oOrbCore = vec3(1.0, 0.90, 0.58);
+                        oTroughA = vec3(0.14, 0.08, 0.18); oTroughB = vec3(0.05, 0.03, 0.09);
+                        oCrestA = vec3(0.56, 0.24, 0.24); oCrestB = vec3(0.88, 0.48, 0.22);
+                        oFoam = vec3(1.0, 0.86, 0.66);
+                    } else if (scape >= 1.5 && scape < 2.5) {
+                        // 2: TROPICAL LAGOON
+                        oSkyLow = vec3(0.14, 0.56, 0.76); oSkyHigh = vec3(0.04, 0.18, 0.46);
+                        oOrbHalo = vec3(0.96, 0.86, 0.58); oOrbCore = vec3(1.0, 0.98, 0.86);
+                        oTroughA = vec3(0.02, 0.26, 0.36); oTroughB = vec3(0.01, 0.12, 0.22);
+                        oCrestA = vec3(0.05, 0.62, 0.68); oCrestB = vec3(0.14, 0.84, 0.82);
+                        oFoam = vec3(0.90, 0.98, 0.98);
+                    } else if (scape >= 2.5 && scape < 3.5) {
+                        // 3: STORMY PACIFIC
+                        oSkyLow = vec3(0.12, 0.17, 0.22); oSkyHigh = vec3(0.02, 0.03, 0.06);
+                        oOrbHalo = vec3(0.42, 0.54, 0.64); oOrbCore = vec3(0.76, 0.84, 0.90);
+                        oTroughA = vec3(0.02, 0.08, 0.12); oTroughB = vec3(0.01, 0.03, 0.06);
+                        oCrestA = vec3(0.08, 0.24, 0.30); oCrestB = vec3(0.20, 0.38, 0.44);
+                        oFoam = vec3(0.80, 0.88, 0.92);
+                    } else if (scape >= 3.5) {
+                        // 4: BIOLUMINESCENT
+                        oSkyLow = vec3(0.02, 0.12, 0.24); oSkyHigh = vec3(0.008, 0.014, 0.06);
+                        oOrbHalo = vec3(0.12, 0.84, 0.94); oOrbCore = vec3(0.76, 0.98, 1.0);
+                        oTroughA = vec3(0.01, 0.06, 0.18); oTroughB = vec3(0.005, 0.02, 0.08);
+                        oCrestA = vec3(0.04, 0.48, 0.68); oCrestB = vec3(0.08, 0.94, 0.86);
+                        oFoam = vec3(0.32, 1.0, 0.94);
+                    }
 
+                    vec3 col = vec3(0.0);
                     if (p.y > horizon) {
                         float skyT = clamp((p.y - horizon) / 0.95, 0.0, 1.0);
-                        vec3 skyLow = vec3(0.06, 0.24, 0.42) + vec3(0.04, 0.10, 0.14) * mid;
-                        vec3 skyHigh = vec3(0.01, 0.03, 0.12);
-                        col = mix(skyLow, skyHigh, pow(skyT, 0.72));
+                        col = mix(oSkyLow + oSkyLow * 0.22 * mid, oSkyHigh, pow(skyT, 0.72));
 
-                        vec2 moonPos = vec2(0.18, horizon + 0.36);
+                        vec2 moonPos = vec2(0.18, horizon + 0.34);
                         float md = length(p - moonPos);
                         float moonDisc = smoothstep(0.135, 0.120, md);
-                        float moonHalo = exp(-md * 5.2) * (0.42 + bass * 0.20);
-                        col += vec3(0.42, 0.72, 0.92) * moonHalo;
-                        col = mix(col, vec3(0.88, 0.94, 0.98), moonDisc);
+                        float moonHalo = exp(-md * 5.0) * (0.45 + bass * 0.20);
+                        col += oOrbHalo * moonHalo;
+                        col = mix(col, oOrbCore, moonDisc);
 
                         float cl = fbmFog(vec2(p.x * 1.4 + t * 0.07, p.y * 3.0), t * 0.24);
-                        col += vec3(0.16, 0.34, 0.48) * smoothstep(0.50, 0.84, cl) * (1.0 - skyT) * 0.42;
+                        col += mix(oSkyLow, oOrbHalo, 0.45) * smoothstep(0.48, 0.84, cl) * (1.0 - skyT) * 0.42;
 
                         vec2 sGrid = floor(p * 26.0);
                         float sh = hash21(sGrid);
                         if (sh > 0.93) {
                             float sd = length(fract(p * 26.0) - 0.5);
-                            col += vec3(0.75, 0.90, 1.0) * exp(-sd * 15.0) * (0.55 + 0.45 * sin(t * 4.8 + sh * 40.0)) * skyT;
+                            col += vec3(0.80, 0.92, 1.0) * exp(-sd * 15.0) * (0.55 + 0.45 * sin(t * 4.8 + sh * 40.0)) * skyT;
                         }
+                        // Distant coastal island/headland silhouette on the horizon
+                        float isleH = horizon + 0.11 * exp(-pow((p.x + 0.72) * 2.4, 2.0)) + 0.07 * exp(-pow((p.x - 0.88) * 3.2, 2.0));
+                        float inIsle = smoothstep(isleH + 0.008, isleH - 0.006, p.y);
+                        col = mix(col, oTroughB * 1.35, inIsle * 0.86);
                     } else {
-                        // Deep moonlit ocean base + horizon mist
                         float depth = clamp((horizon - p.y) / 1.18, 0.0, 1.0);
-                        col = mix(vec3(0.04, 0.22, 0.38), vec3(0.008, 0.055, 0.14), pow(depth, 0.75));
-                        // Specular moonlight reflection column across rippling water
-                        float shimmer = exp(-abs(p.x - 0.18 + sin(p.y * 28.0 - t * 3.2) * 0.06) * (7.5 + depth * 5.5));
+                        col = mix(oCrestA * 0.55, oTroughB, pow(depth, 0.75));
+                        float shimmer = exp(-abs(p.x - 0.18 + sin(p.y * 28.0 - t * 3.2) * 0.06) * (7.2 + depth * 5.5));
                         float sparkle = pow(max(0.0, sin(p.x * 26.0 + t * 4.2 + p.y * 38.0)), 6.0);
-                        col += vec3(0.62, 0.86, 0.98) * shimmer * (0.28 + sparkle * 0.52 + treb * 0.18);
-                        col = mix(col, vec3(0.09, 0.30, 0.46), exp(-depth * 18.0) * 0.55);
+                        col += oOrbHalo * shimmer * (0.32 + sparkle * 0.55 + treb * 0.20);
+                        col = mix(col, oSkyLow * 0.75, exp(-depth * 18.0) * 0.55);
                     }
 
-                    // 5 BIG dramatic audio-reactive swelling wave layers with troughs & whitecap foam!
+                    // 5 BIG dramatic audio-reactive swelling wave layers with troughs & whitecap foam
                     for (int i = 0; i < 5; i++) {
                         float fi = float(i);
                         float layerT = fi / 4.0;
@@ -1254,36 +1519,34 @@
                         float sp = specAt(clamp(abs(p.x) * 0.45 + fi * 0.12, 0.0, 1.0));
                         float amp = (0.09 + fi * 0.030) * (1.0 + bass * 0.55 + sp * 0.35);
 
-                        // Asymmetric rolling ocean swell shape (steep peaked crests, wide troughs)
                         float ph = p.x * freq + t * spd + fi * 2.15;
                         float swell = sin(ph) + 0.32 * sin(ph * 2.0 - 0.6) + 0.14 * cos(p.x * freq * 3.1 - t * spd * 1.3);
                         float waveY = baseY + swell * amp;
 
                         float below = smoothstep(waveY + 0.014, waveY - 0.014, p.y);
-                        vec3 troughCol = mix(vec3(0.015, 0.12, 0.26), vec3(0.006, 0.04, 0.11), layerT);
-                        vec3 crestTint = mix(vec3(0.06, 0.44, 0.62), vec3(0.08, 0.62, 0.78), (1.0 - layerT) * 0.5 + 0.35);
+                        vec3 troughCol = mix(oTroughA, oTroughB, layerT);
+                        vec3 crestTint = mix(oCrestA, oCrestB, (1.0 - layerT) * 0.5 + 0.35);
                         float faceGrad = clamp((p.y - (waveY - 0.30)) / 0.30, 0.0, 1.0);
                         vec3 waveCol = mix(troughCol, crestTint, pow(faceGrad, 1.6));
 
-                        // Bright specular highlight shimmer on the sunlit slope
                         float moonSlope = exp(-abs(p.x - 0.18) * 3.8) * pow(faceGrad, 3.0);
-                        waveCol += vec3(0.55, 0.84, 0.96) * moonSlope * (0.30 + beat * 0.18);
+                        waveCol += oOrbHalo * moonSlope * (0.34 + beat * 0.18);
 
-                        // Crisp breaking whitecap foam riding the peaks
                         float peakMask = smoothstep(0.15, 0.88, swell);
                         float foamNoise = 0.65 + 0.35 * noise2d(vec2(p.x * 12.0 - t * spd * 1.5, fi * 5.0));
-                        float foamBand = exp(-abs(p.y - waveY) * (62.0 - fi * 7.0)) * peakMask * foamNoise;
-                        float laceFoam = smoothstep(waveY - 0.08, waveY, p.y) * smoothstep(waveY + 0.01, waveY - 0.02, p.y) * peakMask * 0.38;
+                        float foamBand = exp(-abs(p.y - waveY) * (60.0 - fi * 7.0)) * peakMask * foamNoise;
+                        float laceFoam = smoothstep(waveY - 0.08, waveY, p.y) * smoothstep(waveY + 0.01, waveY - 0.02, p.y) * peakMask * 0.40;
 
                         col = mix(col, waveCol, below * 0.96);
-                        col += vec3(0.84, 0.94, 0.98) * (foamBand * (0.68 + beat * 0.22) + laceFoam);
+                        col += oFoam * (foamBand * (0.72 + beat * 0.24) + laceFoam);
                     }
                     return softClip(col);
                 } else if (pid < 15.5) {
                     // 15: CLOUD ISLAND — 3D rotating anime floating island with sandy shore, peaks, lake, waterfalls & ocean sky
                     return ciRenderCloudIsland(p, t, bass, mid, treb, beat, uTilt3d);
                 } else if (pid < 16.5) {
-                    // 16: AURORA FJORD — authentic undulating emerald/cyan/violet-magenta aurora curtains over starry night fjord
+                    // 16: AURORA FJORD — 5 tailored arctic worlds + 3-layer fjord peaks, snow caps & mirror water
+                    float scape = uSceneFx.z;
                     float waterLine = -0.26;
                     float isWater = step(p.y, waterLine);
                     vec2 spPos = p;
@@ -1293,52 +1556,73 @@
                         spPos.x += sin(distW * 55.0 - t * 3.8) * (0.012 + bass * 0.016);
                     }
 
-                    // Deep starry arctic indigo-to-teal twilight sky
-                    float skyT = clamp((spPos.y - waterLine) / 1.28, 0.0, 1.0);
-                    vec3 col = mix(vec3(0.025, 0.075, 0.145), vec3(0.012, 0.018, 0.075), pow(skyT, 0.72));
+                    vec3 afSkyLow = vec3(0.025, 0.075, 0.145);
+                    vec3 afSkyHigh = vec3(0.012, 0.018, 0.075);
+                    vec3 afC1 = vec3(0.05, 0.92, 0.48);
+                    vec3 afC2 = vec3(0.08, 0.74, 0.94);
+                    vec3 afC3 = vec3(0.74, 0.18, 0.88);
+                    if (scape > 0.5 && scape < 1.5) {
+                        // 1: VIOLET STORM
+                        afSkyLow = vec3(0.06, 0.03, 0.16); afSkyHigh = vec3(0.02, 0.01, 0.08);
+                        afC1 = vec3(0.56, 0.18, 0.96); afC2 = vec3(0.96, 0.24, 0.78); afC3 = vec3(0.24, 0.78, 1.0);
+                    } else if (scape >= 1.5 && scape < 2.5) {
+                        // 2: CRIMSON CORONA
+                        afSkyLow = vec3(0.10, 0.025, 0.06); afSkyHigh = vec3(0.025, 0.008, 0.04);
+                        afC1 = vec3(0.98, 0.18, 0.30); afC2 = vec3(0.96, 0.44, 0.18); afC3 = vec3(0.68, 0.12, 0.78);
+                    } else if (scape >= 2.5 && scape < 3.5) {
+                        // 3: SOLAR GOLD
+                        afSkyLow = vec3(0.09, 0.07, 0.04); afSkyHigh = vec3(0.02, 0.02, 0.06);
+                        afC1 = vec3(0.98, 0.80, 0.22); afC2 = vec3(0.32, 0.94, 0.58); afC3 = vec3(0.96, 0.42, 0.18);
+                    } else if (scape >= 3.5) {
+                        // 4: GLACIAL CYAN
+                        afSkyLow = vec3(0.02, 0.10, 0.18); afSkyHigh = vec3(0.008, 0.03, 0.09);
+                        afC1 = vec3(0.18, 0.94, 1.0); afC2 = vec3(0.56, 0.92, 1.0); afC3 = vec3(0.18, 0.46, 0.98);
+                    }
 
-                    // 4 flowing vertical aurora borealis curtains with crisp ray striations
+                    float skyT = clamp((spPos.y - waterLine) / 1.28, 0.0, 1.0);
+                    vec3 col = mix(afSkyLow, afSkyHigh, pow(skyT, 0.72));
+
                     for (int i = 0; i < 4; i++) {
                         float fi = float(i);
                         float flowX = spPos.x * (1.35 + fi * 0.42) + sin(t * (0.38 + fi * 0.11) + fi * 1.8) * 0.45;
                         float ribbonY = waterLine + 0.22 + fi * 0.13 + 0.14 * sin(flowX * 2.1 + t * 0.55) + 0.06 * cos(flowX * 4.3 - t * 0.42);
                         float heightAbove = spPos.y - ribbonY;
 
-                        // Sharp luminous lower curtain edge fading smoothly upward into wispy violet rays
-                        float verticalMask = smoothstep(-0.04, 0.06, heightAbove) * exp(-max(heightAbove, 0.0) * (2.8 - bass * 0.45));
+                        float verticalMask = smoothstep(-0.04, 0.06, heightAbove) * exp(-max(heightAbove, 0.0) * (2.7 - bass * 0.45));
                         float rayWave = sin(spPos.x * (14.0 + fi * 4.5) + sin(t * 0.7 + fi) * 3.0 + heightAbove * 2.2) * 0.5 + 0.5;
                         float curtainFold = pow(clamp(0.5 + 0.5 * sin(flowX * 3.2 + t * 0.65 + fi), 0.0, 1.0), 2.2);
                         float rays = (0.45 + 0.55 * pow(rayWave, 2.0)) * curtainFold;
 
                         float spEnergy = specAt(clamp((spPos.x + 1.2) * 0.42, 0.0, 1.0));
-                        // Authentic aurora gradient: emerald green base -> cyan mid -> violet-magenta top
-                        vec3 emerald = vec3(0.05, 0.90, 0.48);
-                        vec3 cyan = vec3(0.08, 0.74, 0.92);
-                        vec3 violet = vec3(0.74, 0.18, 0.88);
                         float hGrad = clamp(heightAbove * 2.0 + mid * 0.18, 0.0, 1.0);
-                        vec3 aCol = mix(emerald, cyan, smoothstep(0.0, 0.48, hGrad));
-                        aCol = mix(aCol, violet, smoothstep(0.45, 0.95, hGrad));
+                        vec3 aCol = mix(afC1, afC2, smoothstep(0.0, 0.48, hGrad));
+                        aCol = mix(aCol, afC3, smoothstep(0.45, 0.95, hGrad));
 
-                        col += aCol * rays * verticalMask * (0.48 + spEnergy * 0.42 + beat * 0.18);
+                        col += aCol * rays * verticalMask * (0.50 + spEnergy * 0.42 + beat * 0.18);
                     }
 
-                    // Crisp layered fjord mountain ridge silhouettes
-                    float mtnBack = waterLine + 0.08 + abs(sin(spPos.x * 1.9 + 0.5)) * 0.24 + abs(cos(spPos.x * 4.2 - 0.3)) * 0.08;
+                    // 3-layer fjord mountain ridges with distant snow-capped glacier peaks
+                    float mtnFar = waterLine + 0.14 + abs(sin(spPos.x * 1.35 - 0.8)) * 0.28 + abs(cos(spPos.x * 3.1 + 0.4)) * 0.09;
+                    float mtnBack = waterLine + 0.08 + abs(sin(spPos.x * 1.9 + 0.5)) * 0.23 + abs(cos(spPos.x * 4.2 - 0.3)) * 0.08;
                     float mtnFront = waterLine + 0.02 + abs(sin(spPos.x * 2.8 - 1.1)) * 0.15 + noise2d(vec2(spPos.x * 7.5, 1.5)) * 0.03;
+                    float inFar = smoothstep(mtnFar + 0.012, mtnFar - 0.008, spPos.y);
                     float inBack = smoothstep(mtnBack + 0.012, mtnBack - 0.008, spPos.y);
                     float inFront = smoothstep(mtnFront + 0.010, mtnFront - 0.008, spPos.y);
+                    float snowRim = exp(-abs(spPos.y - mtnFar) * 95.0) * smoothstep(waterLine + 0.24, waterLine + 0.38, mtnFar);
+                    col = mix(col, vec3(0.035, 0.055, 0.10) + afC1 * 0.04, inFar);
+                    col += mix(vec3(0.55, 0.72, 0.88), afC2, 0.35) * snowRim * 0.45;
                     col = mix(col, vec3(0.022, 0.038, 0.075), inBack);
                     col = mix(col, vec3(0.010, 0.018, 0.042), inFront);
 
                     if (isWater > 0.5) {
-                        col *= vec3(0.62, 0.76, 0.88);
-                        col += vec3(0.10, 0.68, 0.58) * exp(-abs(p.y - waterLine) * 85.0) * (0.38 + bass * 0.26);
+                        col *= vec3(0.64, 0.78, 0.90);
+                        col += afC1 * exp(-abs(p.y - waterLine) * 85.0) * (0.42 + bass * 0.26);
                     } else {
                         vec2 sCell = floor(spPos * 28.0);
                         float h = hash21(sCell);
-                        if (h > 0.935 && inBack < 0.2 && inFront < 0.2) {
+                        if (h > 0.935 && inFar < 0.2 && inBack < 0.2 && inFront < 0.2) {
                             float d = length(fract(spPos * 28.0) - 0.5);
-                            col += vec3(0.84, 0.94, 1.0) * exp(-d * 15.0) * (0.55 + 0.45 * sin(t * 5.8 + h * 50.0) + treb * 0.28);
+                            col += vec3(0.86, 0.95, 1.0) * exp(-d * 15.0) * (0.55 + 0.45 * sin(t * 5.8 + h * 50.0) + treb * 0.28);
                         }
                     }
                     return softClip(col);
@@ -1378,11 +1662,48 @@
                 }
             }
 
-            vec3 renderPreset(float pid, vec2 uv, vec2 p, float aspect, float t, vec4 a) {
-                if (pid < 8.5) {
-                    return renderPresetA(pid, uv, p, aspect, t, a);
+            // Tailored 5-world Theme-Scape grading for the 11 presets not natively branched in-scene
+            vec3 applyThemeScape(vec3 col, float pid, float scape, float t, vec2 p) {
+                if (scape < 0.5) return col;
+                // Native 5-biome/world presets: 2(Starfield), 5(Synthwave), 8(Corona), 12(Nebula), 14(Ocean), 15(Island), 16(Aurora)
+                if (abs(pid - 2.0) < 0.5 || abs(pid - 5.0) < 0.5 || abs(pid - 8.0) < 0.5 ||
+                    abs(pid - 12.0) < 0.5 || abs(pid - 14.0) < 0.5 || abs(pid - 15.0) < 0.5 || abs(pid - 16.0) < 0.5) {
+                    return col;
                 }
-                return renderPresetB(pid, uv, p, aspect, t, a);
+                vec3 hsv = rgb2hsv(max(col, vec3(0.0)));
+                float lum = dot(col, vec3(0.299, 0.587, 0.114));
+                float r = length(p);
+                float shift = 0.0;
+                vec3 tint = vec3(1.0);
+                if (scape < 1.5) {
+                    // World 1: Cool electric / blue-cyan / amber-phosphor shift
+                    shift = (abs(pid - 3.0) < 0.5) ? 0.54 : ((abs(pid - 10.0) < 0.5) ? -0.28 : 0.18);
+                    tint = (abs(pid - 10.0) < 0.5) ? vec3(1.12, 0.88, 0.54) : vec3(0.86, 1.04, 1.18);
+                } else if (scape < 2.5) {
+                    // World 2: Crimson / emerald / molten contrast world
+                    shift = (abs(pid - 3.0) < 0.5) ? 0.34 : ((abs(pid - 11.0) < 0.5) ? -0.36 : 0.44);
+                    tint = (abs(pid - 11.0) < 0.5) ? vec3(1.22, 0.78, 0.82) : vec3(1.14, 0.90, 0.94);
+                } else if (scape < 3.5) {
+                    // World 3: Golden / violet / studio-ice world
+                    shift = (abs(pid - 3.0) < 0.5) ? 0.72 : 0.66;
+                    tint = vec3(1.10, 1.02, 0.84);
+                } else {
+                    // World 4: Quantum / high-contrast prism world
+                    shift = 0.82 + 0.05 * sin(t * 0.4 + r * 2.0);
+                    tint = vec3(0.98, 1.08, 1.12);
+                }
+                vec3 graded = hsv2rgb(vec3(fract(hsv.x + shift), clamp(hsv.y * 1.08, 0.0, 1.0), hsv.z)) * tint;
+                return mix(graded, col * tint + graded * 0.25, smoothstep(0.90, 0.98, lum) * 0.25);
+            }
+
+            vec3 renderPreset(float pid, vec2 uv, vec2 p, float aspect, float t, vec4 a) {
+                vec3 res;
+                if (pid < 8.5) {
+                    res = renderPresetA(pid, uv, p, aspect, t, a);
+                } else {
+                    res = renderPresetB(pid, uv, p, aspect, t, a);
+                }
+                return applyThemeScape(res, pid, uSceneFx.z, t, p);
             }
 
             void main() {
@@ -1415,8 +1736,33 @@
                 float motBass = clamp(uAudio.x * mix(0.20, clamp(0.35 + 0.55 * beatAmp, 0.15, 1.15), bitMotion), 0.0, 1.0);
                 vec4 warpAudio = vec4(motBass, clamp(uAudio.y * mix(0.35, 1.0, bitMotion), 0.0, 1.0), clamp(uAudio.z * mix(0.35, 1.0, bitMotion), 0.0, 1.0), motBeat);
 
-                vec2 pRender = p;
-                vec2 uvRender = vUv;
+                // Per-visualization Effect Sizing (Shrink/Zoom) & Direction / Flow Pattern
+                float effSize = clamp(uSceneFx.x, 0.45, 2.0);
+                float dirMode = uSceneFx.y;
+                float sceneTime = uTime;
+                if (dirMode > 0.5 && dirMode < 1.5) {
+                    // 1: REVERSE
+                    sceneTime = -uTime;
+                } else if (dirMode >= 3.5 && dirMode < 4.5) {
+                    // 4: PING-PONG
+                    sceneTime = sin(uTime * 0.45) * 3.8;
+                }
+
+                vec2 pRender = p / effSize;
+                vec2 uvRender = clamp((vUv - 0.5) / effSize + 0.5, vec2(0.001), vec2(0.999));
+                if (dirMode >= 1.5 && dirMode < 3.5) {
+                    // 2: CLOCKWISE, 3: COUNTER-CW
+                    float dirAng = (dirMode < 2.5 ? -1.0 : 1.0) * uTime * 0.34;
+                    pRender = rot2d(pRender, dirAng);
+                    vec2 uvC = rot2d(uvRender - 0.5, dirAng) + 0.5;
+                    uvRender = clamp(uvC, vec2(0.001), vec2(0.999));
+                } else if (dirMode >= 4.5) {
+                    // 5: RADIAL OUT, 6: RADIAL IN
+                    float pulse = fract(uTime * 0.16) * 0.18;
+                    float radScale = (dirMode < 5.5) ? (1.08 - pulse) : (0.90 + pulse);
+                    pRender *= radScale;
+                    uvRender = clamp((uvRender - 0.5) * radScale + 0.5, vec2(0.001), vec2(0.999));
+                }
                 float swMode = uFxA.y;
                 if (swMode > 1.5 && swMode < 2.5) {
                     float r = length(pRender);
@@ -1442,11 +1788,18 @@
 
                 vec3 warp = vec3(uvWarp, 0.75);
                 if (swMode > 0.5) {
-                    vec3 wNew = warpForPreset(uPreset, uvWarp, pRender, uTime, warpAudio);
+                    vec3 wNew = warpForPreset(uPreset, uvWarp, pRender, sceneTime, warpAudio);
                     warp = wNew;
                     if (uBlend < 0.999) {
-                        vec3 wOld = warpForPreset(uPrevPreset, vUv, pRender, uTime, warpAudio);
+                        vec3 wOld = warpForPreset(uPrevPreset, vUv, pRender, sceneTime, warpAudio);
                         warp = mix(wOld, wNew, uBlend);
+                    }
+                    if (dirMode >= 1.5 && dirMode < 3.5) {
+                        float wSpin = (dirMode < 2.5 ? -0.007 : 0.007);
+                        warp.xy = rot2d(warp.xy - 0.5, wSpin) + 0.5;
+                    } else if (dirMode >= 4.5) {
+                        float wZoom = (dirMode < 5.5) ? 0.986 : 1.014;
+                        warp.xy = (warp.xy - 0.5) * wZoom + 0.5;
                     }
                 }
 
@@ -1460,15 +1813,15 @@
                 vec3 prevC = texture2D(uPrevTex, fUv).rgb;
                 vec3 decayed = prevC * effectiveDecay;
 
-                vec3 artNew = renderPreset(uPreset, uvRender, pRender, aspect, uTime, sceneAudio);
+                vec3 artNew = renderPreset(uPreset, uvRender, pRender, aspect, sceneTime, sceneAudio);
                 vec3 art = artNew;
                 if (uBlend < 0.999) {
-                    vec3 artOld = renderPreset(uPrevPreset, uvRender, pRender, aspect, uTime, sceneAudio);
+                    vec3 artOld = renderPreset(uPrevPreset, uvRender, pRender, aspect, sceneTime, sceneAudio);
                     art = mix(artOld, artNew, uBlend);
                 }
 
                 if (uFxA.w > 0.5) {
-                    vec3 simCol = renderSimulationLayer(uFxA.w, pRender, uTime, sceneAudio, uTilt3d.xy);
+                    vec3 simCol = renderSimulationLayer(uFxA.w, pRender, sceneTime, sceneAudio, uTilt3d.xy);
                     art = max(art, simCol) + min(art, simCol) * 0.25;
                 }
 

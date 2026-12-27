@@ -117,6 +117,7 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
     private var fbTilt3dLoc = -1
     private var fbFxALoc = -1
     private var fbBeatFxLoc = -1
+    private var fbSceneFxLoc = -1
 
     // Cached uniform/attribute locations — Pass 2 (Composite)
     private var cpPosLoc = -1
@@ -132,6 +133,7 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
     private var cpFx1Loc = -1
     private var cpFx2Loc = -1
     private var cpFx3Loc = -1
+    private var cpSceneFxLoc = -1
 
     private var lastFrameNs: Long = System.nanoTime()
     private var animTimeSec: Float = 0f
@@ -198,6 +200,7 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
             fbTilt3dLoc = GLES20.glGetUniformLocation(feedbackProgram, "uTilt3d")
             fbFxALoc = GLES20.glGetUniformLocation(feedbackProgram, "uFxA")
             fbBeatFxLoc = GLES20.glGetUniformLocation(feedbackProgram, "uBeatFx")
+            fbSceneFxLoc = GLES20.glGetUniformLocation(feedbackProgram, "uSceneFx")
         }
 
         if (compositeProgram != 0) {
@@ -214,6 +217,7 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
             cpFx1Loc = GLES20.glGetUniformLocation(compositeProgram, "uFx1")
             cpFx2Loc = GLES20.glGetUniformLocation(compositeProgram, "uFx2")
             cpFx3Loc = GLES20.glGetUniformLocation(compositeProgram, "uFx3")
+            cpSceneFxLoc = GLES20.glGetUniformLocation(compositeProgram, "uSceneFx")
         }
 
         if (particleProgram != 0) {
@@ -285,11 +289,15 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
         val beat: Float
 
         val spd = speedScale.coerceIn(0.4f, 2.0f)
-        val brt = brightness.coerceIn(0.5f, 1.6f)
-        val trl = trailLevel.coerceIn(0.7f, 1.15f)
-        val cMode = colorMode.coerceIn(0, 9)
         val cfg = customConfig
-        val effTrail = if (cfg.trailMode != 2) cfg.trailMultiplier() else trl
+        val profile = cfg.profileFor(activePreset)
+        val brt = (brightness.coerceIn(0.5f, 1.6f) * profile.brightnessScale.coerceIn(0.45f, 1.75f)).coerceIn(0.35f, 1.90f)
+        val trl = trailLevel.coerceIn(0.7f, 1.15f)
+        val cMode = if (profile.colorModeOverride >= 0) profile.colorModeOverride.coerceIn(0, 9) else colorMode.coerceIn(0, 9)
+        val effTrail = if (profile.trailMode != 2) profile.trailMultiplier() else trl
+        val effSize = profile.effectSize.coerceIn(0.45f, 2.0f)
+        val effDir = profile.effectDirection.coerceIn(0, VisCustomConfig.effectDirectionOptions.lastIndex)
+        val effScape = profile.themeScape.coerceIn(0, 4)
 
         if (fresh) {
             bass = (frame.bass * sens).coerceIn(0f, 1.25f)
@@ -345,8 +353,8 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
         val tx = if (vis3dMode) tiltX.coerceIn(-1f, 1f) else 0f
         val ty = if (vis3dMode) tiltY.coerceIn(-1f, 1f) else 0f
         GLES20.glUniform4f(fbTilt3dLoc, tx, ty, is3dF, spd)
-        val beatAmp = cfg.beatAmplitude.coerceIn(0.0f, 2.2f)
-        val beatMask = cfg.beatMaskFor(activePreset)
+        val beatAmp = profile.beatAmplitude.coerceIn(0.0f, 2.2f)
+        val beatMask = profile.beatMask and VisCustomConfig.BEAT_ALL
         val baseBeatOn = (beatMask and VisCustomConfig.BEAT_BASE) != 0
         val colorBeatOn = (beatMask and VisCustomConfig.BEAT_COLOR) != 0
         val particleBeatOn = (beatMask and VisCustomConfig.BEAT_PARTICLES) != 0
@@ -357,10 +365,10 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
 
         GLES20.glUniform4f(
             fbFxALoc,
-            cfg.symmetryMode.toFloat(),
-            cfg.spaceWarpMode.toFloat(),
-            cfg.trailMode.toFloat(),
-            cfg.simulationLayer.toFloat()
+            profile.symmetryMode.toFloat(),
+            profile.spaceWarpMode.toFloat(),
+            profile.trailMode.toFloat(),
+            profile.simulationLayer.toFloat()
         )
         GLES20.glUniform4f(
             fbBeatFxLoc,
@@ -369,6 +377,15 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
             effBaseBeat,
             effColorBeat
         )
+        if (fbSceneFxLoc >= 0) {
+            GLES20.glUniform4f(
+                fbSceneFxLoc,
+                effSize,
+                effDir.toFloat(),
+                effScape.toFloat(),
+                profile.brightnessScale.coerceIn(0.45f, 1.75f)
+            )
+        }
 
         drawQuad(fbPosLoc, fbUvLoc)
 
@@ -378,7 +395,7 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
         val pMode = particleMode.coerceIn(0, 2)
         if (particleProgram != 0 && pMode > 0) {
             val activeCount = if (pMode == 2) maxParticles else 240
-            stepAndDrawParticles(realDt, effParticleBass, mid, treble, effParticleBeat, tx, ty, vis3dMode, activePreset, spd, cMode, beatHue, activeCount)
+            stepAndDrawParticles(realDt, effParticleBass, mid, treble, effParticleBeat, tx, ty, vis3dMode, activePreset, spd, cMode, beatHue, activeCount, profile.particlePhysics, effDir)
         }
 
         // ============================================================
@@ -404,25 +421,34 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
         GLES20.glUniform4f(cpTilt3dLoc, tx, ty, is3dF, curveDepth.coerceIn(0.4f, 1.7f))
         GLES20.glUniform4f(
             cpFx1Loc,
-            cfg.colorTransform.toFloat(),
-            cfg.motionFxMode.toFloat(),
-            cfg.spectrumOverlay.toFloat(),
-            cfg.waveformOverlay.toFloat()
+            profile.colorTransform.toFloat(),
+            profile.motionFxMode.toFloat(),
+            profile.spectrumOverlay.toFloat(),
+            profile.waveformOverlay.toFloat()
         )
         GLES20.glUniform4f(
             cpFx2Loc,
-            cfg.energyOverlay.toFloat(),
-            cfg.patternOverlay.toFloat(),
-            cfg.glowMode.toFloat(),
-            cfg.prismLensMode.toFloat()
+            profile.energyOverlay.toFloat(),
+            profile.patternOverlay.toFloat(),
+            profile.glowMode.toFloat(),
+            profile.prismLensMode.toFloat()
         )
         GLES20.glUniform4f(
             cpFx3Loc,
-            cfg.retroDisplayMode.toFloat(),
-            cfg.filmFramingMode.toFloat(),
+            profile.retroDisplayMode.toFloat(),
+            profile.filmFramingMode.toFloat(),
             beatAmp,
             beatMask.toFloat()
         )
+        if (cpSceneFxLoc >= 0) {
+            GLES20.glUniform4f(
+                cpSceneFxLoc,
+                effSize,
+                effDir.toFloat(),
+                effScape.toFloat(),
+                profile.brightnessScale.coerceIn(0.45f, 1.75f)
+            )
+        }
 
         drawQuad(cpPosLoc, cpUvLoc)
 
@@ -531,7 +557,9 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
         speedScale: Float,
         cMode: Int,
         bHue: Float,
-        count: Int
+        count: Int,
+        physOverride: Int,
+        effectDirection: Int
     ) {
         val simDt = (dt * (0.70f + speedScale * 0.45f)).coerceIn(0.002f, 0.06f)
         val beatBurst = beat > 0.34f
@@ -539,7 +567,6 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
         val resScale = (min(fboWidth, fboHeight).toFloat() / 720f).coerceIn(0.55f, 1.6f)
 
         // Base gravity/drift force per preset or custom particle physics override
-        val physOverride = customConfig.particlePhysics
         val baseGx: Float
         val baseGy: Float
         when (physOverride) {
@@ -587,10 +614,26 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
             val useSwirl = physOverride == 2 || (physOverride == 0 && (preset == 0 || preset == 2 || preset == 7 || preset == 12 || preset == 13 || preset == 17))
             val useWarp = physOverride == 3
             val useHeavyBurst = physOverride == 1
+            if (effectDirection == 2 || effectDirection == 3) {
+                val distSq = x * x + y * y + 0.04f
+                val invD = 1f / kotlin.math.sqrt(distSq)
+                val dirSign = if (effectDirection == 2) -1f else 1f
+                val spin = (0.48f + mid * 0.60f) * simDt * dirSign
+                vx += (-y * invD) * spin
+                vy += (x * invD) * spin
+            } else if (effectDirection == 5 || effectDirection == 6) {
+                val distSq = x * x + y * y + 0.04f
+                val invD = 1f / kotlin.math.sqrt(distSq)
+                val radialSign = if (effectDirection == 5) 1f else -1f
+                val radForce = (0.44f + bass * 0.55f) * simDt * radialSign
+                vx += (x * invD) * radForce
+                vy += (y * invD) * radForce
+            }
             if (useSwirl) {
                 val distSq = x * x + y * y + 0.04f
                 val invD = 1f / kotlin.math.sqrt(distSq)
-                val swirl = (0.34f + mid * 0.65f) * simDt
+                val dirSign = if (effectDirection == 1 || effectDirection == 2) -1f else 1f
+                val swirl = (0.34f + mid * 0.65f) * simDt * dirSign
                 vx += (-y * invD) * swirl
                 vy += (x * invD) * swirl
                 if (beatBurst) {

@@ -2,6 +2,7 @@ package com.retroamp.player
 
 import com.retroamp.player.data.AlbumArtLoader
 import com.retroamp.player.data.Track
+import com.retroamp.player.data.VisCustomConfig
 import com.retroamp.player.service.AudioEqController
 import com.retroamp.player.ui.ShaderLoader
 import org.junit.Assert.assertEquals
@@ -88,5 +89,51 @@ class RetroAmpUnitTest {
             val f = File(dir!!, name)
             assertTrue("Missing shader asset: ${f.path}", f.isFile && f.length() > 0L)
         }
+    }
+
+    @Test
+    fun visCustomConfigSupportsIndependentProfilesAndFiveThemeScapesEach() {
+        assertEquals(18, VisCustomConfig.themeScapesByPreset.size)
+        for (i in 0 until 18) {
+            val scapes = VisCustomConfig.themeScapesFor(i)
+            assertEquals("Preset $i should have 5 tailored theme-scapes", 5, scapes.size)
+            assertEquals("Preset $i theme-scapes should be distinct", 5, scapes.toSet().size)
+        }
+
+        val initial = VisCustomConfig()
+        val updated = initial
+            .updateProfile(15) {
+                it.copy(
+                    themeScape = 2,
+                    brightnessScale = 1.25f,
+                    effectSize = 1.35f,
+                    effectDirection = 1,
+                    symmetryMode = 4
+                )
+            }
+            .updateProfile(12) {
+                it.copy(
+                    themeScape = 4,
+                    brightnessScale = 0.80f,
+                    effectSize = 0.55f,
+                    effectDirection = 5
+                )
+            }
+
+        assertEquals(2, updated.profileFor(15).themeScape)
+        assertEquals(1.35f, updated.profileFor(15).effectSize, 0.001f)
+        assertEquals(4, updated.profileFor(12).themeScape)
+        assertEquals(0.55f, updated.profileFor(12).effectSize, 0.001f)
+        assertEquals(0, updated.profileFor(0).themeScape)
+        assertEquals(1.0f, updated.profileFor(0).effectSize, 0.001f)
+        assertEquals(2, updated.customizedPresetCount())
+
+        val reset15 = updated.resetProfile(15)
+        assertEquals(0, reset15.profileFor(15).themeScape)
+        assertEquals(4, reset15.profileFor(12).themeScape)
+
+        val copied = updated.copyProfileToAll(15, 18)
+        assertEquals(2, copied.profileFor(0).themeScape)
+        assertEquals(1.35f, copied.profileFor(17).effectSize, 0.001f)
     }
 }
