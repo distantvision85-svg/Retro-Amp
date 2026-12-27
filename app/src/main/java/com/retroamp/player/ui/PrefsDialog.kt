@@ -188,7 +188,7 @@ fun PrefsDialog(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "RETRO-AMP PREFERENCES (CTRL+P)",
+                    text = "ULTRA-AMP PREFERENCES (CTRL+P)",
                     color = RetroAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,

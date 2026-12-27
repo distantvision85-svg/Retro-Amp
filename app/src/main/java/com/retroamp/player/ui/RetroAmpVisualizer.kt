@@ -320,7 +320,7 @@ fun FullscreenVisOverlay(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "RETRO-AMP VIS (${presetIndex + 1}/${VIS_PRESET_NAMES.size}) // $presetName",
+                        text = "ULTRA-AMP VIS (${presetIndex + 1}/${VIS_PRESET_NAMES.size}) // $presetName",
                         color = RetroAmpColors.TitleBarGold,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,

@@ -250,10 +250,10 @@ class PlaybackService : MediaSessionService() {
             if (nm.getNotificationChannel(CHANNEL_ID) == null) {
                 val ch = NotificationChannel(
                     CHANNEL_ID,
-                    "Retro-Amp Playback",
+                    "Ultra-Amp Playback",
                     NotificationManager.IMPORTANCE_LOW
                 ).apply {
-                    description = "Keeps Retro-Amp audio active in the background and with screen off"
+                    description = "Keeps Ultra-Amp audio active in the background and with screen off"
                     setShowBadge(false)
                 }
                 nm.createNotificationChannel(ch)

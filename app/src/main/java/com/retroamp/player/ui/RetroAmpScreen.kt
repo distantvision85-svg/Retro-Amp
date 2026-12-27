@@ -399,7 +399,7 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("RETRO-AMP v${BuildConfig.VERSION_NAME}$sleepTag")
+                    RetroAmpTitleBar("ULTRA-AMP v${BuildConfig.VERSION_NAME}$sleepTag")
                 }
                 RetroAmpButton(
                     label = "PREFS",
@@ -527,7 +527,7 @@ fun RetroAmpScreen(
                                 }
                                 "${currentIndex + 1}. ${activeTrack.displayLabel} ($tag)   ***   "
                             }
-                            else -> "RETRO-AMP OFFLINE PLAYER - TAP + ADD OR + URL TO LOAD MEDIA   ***   "
+                            else -> "ULTRA-AMP OFFLINE PLAYER - TAP + ADD OR + URL TO LOAD MEDIA   ***   "
                         }
                         Text(
                             text = marqueeText,
@@ -716,7 +716,7 @@ fun RetroAmpScreen(
                     .retroAmpBevel(recessed = false)
                     .padding(4.dp)
             ) {
-                RetroAmpTitleBar("RETRO-AMP 10-BAND EQUALIZER")
+                RetroAmpTitleBar("ULTRA-AMP 10-BAND EQUALIZER")
                 Spacer(Modifier.height(4.dp))
 
                 Row(
@@ -876,7 +876,7 @@ fun RetroAmpScreen(
                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
-                        RetroAmpTitleBar("RETRO-AMP VIDEO")
+                        RetroAmpTitleBar("ULTRA-AMP VIDEO")
                     }
                     RetroAmpButton(label = "FULL", onClick = onOpenFullscreenVideo, fontSize = 9.sp)
                 }
@@ -1293,7 +1293,7 @@ fun RetroAmpScreen(
     if (fullscreenVis) {
         FullscreenVisOverlay(
             isPlaying = isPlaying,
-            trackLabel = activeTrack?.displayLabel ?: "RETRO-AMP VISUALIZER",
+            trackLabel = activeTrack?.displayLabel ?: "ULTRA-AMP VISUALIZER",
             activeLyric = activeLyric,
             presetIndex = visPresetIndex,
             autoCycle = visAutoCycle,
@@ -1320,7 +1320,7 @@ fun RetroAmpScreen(
     if (fullscreenVideo) {
         FullscreenVideoOverlay(
             player = player,
-            trackLabel = activeTrack?.displayLabel ?: "RETRO-AMP VIDEO",
+            trackLabel = activeTrack?.displayLabel ?: "ULTRA-AMP VIDEO",
             isPlaying = isPlaying,
             isStream = activeTrack?.isStream == true,
             positionMs = displayPositionMs,
@@ -2137,7 +2137,7 @@ private fun FullscreenVideoOverlay(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (is3dTiltMode) "RETRO-AMP VIDEO [3D TILT]" else "RETRO-AMP VIDEO",
+                        text = if (is3dTiltMode) "ULTRA-AMP VIDEO [3D TILT]" else "ULTRA-AMP VIDEO",
                         color = RetroAmpColors.TitleBarGold,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,

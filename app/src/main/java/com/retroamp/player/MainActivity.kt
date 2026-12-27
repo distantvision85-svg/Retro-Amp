@@ -1930,7 +1930,7 @@ class MainActivity : ComponentActivity() {
 
     private fun requestBatteryUnrestricted() {
         if (isBatteryUnrestricted()) {
-            Toast.makeText(this, "Retro-Amp already set to Unrestricted battery", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Ultra-Amp already set to Unrestricted battery", Toast.LENGTH_SHORT).show()
             return
         }
         try {
@@ -1942,7 +1942,7 @@ class MainActivity : ComponentActivity() {
             try {
                 startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             } catch (_: Exception) {
-                Toast.makeText(this, "Open Settings > Apps > Retro-Amp > Battery > Unrestricted", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Open Settings > Apps > Ultra-Amp > Battery > Unrestricted", Toast.LENGTH_LONG).show()
             }
         }
     }

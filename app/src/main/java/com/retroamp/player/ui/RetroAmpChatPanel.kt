@@ -343,7 +343,7 @@ fun RetroAmpChatPanel(
                             text = if (isOnline) {
                                 "Connected to $activeRoomLabel as $myHandle.$encNote"
                             } else {
-                                "Connecting to Retro-Amp Online Lounge...\n(Requires internet connection)"
+                                "Connecting to Ultra-Amp Online Lounge...\n(Requires internet connection)"
                             },
                             color = RetroAmpColors.DimGreen,
                             fontFamily = FontFamily.Monospace,
@@ -975,7 +975,7 @@ fun RetroAmpChatPanel(
                             if (blockOnReport && activeReport.targetUserId !in mutedUserIds) {
                                 onToggleMuteUser(activeReport.targetUserId)
                             }
-                            val subject = Uri.encode("Retro-Amp Chat Report: ${activeReport.targetHandle}")
+                            val subject = Uri.encode("Ultra-Amp Chat Report: ${activeReport.targetHandle}")
                             val body = Uri.encode(
                                 "Room: ${activeReport.room}\n" +
                                 "User: ${activeReport.targetHandle} (${activeReport.targetUserId})\n" +

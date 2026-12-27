@@ -295,10 +295,10 @@ object AppUpdateChecker {
         ) {
             val ch = NotificationChannel(
                 UPDATE_CHANNEL_ID,
-                "Retro-Amp App Updates",
+                "Ultra-Amp App Updates",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Notifies when a new Retro-Amp update is downloaded and ready to install"
+                description = "Notifies when a new Ultra-Amp update is downloaded and ready to install"
             }
             nm.createNotificationChannel(ch)
         }
@@ -311,7 +311,7 @@ object AppUpdateChecker {
         )
         val notif = NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle("Retro-Amp ${ready.tagName} ready")
+            .setContentTitle("Ultra-Amp ${ready.tagName} ready")
             .setContentText("Downloaded in background — tap to install update.")
             .setAutoCancel(true)
             .setContentIntent(pi)
