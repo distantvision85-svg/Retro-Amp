@@ -60,7 +60,13 @@ import com.retroamp.player.data.RetroAmpChatClient
 import com.retroamp.player.data.RetroAmpChatCrypto
 import com.retroamp.player.data.Track
 import com.retroamp.player.data.VisCustomConfig
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import com.retroamp.player.service.AudioEqController
+import com.retroamp.player.service.AudioVisAnalyzer
 import com.retroamp.player.service.PlaybackService
 import com.retroamp.player.ui.VIS_PRESET_NAMES
 import com.retroamp.player.ui.RetroAmpColors
@@ -158,6 +164,9 @@ class MainActivity : ComponentActivity() {
     private var eqPresetIndex by mutableIntStateOf(0)
     private var eqBandLabels by mutableStateOf(AudioEqController.bandLabels)
     private var eqBandLevels by mutableStateOf(AudioEqController.normalizedLevels.toList())
+    private var activeOutputRoute by mutableStateOf(RetroAmpPrefs.AudioOutputRoute.SPEAKER)
+    private var autoOutputEqEnabled by mutableStateOf(true)
+    private var audioDeviceCallback: AudioDeviceCallback? = null
     private var isImporting by mutableStateOf(false)
     private var pendingDeleteTrack by mutableStateOf<Track?>(null)
     private var showUrlDialog by mutableStateOf(false)
@@ -293,6 +302,29 @@ class MainActivity : ComponentActivity() {
         eqBandLevels = AudioEqController.normalizedLevels.toList()
         eqPreamp = savedEqPreamp
         stereoBalance = savedEqBalance
+
+        autoOutputEqEnabled = RetroAmpPrefs.getAutoOutputEqEnabled(this)
+        activeOutputRoute = RetroAmpPrefs.detectAudioOutputRoute(this)
+        if (autoOutputEqEnabled && RetroAmpPrefs.hasEqProfileForRoute(this, activeOutputRoute)) {
+            val routeBands = RetroAmpPrefs.getEqBandsForRoute(this, activeOutputRoute)
+            val routePreset = RetroAmpPrefs.getEqPresetForRoute(this, activeOutputRoute).coerceIn(0, presetNames.lastIndex)
+            AudioEqController.setAllBands(routeBands)
+            eqBandLevels = AudioEqController.normalizedLevels.toList()
+            eqPresetIndex = routePreset
+        }
+        val audioMgr = getSystemService(AUDIO_SERVICE) as? AudioManager
+        if (audioMgr != null) {
+            val cb = object : AudioDeviceCallback() {
+                override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
+                    handleAudioOutputRouteChanged()
+                }
+                override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+                    handleAudioOutputRouteChanged()
+                }
+            }
+            audioDeviceCallback = cb
+            audioMgr.registerAudioDeviceCallback(cb, Handler(Looper.getMainLooper()))
+        }
 
         lifecycleScope.launch {
             val (valid, pls) = withContext(Dispatchers.IO) {
@@ -672,6 +704,7 @@ class MainActivity : ComponentActivity() {
                     RetroAmpPrefs.setEqPreamp(this@MainActivity, 0f)
                     RetroAmpPrefs.setEqBalance(this@MainActivity, 0f)
                     RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
+                    if (autoOutputEqEnabled) { RetroAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
                     Toast.makeText(this@MainActivity, "EQ & Balance reset to FLAT", Toast.LENGTH_SHORT).show()
                 }
         val onToggleEqWindow: () -> Unit = {
@@ -686,6 +719,7 @@ class MainActivity : ComponentActivity() {
                     eqEnabled = !eqEnabled
                     AudioEqController.setEnabled(eqEnabled)
                     RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
+                    if (autoOutputEqEnabled) { RetroAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
                 }
         val onCycleEqPreset: () -> Unit = {
                     eqPresetIndex = (eqPresetIndex + 1) % presetNames.size
@@ -702,6 +736,7 @@ class MainActivity : ComponentActivity() {
                         AudioEqController.setEnabled(true)
                     }
                     RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
+                    if (autoOutputEqEnabled) { RetroAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
                 }
         val onEqBandChange: (Int, Float) -> Unit = { bandIdx, value ->
                     AudioEqController.setBandNormalized(bandIdx, value)
@@ -711,6 +746,7 @@ class MainActivity : ComponentActivity() {
                         AudioEqController.setEnabled(true)
                     }
                     RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
+                    if (autoOutputEqEnabled) { RetroAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
                 }
         val onEqPreampChange: (Float) -> Unit = { value ->
                     eqPreamp = value
@@ -721,6 +757,7 @@ class MainActivity : ComponentActivity() {
                     }
                     RetroAmpPrefs.setEqPreamp(this@MainActivity, value)
                     RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
+                    if (autoOutputEqEnabled) { RetroAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
                 }
         val onStereoBalanceChange: (Float) -> Unit = { value ->
                     stereoBalance = value
@@ -731,6 +768,7 @@ class MainActivity : ComponentActivity() {
                     RetroAmpPrefs.saveCustomEqBands(this@MainActivity, eqBandLevels)
                     eqPresetIndex = presetNames.indexOf("CUSTOM").coerceAtLeast(0)
                     RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
+                    if (autoOutputEqEnabled) { RetroAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
                     Toast.makeText(this@MainActivity, "Saved CUSTOM 10-band EQ preset", Toast.LENGTH_SHORT).show()
                 }
         val onCyclePlaylistSort: () -> Unit = {
@@ -989,6 +1027,20 @@ class MainActivity : ComponentActivity() {
             eqBandLevels = eqBandLevels,
             eqPreamp = eqPreamp,
             stereoBalance = stereoBalance,
+            activeOutputRouteLabel = activeOutputRoute.label,
+            autoOutputEqEnabled = autoOutputEqEnabled,
+            onToggleAutoOutputEq = {
+                autoOutputEqEnabled = !autoOutputEqEnabled
+                RetroAmpPrefs.setAutoOutputEqEnabled(this@MainActivity, autoOutputEqEnabled)
+                if (autoOutputEqEnabled) {
+                    RetroAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels)
+                }
+                Toast.makeText(
+                    this@MainActivity,
+                    if (autoOutputEqEnabled) "Auto-EQ per output ON (${activeOutputRoute.label})" else "Auto-EQ per output OFF",
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
             playlistSortMode = playlistSortMode,
             isImporting = isImporting,
             pendingDeleteTrack = pendingDeleteTrack,
@@ -1263,6 +1315,7 @@ class MainActivity : ComponentActivity() {
         controllerFuture = null
         controller = null
 
+        AudioVisAnalyzer.stopMicCapture()
         PlaybackService.shutdownNow(this)
         try {
             db.close()
@@ -1271,7 +1324,27 @@ class MainActivity : ComponentActivity() {
         finishAndRemoveTask()
     }
 
+    private fun handleAudioOutputRouteChanged() {
+        val nextRoute = RetroAmpPrefs.detectAudioOutputRoute(this)
+        if (nextRoute == activeOutputRoute) return
+        activeOutputRoute = nextRoute
+        if (autoOutputEqEnabled && RetroAmpPrefs.hasEqProfileForRoute(this, nextRoute)) {
+            val routeBands = RetroAmpPrefs.getEqBandsForRoute(this, nextRoute)
+            val routePreset = RetroAmpPrefs.getEqPresetForRoute(this, nextRoute).coerceIn(0, presetNames.lastIndex)
+            AudioEqController.setAllBands(routeBands)
+            eqBandLevels = AudioEqController.normalizedLevels.toList()
+            eqPresetIndex = routePreset
+            RetroAmpPrefs.saveEqState(this, eqEnabled, eqPresetIndex, eqBandLevels)
+            Toast.makeText(this, "Auto-EQ switched -> ${nextRoute.label}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     override fun onDestroy() {
+        AudioVisAnalyzer.stopMicCapture()
+        audioDeviceCallback?.let { cb ->
+            (getSystemService(AUDIO_SERVICE) as? AudioManager)?.unregisterAudioDeviceCallback(cb)
+        }
+        audioDeviceCallback = null
         stopPreview()
         controller?.removeListener(playerListener)
         controllerFuture?.let { MediaController.releaseFuture(it) }

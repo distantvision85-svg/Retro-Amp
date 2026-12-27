@@ -113,7 +113,12 @@ import com.retroamp.player.BuildConfig
 import com.retroamp.player.data.Track
 import com.retroamp.player.data.VisCustomConfig
 import com.retroamp.player.service.AudioVisAnalyzer
+import com.retroamp.player.data.LrcLine
+import com.retroamp.player.data.LrcLyricsLoader
+import com.retroamp.player.service.AudioEqController
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -172,6 +177,9 @@ fun RetroAmpScreen(
     eqBandLevels: List<Float>,
     eqPreamp: Float,
     stereoBalance: Float,
+    activeOutputRouteLabel: String = "SPK",
+    autoOutputEqEnabled: Boolean = true,
+    onToggleAutoOutputEq: () -> Unit = {},
     playlistSortMode: Int,
     isImporting: Boolean,
     pendingDeleteTrack: Track?,
@@ -317,6 +325,27 @@ fun RetroAmpScreen(
 
     val safeDuration = durationMs.coerceAtLeast(1L)
     val displayPositionMs = if (isDraggingSeek) (dragFraction * safeDuration).toLong() else positionMs
+
+    var lrcLines by remember { mutableStateOf<List<LrcLine>>(emptyList()) }
+    LaunchedEffect(activeTrack?.filePath) {
+        val path = activeTrack?.filePath
+        lrcLines = withContext(Dispatchers.IO) { LrcLyricsLoader.loadSidecarLrc(path) }
+    }
+    val activeLyric = remember(lrcLines, displayPositionMs) {
+        LrcLyricsLoader.activeLineAt(lrcLines, displayPositionMs)?.text
+    }
+
+    var limiterActive by remember { mutableStateOf(false) }
+    LaunchedEffect(showEq, isPlaying) {
+        if (!showEq) {
+            limiterActive = false
+            return@LaunchedEffect
+        }
+        while (true) {
+            limiterActive = AudioEqController.isLimiterActive()
+            delay(120L)
+        }
+    }
 
     val indexedFilteredTracks = remember(tracks, filterQuery) {
         val q = filterQuery.trim().lowercase()
@@ -560,6 +589,27 @@ fun RetroAmpScreen(
 
             Spacer(Modifier.height(6.dp))
 
+            if (!activeLyric.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(RetroAmpColors.LcdBlack)
+                        .retroAmpBevel(recessed = true)
+                        .padding(horizontal = 6.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = "♪ $activeLyric",
+                        color = RetroAmpColors.NeonGreen,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+            }
+
             // Custom Classic Retro-Amp Rectangular Beveled Seek Bar
             val progress = if (isDraggingSeek) {
                 dragFraction
@@ -642,6 +692,27 @@ fun RetroAmpScreen(
                     RetroAmpButton("ON", onToggleEqEnabled, active = eqEnabled, fontSize = 9.sp)
                     RetroAmpButton("PRESET: $eqPresetName", onCycleEqPreset, fontSize = 9.sp)
                     RetroAmpButton("SAVE", onSaveCustomEqPreset, active = eqPresetName == "CUSTOM", fontSize = 9.sp)
+                    RetroAmpButton(
+                        label = if (autoOutputEqEnabled) "AUTO:$activeOutputRouteLabel" else activeOutputRouteLabel,
+                        onClick = onToggleAutoOutputEq,
+                        active = autoOutputEqEnabled,
+                        fontSize = 8.sp
+                    )
+                    Box(
+                        modifier = Modifier
+                            .background(if (limiterActive) Color(0xFFFF2A2A) else Color(0xFF2B1010))
+                            .border(1.dp, if (limiterActive) Color(0xFFFF8A80) else Color(0xFF552222))
+                            .padding(horizontal = 4.dp, vertical = 3.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "LIM",
+                            color = if (limiterActive) Color.White else Color(0xFF774444),
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 7.5.sp
+                        )
+                    }
                     EqCurvePreview(
                         levels = eqBandLevels,
                         enabled = eqEnabled,
@@ -1188,6 +1259,7 @@ fun RetroAmpScreen(
         FullscreenVisOverlay(
             isPlaying = isPlaying,
             trackLabel = activeTrack?.displayLabel ?: "RETRO-AMP VISUALIZER",
+            activeLyric = activeLyric,
             presetIndex = visPresetIndex,
             autoCycle = visAutoCycle,
             sensitivity = visSensitivity,

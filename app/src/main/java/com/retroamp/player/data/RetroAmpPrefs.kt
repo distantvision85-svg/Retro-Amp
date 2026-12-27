@@ -1,6 +1,9 @@
 package com.retroamp.player.data
 
 import android.content.Context
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Build
 import java.io.File
 
 object RetroAmpPrefs {
@@ -172,6 +175,68 @@ object RetroAmpPrefs {
         val raw = prefs(context).getString("eq_custom_bands_10", null) ?: return FloatArray(10) { 0f }
         val parts = raw.split(",")
         return FloatArray(10) { i -> parts.getOrNull(i)?.toFloatOrNull()?.coerceIn(-1f, 1f) ?: 0f }
+    }
+
+    enum class AudioOutputRoute(val key: String, val label: String) {
+        SPEAKER("speaker", "SPK"),
+        BLUETOOTH("bluetooth", "BT"),
+        WIRED("wired", "AUX")
+    }
+
+    fun detectAudioOutputRoute(context: Context): AudioOutputRoute {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            ?: return AudioOutputRoute.SPEAKER
+        val outputs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        var hasWired = false
+        for (dev in outputs) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                (dev.type == AudioDeviceInfo.TYPE_BLE_HEADSET || dev.type == AudioDeviceInfo.TYPE_BLE_SPEAKER)
+            ) {
+                return AudioOutputRoute.BLUETOOTH
+            }
+            when (dev.type) {
+                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+                AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> return AudioOutputRoute.BLUETOOTH
+                AudioDeviceInfo.TYPE_WIRED_HEADSET,
+                AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                AudioDeviceInfo.TYPE_USB_HEADSET,
+                AudioDeviceInfo.TYPE_USB_DEVICE,
+                AudioDeviceInfo.TYPE_AUX_LINE -> hasWired = true
+            }
+        }
+        return if (hasWired) AudioOutputRoute.WIRED else AudioOutputRoute.SPEAKER
+    }
+
+    fun getAutoOutputEqEnabled(context: Context): Boolean =
+        prefs(context).getBoolean("eq_auto_output_route", true)
+
+    fun setAutoOutputEqEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean("eq_auto_output_route", enabled).apply()
+    }
+
+    fun hasEqProfileForRoute(context: Context, route: AudioOutputRoute): Boolean =
+        prefs(context).contains("eq_route_bands_${route.key}")
+
+    fun getEqBandsForRoute(context: Context, route: AudioOutputRoute): FloatArray {
+        val raw = prefs(context).getString("eq_route_bands_${route.key}", null)
+            ?: return getEqBands(context)
+        val parts = raw.split(",")
+        return FloatArray(10) { i -> parts.getOrNull(i)?.toFloatOrNull()?.coerceIn(-1f, 1f) ?: 0f }
+    }
+
+    fun getEqPresetForRoute(context: Context, route: AudioOutputRoute): Int =
+        prefs(context).getInt("eq_route_preset_${route.key}", getEqPresetIndex(context)).coerceAtLeast(0)
+
+    fun saveEqStateForRoute(
+        context: Context,
+        route: AudioOutputRoute,
+        presetIndex: Int,
+        bands: List<Float>
+    ) {
+        prefs(context).edit()
+            .putInt("eq_route_preset_${route.key}", presetIndex)
+            .putString("eq_route_bands_${route.key}", bands.joinToString(","))
+            .apply()
     }
 
     fun saveCustomEqBands(context: Context, bands: List<Float>) {

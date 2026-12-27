@@ -1,7 +1,16 @@
 package com.retroamp.player.service
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
 import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.ln
@@ -34,6 +43,97 @@ object AudioVisAnalyzer {
     private const val WAVE_OUT_SIZE = 64
     private const val SPEC_OUT_SIZE = 64
     private const val POOL_SIZE = 4
+
+    @Volatile
+    var micModeActive: Boolean = false
+        private set
+
+    @Volatile
+    private var micThread: Thread? = null
+
+    @Volatile
+    private var lastPlaybackPcmMs: Long = 0L
+
+    /**
+     * Starts optional live-room microphone visualization when RECORD_AUDIO is granted.
+     * Automatically yields to internal playback PCM whenever a track is actively playing.
+     */
+    @SuppressLint("MissingPermission")
+    @Synchronized
+    fun startMicCapture(context: Context): Boolean {
+        if (micModeActive) return true
+        val granted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!granted) return false
+
+        val sampleRate = 44100
+        val minBuf = AudioRecord.getMinBufferSize(
+            sampleRate,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT
+        )
+        if (minBuf <= 0) return false
+        val bufBytes = maxOf(minBuf, FFT_SIZE * 2)
+
+        val recorder = runCatching {
+            AudioRecord(
+                MediaRecorder.AudioSource.MIC,
+                sampleRate,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                bufBytes
+            )
+        }.getOrNull() ?: return false
+
+        if (recorder.state != AudioRecord.STATE_INITIALIZED) {
+            runCatching { recorder.release() }
+            return false
+        }
+
+        micModeActive = true
+        val worker = Thread({
+            val raw = ByteArray(FFT_SIZE * 2)
+            val byteBuf = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
+            try {
+                recorder.startRecording()
+                while (micModeActive && !Thread.currentThread().isInterrupted) {
+                    val readBytes = recorder.read(raw, 0, raw.size)
+                    if (readBytes > 0) {
+                        val now = SystemClock.elapsedRealtime()
+                        // Yield to internal ExoPlayer audio when playback is active
+                        if (now - lastPlaybackPcmMs > 250L) {
+                            byteBuf.position(0)
+                            byteBuf.limit(readBytes)
+                            pushPcmInternal(byteBuf, 1, 2, isFloat = false, sampleRateHz = sampleRate, fromPlayback = false)
+                        }
+                    } else {
+                        Thread.sleep(20L)
+                    }
+                }
+            } catch (_: Throwable) {
+                // Clean exit on stop or audio focus interruption
+            } finally {
+                micModeActive = false
+                runCatching { recorder.stop() }
+                runCatching { recorder.release() }
+            }
+        }, "RetroAmp-MicVis").apply {
+            isDaemon = true
+            start()
+        }
+        micThread = worker
+        return true
+    }
+
+    @Synchronized
+    fun stopMicCapture() {
+        micModeActive = false
+        val t = micThread
+        micThread = null
+        t?.interrupt()
+    }
 
     @Volatile
     var latestFrame: VisFrame = emptyFrame()
@@ -128,6 +228,20 @@ object AudioVisAnalyzer {
         isFloat: Boolean,
         sampleRateHz: Int = 44100
     ) {
+        pushPcmInternal(buffer, channels, bytesPerSample, isFloat, sampleRateHz, fromPlayback = true)
+    }
+
+    private fun pushPcmInternal(
+        buffer: ByteBuffer,
+        channels: Int,
+        bytesPerSample: Int,
+        isFloat: Boolean,
+        sampleRateHz: Int,
+        fromPlayback: Boolean
+    ) {
+        if (fromPlayback) {
+            lastPlaybackPcmMs = SystemClock.elapsedRealtime()
+        }
         val chCount = channels.coerceAtLeast(1)
         val bps = bytesPerSample.coerceIn(2, 4)
         val frameBytes = chCount * bps

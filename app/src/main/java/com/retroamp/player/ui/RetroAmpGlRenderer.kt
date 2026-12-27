@@ -35,6 +35,12 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
     @Volatile var vis3dMode: Boolean = false
     @Volatile var tiltX: Float = 0f
     @Volatile var tiltY: Float = 0f
+    @Volatile var touchPanActive: Boolean = false
+    @Volatile var touchBurstEnergy: Float = 0f
+
+    fun triggerTouchBurst(amount: Float = 0.85f) {
+        touchBurstEnergy = maxOf(touchBurstEnergy, amount.coerceIn(0f, 1.2f))
+    }
     @Volatile var curveDepth: Float = 1.0f
     @Volatile var customConfig: VisCustomConfig = VisCustomConfig()
 
@@ -298,7 +304,7 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
 
         val sens = sensitivity.coerceIn(0.4f, 2.0f)
         val frame = AudioVisAnalyzer.latestFrame
-        val fresh = isPlaying && (SystemClock.elapsedRealtime() - frame.timestampMs < 350L)
+        val fresh = (isPlaying || AudioVisAnalyzer.micModeActive) && (SystemClock.elapsedRealtime() - frame.timestampMs < 350L)
 
         val bass: Float
         val mid: Float
@@ -408,23 +414,28 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
 
         GLES20.glUniform1f(fbTimeLoc, animTimeSec)
         GLES20.glUniform2f(fbResLoc, fboWidth.toFloat(), fboHeight.toFloat())
-        GLES20.glUniform4f(fbAudioLoc, bass, mid, treble, beat)
+        GLES20.glUniform4f(fbAudioLoc, bass, mid, treble, (beat + touchBurstEnergy * 0.72f).coerceIn(0f, 1.35f))
         GLES20.glUniform1f(fbPresetLoc, activePreset.toFloat())
         GLES20.glUniform1f(fbPrevPresetLoc, prevPreset.toFloat())
         GLES20.glUniform1f(fbBlendLoc, blendProgress)
         GLES20.glUniform4f(fbVisParamsLoc, brt, effTrail, cMode.toFloat(), beatHue)
-        val is3dF = if (vis3dMode) 1.0f else 0.0f
-        val tx = if (vis3dMode) tiltX.coerceIn(-1f, 1f) else 0f
-        val ty = if (vis3dMode) tiltY.coerceIn(-1f, 1f) else 0f
+        val activeBurst = touchBurstEnergy
+        if (activeBurst > 0.001f) {
+            touchBurstEnergy = (activeBurst - realDt * 2.4f).coerceAtLeast(0f)
+        }
+        val effectiveBeat = (beat + activeBurst * 0.72f).coerceIn(0f, 1.35f)
+        val is3dF = if (vis3dMode || touchPanActive) 1.0f else 0.0f
+        val tx = if (vis3dMode || touchPanActive) tiltX.coerceIn(-1f, 1f) else 0f
+        val ty = if (vis3dMode || touchPanActive) tiltY.coerceIn(-1f, 1f) else 0f
         GLES20.glUniform4f(fbTilt3dLoc, tx, ty, is3dF, spd)
         val beatAmp = profile.beatAmplitude.coerceIn(0.0f, 2.2f)
         val beatMask = profile.beatMask and VisCustomConfig.BEAT_ALL
         val baseBeatOn = (beatMask and VisCustomConfig.BEAT_BASE) != 0
         val colorBeatOn = (beatMask and VisCustomConfig.BEAT_COLOR) != 0
         val particleBeatOn = (beatMask and VisCustomConfig.BEAT_PARTICLES) != 0
-        val effBaseBeat = if (baseBeatOn) (beat * beatAmp).coerceIn(0f, 2.2f) else 0f
-        val effColorBeat = if (colorBeatOn) (beat * beatAmp).coerceIn(0f, 2.2f) else 0f
-        val effParticleBeat = if (particleBeatOn) (beat * beatAmp).coerceIn(0f, 2.2f) else 0f
+        val effBaseBeat = if (baseBeatOn) (effectiveBeat * beatAmp).coerceIn(0f, 2.2f) else 0f
+        val effColorBeat = if (colorBeatOn) (effectiveBeat * beatAmp).coerceIn(0f, 2.2f) else 0f
+        val effParticleBeat = if (particleBeatOn) (effectiveBeat * beatAmp).coerceIn(0f, 2.2f) else 0f
         val effParticleBass = if (particleBeatOn) (bass * (0.35f + 0.65f * beatAmp)).coerceIn(0f, 2.0f) else bass * 0.22f
 
         GLES20.glUniform4f(

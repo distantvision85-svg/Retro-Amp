@@ -33,6 +33,19 @@ object AudioEqController {
     private const val BAND_Q = 1.414
 
     @Volatile
+    var lastLimiterHitMs: Long = 0L
+        private set
+
+    fun isLimiterActive(windowMs: Long = 350L): Boolean {
+        val hit = lastLimiterHitMs
+        return hit > 0L && (System.currentTimeMillis() - hit) <= windowMs
+    }
+
+    internal fun recordLimiterHit(nowMs: Long = System.currentTimeMillis()) {
+        lastLimiterHitMs = nowMs
+    }
+
+    @Volatile
     var eqEnabled: Boolean = false
         private set
 
@@ -197,6 +210,7 @@ object AudioEqController {
         private fun softClip(x: Double): Double {
             val ax = abs(x)
             if (ax <= 0.85) return x
+            recordLimiterHit()
             val knee = 0.85 + 0.15 * tanh((ax - 0.85) / 0.15)
             return if (x >= 0.0) knee else -knee
         }

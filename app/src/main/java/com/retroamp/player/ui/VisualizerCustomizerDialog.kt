@@ -36,7 +36,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,6 +86,8 @@ fun VisualizerCustomizerDialog(
     onDismiss: () -> Unit
 ) {
     val view = LocalView.current
+    val clipboardManager = LocalClipboardManager.current
+    var shareStatus by remember { mutableStateOf<String?>(null) }
     val safePreset = visPresetIndex.coerceIn(0, VIS_PRESET_NAMES.lastIndex)
     val profile = customConfig.profileFor(safePreset)
     val presetFxCount = profile.activeCustomCount()
@@ -364,6 +368,58 @@ fun VisualizerCustomizerDialog(
                     modifier = Modifier.weight(1f),
                     fontSize = 7.5.sp
                 )
+            }
+
+            LaunchedEffect(shareStatus) {
+                if (shareStatus != null) {
+                    delay(2200L)
+                    shareStatus = null
+                }
+            }
+
+            // Preset Share Codes (Export / Import via Clipboard)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 3.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RetroAmpButton(
+                    label = "COPY CODE",
+                    onClick = {
+                        val code = customConfig.toShareCode(safePreset)
+                        clipboardManager.setText(AnnotatedString(code))
+                        shareStatus = "COPIED ${VIS_PRESET_NAMES[safePreset]} CODE"
+                    },
+                    modifier = Modifier.weight(1f),
+                    fontSize = 7.5.sp
+                )
+                RetroAmpButton(
+                    label = "PASTE CODE",
+                    onClick = {
+                        val raw = clipboardManager.getText()?.text.orEmpty()
+                        val imported = customConfig.importShareCode(raw, targetPresetIndex = safePreset)
+                        if (imported != null) {
+                            applyConfigWithUndo(imported.first)
+                            shareStatus = "IMPORTED INTO ${VIS_PRESET_NAMES[safePreset]}"
+                        } else {
+                            shareStatus = "INVALID SHARE CODE"
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    fontSize = 7.5.sp
+                )
+                if (shareStatus != null) {
+                    Text(
+                        text = shareStatus!!,
+                        color = if (shareStatus!!.startsWith("INVALID")) Color(0xFFFF7043) else RetroAmpColors.NeonGreen,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 7.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1.4f).padding(start = 4.dp)
+                    )
+                }
             }
 
             Spacer(Modifier.height(4.dp))

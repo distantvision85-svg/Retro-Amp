@@ -174,6 +174,7 @@ fun RetroAmpVisWindow(
 fun FullscreenVisOverlay(
     isPlaying: Boolean,
     trackLabel: String,
+    activeLyric: String? = null,
     presetIndex: Int,
     autoCycle: Boolean,
     sensitivity: Float,
@@ -277,8 +278,8 @@ fun FullscreenVisOverlay(
                         }
                     )
                 }
-                .pointerInput(vis3dMode) {
-                    if (vis3dMode) {
+                .pointerInput(Unit) {
+                    run {
                         detectDragGesturesAfterLongPress(
                             onDragStart = {
                                 if (RetroAmpHaptics.enabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -326,7 +327,7 @@ fun FullscreenVisOverlay(
                         fontSize = 11.sp
                     )
                     Text(
-                        text = "$trackLabel  •  DOUBLE-TAP HUD / SWIPE PRESET",
+                        text = "$trackLabel  •  SWIPE PRESET / HOLD+DRAG PAN",
                         color = RetroAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp,
@@ -340,6 +341,25 @@ fun FullscreenVisOverlay(
                     RetroAmpButton(label = "AUTO", onClick = { hudTick++; onToggleAutoCycle() }, active = autoCycle, fontSize = 9.sp)
                     RetroAmpButton(label = "EXIT", onClick = onDismiss, fontSize = 9.sp)
                 }
+            }
+        }
+
+        if (!activeLyric.isNullOrBlank()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 16.dp, vertical = 18.dp)
+                    .background(Color(0xB8000000))
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = "♪ $activeLyric",
+                    color = RetroAmpColors.NeonGreen,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    maxLines = 2
+                )
             }
         }
     }
@@ -377,7 +397,10 @@ fun RetroAmpGlVisualizer(
             setRenderer(renderer)
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
             if (enableClick) {
-                setOnClickListener { currentOnTap.value() }
+                setOnClickListener {
+                    renderer.triggerTouchBurst(0.90f)
+                    currentOnTap.value()
+                }
             }
         }
     }
@@ -394,9 +417,13 @@ fun RetroAmpGlVisualizer(
     renderer.particleMode = particleMode
     renderer.vis3dMode = vis3dMode
     renderer.curveDepth = curveDepth
-    if (vis3dMode && touchOverrideActive) {
+    renderer.touchPanActive = touchOverrideActive
+    if (touchOverrideActive) {
         renderer.tiltX = touchTiltX
         renderer.tiltY = touchTiltY
+    } else if (!vis3dMode) {
+        renderer.tiltX = 0f
+        renderer.tiltY = 0f
     }
 
     val currentTiltSens = rememberUpdatedState(tilt3dSensitivity)

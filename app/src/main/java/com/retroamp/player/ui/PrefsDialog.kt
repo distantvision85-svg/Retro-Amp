@@ -20,7 +20,26 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import com.retroamp.player.BuildConfig
+import com.retroamp.player.data.AppUpdateChecker
+import com.retroamp.player.data.ReleaseUpdateInfo
+import com.retroamp.player.service.AudioVisAnalyzer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -101,6 +120,29 @@ fun PrefsDialog(
     onCloseApp: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var micVisActive by remember { mutableStateOf(AudioVisAnalyzer.micModeActive) }
+    var micStatusNote by remember { mutableStateOf<String?>(null) }
+    val micPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            val started = AudioVisAnalyzer.startMicCapture(context)
+            micVisActive = started
+            micStatusNote = if (started) "LIVE ROOM MIC ACTIVE" else "MIC INIT FAILED"
+        } else {
+            micVisActive = false
+            micStatusNote = "MIC PERMISSION DENIED"
+        }
+    }
+
+    var isCheckingUpdate by remember { mutableStateOf(false) }
+    var isDownloadingUpdate by remember { mutableStateOf(false) }
+    var downloadPct by remember { mutableIntStateOf(0) }
+    var updateInfo by remember { mutableStateOf<ReleaseUpdateInfo?>(null) }
+    var updateStatus by remember { mutableStateOf("INSTALLED: v${BuildConfig.VERSION_NAME}") }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -843,6 +885,40 @@ fun PrefsDialog(
                     }
                 }
 
+                RetroAmpButton(
+                    label = if (micVisActive) "LIVE ROOM MIC VIS: ON (REACTS WHEN IDLE)" else "LIVE ROOM MIC VIS: OFF (OPTIONAL)",
+                    active = micVisActive,
+                    onClick = {
+                        if (micVisActive) {
+                            AudioVisAnalyzer.stopMicCapture()
+                            micVisActive = false
+                            micStatusNote = "MIC VIS STOPPED"
+                        } else {
+                            val hasPerm = ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.RECORD_AUDIO
+                            ) == PackageManager.PERMISSION_GRANTED
+                            if (hasPerm) {
+                                val started = AudioVisAnalyzer.startMicCapture(context)
+                                micVisActive = started
+                                micStatusNote = if (started) "LIVE ROOM MIC ACTIVE" else "MIC INIT FAILED"
+                            } else {
+                                micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 8.5.sp
+                )
+                if (micStatusNote != null) {
+                    Text(
+                        text = micStatusNote!!,
+                        color = if (micVisActive) RetroAmpColors.NeonGreen else RetroAmpColors.TitleBarGold,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 8.5.sp
+                    )
+                }
+
                 // SECTION 4: LIBRARY & STORAGE
                 PrefsSectionLabel("LIBRARY & STORAGE")
                 Row(
@@ -891,6 +967,95 @@ fun PrefsDialog(
                         fontSize = 9.sp
                     )
                 }
+                // SECTION 5: IN-APP GITHUB RELEASE UPDATER
+                PrefsSectionLabel("APP UPDATES")
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(RetroAmpColors.LcdBlack)
+                        .retroAmpBevel(recessed = true)
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        text = updateStatus,
+                        color = if (updateInfo != null) RetroAmpColors.TitleBarGold else RetroAmpColors.NeonGreen,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.5.sp
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        RetroAmpButton(
+                            label = if (isCheckingUpdate) "CHECKING..." else "CHECK FOR UPDATES",
+                            onClick = {
+                                if (!isCheckingUpdate && !isDownloadingUpdate) {
+                                    isCheckingUpdate = true
+                                    updateStatus = "CHECKING GITHUB RELEASES..."
+                                    scope.launch {
+                                        val res = withContext(Dispatchers.IO) {
+                                            AppUpdateChecker.checkLatestRelease(BuildConfig.VERSION_NAME)
+                                        }
+                                        isCheckingUpdate = false
+                                        res.fold(
+                                            onSuccess = { info ->
+                                                updateInfo = info
+                                                updateStatus = if (info != null) {
+                                                    val mb = if (info.apkSizeBytes > 0L) {
+                                                        " (%.1f MB)".format(info.apkSizeBytes / (1024f * 1024f))
+                                                    } else ""
+                                                    "NEW RELEASE: ${info.tagName}$mb"
+                                                } else {
+                                                    "UP TO DATE (v${BuildConfig.VERSION_NAME})"
+                                                }
+                                            },
+                                            onFailure = { err ->
+                                                updateStatus = "UPDATE CHECK FAILED: ${err.message ?: "OFFLINE"}"
+                                            }
+                                        )
+                                    }
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 8.5.sp
+                        )
+                        val avail = updateInfo
+                        if (avail != null) {
+                            RetroAmpButton(
+                                label = if (isDownloadingUpdate) "DL ${downloadPct}%" else "INSTALL ${avail.tagName}",
+                                active = true,
+                                onClick = {
+                                    if (!isDownloadingUpdate) {
+                                        isDownloadingUpdate = true
+                                        downloadPct = 0
+                                        updateStatus = "DOWNLOADING ${avail.tagName}..."
+                                        scope.launch {
+                                            val dlRes = withContext(Dispatchers.IO) {
+                                                AppUpdateChecker.downloadAndInstallApk(context, avail) { pct ->
+                                                    downloadPct = pct
+                                                }
+                                            }
+                                            isDownloadingUpdate = false
+                                            dlRes.fold(
+                                                onSuccess = {
+                                                    updateStatus = "LAUNCHED INSTALLER FOR ${avail.tagName}"
+                                                },
+                                                onFailure = { err ->
+                                                    updateStatus = "INSTALL FAILED: ${err.message ?: "ERROR"}"
+                                                }
+                                            )
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                fontSize = 8.5.sp
+                            )
+                        }
+                    }
+                }
+
                 RetroAmpButton(
                     label = "SAVE STATE & CLOSE APP",
                     onClick = onCloseApp,

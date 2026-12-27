@@ -1,6 +1,7 @@
 package com.retroamp.player.data
 
 import org.json.JSONObject
+import java.util.Base64
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -266,6 +267,43 @@ data class VisCustomConfig(
         )
     }
 
+    /**
+     * Encodes the customization profile for [presetIndex] into a compact,
+     * clipboard-safe Base64URL share code prefixed with [SHARE_CODE_PREFIX].
+     */
+    fun toShareCode(presetIndex: Int): String {
+        val safePreset = presetIndex.coerceIn(0, 17)
+        val payload = JSONObject().apply {
+            put("v", 2)
+            put("p", safePreset)
+            put("cfg", profileFor(safePreset).toJsonObject())
+        }.toString()
+        val encoded = Base64.getUrlEncoder().withoutPadding()
+            .encodeToString(payload.toByteArray(Charsets.UTF_8))
+        return "$SHARE_CODE_PREFIX$encoded"
+    }
+
+    /**
+     * Decodes a [SHARE_CODE_PREFIX] share code and applies it to [targetPresetIndex]
+     * (or the encoded preset index if null). Returns Pair(updatedConfig, appliedPresetIndex)
+     * or null if the code is invalid.
+     */
+    fun importShareCode(code: String, targetPresetIndex: Int? = null): Pair<VisCustomConfig, Int>? {
+        val trimmed = code.trim()
+        if (!trimmed.startsWith(SHARE_CODE_PREFIX, ignoreCase = true)) return null
+        val encoded = trimmed.substring(SHARE_CODE_PREFIX.length).trim()
+        if (encoded.isEmpty()) return null
+        return runCatching {
+            val rawJson = String(Base64.getUrlDecoder().decode(encoded), Charsets.UTF_8)
+            val obj = JSONObject(rawJson)
+            val cfgObj = obj.optJSONObject("cfg") ?: return null
+            val presetIdx = (targetPresetIndex ?: obj.optInt("p", 0)).coerceIn(0, 17)
+            val importedProfile = VisPresetProfile.fromJsonObject(cfgObj, defaultProfile())
+            val next = updateProfile(presetIdx) { importedProfile }
+            next to presetIdx
+        }.getOrNull()
+    }
+
     fun resetProfile(presetIndex: Int): VisCustomConfig {
         val nextProfiles = profilesByPreset.toMutableMap().apply { remove(presetIndex) }
         val nextMasks = beatTargetsByPreset.toMutableMap().apply { remove(presetIndex) }
@@ -369,6 +407,8 @@ data class VisCustomConfig(
     }.toString()
 
     companion object {
+        const val SHARE_CODE_PREFIX = "RAMP2:"
+
         val performanceModeOptions = listOf(
             "AUTO ADAPT",
             "FAST 60FPS",

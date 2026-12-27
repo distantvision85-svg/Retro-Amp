@@ -17,6 +17,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Validate GLSL shaders
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq glslang-tools
+          for f in app/src/main/assets/shaders/*.glsl; do
+            case "$f" in
+              *vertex.glsl) stage=vert ;;
+              *) stage=frag ;;
+            esac
+            echo "Validating $f ($stage)..."
+            glslangValidator -S "$stage" "$f"
+          done
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:

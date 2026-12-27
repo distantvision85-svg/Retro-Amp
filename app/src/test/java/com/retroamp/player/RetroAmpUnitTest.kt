@@ -2,12 +2,15 @@ package com.retroamp.player
 
 import com.retroamp.player.data.AlbumArtLoader
 import com.retroamp.player.data.Track
+import com.retroamp.player.data.AppUpdateChecker
+import com.retroamp.player.data.LrcLyricsLoader
 import com.retroamp.player.data.VisCustomConfig
 import com.retroamp.player.service.AudioEqController
 import com.retroamp.player.ui.ShaderLoader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -157,5 +160,74 @@ class RetroAmpUnitTest {
         assertEquals(2, neonCfg.profileFor(14).neonEdgeMode)
         assertEquals(3, neonCfg.profileFor(14).animatedFrameMode)
         assertTrue(neonCfg.profileFor(15).gpuLoadLevel(15) in 0..2)
+    }
+
+    @Test
+    fun appUpdateCheckerComparesSemanticVersionsAccurately() {
+        assertTrue(AppUpdateChecker.isNewerVersion("v2.5.0", "2.4.0"))
+        assertTrue(AppUpdateChecker.isNewerVersion("2.5.1", "2.5.0"))
+        assertTrue(AppUpdateChecker.isNewerVersion("3.0.0", "2.9.9"))
+        assertFalse(AppUpdateChecker.isNewerVersion("2.5.0", "2.5.0"))
+        assertFalse(AppUpdateChecker.isNewerVersion("v2.4.9", "2.5.0"))
+        assertFalse(AppUpdateChecker.isNewerVersion("", "2.5.0"))
+    }
+
+    @Test
+    fun visCustomConfigShareCodeRoundTripsCleanly() {
+        val cfg = VisCustomConfig().updateProfile(15) {
+            it.copy(
+                themeScape = 3,
+                brightnessScale = 1.35f,
+                neonIntensity = 1.10f,
+                animatedFrameMode = 4,
+                effectDirection = 2
+            )
+        }
+        val code = cfg.toShareCode(15)
+        assertTrue(code.startsWith(VisCustomConfig.SHARE_CODE_PREFIX))
+
+        val imported = VisCustomConfig().importShareCode(code, targetPresetIndex = 5)
+        assertNotNull(imported)
+        val (nextCfg, appliedPreset) = imported!!
+        assertEquals(5, appliedPreset)
+        assertEquals(3, nextCfg.profileFor(5).themeScape)
+        assertEquals(1.35f, nextCfg.profileFor(5).brightnessScale, 0.001f)
+        assertEquals(1.10f, nextCfg.profileFor(5).neonIntensity, 0.001f)
+        assertEquals(4, nextCfg.profileFor(5).animatedFrameMode)
+        assertEquals(2, nextCfg.profileFor(5).effectDirection)
+
+        assertNull(VisCustomConfig().importShareCode("INVALID_CODE"))
+    }
+
+    @Test
+    fun lrcLyricsParserHandlesTimestampsAndActiveLookup() {
+        val raw = """
+            [ar:Kavinsky]
+            [00:05.50]First verse line
+            [00:12.00][01:02.25]Repeated chorus
+            [00:20.000]Second verse line
+        """.trimIndent()
+        val lines = LrcLyricsLoader.parseLrc(raw)
+        assertEquals(4, lines.size)
+        assertEquals(5_500L, lines[0].timeMs)
+        assertEquals("First verse line", lines[0].text)
+        assertEquals(12_000L, lines[1].timeMs)
+        assertEquals("Repeated chorus", lines[1].text)
+        assertEquals(20_000L, lines[2].timeMs)
+        assertEquals(62_250L, lines[3].timeMs)
+
+        assertNull(LrcLyricsLoader.activeLineAt(lines, 1_000L))
+        assertEquals("First verse line", LrcLyricsLoader.activeLineAt(lines, 8_000L)?.text)
+        assertEquals("Repeated chorus", LrcLyricsLoader.activeLineAt(lines, 15_000L)?.text)
+        assertEquals("Repeated chorus", LrcLyricsLoader.activeLineAt(lines, 70_000L)?.text)
+    }
+
+    @Test
+    fun audioEqControllerLimiterTelemetryActivatesOnHit() {
+        val now = System.currentTimeMillis()
+        AudioEqController.recordLimiterHit(now)
+        assertTrue(AudioEqController.isLimiterActive(windowMs = 1000L))
+        AudioEqController.recordLimiterHit(now - 5_000L)
+        assertFalse(AudioEqController.isLimiterActive(windowMs = 350L))
     }
 }
