@@ -24,6 +24,8 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -1224,6 +1226,21 @@ fun PrefsDialog(
                     }
                 }
 
+                RetroAmpButton(
+                    label = "PRIVACY POLICY",
+                    onClick = {
+                        try {
+                            context.startActivity(
+                                Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://github.com/distantvision85-svg/Retro-Amp/blob/main/PRIVACY_POLICY.md")
+                                )
+                            )
+                        } catch (_: Exception) {}
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 9.sp
+                )
                 RetroAmpButton(
                     label = "SAVE STATE & CLOSE APP",
                     onClick = onCloseApp,
