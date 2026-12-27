@@ -63,6 +63,20 @@ object RetroAmpPrefs {
         prefs(context).edit().putBoolean("resume_last_track", value).apply()
     }
 
+    fun getAutoUpdateEnabled(context: Context): Boolean =
+        prefs(context).getBoolean("auto_update_enabled", true)
+
+    fun setAutoUpdateEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean("auto_update_enabled", enabled).apply()
+    }
+
+    fun getLastUpdateCheckMs(context: Context): Long =
+        prefs(context).getLong("last_update_check_ms", 0L).coerceAtLeast(0L)
+
+    fun setLastUpdateCheckMs(context: Context, timestampMs: Long) {
+        prefs(context).edit().putLong("last_update_check_ms", timestampMs).apply()
+    }
+
     fun getCopyLocalFiles(context: Context): Boolean = prefs(context).getBoolean("copy_local_files", false)
     fun setCopyLocalFiles(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean("copy_local_files", value).apply()

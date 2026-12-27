@@ -172,6 +172,9 @@ fun RetroAmpScreen(
     offlineStorageMb: String,
     batteryUnrestricted: Boolean,
     showPrefsDialog: Boolean,
+    readyUpdateTag: String? = null,
+    onInstallReadyUpdate: () -> Unit = {},
+    onDismissUpdateBanner: () -> Unit = {},
     eqEnabled: Boolean,
     eqPresetName: String,
     eqBandLabels: List<String>,
@@ -561,7 +564,38 @@ fun RetroAmpScreen(
                         )
                     }
 
-                    Spacer(Modifier.height(5.dp))
+                    if (!readyUpdateTag.isNullOrBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF142A1B))
+                        .border(1.dp, RetroAmpColors.NeonGreen)
+                        .clickable { onInstallReadyUpdate() }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "★ UPDATE $readyUpdateTag READY — TAP TO INSTALL",
+                        color = RetroAmpColors.NeonGreen,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    RetroAmpButton(
+                        label = "X",
+                        onClick = onDismissUpdateBanner,
+                        fontSize = 8.sp
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(5.dp))
 
                     // Classic Retro-Amp Green-Yellow-Red Volume Bar
                     Row(

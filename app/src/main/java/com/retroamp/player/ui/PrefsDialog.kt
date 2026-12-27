@@ -144,7 +144,17 @@ fun PrefsDialog(
     var isDownloadingUpdate by remember { mutableStateOf(false) }
     var downloadPct by remember { mutableIntStateOf(0) }
     var updateInfo by remember { mutableStateOf<ReleaseUpdateInfo?>(null) }
-    var updateStatus by remember { mutableStateOf("INSTALLED: v${BuildConfig.VERSION_NAME}") }
+    var autoUpdateEnabled by remember { mutableStateOf(RetroAmpPrefs.getAutoUpdateEnabled(context)) }
+    val cachedReadyUpdate = remember { AppUpdateChecker.findReadyCachedUpdate(context) }
+    var updateStatus by remember {
+        mutableStateOf(
+            if (cachedReadyUpdate != null) {
+                "READY TO INSTALL: ${cachedReadyUpdate.tagName} (DOWNLOADED)"
+            } else {
+                "INSTALLED: v${BuildConfig.VERSION_NAME}"
+            }
+        )
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -977,6 +987,16 @@ fun PrefsDialog(
                 }
                 // SECTION 5: IN-APP GITHUB RELEASE UPDATER
                 PrefsSectionLabel("APP UPDATES")
+                RetroAmpButton(
+                    label = if (autoUpdateEnabled) "AUTO-UPDATE IN BACKGROUND: ON" else "AUTO-UPDATE IN BACKGROUND: OFF",
+                    active = autoUpdateEnabled,
+                    onClick = {
+                        autoUpdateEnabled = !autoUpdateEnabled
+                        RetroAmpPrefs.setAutoUpdateEnabled(context, autoUpdateEnabled)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 8.5.sp
+                )
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1030,6 +1050,25 @@ fun PrefsDialog(
                             fontSize = 8.5.sp
                         )
                         val avail = updateInfo
+                        if (avail == null && cachedReadyUpdate != null) {
+                            RetroAmpButton(
+                                label = "INSTALL ${cachedReadyUpdate.tagName}",
+                                active = true,
+                                onClick = {
+                                    AppUpdateChecker.launchApkInstaller(context, cachedReadyUpdate.apkFile)
+                                        .fold(
+                                            onSuccess = {
+                                                updateStatus = "LAUNCHED INSTALLER FOR ${cachedReadyUpdate.tagName}"
+                                            },
+                                            onFailure = { err ->
+                                                updateStatus = "INSTALL FAILED: ${err.message ?: "ERROR"}"
+                                            }
+                                        )
+                                },
+                                modifier = Modifier.weight(1f),
+                                fontSize = 8.5.sp
+                            )
+                        }
                         if (avail != null) {
                             RetroAmpButton(
                                 label = if (isDownloadingUpdate) "DL ${downloadPct}%" else "INSTALL ${avail.tagName}",
