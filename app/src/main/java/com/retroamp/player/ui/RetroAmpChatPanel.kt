@@ -462,7 +462,7 @@ fun RetroAmpChatPanel(
                 }
             }
 
-            else -> {
+            2 -> {
                 // ONLINE USERS + DIRECT MESSAGES
                 LazyColumn(
                     modifier = Modifier
