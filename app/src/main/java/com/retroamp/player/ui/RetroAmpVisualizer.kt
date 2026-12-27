@@ -393,7 +393,7 @@ fun RetroAmpGlVisualizer(
     val glView = remember {
         GLSurfaceView(context).apply {
             setEGLContextClientVersion(2)
-            preserveEGLContextOnPause = true
+            preserveEGLContextOnPause = false
             setRenderer(renderer)
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
             if (enableClick) {
@@ -575,13 +575,16 @@ fun RetroAmpGlVisualizer(
                 Lifecycle.Event.ON_RESUME -> {
                     if (!isResumed) {
                         isResumed = true
+                        renderer.paused = false
                         glView.onResume()
                     }
                 }
                 Lifecycle.Event.ON_PAUSE -> {
                     if (isResumed) {
                         isResumed = false
-                        glView.onPause()
+                        renderer.paused = true
+                        renderer.paused = true
+                glView.onPause()
                     }
                 }
                 else -> {}

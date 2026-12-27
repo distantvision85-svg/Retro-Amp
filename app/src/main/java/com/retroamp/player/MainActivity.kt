@@ -218,11 +218,12 @@ class MainActivity : ComponentActivity() {
 
         override fun onPlayerError(error: PlaybackException) {
             isPlaying = false
-            Toast.makeText(
-                this@MainActivity,
-                "Playback error: ${error.errorCodeName}",
-                Toast.LENGTH_SHORT
-            ).show()
+            val msg = if (error.errorCode == PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED) {
+                "Audio decoder reclaimed by system — recovering..."
+            } else {
+                "Playback error: ${error.errorCodeName}"
+            }
+            Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
         }
     }
 

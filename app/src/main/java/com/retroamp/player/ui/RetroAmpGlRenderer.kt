@@ -37,6 +37,7 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
     @Volatile var tiltY: Float = 0f
     @Volatile var touchPanActive: Boolean = false
     @Volatile var touchBurstEnergy: Float = 0f
+    @Volatile var paused: Boolean = false
 
     fun triggerTouchBurst(amount: Float = 0.85f) {
         touchBurstEnergy = maxOf(touchBurstEnergy, amount.coerceIn(0f, 1.2f))
@@ -274,7 +275,7 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
     }
 
     override fun onDrawFrame(gl: GL10?) {
-        if (feedbackProgram == 0 || compositeProgram == 0 || fboIds[0] == 0) return
+        if (paused || feedbackProgram == 0 || compositeProgram == 0 || fboIds[0] == 0) return
 
         val nowNs = System.nanoTime()
         val dtSec = ((nowNs - lastFrameNs) / 1_000_000_000.0f).coerceIn(0.001f, 0.1f)
@@ -288,7 +289,15 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
             }
         }
         val frameNowNs = System.nanoTime()
-        val realDt = ((frameNowNs - lastFrameNs) / 1_000_000_000.0f).coerceIn(0.001f, 0.08f)
+        val rawDtSec = ((frameNowNs - lastFrameNs) / 1_000_000_000.0f).coerceIn(0.001f, 0.5f)
+        if (rawDtSec > 0.055f) {
+            try {
+                Thread.sleep(6L)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+        }
+        val realDt = rawDtSec.coerceIn(0.001f, 0.08f)
         lastFrameNs = frameNowNs
 
         // Smooth 1.6s preset crossfade
@@ -329,6 +338,8 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
         val desiredCap = targetFboCapFor(perfMode, activePreset)
         val adaptiveCap = if (perfMode == 0) {
             when {
+                emaFrameMs > 42.0f && currentFboCap > 320 -> 320
+                emaFrameMs > 28.0f && currentFboCap > 420 -> 420
                 emaFrameMs > 21.5f && currentFboCap > 520 -> 520
                 emaFrameMs < 14.0f && currentFboCap < desiredCap -> desiredCap
                 else -> currentFboCap.coerceAtMost(desiredCap)
@@ -954,7 +965,7 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
         1 -> 540
         2 -> 720
         3 -> 1080
-        else -> if (preset == 15) 640 else 800
+        else -> if (preset == 15) 600 else 720
     }
 
     private fun applyFboCap(maxDimPx: Int) {

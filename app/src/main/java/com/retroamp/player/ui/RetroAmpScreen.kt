@@ -896,7 +896,7 @@ fun RetroAmpScreen(
         // ============================================================
         // WINDOW 3B: COLLAPSIBLE MILKDROP / AVS VISUALIZATION WINDOW
         // ============================================================
-        if (showVis && !fullscreenVis) {
+        if (showVis && !fullscreenVis && !showVisCustomizer) {
             Spacer(Modifier.height(6.dp))
             RetroAmpVisWindow(
                 isPlaying = isPlaying,

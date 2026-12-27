@@ -14,6 +14,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -33,9 +34,52 @@ class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private var exoPlayer: ExoPlayer? = null
 
+    private var codecReclaimRetries = 0
+    private var lastCodecReclaimMs = 0L
+    private val recoveryHandler = Handler(Looper.getMainLooper())
+
     private val servicePlayerListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            codecReclaimRetries = 0
             updateWakeModeForItem(mediaItem)
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) {
+                codecReclaimRetries = 0
+            }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            if (error.errorCode == PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED) {
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastCodecReclaimMs > 30_000L) {
+                    codecReclaimRetries = 0
+                }
+                if (codecReclaimRetries < 3) {
+                    codecReclaimRetries++
+                    lastCodecReclaimMs = now
+                    val p = exoPlayer ?: return
+                    val savedPos = p.currentPosition.coerceAtLeast(0L)
+                    val shouldPlay = p.playWhenReady
+                    Log.w("PlaybackService", "Decoder resources reclaimed; auto-recovering (attempt $codecReclaimRetries) at ${savedPos}ms")
+                    recoveryHandler.removeCallbacksAndMessages(null)
+                    recoveryHandler.postDelayed({
+                        val player = exoPlayer ?: return@postDelayed
+                        try {
+                            player.prepare()
+                            if (savedPos > 0L) {
+                                player.seekTo(savedPos)
+                            }
+                            if (shouldPlay) {
+                                player.play()
+                            }
+                        } catch (e: Exception) {
+                            Log.w("PlaybackService", "Codec reclaim recovery failed: ${e.message}")
+                        }
+                    }, 300L)
+                }
+            }
         }
     }
 
@@ -73,6 +117,8 @@ class PlaybackService : MediaSessionService() {
                     .build()
             }
         }
+
+        renderersFactory.setEnableDecoderFallback(true)
 
         val player = ExoPlayer.Builder(this, renderersFactory)
             .setAudioAttributes(audioAttributes, true)
@@ -113,6 +159,7 @@ class PlaybackService : MediaSessionService() {
 
     internal fun performFullShutdown() {
         cancelSleepTimer()
+        recoveryHandler.removeCallbacksAndMessages(null)
         try {
             exoPlayer?.let { p ->
                 p.removeListener(servicePlayerListener)
@@ -170,6 +217,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         cancelSleepTimer()
+        recoveryHandler.removeCallbacksAndMessages(null)
         if (activeServiceRef === this) {
             activeServiceRef = null
         }
