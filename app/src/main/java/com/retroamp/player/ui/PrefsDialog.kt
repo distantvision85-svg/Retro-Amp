@@ -1,5 +1,6 @@
 package com.retroamp.player.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -178,6 +179,9 @@ fun PrefsDialog(
         )
     }
 
+    // Standardized 5-tab layout across every deck: 0=DECK, 1=AUDIO, 2=VIDEO, 3=VIS, 4=SYS
+    var prefsTab by remember { mutableIntStateOf(0) }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -196,20 +200,77 @@ fun PrefsDialog(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(26.dp)
+                    .height(34.dp)
                     .ultraAmpLiveTitleBackground()
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "ULTRA-AMP PREFERENCES (CTRL+P)",
+                    text = "ULTRA-AMP SETTINGS",
                     color = UltraAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 12.sp
                 )
-                UltraAmpButton(label = "X", onClick = onDismiss, fontSize = 10.sp)
+                UltraAmpButton(label = "CLOSE", onClick = onDismiss, fontSize = 9.5.sp)
+            }
+
+            Spacer(Modifier.height(6.dp))
+
+            // Standardized Parent-Deck Theme Sync Banner
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(UltraAmpColors.SurfaceCard)
+                    .border(1.dp, UltraAmpColors.BevelLight.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = UltraAmpColors.activeDeckName?.let { "DECK: ${it.uppercase()}" } ?: "DECK: BUILT-IN ULTRA-AMP",
+                        color = UltraAmpColors.TextPrimary,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = UltraAmpColors.activeDeckCategory ?: "Standardized Menu • Synced to Active Theme",
+                        color = UltraAmpColors.TextSecondary,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 8.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.size(12.dp).clip(CircleShape).background(UltraAmpColors.TitleBarActive).border(1.dp, UltraAmpColors.BevelLight, CircleShape))
+                    Box(Modifier.size(12.dp).clip(CircleShape).background(UltraAmpColors.NeonGreen).border(1.dp, UltraAmpColors.BevelLight, CircleShape))
+                    Box(Modifier.size(12.dp).clip(CircleShape).background(UltraAmpColors.AmberPeak).border(1.dp, UltraAmpColors.BevelLight, CircleShape))
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+
+            // Standardized 5-Tab Navigation Bar (identical layout across every deck!)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                listOf("DECK", "AUDIO", "VIDEO", "VIS", "SYS").forEachIndexed { idx, tabLabel ->
+                    UltraAmpButton(
+                        label = tabLabel,
+                        active = prefsTab == idx,
+                        onClick = { prefsTab = idx },
+                        modifier = Modifier.weight(1f),
+                        fontSize = 9.5.sp
+                    )
+                }
             }
 
             Spacer(Modifier.height(6.dp))
@@ -219,11 +280,13 @@ fun PrefsDialog(
                     .fillMaxWidth()
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
+                    .clip(RoundedCornerShape(6.dp))
                     .background(UltraAmpColors.ChassisDark)
                     .ultraAmpBevel(recessed = true)
-                    .padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (prefsTab == 0) {
                 // SECTION 1: SKINS (PRESETS + CUSTOM COLOR STUDIO + LIVE FX)
                 PrefsSectionLabel("COLOR SKIN")
                 Row(
@@ -767,6 +830,8 @@ fun PrefsDialog(
                     }
                 }
 
+                }
+                if (prefsTab == 2) {
                 // SECTION 2: VIDEO FIT & 3D PORTRAIT TILT
                 PrefsSectionLabel("FULLSCREEN VIDEO FIT")
                 Row(
@@ -862,6 +927,8 @@ fun PrefsDialog(
                     )
                 }
 
+                }
+                if (prefsTab == 1) {
                 // SECTION 2B: HAPTIC TOUCH FEEDBACK
                 PrefsSectionLabel("HAPTIC TOUCH FEEDBACK")
                 UltraAmpButton(
@@ -946,6 +1013,8 @@ fun PrefsDialog(
                     fontSize = 9.sp
                 )
 
+                }
+                if (prefsTab == 3) {
                 // SECTION 3: VISUALIZER
                 PrefsSectionLabel("VISUALIZER ENGINE (${VIS_PRESET_NAMES.size} PRESETS)")
                 val customFxCount = visCustomConfig.activeCustomCount()
@@ -1241,6 +1310,8 @@ fun PrefsDialog(
                     )
                 }
 
+                }
+                if (prefsTab == 4) {
                 // SECTION 4: LIBRARY & STORAGE
                 PrefsSectionLabel("LIBRARY & STORAGE")
                 Row(
@@ -1428,6 +1499,7 @@ fun PrefsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     fontSize = 9.sp
                 )
+                }
                 Spacer(Modifier.height(24.dp))
             }
         }
@@ -1436,11 +1508,26 @@ fun PrefsDialog(
 
 @Composable
 private fun PrefsSectionLabel(text: String) {
-    Text(
-        text = "=== $text ===",
-        color = UltraAmpColors.TitleBarGold,
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.Bold,
-        fontSize = 10.sp
-    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .height(14.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(UltraAmpColors.NeonGreen)
+        )
+        Text(
+            text = text,
+            color = UltraAmpColors.TextPrimary,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 11.sp
+        )
+    }
 }

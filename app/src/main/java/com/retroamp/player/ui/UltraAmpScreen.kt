@@ -391,6 +391,13 @@ fun UltraAmpScreen(
     }
 
     val fullSkinMode = remember(playerStyleId) { FullSkinMode.fromStyleId(playerStyleId) }
+    LaunchedEffect(activeRemotePack?.spec?.slug, skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect) {
+        if (activeRemotePack != null) {
+            UltraAmpColors.applyRemoteDeckPalette(activeRemotePack.spec)
+        } else {
+            UltraAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -2358,7 +2365,8 @@ private fun FullscreenVideoOverlay(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xAA000000))
+                    .background(UltraAmpColors.ChassisDark.copy(alpha = 0.90f))
+                    .border(1.dp, UltraAmpColors.BevelLight.copy(alpha = 0.55f))
                     .statusBarsPadding()
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -2366,7 +2374,7 @@ private fun FullscreenVideoOverlay(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (is3dTiltMode) "ULTRA-AMP VIDEO [3D TILT]" else "ULTRA-AMP VIDEO",
+                        text = (if (is3dTiltMode) "ULTRA-AMP VIDEO [3D TILT]" else "ULTRA-AMP VIDEO") + (UltraAmpColors.activeDeckName?.let { " • ${it.uppercase()}" } ?: ""),
                         color = UltraAmpColors.TitleBarGold,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
@@ -2405,7 +2413,8 @@ private fun FullscreenVideoOverlay(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xAA000000))
+                    .background(UltraAmpColors.ChassisDark.copy(alpha = 0.90f))
+                    .border(1.dp, UltraAmpColors.BevelLight.copy(alpha = 0.55f))
                     .navigationBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)

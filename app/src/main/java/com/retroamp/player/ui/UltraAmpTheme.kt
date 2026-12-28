@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.cos
 import com.retroamp.player.data.CustomPaintThemeStore
+import com.retroamp.player.data.RemotePlayerPackSpec
+import com.retroamp.player.data.toComposeColor
 import kotlin.math.sin
 
 data class UltraAmpSkinPalette(
@@ -174,6 +176,10 @@ object UltraAmpColors {
     )
 
     private var currentPalette by mutableStateOf(skins[0])
+    var activeDeckName by mutableStateOf<String?>(null)
+        private set
+    var activeDeckCategory by mutableStateOf<String?>(null)
+        private set
     var isLiveSkin by mutableStateOf(false)
         private set
     var liveEffectId by mutableIntStateOf(LIVE_OIL_SLICK)
@@ -224,6 +230,8 @@ object UltraAmpColors {
         customSaturation: Float = 0.85f,
         liveEffect: Int = LIVE_OIL_SLICK
     ) {
+        activeDeckName = null
+        activeDeckCategory = null
         when (skinId) {
             SKIN_CUSTOM -> {
                 isLiveSkin = false
@@ -367,6 +375,103 @@ object UltraAmpColors {
     val AmberPeak: Color get() = currentPalette.amberPeak
     val RedPeak: Color get() = currentPalette.redPeak
     val LedOff: Color get() = currentPalette.ledOff
+
+    val IsLightTheme: Boolean
+        get() = (0.299f * currentPalette.chassisDark.red +
+            0.587f * currentPalette.chassisDark.green +
+            0.114f * currentPalette.chassisDark.blue) > 0.56f
+
+    val TextPrimary: Color
+        get() = if (IsLightTheme) Color(0xFF1E1828) else Color(0xFFF0F4FF)
+
+    val TextSecondary: Color
+        get() = if (IsLightTheme) Color(0xFF524462) else Color(0xFFB3C0DC)
+
+    val SurfaceCard: Color
+        get() = if (IsLightTheme) {
+            Color(
+                red = (currentPalette.chassisMid.red * 0.96f + 0.04f).coerceIn(0f, 1f),
+                green = (currentPalette.chassisMid.green * 0.96f + 0.04f).coerceIn(0f, 1f),
+                blue = (currentPalette.chassisMid.blue * 0.96f + 0.04f).coerceIn(0f, 1f),
+                alpha = 1f
+            )
+        } else {
+            currentPalette.lcdBlack.copy(alpha = 0.72f)
+        }
+
+    private fun mixColor(a: Color, b: Color, t: Float): Color {
+        val f = t.coerceIn(0f, 1f)
+        return Color(
+            red = a.red * (1f - f) + b.red * f,
+            green = a.green * (1f - f) + b.green * f,
+            blue = a.blue * (1f - f) + b.blue * f,
+            alpha = 1f
+        )
+    }
+
+    /**
+     * Synchronizes all standardized sub-menus (Preferences, Chat, Fullscreen Video HUD,
+     * Visualizer HUD, Playlist Dialogs) to match the active parent deck's exact palette
+     * while guaranteeing high contrast on both light pastel and dark decks.
+     */
+    fun applyRemoteDeckPalette(spec: RemotePlayerPackSpec) {
+        val pal = spec.palette
+        val sTop = pal.shellTop.toComposeColor()
+        val sMid = pal.shellMid.toComposeColor()
+        val sBot = pal.shellBottom.toComposeColor()
+        val border = pal.borderAccent.toComposeColor()
+        val primary = pal.primaryAccent.toComposeColor()
+        val secondary = pal.secondaryAccent.toComposeColor()
+        val screen = pal.screenBg.toComposeColor()
+        val txtPri = pal.textPrimary.toComposeColor()
+        val txtSec = pal.textSecondary.toComposeColor()
+
+        isLiveSkin = false
+        activeDeckName = spec.name
+        activeDeckCategory = spec.category
+
+        currentPalette = if (pal.lightMode) {
+            UltraAmpSkinPalette(
+                bgOuter = sBot,
+                chassisDark = mixColor(sTop, sMid, 0.35f),
+                chassisMid = sTop,
+                buttonFace = mixColor(sTop, border, 0.22f),
+                bevelLight = mixColor(border, Color.White, 0.35f),
+                bevelDark = mixColor(border, Color(0xFF2A1828), 0.35f),
+                titleBarActive = primary,
+                titleBarGold = Color.White,
+                lcdBlack = mixColor(sTop, Color.White, 0.45f),
+                neonGreen = primary,
+                dimGreen = txtSec,
+                playlistText = txtPri,
+                playlistActiveBg = primary,
+                playlistActiveText = Color.White,
+                amberPeak = secondary,
+                redPeak = primary,
+                ledOff = mixColor(sMid, border, 0.30f)
+            )
+        } else {
+            UltraAmpSkinPalette(
+                bgOuter = sBot,
+                chassisDark = sMid,
+                chassisMid = sTop,
+                buttonFace = mixColor(sTop, border, 0.24f),
+                bevelLight = border,
+                bevelDark = mixColor(sBot, Color.Black, 0.45f),
+                titleBarActive = mixColor(sTop, primary, 0.42f),
+                titleBarGold = secondary,
+                lcdBlack = screen,
+                neonGreen = primary,
+                dimGreen = txtSec,
+                playlistText = txtPri,
+                playlistActiveBg = mixColor(primary, sTop, 0.45f),
+                playlistActiveText = Color.White,
+                amberPeak = secondary,
+                redPeak = primary,
+                ledOff = mixColor(screen, sMid, 0.35f)
+            )
+        }
+    }
 }
 
 fun Modifier.ultraAmpLiveTitleBackground(): Modifier = this.drawBehind {

@@ -145,7 +145,7 @@ fun UltraAmpChatPanel(
             Box(modifier = Modifier.weight(1f)) {
                 val lock = if (isE2eeActive) "🔒 " else ""
                 val badge = if (isOnline) "● ON" else "○ OFF"
-                UltraAmpTitleBar("${lock}CHAT $activeRoomLabel [$badge]")
+                UltraAmpTitleBar("${lock}CHAT $activeRoomLabel [$badge]" + (UltraAmpColors.activeDeckName?.let { " • ${it.uppercase()}" } ?: ""))
             }
             if (isPrivateRoom) {
                 UltraAmpButton(

@@ -312,7 +312,7 @@ fun FullscreenVisOverlay(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xAA000000))
+                    .background(UltraAmpColors.ChassisDark.copy(alpha = 0.88f))
                     .statusBarsPadding()
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -320,7 +320,7 @@ fun FullscreenVisOverlay(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "ULTRA-AMP VIS (${presetIndex + 1}/${VIS_PRESET_NAMES.size}) // $presetName",
+                        text = "VIS (${presetIndex + 1}/${VIS_PRESET_NAMES.size}) // $presetName" + (UltraAmpColors.activeDeckName?.let { " • ${it.uppercase()}" } ?: ""),
                         color = UltraAmpColors.TitleBarGold,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
@@ -349,7 +349,7 @@ fun FullscreenVisOverlay(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = 16.dp, vertical = 18.dp)
-                    .background(Color(0xB8000000))
+                    .background(UltraAmpColors.ChassisDark.copy(alpha = 0.88f))
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Text(
