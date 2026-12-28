@@ -55,10 +55,10 @@ data class SkinRect(
 data class RemoteSkinLayout(
     val lcd: SkinRect,
     val vis: SkinRect,
-    val seek: SkinRect,
+    val seek: SkinRect? = null,
     val transport: SkinRect,
-    val eq: SkinRect,
-    val queue: SkinRect,
+    val eq: SkinRect? = null,
+    val queue: SkinRect? = null,
     val volume: SkinRect? = null,
     val mascot: SkinRect? = null,
     val mascotStyle: String = "NONE",
@@ -72,15 +72,18 @@ data class RemoteSkinLayout(
     val btnPrev: SkinRect? = null,
     val btnPlay: SkinRect? = null,
     val btnNext: SkinRect? = null,
-    val btnRepeat: SkinRect? = null
+    val btnRepeat: SkinRect? = null,
+    val btnFav: SkinRect? = null,
+    val btnStop: SkinRect? = null,
+    val eqBandCount: Int = 5
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("lcd", lcd.toJson())
         put("vis", vis.toJson())
-        put("seek", seek.toJson())
+        seek?.let { put("seek", it.toJson()) }
         put("transport", transport.toJson())
-        put("eq", eq.toJson())
-        put("queue", queue.toJson())
+        eq?.let { put("eq", it.toJson()) }
+        queue?.let { put("queue", it.toJson()) }
         volume?.let { put("volume", it.toJson()) }
         mascot?.let { put("mascot", it.toJson()) }
         put("mascotStyle", mascotStyle)
@@ -95,6 +98,9 @@ data class RemoteSkinLayout(
         btnPlay?.let { put("btnPlay", it.toJson()) }
         btnNext?.let { put("btnNext", it.toJson()) }
         btnRepeat?.let { put("btnRepeat", it.toJson()) }
+        btnFav?.let { put("btnFav", it.toJson()) }
+        btnStop?.let { put("btnStop", it.toJson()) }
+        put("eqBandCount", eqBandCount)
     }
 
     companion object {
@@ -122,10 +128,10 @@ data class RemoteSkinLayout(
             return RemoteSkinLayout(
                 lcd = SkinRect.fromJson(obj.optJSONObject("lcd"), def.lcd),
                 vis = SkinRect.fromJson(obj.optJSONObject("vis"), def.vis),
-                seek = SkinRect.fromJson(obj.optJSONObject("seek"), def.seek),
+                seek = SkinRect.optFromJson(obj.optJSONObject("seek")),
                 transport = SkinRect.fromJson(obj.optJSONObject("transport"), def.transport),
-                eq = SkinRect.fromJson(obj.optJSONObject("eq"), def.eq),
-                queue = SkinRect.fromJson(obj.optJSONObject("queue"), def.queue),
+                eq = SkinRect.optFromJson(obj.optJSONObject("eq")),
+                queue = SkinRect.optFromJson(obj.optJSONObject("queue")),
                 volume = SkinRect.optFromJson(obj.optJSONObject("volume")),
                 mascot = SkinRect.optFromJson(obj.optJSONObject("mascot")),
                 mascotStyle = obj.optString("mascotStyle", "NONE").trim().uppercase().ifBlank { "NONE" },
@@ -139,7 +145,10 @@ data class RemoteSkinLayout(
                 btnPrev = SkinRect.optFromJson(obj.optJSONObject("btnPrev")),
                 btnPlay = SkinRect.optFromJson(obj.optJSONObject("btnPlay")),
                 btnNext = SkinRect.optFromJson(obj.optJSONObject("btnNext")),
-                btnRepeat = SkinRect.optFromJson(obj.optJSONObject("btnRepeat"))
+                btnRepeat = SkinRect.optFromJson(obj.optJSONObject("btnRepeat")),
+                btnFav = SkinRect.optFromJson(obj.optJSONObject("btnFav")),
+                btnStop = SkinRect.optFromJson(obj.optJSONObject("btnStop")),
+                eqBandCount = obj.optInt("eqBandCount", 5).coerceIn(3, 10)
             )
         }
     }

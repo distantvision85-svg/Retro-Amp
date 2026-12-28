@@ -384,7 +384,7 @@ fun InteractiveDeckButton(
             Image(
                 bitmap = activeImg,
                 contentDescription = slot.label,
-                contentScale = ContentScale.Fit,
+                contentScale = if (userImg == null) ContentScale.FillBounds else ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
@@ -395,7 +395,7 @@ fun InteractiveDeckButton(
                         alpha = if (isPressed && state2Bmp == null && nativePressedBmp == null) 0.86f else 1f
                     }
             )
-            if (isActive && (slot == DeckElementSlot.SHUFFLE_BTN || slot == DeckElementSlot.REPEAT_BTN)) {
+            if (isActive && (slot == DeckElementSlot.SHUFFLE_BTN || slot == DeckElementSlot.REPEAT_BTN || slot == DeckElementSlot.FAV_BTN)) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)

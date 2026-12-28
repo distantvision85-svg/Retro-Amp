@@ -7,7 +7,7 @@
       "name": "Classic Bow-Kitty 1:1 HD",
       "shortLabel": "BOW 1:1",
       "category": "1:1 HD DECK",
-      "version": 5,
+      "version": 6,
       "minAppVersion": "2.16.0",
       "featured": true,
       "assetSizeKb": 55,
@@ -48,7 +48,9 @@
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/btn_repeat_pressed.webp",
         "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/eq_thumb.webp",
         "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/seek_thumb.webp",
-        "vol_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/vol_thumb.webp"
+        "vol_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/vol_thumb.webp",
+        "btn_fav": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/btn_fav.webp",
+        "btn_fav_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/btn_fav_pressed.webp"
       },
       "layout": {
         "lcd": {
@@ -65,9 +67,9 @@
         },
         "seek": {
           "x": 0.12,
-          "y": 0.48,
+          "y": 0.483,
           "w": 0.76,
-          "h": 0.045
+          "h": 0.028
         },
         "transport": {
           "x": 0.09,
@@ -76,16 +78,16 @@
           "h": 0.095
         },
         "volume": {
-          "x": 0.28,
-          "y": 0.64,
-          "w": 0.44,
-          "h": 0.032
+          "x": 0.31,
+          "y": 0.646,
+          "w": 0.38,
+          "h": 0.028
         },
         "eq": {
           "x": 0.09,
-          "y": 0.72,
+          "y": 0.735,
           "w": 0.82,
-          "h": 0.095
+          "h": 0.08
         },
         "queue": {
           "x": 0.08,
@@ -105,35 +107,42 @@
         "vuStyle": "NONE",
         "fxStyle": "HEARTS",
         "btnShuffle": {
-          "x": 0.1062,
-          "y": 0.5679,
-          "w": 0.1297,
-          "h": 0.0609
+          "x": 0.1,
+          "y": 0.562,
+          "w": 0.142,
+          "h": 0.072
         },
         "btnPrev": {
-          "x": 0.2625,
-          "y": 0.5679,
-          "w": 0.1297,
-          "h": 0.0609
+          "x": 0.256,
+          "y": 0.562,
+          "w": 0.142,
+          "h": 0.072
         },
         "btnPlay": {
-          "x": 0.3937,
-          "y": 0.5286,
-          "w": 0.2125,
-          "h": 0.1115
+          "x": 0.415,
+          "y": 0.525,
+          "w": 0.17,
+          "h": 0.118
         },
         "btnNext": {
-          "x": 0.6062,
-          "y": 0.5661,
-          "w": 0.1344,
-          "h": 0.0684
+          "x": 0.602,
+          "y": 0.562,
+          "w": 0.142,
+          "h": 0.072
         },
         "btnRepeat": {
-          "x": 0.7641,
-          "y": 0.5679,
-          "w": 0.1297,
-          "h": 0.0609
-        }
+          "x": 0.758,
+          "y": 0.562,
+          "w": 0.142,
+          "h": 0.072
+        },
+        "btnFav": {
+          "x": 0.812,
+          "y": 0.442,
+          "w": 0.068,
+          "h": 0.036
+        },
+        "eqBandCount": 5
       }
     },
     {
@@ -141,7 +150,7 @@
       "name": "Kawaii OS Ultra-Amp 1:1",
       "shortLabel": "KAWAII OS",
       "category": "1:1 HD DECK",
-      "version": 5,
+      "version": 6,
       "minAppVersion": "2.16.0",
       "featured": true,
       "assetSizeKb": 73,
@@ -279,7 +288,7 @@
       "name": "Pink Circuit 2003 1:1",
       "shortLabel": "CIRCUIT 03",
       "category": "1:1 HD DECK",
-      "version": 5,
+      "version": 6,
       "minAppVersion": "2.16.0",
       "featured": true,
       "assetSizeKb": 81,
@@ -418,7 +427,7 @@
       "name": "Strawberry Milkway Lo-Fi 1:1",
       "shortLabel": "MILKWAY",
       "category": "1:1 HD DECK",
-      "version": 5,
+      "version": 6,
       "minAppVersion": "2.16.0",
       "featured": true,
       "assetSizeKb": 64,
@@ -564,7 +573,7 @@
       "name": "Gothic Punk-Kitty 1:1 HD",
       "shortLabel": "GOTH 1:1",
       "category": "1:1 HD DECK",
-      "version": 5,
+      "version": 6,
       "minAppVersion": "2.16.0",
       "featured": true,
       "assetSizeKb": 63,
@@ -603,8 +612,7 @@
         "btn_next_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/gothic-punk-kitty-hd/btn_next_pressed.webp",
         "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/gothic-punk-kitty-hd/btn_repeat.webp",
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/gothic-punk-kitty-hd/btn_repeat_pressed.webp",
-        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/gothic-punk-kitty-hd/eq_thumb.webp",
-        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/gothic-punk-kitty-hd/seek_thumb.webp"
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/gothic-punk-kitty-hd/eq_thumb.webp"
       },
       "layout": {
         "lcd": {
@@ -703,7 +711,7 @@
       "name": "Astral Drift Cloud-Amp 1:1",
       "shortLabel": "ASTRAL",
       "category": "1:1 HD DECK",
-      "version": 5,
+      "version": 6,
       "minAppVersion": "2.16.0",
       "featured": true,
       "assetSizeKb": 64,
@@ -742,7 +750,6 @@
         "btn_next_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/astral-drift-cloud/btn_next_pressed.webp",
         "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/astral-drift-cloud/btn_repeat.webp",
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/astral-drift-cloud/btn_repeat_pressed.webp",
-        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/astral-drift-cloud/eq_thumb.webp",
         "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/astral-drift-cloud/seek_thumb.webp"
       },
       "layout": {
@@ -842,7 +849,7 @@
       "name": "8-Bit Pocket Kitty 1:1",
       "shortLabel": "8-BIT",
       "category": "1:1 HD DECK",
-      "version": 5,
+      "version": 6,
       "minAppVersion": "2.16.0",
       "featured": true,
       "assetSizeKb": 49,
@@ -969,7 +976,7 @@
       "name": "Rose Quartz Luxury 1:1",
       "shortLabel": "QUARTZ",
       "category": "1:1 HD DECK",
-      "version": 5,
+      "version": 6,
       "minAppVersion": "2.16.0",
       "featured": true,
       "assetSizeKb": 61,
@@ -1009,8 +1016,7 @@
         "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/btn_repeat.webp",
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/btn_repeat_pressed.webp",
         "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/eq_thumb.webp",
-        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/seek_thumb.webp",
-        "vol_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/vol_thumb.webp"
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/seek_thumb.webp"
       },
       "layout": {
         "lcd": {
@@ -1115,7 +1121,7 @@
       "name": "Strawberry Soda Hop 1:1 HD",
       "shortLabel": "SODA 1:1",
       "category": "1:1 HD DECK",
-      "version": 5,
+      "version": 6,
       "minAppVersion": "2.16.0",
       "featured": true,
       "assetSizeKb": 83,
@@ -1248,7 +1254,7 @@
       "name": "Holo Chrome Kitty 1:1 HD",
       "shortLabel": "HOLO 1:1",
       "category": "1:1 HD DECK",
-      "version": 5,
+      "version": 6,
       "minAppVersion": "2.16.0",
       "featured": true,
       "assetSizeKb": 93,
@@ -1287,7 +1293,6 @@
         "btn_next_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/holo-chrome-kitty-hd/btn_next_pressed.webp",
         "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/holo-chrome-kitty-hd/btn_repeat.webp",
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/holo-chrome-kitty-hd/btn_repeat_pressed.webp",
-        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/holo-chrome-kitty-hd/eq_thumb.webp",
         "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/holo-chrome-kitty-hd/seek_thumb.webp"
       },
       "layout": {
@@ -1588,8 +1593,8 @@
     },
     {
       "slug": "espresso-cafe-lofi",
-      "name": "Espresso Caf\u00e9 Lo-Fi",
-      "shortLabel": "CAF\u00c9 LO-FI",
+      "name": "Espresso Café Lo-Fi",
+      "shortLabel": "CAFÉ LO-FI",
       "category": "Cozy Analog",
       "version": 1,
       "minAppVersion": "2.16.0",
@@ -3049,7 +3054,6 @@
       "version": 1,
       "minAppVersion": "2.16.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/chassis.webp",
-      "renderMode": "SKIN_1TO1",
       "palette": {
         "shellTop": 4279904802,
         "shellMid": 4279377432,
@@ -3136,7 +3140,9 @@
         "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/btn_repeat.webp",
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/btn_repeat_pressed.webp",
         "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/seek_thumb.webp"
-      }
+      },
+      "archetype": "SKIN_1TO1",
+      "author": "Ultra-Amp Studio"
     },
     {
       "slug": "y2k-copper-feline",
@@ -3147,7 +3153,6 @@
       "version": 1,
       "minAppVersion": "2.16.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/chassis.webp",
-      "renderMode": "SKIN_1TO1",
       "palette": {
         "shellTop": 4282264864,
         "shellMid": 4281016086,
@@ -3240,7 +3245,9 @@
         "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/btn_repeat.webp",
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/btn_repeat_pressed.webp",
         "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/eq_thumb.webp"
-      }
+      },
+      "archetype": "SKIN_1TO1",
+      "author": "Ultra-Amp Studio"
     },
     {
       "slug": "orbital-spire-48",
@@ -3251,7 +3258,6 @@
       "version": 1,
       "minAppVersion": "2.16.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/chassis.webp",
-      "renderMode": "SKIN_1TO1",
       "palette": {
         "shellTop": 4279444024,
         "shellMid": 4278982698,
@@ -3345,7 +3351,9 @@
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/btn_repeat_pressed.webp",
         "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/seek_thumb.webp",
         "vol_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/vol_thumb.webp"
-      }
+      },
+      "archetype": "SKIN_1TO1",
+      "author": "Ultra-Amp Studio"
     },
     {
       "slug": "neo-tokyo-neural",
@@ -3356,7 +3364,6 @@
       "version": 1,
       "minAppVersion": "2.16.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/chassis.webp",
-      "renderMode": "SKIN_1TO1",
       "palette": {
         "shellTop": 4279245864,
         "shellMid": 4278850075,
@@ -3468,7 +3475,9 @@
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/btn_repeat_pressed.webp",
         "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/eq_thumb.webp",
         "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/seek_thumb.webp"
-      }
+      },
+      "archetype": "SKIN_1TO1",
+      "author": "Ultra-Amp Studio"
     },
     {
       "slug": "matrix-crt-terminal",
@@ -3479,7 +3488,6 @@
       "version": 1,
       "minAppVersion": "2.16.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/chassis.webp",
-      "renderMode": "SKIN_1TO1",
       "palette": {
         "shellTop": 4278852112,
         "shellMid": 4278653451,
@@ -3591,7 +3599,9 @@
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/btn_repeat_pressed.webp",
         "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/eq_thumb.webp",
         "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/seek_thumb.webp"
-      }
+      },
+      "archetype": "SKIN_1TO1",
+      "author": "Ultra-Amp Studio"
     },
     {
       "slug": "nebula-observation",
@@ -3602,7 +3612,6 @@
       "version": 1,
       "minAppVersion": "2.16.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/chassis.webp",
-      "renderMode": "SKIN_1TO1",
       "palette": {
         "shellTop": 4280362560,
         "shellMid": 4279704368,
@@ -3696,7 +3705,9 @@
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/btn_repeat_pressed.webp",
         "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/seek_thumb.webp",
         "vol_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/vol_thumb.webp"
-      }
+      },
+      "archetype": "SKIN_1TO1",
+      "author": "Ultra-Amp Studio"
     },
     {
       "slug": "prism-dream-holo",
@@ -3707,7 +3718,6 @@
       "version": 1,
       "minAppVersion": "2.16.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/chassis.webp",
-      "renderMode": "SKIN_1TO1",
       "palette": {
         "shellTop": 4294113023,
         "shellMid": 4293587194,
@@ -3800,7 +3810,9 @@
         "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/btn_repeat.webp",
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/btn_repeat_pressed.webp",
         "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/seek_thumb.webp"
-      }
+      },
+      "archetype": "SKIN_1TO1",
+      "author": "Ultra-Amp Studio"
     },
     {
       "slug": "ca01-tactical-rack",
@@ -3811,7 +3823,6 @@
       "version": 1,
       "minAppVersion": "2.16.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/chassis.webp",
-      "renderMode": "SKIN_1TO1",
       "palette": {
         "shellTop": 4281547070,
         "shellMid": 4280625710,
@@ -3916,7 +3927,9 @@
         "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/btn_repeat.webp",
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/btn_repeat_pressed.webp",
         "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/eq_thumb.webp"
-      }
+      },
+      "archetype": "SKIN_1TO1",
+      "author": "Ultra-Amp Studio"
     },
     {
       "slug": "mecha-foundry-mk4",
@@ -3927,7 +3940,6 @@
       "version": 1,
       "minAppVersion": "2.16.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/chassis.webp",
-      "renderMode": "SKIN_1TO1",
       "palette": {
         "shellTop": 4280821542,
         "shellMid": 4280097819,
@@ -4039,7 +4051,9 @@
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/btn_repeat_pressed.webp",
         "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/eq_thumb.webp",
         "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/seek_thumb.webp"
-      }
+      },
+      "archetype": "SKIN_1TO1",
+      "author": "Ultra-Amp Studio"
     },
     {
       "slug": "night-ops-radar-nvg",
@@ -4050,7 +4064,6 @@
       "version": 1,
       "minAppVersion": "2.16.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/chassis.webp",
-      "renderMode": "SKIN_1TO1",
       "palette": {
         "shellTop": 4280490010,
         "shellMid": 4279701522,
@@ -4162,7 +4175,9 @@
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/btn_repeat_pressed.webp",
         "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/eq_thumb.webp",
         "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/seek_thumb.webp"
-      }
+      },
+      "archetype": "SKIN_1TO1",
+      "author": "Ultra-Amp Studio"
     },
     {
       "slug": "ultra-amp-64k-sid",
@@ -4173,7 +4188,6 @@
       "version": 1,
       "minAppVersion": "2.16.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/chassis.webp",
-      "renderMode": "SKIN_1TO1",
       "palette": {
         "shellTop": 4292464824,
         "shellMid": 4291280550,
@@ -4278,7 +4292,9 @@
         "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/btn_repeat.webp",
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/btn_repeat_pressed.webp",
         "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/eq_thumb.webp"
-      }
+      },
+      "archetype": "SKIN_1TO1",
+      "author": "Ultra-Amp Studio"
     },
     {
       "slug": "mojave-amber-radio",
@@ -4289,7 +4305,6 @@
       "version": 1,
       "minAppVersion": "2.16.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/chassis.webp",
-      "renderMode": "SKIN_1TO1",
       "palette": {
         "shellTop": 4282530348,
         "shellMid": 4281412384,
@@ -4394,7 +4409,9 @@
         "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/btn_repeat.webp",
         "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/btn_repeat_pressed.webp",
         "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/eq_thumb.webp"
-      }
+      },
+      "archetype": "SKIN_1TO1",
+      "author": "Ultra-Amp Studio"
     }
   ]
 }

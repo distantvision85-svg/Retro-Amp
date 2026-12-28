@@ -55,6 +55,8 @@ enum class DeckElementSlot(
     NEXT_BTN("next_btn", "NEXT", true, "⏭"),
     SHUFFLE_BTN("shuffle_btn", "SHUFFLE", true, "🔀"),
     REPEAT_BTN("repeat_btn", "REPEAT", true, "🔁"),
+    FAV_BTN("fav_btn", "FAV", true, "♥"),
+    STOP_BTN("stop_btn", "STOP", true, "⏹"),
     LOGO_BADGE("logo_badge", "LOGO", false, "★");
 
     companion object {
@@ -173,6 +175,8 @@ object CustomSpriteStore {
             DeckElementSlot.PLAY_BTN -> layout.btnPlay?.let { return it }
             DeckElementSlot.NEXT_BTN -> layout.btnNext?.let { return it }
             DeckElementSlot.REPEAT_BTN -> layout.btnRepeat?.let { return it }
+            DeckElementSlot.FAV_BTN -> layout.btnFav?.let { return it }
+            DeckElementSlot.STOP_BTN -> layout.btnStop?.let { return it }
             else -> {}
         }
         val t = layout.transport
@@ -184,6 +188,8 @@ object CustomSpriteStore {
                 DeckElementSlot.SHUFFLE_BTN -> SkinRect(t.x + t.w * 0.36f, t.y, t.w * 0.14f, t.h)
                 DeckElementSlot.REPEAT_BTN -> SkinRect(t.x + t.w * 0.50f, t.y, t.w * 0.14f, t.h)
                 DeckElementSlot.PLAY_BTN -> SkinRect(t.x + t.w * 0.64f, t.y, t.w * 0.20f, t.h)
+                DeckElementSlot.FAV_BTN -> SkinRect(0.80f, 0.42f, 0.09f, 0.05f)
+                DeckElementSlot.STOP_BTN -> SkinRect(t.x + t.w * 0.84f, t.y, t.w * 0.16f, t.h)
                 DeckElementSlot.LOGO_BADGE -> SkinRect(0.20f, 0.03f, 0.60f, 0.08f)
             }
         }
@@ -194,6 +200,8 @@ object CustomSpriteStore {
             DeckElementSlot.PLAY_BTN -> SkinRect(t.x + t.w * 0.37f, t.y, t.w * 0.26f, t.h)
             DeckElementSlot.NEXT_BTN -> SkinRect(t.x + t.w * 0.63f, t.y, t.w * 0.19f, t.h)
             DeckElementSlot.REPEAT_BTN -> SkinRect(t.x + t.w * 0.82f, t.y, t.w * 0.18f, t.h)
+            DeckElementSlot.FAV_BTN -> SkinRect(0.80f, 0.42f, 0.09f, 0.05f)
+            DeckElementSlot.STOP_BTN -> SkinRect(t.x + t.w * 0.82f, t.y, t.w * 0.16f, t.h)
             DeckElementSlot.LOGO_BADGE -> SkinRect(0.22f, 0.03f, 0.56f, 0.085f)
         }
     }

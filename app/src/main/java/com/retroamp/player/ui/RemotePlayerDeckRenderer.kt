@@ -193,8 +193,9 @@ fun RemotePlayerDeckPlayer(
         leftBmp = RemotePlayerPackManager.decodePackBitmap(pack.localAssets["accent_left"])
         rightBmp = RemotePlayerPackManager.decodePackBitmap(pack.localAssets["accent_right"])
         val componentKeys = listOf(
-            "btn_shuffle", "btn_prev", "btn_play", "btn_next", "btn_repeat",
+            "btn_shuffle", "btn_prev", "btn_play", "btn_next", "btn_repeat", "btn_fav", "btn_stop",
             "btn_shuffle_pressed", "btn_prev_pressed", "btn_play_pressed", "btn_next_pressed", "btn_repeat_pressed",
+            "btn_fav_pressed", "btn_stop_pressed",
             "eq_thumb", "seek_thumb", "vol_thumb"
         )
         val loaded = mutableMapOf<String, ImageBitmap>()
@@ -291,6 +292,7 @@ fun RemotePlayerDeckPlayer(
                 onToggleFavorite = onToggleFavorite,
                 onPrev = onPrev,
                 onPlayPause = onPlayPause,
+                onStop = onStop,
                 onNext = onNext,
                 onSeek = onSeek,
                 onVolumeChange = onVolumeChange,
@@ -978,6 +980,7 @@ private fun Skin1to1PlayerDeck(
     onToggleFavorite: (Track) -> Unit,
     onPrev: () -> Unit,
     onPlayPause: () -> Unit,
+    onStop: () -> Unit = {},
     onNext: () -> Unit,
     onSeek: (Long) -> Unit,
     onVolumeChange: (Float) -> Unit,
@@ -1305,39 +1308,66 @@ private fun Skin1to1PlayerDeck(
             }
         }
 
-        // INTERACTIVE SEEKBAR OVERLAY
-        Box(
-            modifier = Modifier
-                .placeRect(layout.seek)
-                .pointerInput(durationMs) {
-                    detectTapGestures { pos ->
-                        onSeek(((pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f) * safeDuration).toLong())
+        // INTERACTIVE SEEKBAR (Clean recessed track + 1:1 native aspect-preserved thumb)
+        layout.seek?.let { seekRect ->
+            Box(
+                modifier = Modifier
+                    .placeRect(seekRect)
+                    .pointerInput(durationMs) {
+                        detectTapGestures { pos ->
+                            onSeek(((pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f) * safeDuration).toLong())
+                        }
                     }
-                }
-                .pointerInput(durationMs) {
-                    detectHorizontalDragGestures { change, _ ->
-                        change.consume()
-                        onSeek(((change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f) * safeDuration).toLong())
+                    .pointerInput(durationMs) {
+                        detectHorizontalDragGestures { change, _ ->
+                            change.consume()
+                            onSeek(((change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f) * safeDuration).toLong())
+                        }
                     }
-                }
-        ) {
-            val seekThumb = nativeAssets["seek_thumb"]
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val cy = if (seekThumb != null) size.height * 0.38f else size.height / 2f
-                val tx = (size.width * progress).coerceIn(10f, size.width - 10f)
-                if (seekThumb != null) {
-                    drawLine(Brush.horizontalGradient(listOf(secondary, primary)), Offset(6f, cy), Offset(tx, cy), strokeWidth = 4.5f, cap = StrokeCap.Round)
-                    val sz = (size.height * 0.88f).coerceIn(18f, 44f).toInt()
-                    drawImage(
-                        image = seekThumb,
-                        dstOffset = IntOffset((tx - sz / 2f).toInt(), (cy - sz / 2f).toInt()),
-                        dstSize = IntSize(sz, sz)
+            ) {
+                val seekThumb = nativeAssets["seek_thumb"]
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val cy = size.height / 2f
+                    val trackH = (size.height * 0.24f).coerceIn(5f, 16f)
+                    val endPad = (size.height * 0.45f).coerceIn(8f, size.width * 0.12f)
+                    val tx = (endPad + (size.width - endPad * 2f) * progress).coerceIn(endPad, size.width - endPad)
+                    // Clean recessed empty groove
+                    drawLine(
+                        color = screenBg.copy(alpha = 0.62f),
+                        start = Offset(endPad, cy),
+                        end = Offset(size.width - endPad, cy),
+                        strokeWidth = trackH + 3f,
+                        cap = StrokeCap.Round
                     )
-                } else {
-                    drawLine(screenBg.copy(alpha = 0.55f), Offset(4f, cy), Offset(size.width - 4f, cy), strokeWidth = 5f, cap = StrokeCap.Round)
-                    drawLine(Brush.horizontalGradient(listOf(secondary, primary)), Offset(4f, cy), Offset(tx, cy), strokeWidth = 5f, cap = StrokeCap.Round)
-                    drawCircle(primary, 6.5f, Offset(tx, cy))
-                    drawCircle(Color.White, 3f, Offset(tx, cy))
+                    drawLine(
+                        color = borderColor.copy(alpha = 0.35f),
+                        start = Offset(endPad, cy),
+                        end = Offset(size.width - endPad, cy),
+                        strokeWidth = trackH,
+                        cap = StrokeCap.Round
+                    )
+                    // Active progress fill
+                    drawLine(
+                        brush = Brush.horizontalGradient(listOf(secondary, primary)),
+                        start = Offset(endPad, cy),
+                        end = Offset(tx, cy),
+                        strokeWidth = trackH,
+                        cap = StrokeCap.Round
+                    )
+                    if (seekThumb != null) {
+                        val aspect = seekThumb.width.toFloat() / seekThumb.height.coerceAtLeast(1).toFloat()
+                        val th = (size.height * 0.92f).coerceAtLeast(18f)
+                        val tw = (th * aspect).coerceIn(th * 0.55f, size.width * 0.18f)
+                        drawImage(
+                            image = seekThumb,
+                            dstOffset = IntOffset((tx - tw / 2f).toInt(), (cy - th / 2f).toInt()),
+                            dstSize = IntSize(tw.toInt().coerceAtLeast(1), th.toInt().coerceAtLeast(1))
+                        )
+                    } else {
+                        val r = (size.height * 0.36f).coerceIn(7f, 22f)
+                        drawCircle(primary, r, Offset(tx, cy))
+                        drawCircle(Color.White, r * 0.46f, Offset(tx, cy))
+                    }
                 }
             }
         }
@@ -1375,7 +1405,41 @@ private fun Skin1to1PlayerDeck(
             )
         }
 
-        // OPTIONAL VOLUME SLIDER OVERLAY
+        // OPTIONAL DETECTED EXTRA CONCEPT BUTTONS (Favorite Heart / Stop)
+        layout.btnFav?.let { favRect ->
+            val elemOv = customDeckConfig.elements[DeckElementSlot.FAV_BTN.id]
+            InteractiveDeckButton(
+                slot = DeckElementSlot.FAV_BTN,
+                override = elemOv,
+                primary = primary,
+                secondary = secondary,
+                isActive = activeTrack?.isFavorite == true,
+                isPlaying = isPlaying,
+                bassEnergy = bassEnergy,
+                modifier = Modifier.placeRect(elemOv?.customRect ?: favRect),
+                nativeButtonBmp = nativeAssets["btn_fav"],
+                nativePressedBmp = nativeAssets["btn_fav_pressed"],
+                onClick = { activeTrack?.let { onToggleFavorite(it) } }
+            )
+        }
+        layout.btnStop?.let { stopRect ->
+            val elemOv = customDeckConfig.elements[DeckElementSlot.STOP_BTN.id]
+            InteractiveDeckButton(
+                slot = DeckElementSlot.STOP_BTN,
+                override = elemOv,
+                primary = primary,
+                secondary = secondary,
+                isActive = false,
+                isPlaying = isPlaying,
+                bassEnergy = bassEnergy,
+                modifier = Modifier.placeRect(elemOv?.customRect ?: stopRect),
+                nativeButtonBmp = nativeAssets["btn_stop"],
+                nativePressedBmp = nativeAssets["btn_stop_pressed"],
+                onClick = onStop
+            )
+        }
+
+        // OPTIONAL VOLUME SLIDER (Clean recessed groove + 1:1 native aspect-preserved thumb)
         layout.volume?.let { volRect ->
             Box(
                 modifier = Modifier
@@ -1395,75 +1459,147 @@ private fun Skin1to1PlayerDeck(
                 val volThumb = nativeAssets["vol_thumb"]
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val cy = size.height / 2f
-                    val tx = (size.width * volume.coerceIn(0f, 1f)).coerceIn(10f, size.width - 10f)
-                    drawLine(primary.copy(alpha = 0.72f), Offset(6f, cy), Offset(tx, cy), strokeWidth = 4f, cap = StrokeCap.Round)
+                    val trackH = (size.height * 0.24f).coerceIn(5f, 16f)
+                    val endPad = (size.height * 0.48f).coerceIn(8f, size.width * 0.14f)
+                    val tx = (endPad + (size.width - endPad * 2f) * volume.coerceIn(0f, 1f)).coerceIn(endPad, size.width - endPad)
+                    // Recessed empty groove
+                    drawLine(
+                        color = if (pal.lightMode) borderColor.copy(alpha = 0.28f) else screenBg.copy(alpha = 0.65f),
+                        start = Offset(endPad, cy),
+                        end = Offset(size.width - endPad, cy),
+                        strokeWidth = trackH + 3f,
+                        cap = StrokeCap.Round
+                    )
+                    drawLine(
+                        color = borderColor.copy(alpha = 0.35f),
+                        start = Offset(endPad, cy),
+                        end = Offset(size.width - endPad, cy),
+                        strokeWidth = trackH,
+                        cap = StrokeCap.Round
+                    )
+                    // Active volume fill
+                    drawLine(
+                        brush = Brush.horizontalGradient(listOf(primary.copy(alpha = 0.85f), secondary)),
+                        start = Offset(endPad, cy),
+                        end = Offset(tx, cy),
+                        strokeWidth = trackH,
+                        cap = StrokeCap.Round
+                    )
                     if (volThumb != null) {
-                        val sz = (size.height * 0.92f).coerceIn(16f, 38f).toInt()
+                        val aspect = volThumb.width.toFloat() / volThumb.height.coerceAtLeast(1).toFloat()
+                        val th = (size.height * 0.94f).coerceAtLeast(18f)
+                        val tw = (th * aspect).coerceIn(th * 0.55f, size.width * 0.24f)
                         drawImage(
                             image = volThumb,
-                            dstOffset = IntOffset((tx - sz / 2f).toInt(), (cy - sz / 2f).toInt()),
-                            dstSize = IntSize(sz, sz)
+                            dstOffset = IntOffset((tx - tw / 2f).toInt(), (cy - th / 2f).toInt()),
+                            dstSize = IntSize(tw.toInt().coerceAtLeast(1), th.toInt().coerceAtLeast(1))
                         )
                     } else {
-                        drawCircle(Color.White, 5f, Offset(tx, cy))
+                        val r = (size.height * 0.36f).coerceIn(7f, 22f)
+                        drawCircle(primary, r, Offset(tx, cy))
+                        drawCircle(Color.White, r * 0.46f, Offset(tx, cy))
                     }
                 }
             }
         }
 
-        // 5-BAND LIVE EQ SLIDERS OVERLAY
-        val eqIndices = listOf(0, 2, 4, 6, 9)
-        Row(
-            modifier = Modifier.placeRect(layout.eq),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            eqIndices.forEach { bandIdx ->
-                val lvl = eqBandLevels.getOrElse(bandIdx) { 0f }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .pointerInput(bandIdx) {
-                            detectTapGestures { pos ->
-                                val frac = 1f - (pos.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                if (!eqEnabled) onToggleEqEnabled()
-                                onEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
+        // OPTIONAL MULTI-BAND LIVE EQ SLIDERS (Only rendered on decks that actually have an EQ panel!)
+        layout.eq?.let { eqRect ->
+            val eqIndices = when (layout.eqBandCount) {
+                3 -> listOf(1, 5, 8)
+                4 -> listOf(0, 3, 6, 9)
+                6 -> listOf(0, 2, 4, 6, 8, 9)
+                7 -> listOf(0, 1, 3, 5, 6, 8, 9)
+                8 -> listOf(0, 1, 2, 4, 5, 7, 8, 9)
+                10 -> listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
+                else -> listOf(0, 2, 4, 6, 9)
+            }
+            Row(
+                modifier = Modifier.placeRect(eqRect),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                eqIndices.forEach { bandIdx ->
+                    val lvl = eqBandLevels.getOrElse(bandIdx) { 0f }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .pointerInput(bandIdx) {
+                                detectTapGestures { pos ->
+                                    val frac = 1f - (pos.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                    if (!eqEnabled) onToggleEqEnabled()
+                                    onEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
+                                }
                             }
-                        }
-                        .pointerInput(bandIdx) {
-                            detectVerticalDragGestures { change, _ ->
-                                change.consume()
-                                val frac = 1f - (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                if (!eqEnabled) onToggleEqEnabled()
-                                onEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
+                            .pointerInput(bandIdx) {
+                                detectVerticalDragGestures { change, _ ->
+                                    change.consume()
+                                    val frac = 1f - (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                    if (!eqEnabled) onToggleEqEnabled()
+                                    onEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
+                                }
                             }
-                        }
-                ) {
-                    val eqThumb = nativeAssets["eq_thumb"]
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val cx = size.width / 2f
-                        val pad = 10f
-                        val h = (size.height - pad * 2f).coerceAtLeast(10f)
-                        val norm = ((lvl + 1f) / 2f).coerceIn(0f, 1f)
-                        val ty = pad + (1f - norm) * h
-                        drawLine(
-                            brush = Brush.verticalGradient(listOf(primary.copy(alpha = 0.75f), secondary.copy(alpha = 0.75f))),
-                            start = Offset(cx, ty),
-                            end = Offset(cx, pad + h),
-                            strokeWidth = 4f,
-                            cap = StrokeCap.Round
-                        )
-                        if (eqThumb != null) {
-                            val tw = (size.width * 0.68f).coerceIn(18f, 44f).toInt()
-                            val th = (tw * (eqThumb.height.toFloat() / eqThumb.width.coerceAtLeast(1).toFloat())).toInt().coerceIn(16, 44)
-                            drawImage(
-                                image = eqThumb,
-                                dstOffset = IntOffset((cx - tw / 2f).toInt(), (ty - th / 2f).toInt()),
-                                dstSize = IntSize(tw, th)
+                    ) {
+                        val eqThumb = nativeAssets["eq_thumb"]
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val cx = size.width / 2f
+                            val trackW = (size.width * 0.14f).coerceIn(5f, 14f)
+                            val thumbW: Float
+                            val thumbH: Float
+                            if (eqThumb != null) {
+                                val aspect = eqThumb.height.toFloat() / eqThumb.width.coerceAtLeast(1).toFloat()
+                                val rawW = (size.width * 0.78f).coerceAtLeast(22f)
+                                val rawH = rawW * aspect
+                                val maxH = size.height * 0.44f
+                                if (rawH > maxH) {
+                                    thumbH = maxH.coerceAtLeast(18f)
+                                    thumbW = (thumbH / aspect.coerceAtLeast(0.15f)).coerceAtMost(size.width * 0.92f)
+                                } else {
+                                    thumbW = rawW
+                                    thumbH = rawH.coerceAtLeast(18f)
+                                }
+                            } else {
+                                thumbW = (size.width * 0.42f).coerceIn(16f, 48f)
+                                thumbH = thumbW
+                            }
+                            val pad = (thumbH * 0.52f).coerceIn(8f, size.height * 0.24f)
+                            val h = (size.height - pad * 2f).coerceAtLeast(10f)
+                            val norm = ((lvl + 1f) / 2f).coerceIn(0f, 1f)
+                            val ty = pad + (1f - norm) * h
+                            // Clean recessed empty vertical slot
+                            drawLine(
+                                color = if (pal.lightMode) borderColor.copy(alpha = 0.26f) else screenBg.copy(alpha = 0.72f),
+                                start = Offset(cx, pad),
+                                end = Offset(cx, pad + h),
+                                strokeWidth = trackW + 3f,
+                                cap = StrokeCap.Round
                             )
-                        } else {
-                            drawCircle(primary, 6.5f, Offset(cx, ty))
-                            drawCircle(Color.White, 2.8f, Offset(cx, ty))
+                            drawLine(
+                                color = borderColor.copy(alpha = 0.35f),
+                                start = Offset(cx, pad),
+                                end = Offset(cx, pad + h),
+                                strokeWidth = trackW,
+                                cap = StrokeCap.Round
+                            )
+                            // Active level fill from bottom up to thumb
+                            drawLine(
+                                brush = Brush.verticalGradient(listOf(primary.copy(alpha = 0.90f), secondary.copy(alpha = 0.85f))),
+                                start = Offset(cx, ty),
+                                end = Offset(cx, pad + h),
+                                strokeWidth = trackW,
+                                cap = StrokeCap.Round
+                            )
+                            if (eqThumb != null) {
+                                drawImage(
+                                    image = eqThumb,
+                                    dstOffset = IntOffset((cx - thumbW / 2f).toInt(), (ty - thumbH / 2f).toInt()),
+                                    dstSize = IntSize(thumbW.toInt().coerceAtLeast(1), thumbH.toInt().coerceAtLeast(1))
+                                )
+                            } else {
+                                val r = (thumbW * 0.42f).coerceIn(7f, 22f)
+                                drawCircle(primary, r, Offset(cx, ty))
+                                drawCircle(Color.White, r * 0.45f, Offset(cx, ty))
+                            }
                         }
                     }
                 }
@@ -1471,9 +1607,10 @@ private fun Skin1to1PlayerDeck(
         }
 
         // LIVE SCROLLABLE PLAYLIST QUEUE OVERLAY
+        layout.queue?.let { queueRect ->
         Column(
             modifier = Modifier
-                .placeRect(layout.queue)
+                .placeRect(queueRect)
                 .clip(RoundedCornerShape(10.dp))
                 .background(queueBg)
                 .border(1.dp, borderColor.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
@@ -1529,6 +1666,7 @@ private fun Skin1to1PlayerDeck(
                     }
                 }
             }
+        }
         }
     }
 }
