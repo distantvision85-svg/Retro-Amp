@@ -77,13 +77,13 @@ jobs:
           VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts || echo "1.0.0")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           if [ -f app/build/outputs/apk/github/release/app-github-release.apk ]; then
-            cp app/build/outputs/apk/github/release/app-github-release.apk "Retro-Amp-v${VERSION}.apk"
+            cp app/build/outputs/apk/github/release/app-github-release.apk "Ultra-Amp-v${VERSION}.apk"
           else
             echo "::warning title=Unsigned Release Artifact::app-github-release.apk not found; packaging unsigned APK."
-            cp app/build/outputs/apk/github/release/app-github-release-unsigned.apk "Retro-Amp-v${VERSION}-unsigned.apk"
+            cp app/build/outputs/apk/github/release/app-github-release-unsigned.apk "Ultra-Amp-v${VERSION}-unsigned.apk"
           fi
           if [ -f app/build/outputs/bundle/playRelease/app-play-release.aab ]; then
-            cp app/build/outputs/bundle/playRelease/app-play-release.aab "Retro-Amp-v${VERSION}.aab"
+            cp app/build/outputs/bundle/playRelease/app-play-release.aab "Ultra-Amp-v${VERSION}.aab"
           else
             echo "::warning title=Missing Play AAB::app-play-release.aab not found."
           fi
@@ -91,15 +91,15 @@ jobs:
       - name: Upload APK & AAB Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Retro-Amp-v${{ steps.meta.outputs.version }}-Release
+          name: Ultra-Amp-v${{ steps.meta.outputs.version }}-Release
           path: |
-            Retro-Amp-v*.apk
-            Retro-Amp-v*.aab
+            Ultra-Amp-v*.apk
+            Ultra-Amp-v*.aab
 
       - name: Upload R8 Mapping Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Retro-Amp-v${{ steps.meta.outputs.version }}-R8-Mapping
+          name: Ultra-Amp-v${{ steps.meta.outputs.version }}-R8-Mapping
           path: |
             app/build/outputs/mapping/githubRelease/mapping.txt
             app/build/outputs/mapping/playRelease/mapping.txt
@@ -114,20 +114,20 @@ jobs:
       - name: Download Release Artifacts
         uses: actions/download-artifact@v4
         with:
-          name: Retro-Amp-v${{ needs.build-apk.outputs.version }}-Release
+          name: Ultra-Amp-v${{ needs.build-apk.outputs.version }}-Release
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.build-apk.outputs.version }}
-          name: Retro-Amp v${{ needs.build-apk.outputs.version }}
+          name: Ultra-Amp v${{ needs.build-apk.outputs.version }}
           body: |
-            Classic Retro-Amp offline Android music & video player (Jetpack Media3).
+            Classic Ultra-Amp offline Android music & video player (Jetpack Media3).
             - **Direct install:** Tap the `.apk` file below on your Android phone.
             - **Google Play Console:** Upload the `.aab` file to Internal Testing for automatic Play Store background updates.
           files: |
-            Retro-Amp-v*.apk
-            Retro-Amp-v*.aab
+            Ultra-Amp-v*.apk
+            Ultra-Amp-v*.aab
           make_latest: true
 
       - name: Check Google Play Service Account
@@ -148,6 +148,6 @@ jobs:
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.retroamp.player
-          releaseFiles: Retro-Amp-v*.aab
+          releaseFiles: Ultra-Amp-v*.aab
           track: internal
           status: completed

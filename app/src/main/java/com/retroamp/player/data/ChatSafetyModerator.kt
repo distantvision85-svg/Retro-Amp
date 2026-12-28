@@ -38,7 +38,7 @@ object ChatSafetyModerator {
 
     fun filterMessage(text: String, enabled: Boolean): String {
         if (!enabled || text.isBlank()) return text
-        if (text.startsWith(RetroChessEngine.CHESS_PREFIX)) return text
+        if (text.startsWith(UltraChessEngine.CHESS_PREFIX)) return text
         return blockedTermsRegex.replace(text) { match ->
             "*".repeat(match.value.length.coerceIn(3, 8))
         }
@@ -51,7 +51,7 @@ object ChatSafetyModerator {
     fun checkOutgoingSpam(text: String, nowMs: Long = System.currentTimeMillis()): String? {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return "Message is empty."
-        if (trimmed.startsWith(RetroChessEngine.CHESS_PREFIX)) return null
+        if (trimmed.startsWith(UltraChessEngine.CHESS_PREFIX)) return null
 
         // Duplicate rapid repeat check (within 3 seconds)
         if (trimmed.equals(lastSentText, ignoreCase = true) && (nowMs - lastSentAtMs) < 3_000L) {

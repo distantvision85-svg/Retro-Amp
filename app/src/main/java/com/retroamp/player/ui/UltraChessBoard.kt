@@ -37,20 +37,20 @@ import com.retroamp.player.data.ChatMessage
 import com.retroamp.player.data.ChessColor
 import com.retroamp.player.data.ChessState
 import com.retroamp.player.data.ChessStatus
-import com.retroamp.player.data.RetroChessEngine
+import com.retroamp.player.data.UltraChessEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * Interactive retro-styled Chess game inside the Retro-Amp Chat panel's GAMES tab.
+ * Interactive retro-styled Chess game inside the Ultra-Amp Chat panel's GAMES tab.
  * Supports:
- * - Mode 0 (VS BOT): Play White against the built-in 2-ply alpha-beta Retro-Bot AI
+ * - Mode 0 (VS BOT): Play White against the built-in 2-ply alpha-beta Ultra-Bot AI
  * - Mode 1 (2P LOCAL): Pass-and-play two-player chess on the same device
  * - Mode 2 (ROOM LIVE): Live multiplayer chess synced over the active chat room / DM
  */
 @Composable
-fun RetroChessGameView(
+fun UltraChessGameView(
     myClientId: String,
     myHandle: String,
     activeRoomLabel: String,
@@ -60,46 +60,46 @@ fun RetroChessGameView(
 ) {
     // 0 = VS BOT, 1 = 2P LOCAL, 2 = ROOM LIVE
     var gameMode by remember { mutableIntStateOf(0) }
-    var localState by remember { mutableStateOf(RetroChessEngine.initialState()) }
+    var localState by remember { mutableStateOf(UltraChessEngine.initialState()) }
     val localHistory = remember { mutableStateListOf<ChessState>() }
     var selectedSq by remember { mutableIntStateOf(-1) }
     var boardFlipped by remember { mutableStateOf(false) }
     var botThinking by remember { mutableStateOf(false) }
 
     val roomSnapshot = remember(messages) {
-        RetroChessEngine.replayFromChatMessages(messages)
+        UltraChessEngine.replayFromChatMessages(messages)
     }
 
     val activeState = if (gameMode == 2) roomSnapshot.state else localState
-    val status = remember(activeState) { RetroChessEngine.gameStatus(activeState) }
+    val status = remember(activeState) { UltraChessEngine.gameStatus(activeState) }
     val legalTargets = remember(activeState, selectedSq) {
         if (selectedSq in 0..63) {
-            RetroChessEngine.legalMovesForSquare(activeState, selectedSq).map { it.to }.toSet()
+            UltraChessEngine.legalMovesForSquare(activeState, selectedSq).map { it.to }.toSet()
         } else {
             emptySet()
         }
     }
     val kingInCheckSq = remember(activeState, status) {
         if (status == ChessStatus.CHECK || status == ChessStatus.CHECKMATE) {
-            RetroChessEngine.findKingSquare(activeState.board, activeState.turn)
+            UltraChessEngine.findKingSquare(activeState.board, activeState.turn)
         } else {
             -1
         }
     }
 
-    // Trigger Retro-Bot AI reply when playing VS BOT and it is Black's turn
+    // Trigger Ultra-Bot AI reply when playing VS BOT and it is Black's turn
     LaunchedEffect(gameMode, localState) {
         if (gameMode == 0 && localState.turn == ChessColor.BLACK) {
-            val st = RetroChessEngine.gameStatus(localState)
+            val st = UltraChessEngine.gameStatus(localState)
             if (st == ChessStatus.IN_PROGRESS || st == ChessStatus.CHECK) {
                 botThinking = true
                 delay(220L)
                 val best = withContext(Dispatchers.Default) {
-                    RetroChessEngine.chooseBestMove(localState, depth = 2)
+                    UltraChessEngine.chooseBestMove(localState, depth = 2)
                 }
                 botThinking = false
                 if (best != null && gameMode == 0 && localState.turn == ChessColor.BLACK) {
-                    val next = RetroChessEngine.applyLegalMove(localState, best.from, best.to)
+                    val next = UltraChessEngine.applyLegalMove(localState, best.from, best.to)
                     if (next != null) {
                         localState = next
                         selectedSq = -1
@@ -118,7 +118,7 @@ fun RetroChessGameView(
         ChessStatus.DRAW_MATERIAL -> "DRAW — INSUFFICIENT MATERIAL"
         ChessStatus.CHECK -> "${if (activeState.turn == ChessColor.WHITE) "WHITE" else "BLACK"} IN CHECK!"
         ChessStatus.IN_PROGRESS -> when {
-            botThinking -> "RETRO-BOT THINKING..."
+            botThinking -> "ULTRA-BOT THINKING..."
             gameMode == 2 && !roomSnapshot.hasActiveRoomGame -> "TAP 'NEW' TO START IN $activeRoomLabel"
             else -> "${if (activeState.turn == ChessColor.WHITE) "WHITE" else "BLACK"} TO MOVE"
         }
@@ -127,8 +127,8 @@ fun RetroChessGameView(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(RetroAmpColors.LcdBlack)
-            .retroAmpBevel(recessed = true)
+            .background(UltraAmpColors.LcdBlack)
+            .ultraAmpBevel(recessed = true)
             .padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
@@ -137,21 +137,21 @@ fun RetroChessGameView(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            RetroAmpButton(
+            UltraAmpButton(
                 label = "VS BOT",
                 active = gameMode == 0,
                 onClick = { gameMode = 0; selectedSq = -1 },
                 modifier = Modifier.weight(1f),
                 fontSize = 8.5.sp
             )
-            RetroAmpButton(
+            UltraAmpButton(
                 label = "2P LOCAL",
                 active = gameMode == 1,
                 onClick = { gameMode = 1; selectedSq = -1 },
                 modifier = Modifier.weight(1f),
                 fontSize = 8.5.sp
             )
-            RetroAmpButton(
+            UltraAmpButton(
                 label = "ROOM LIVE",
                 active = gameMode == 2,
                 onClick = { gameMode = 2; selectedSq = -1 },
@@ -170,7 +170,7 @@ fun RetroChessGameView(
                 text = "♟ $statusBanner",
                 color = when (status) {
                     ChessStatus.CHECK, ChessStatus.CHECKMATE -> Color(0xFFFF6B6B)
-                    else -> RetroAmpColors.NeonGreen
+                    else -> UltraAmpColors.NeonGreen
                 },
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
@@ -181,7 +181,7 @@ fun RetroChessGameView(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 if (gameMode != 2) {
-                    RetroAmpButton(
+                    UltraAmpButton(
                         label = "UNDO",
                         onClick = {
                             if (localHistory.isNotEmpty() && !botThinking) {
@@ -192,23 +192,23 @@ fun RetroChessGameView(
                         fontSize = 8.sp
                     )
                 }
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "FLIP",
                     active = boardFlipped,
                     onClick = { boardFlipped = !boardFlipped },
                     fontSize = 8.sp
                 )
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "NEW",
                     onClick = {
                         selectedSq = -1
                         if (gameMode == 2) {
                             if (isOnline) {
-                                onSendChatMessage(RetroChessEngine.formatNewGameMessage())
+                                onSendChatMessage(UltraChessEngine.formatNewGameMessage())
                             }
                         } else {
                             localHistory.clear()
-                            localState = RetroChessEngine.initialState()
+                            localState = UltraChessEngine.initialState()
                         }
                     },
                     fontSize = 8.sp
@@ -222,7 +222,7 @@ fun RetroChessGameView(
             val bName = roomSnapshot.blackHandle ?: "OPEN"
             Text(
                 text = "W: $wName  vs  B: $bName  (${if (isOnline) activeRoomLabel else "OFFLINE"})",
-                color = RetroAmpColors.TitleBarGold,
+                color = UltraAmpColors.TitleBarGold,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 8.5.sp,
                 maxLines = 1,
@@ -240,7 +240,7 @@ fun RetroChessGameView(
             ) {
                 Text(
                     text = "W+: $whiteCaps",
-                    color = RetroAmpColors.PlaylistActiveText,
+                    color = UltraAmpColors.PlaylistActiveText,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 9.sp,
                     maxLines = 1,
@@ -249,7 +249,7 @@ fun RetroChessGameView(
                 )
                 Text(
                     text = "B+: $blackCaps",
-                    color = RetroAmpColors.DimGreen,
+                    color = UltraAmpColors.DimGreen,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 9.sp,
                     maxLines = 1,
@@ -269,7 +269,7 @@ fun RetroChessGameView(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .border(1.dp, RetroAmpColors.BevelLight)
+                .border(1.dp, UltraAmpColors.BevelLight)
         ) {
             for (visRow in 0..7) {
                 val r = if (boardFlipped) 7 - visRow else visRow
@@ -310,14 +310,14 @@ fun RetroChessGameView(
                                     if (gameMode == 2 && !isOnline) return@clickable
 
                                     if (selectedSq in 0..63 && sq in legalTargets) {
-                                        val legalMv = RetroChessEngine.legalMovesForSquare(activeState, selectedSq)
+                                        val legalMv = UltraChessEngine.legalMovesForSquare(activeState, selectedSq)
                                             .firstOrNull { it.to == sq }
                                         if (legalMv != null) {
                                             if (gameMode == 2) {
-                                                onSendChatMessage(RetroChessEngine.formatMoveMessage(legalMv))
+                                                onSendChatMessage(UltraChessEngine.formatMoveMessage(legalMv))
                                                 selectedSq = -1
                                             } else {
-                                                val next = RetroChessEngine.applyLegalMove(activeState, legalMv.from, legalMv.to)
+                                                val next = UltraChessEngine.applyLegalMove(activeState, legalMv.from, legalMv.to)
                                                 if (next != null) {
                                                     if (localHistory.size >= 40) localHistory.removeAt(0)
                                                     localHistory.add(localState)
@@ -355,14 +355,14 @@ fun RetroChessGameView(
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .padding(2.dp)
-                                            .border(2.dp, RetroAmpColors.TitleBarGold, CircleShape)
+                                            .border(2.dp, UltraAmpColors.TitleBarGold, CircleShape)
                                     )
                                 } else {
                                     Box(
                                         modifier = Modifier
                                             .size(8.dp)
                                             .clip(CircleShape)
-                                            .background(RetroAmpColors.NeonGreen.copy(alpha = 0.78f))
+                                            .background(UltraAmpColors.NeonGreen.copy(alpha = 0.78f))
                                     )
                                 }
                             }
@@ -396,7 +396,7 @@ fun RetroChessGameView(
             val recent = activeState.moveHistory.takeLast(6).joinToString("  ")
             Text(
                 text = "MOVES: $recent",
-                color = RetroAmpColors.DimGreen,
+                color = UltraAmpColors.DimGreen,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 8.5.sp,
                 maxLines = 1,

@@ -8,7 +8,7 @@ data class ThemeLibraryEntry(
     val conceptNumber: Int,
     val category: String,
     val name: String,
-    val palette: RetroAmpSkinPalette
+    val palette: UltraAmpSkinPalette
 )
 
 object ThemeLibraryCatalog {
@@ -40,7 +40,7 @@ object ThemeLibraryCatalog {
         amber: Long,
         red: Long,
         lightMode: Boolean = false
-    ): RetroAmpSkinPalette {
+    ): UltraAmpSkinPalette {
         val bgColor = Color(bg)
         val chassisDark = Color(chassis)
         val buttonColor = Color(button)
@@ -58,7 +58,7 @@ object ThemeLibraryCatalog {
             Color(0xFFFFFFFF)
         }
         val ledOff = lerp(chassisDark, lcdColor, 0.35f)
-        return RetroAmpSkinPalette(
+        return UltraAmpSkinPalette(
             bgOuter = bgColor,
             chassisDark = chassisDark,
             chassisMid = chassisMid,

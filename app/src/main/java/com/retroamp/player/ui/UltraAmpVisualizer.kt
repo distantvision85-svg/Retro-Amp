@@ -80,7 +80,7 @@ val VIS_PRESET_NAMES = listOf(
 )
 
 @Composable
-fun RetroAmpVisWindow(
+fun UltraAmpVisWindow(
     isPlaying: Boolean,
     presetIndex: Int,
     autoCycle: Boolean,
@@ -106,8 +106,8 @@ fun RetroAmpVisWindow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(RetroAmpColors.ChassisDark)
-            .retroAmpBevel(recessed = false)
+            .background(UltraAmpColors.ChassisDark)
+            .ultraAmpBevel(recessed = false)
             .padding(4.dp)
     ) {
         Row(
@@ -116,13 +116,13 @@ fun RetroAmpVisWindow(
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Box(modifier = Modifier.weight(1f)) {
-                RetroAmpTitleBar("${presetIndex + 1}/${VIS_PRESET_NAMES.size} $presetName")
+                UltraAmpTitleBar("${presetIndex + 1}/${VIS_PRESET_NAMES.size} $presetName")
             }
-            RetroAmpButton(label = "<", onClick = onPrevPreset, fontSize = 9.sp)
-            RetroAmpButton(label = ">", onClick = onCyclePreset, fontSize = 9.sp)
-            RetroAmpButton(label = "3D", onClick = onToggleVis3dMode, active = vis3dMode, fontSize = 9.sp)
-            RetroAmpButton(label = "AUTO", onClick = onToggleAutoCycle, active = autoCycle, fontSize = 9.sp)
-            RetroAmpButton(label = "FULL", onClick = onOpenFullscreen, fontSize = 9.sp)
+            UltraAmpButton(label = "<", onClick = onPrevPreset, fontSize = 9.sp)
+            UltraAmpButton(label = ">", onClick = onCyclePreset, fontSize = 9.sp)
+            UltraAmpButton(label = "3D", onClick = onToggleVis3dMode, active = vis3dMode, fontSize = 9.sp)
+            UltraAmpButton(label = "AUTO", onClick = onToggleAutoCycle, active = autoCycle, fontSize = 9.sp)
+            UltraAmpButton(label = "FULL", onClick = onOpenFullscreen, fontSize = 9.sp)
         }
 
         Spacer(Modifier.height(4.dp))
@@ -132,10 +132,10 @@ fun RetroAmpVisWindow(
                 .fillMaxWidth()
                 .height(186.dp)
                 .background(Color.Black)
-                .retroAmpBevel(recessed = true)
+                .ultraAmpBevel(recessed = true)
                 .clickable { onCyclePreset() }
         ) {
-            RetroAmpGlVisualizer(
+            UltraAmpGlVisualizer(
                 isPlaying = isPlaying,
                 presetIndex = presetIndex,
                 sensitivity = sensitivity,
@@ -230,7 +230,7 @@ fun FullscreenVisOverlay(
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        RetroAmpGlVisualizer(
+        UltraAmpGlVisualizer(
             isPlaying = isPlaying,
             presetIndex = presetIndex,
             sensitivity = sensitivity,
@@ -282,7 +282,7 @@ fun FullscreenVisOverlay(
                     run {
                         detectDragGesturesAfterLongPress(
                             onDragStart = {
-                                if (RetroAmpHaptics.enabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if (UltraAmpHaptics.enabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 touchTiltX = 0f
                                 touchTiltY = 0f
                                 isTouchPanning = true
@@ -321,25 +321,25 @@ fun FullscreenVisOverlay(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "ULTRA-AMP VIS (${presetIndex + 1}/${VIS_PRESET_NAMES.size}) // $presetName",
-                        color = RetroAmpColors.TitleBarGold,
+                        color = UltraAmpColors.TitleBarGold,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp
                     )
                     Text(
                         text = "$trackLabel  •  SWIPE PRESET / HOLD+DRAG PAN",
-                        color = RetroAmpColors.NeonGreen,
+                        color = UltraAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp,
                         maxLines = 1
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    RetroAmpButton(label = "<", onClick = { hudTick++; onPrevPreset() }, fontSize = 9.sp)
-                    RetroAmpButton(label = ">", onClick = { hudTick++; onCyclePreset() }, fontSize = 9.sp)
-                    RetroAmpButton(label = "3D", onClick = { hudTick++; onToggleVis3dMode() }, active = vis3dMode, fontSize = 9.sp)
-                    RetroAmpButton(label = "AUTO", onClick = { hudTick++; onToggleAutoCycle() }, active = autoCycle, fontSize = 9.sp)
-                    RetroAmpButton(label = "EXIT", onClick = onDismiss, fontSize = 9.sp)
+                    UltraAmpButton(label = "<", onClick = { hudTick++; onPrevPreset() }, fontSize = 9.sp)
+                    UltraAmpButton(label = ">", onClick = { hudTick++; onCyclePreset() }, fontSize = 9.sp)
+                    UltraAmpButton(label = "3D", onClick = { hudTick++; onToggleVis3dMode() }, active = vis3dMode, fontSize = 9.sp)
+                    UltraAmpButton(label = "AUTO", onClick = { hudTick++; onToggleAutoCycle() }, active = autoCycle, fontSize = 9.sp)
+                    UltraAmpButton(label = "EXIT", onClick = onDismiss, fontSize = 9.sp)
                 }
             }
         }
@@ -354,7 +354,7 @@ fun FullscreenVisOverlay(
             ) {
                 Text(
                     text = "♪ $activeLyric",
-                    color = RetroAmpColors.NeonGreen,
+                    color = UltraAmpColors.NeonGreen,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
@@ -366,7 +366,7 @@ fun FullscreenVisOverlay(
 }
 
 @Composable
-fun RetroAmpGlVisualizer(
+fun UltraAmpGlVisualizer(
     isPlaying: Boolean,
     presetIndex: Int,
     sensitivity: Float = 1.0f,
@@ -389,7 +389,7 @@ fun RetroAmpGlVisualizer(
 ) {
     val context = LocalContext.current
     val currentOnTap = rememberUpdatedState(onTap)
-    val renderer = remember(context.applicationContext) { RetroAmpGlRenderer(context.applicationContext) }
+    val renderer = remember(context.applicationContext) { UltraAmpGlRenderer(context.applicationContext) }
     val glView = remember {
         GLSurfaceView(context).apply {
             setEGLContextClientVersion(2)

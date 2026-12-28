@@ -33,7 +33,7 @@ data class ReadyUpdateApk(
 )
 
 /**
- * Lightweight, zero-dependency GitHub Releases background auto-updater for Retro-Amp.
+ * Lightweight, zero-dependency GitHub Releases background auto-updater for Ultra-Amp.
  * Automatically checks GitHub Releases, silently pre-downloads newer signed APKs into
  * cacheDir/updates/ (using atomic .part -> .apk rename), and surfaces one-tap installation
  * via an in-app banner, Preferences panel, and Android notification.
@@ -72,7 +72,7 @@ object AppUpdateChecker {
         val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
         val safeVer = versionName.removePrefix("v").removePrefix("V")
             .replace(Regex("[^0-9A-Za-z._-]"), "_")
-        return File(updatesDir, "Retro-Amp-$safeVer.apk")
+        return File(updatesDir, "Ultra-Amp-$safeVer.apk")
     }
 
     /**
@@ -91,7 +91,7 @@ object AppUpdateChecker {
             if (!f.isFile || !f.name.endsWith(".apk", ignoreCase = true) || f.length() < 500_000L) {
                 continue
             }
-            val ver = f.name.removePrefix("Retro-Amp-").removeSuffix(".apk").removeSuffix(".APK")
+            val ver = f.name.removePrefix("Ultra-Amp-").removePrefix("Retro-Amp-").removeSuffix(".apk").removeSuffix(".APK")
             if (isNewerVersion(ver, currentVersion)) {
                 if (best == null || isNewerVersion(ver, best.versionName)) {
                     best = ReadyUpdateApk(versionName = ver, tagName = "v$ver", apkFile = f)
@@ -114,7 +114,7 @@ object AppUpdateChecker {
                 connectTimeout = 10_000
                 readTimeout = 10_000
                 setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "Retro-Amp/$currentVersion")
+                setRequestProperty("User-Agent", "Ultra-Amp/$currentVersion")
             }
             try {
                 val code = conn.responseCode
@@ -190,7 +190,7 @@ object AppUpdateChecker {
                 instanceFollowRedirects = true
                 connectTimeout = 15_000
                 readTimeout = 30_000
-                setRequestProperty("User-Agent", "Retro-Amp/${BuildConfig.VERSION_NAME}")
+                setRequestProperty("User-Agent", "Ultra-Amp/${BuildConfig.VERSION_NAME}")
             }
             try {
                 val code = conn.responseCode

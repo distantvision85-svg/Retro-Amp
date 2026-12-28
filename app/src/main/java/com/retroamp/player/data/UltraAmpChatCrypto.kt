@@ -28,13 +28,13 @@ data class ChatEcKeyPair(
 )
 
 /**
- * End-to-End Encryption (E2EE) helper for Retro-Amp Online Chat.
+ * End-to-End Encryption (E2EE) helper for Ultra-Amp Online Chat.
  * - Local secrets at rest: AndroidKeyStore AES-256-GCM wrapping.
  * - 1-on-1 DMs: ECDH (secp256r1 / P-256) + SHA-256 key derivation + AES-256-GCM with AAD.
  * - Private Rooms: PBKDF2-HMAC-SHA256 (65,536 iterations, cached) + AES-256-GCM with AAD.
  * Pure Android JCA — zero external dependencies.
  */
-object RetroAmpChatCrypto {
+object UltraAmpChatCrypto {
 
     const val PREFIX_DM = "e2ee:dm1:"
     const val PREFIX_ROOM = "e2ee:rm1:"
@@ -118,8 +118,8 @@ object RetroAmpChatCrypto {
     }
 
     fun ensureKeyPair(context: Context): ChatEcKeyPair {
-        val existingPub = RetroAmpPrefs.getChatEcPublicKey(context)
-        val existingPriv = RetroAmpPrefs.getChatEcPrivateKey(context)
+        val existingPub = UltraAmpPrefs.getChatEcPublicKey(context)
+        val existingPriv = UltraAmpPrefs.getChatEcPrivateKey(context)
         if (existingPub.isNotBlank() && existingPriv.isNotBlank()) {
             return ChatEcKeyPair(existingPub, existingPriv)
         }
@@ -128,7 +128,7 @@ object RetroAmpChatCrypto {
         val kp = kpg.generateKeyPair()
         val pubB64 = Base64.encodeToString(kp.public.encoded, Base64.NO_WRAP)
         val privB64 = Base64.encodeToString(kp.private.encoded, Base64.NO_WRAP)
-        RetroAmpPrefs.saveChatEcKeyPair(context, pubB64, privB64)
+        UltraAmpPrefs.saveChatEcKeyPair(context, pubB64, privB64)
         return ChatEcKeyPair(pubB64, privB64)
     }
 

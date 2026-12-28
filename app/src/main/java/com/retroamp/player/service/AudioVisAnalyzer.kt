@@ -119,7 +119,7 @@ object AudioVisAnalyzer {
                 runCatching { recorder.stop() }
                 runCatching { recorder.release() }
             }
-        }, "RetroAmp-MicVis").apply {
+        }, "UltraAmp-MicVis").apply {
             isDaemon = true
             start()
         }

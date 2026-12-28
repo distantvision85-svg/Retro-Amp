@@ -32,7 +32,7 @@ data class CatalogCollection(
 
 object OnlineCatalog {
 
-    private val USER_AGENT = "Retro-Amp/${BuildConfig.VERSION_NAME} (Android)"
+    private val USER_AGENT = "Ultra-Amp/${BuildConfig.VERSION_NAME} (Android)"
     private const val MAX_HTTP_BYTES = 4 * 1024 * 1024 // 4 MB safety cap
 
     private val radioMirrors = listOf(

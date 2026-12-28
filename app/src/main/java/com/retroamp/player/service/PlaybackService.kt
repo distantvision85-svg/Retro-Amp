@@ -26,7 +26,7 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.retroamp.player.MainActivity
-import com.retroamp.player.data.RetroAmpPrefs
+import com.retroamp.player.data.UltraAmpPrefs
 import java.util.Random
 
 class PlaybackService : MediaSessionService() {

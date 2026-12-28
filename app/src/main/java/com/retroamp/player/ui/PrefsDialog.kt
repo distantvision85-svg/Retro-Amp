@@ -54,7 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.retroamp.player.data.RetroAmpPrefs
+import com.retroamp.player.data.UltraAmpPrefs
 import com.retroamp.player.data.VisCustomConfig
 
 @Composable
@@ -146,7 +146,7 @@ fun PrefsDialog(
     var isDownloadingUpdate by remember { mutableStateOf(false) }
     var downloadPct by remember { mutableIntStateOf(0) }
     var updateInfo by remember { mutableStateOf<ReleaseUpdateInfo?>(null) }
-    var autoUpdateEnabled by remember { mutableStateOf(RetroAmpPrefs.getAutoUpdateEnabled(context)) }
+    var autoUpdateEnabled by remember { mutableStateOf(UltraAmpPrefs.getAutoUpdateEnabled(context)) }
     val activeLibraryTheme = ThemeLibraryCatalog.findById(skinId)
     var themeLibraryExpanded by remember { mutableStateOf(activeLibraryTheme != null) }
     var selectedThemeCategory by remember {
@@ -174,27 +174,27 @@ fun PrefsDialog(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(vertical = 12.dp)
-                .background(RetroAmpColors.ChassisMid)
-                .retroAmpBevel(recessed = false)
+                .background(UltraAmpColors.ChassisMid)
+                .ultraAmpBevel(recessed = false)
                 .padding(6.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(26.dp)
-                    .retroAmpLiveTitleBackground()
+                    .ultraAmpLiveTitleBackground()
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = "ULTRA-AMP PREFERENCES (CTRL+P)",
-                    color = RetroAmpColors.TitleBarGold,
+                    color = UltraAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp
                 )
-                RetroAmpButton(label = "X", onClick = onDismiss, fontSize = 10.sp)
+                UltraAmpButton(label = "X", onClick = onDismiss, fontSize = 10.sp)
             }
 
             Spacer(Modifier.height(6.dp))
@@ -204,8 +204,8 @@ fun PrefsDialog(
                     .fillMaxWidth()
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .background(RetroAmpColors.ChassisDark)
-                    .retroAmpBevel(recessed = true)
+                    .background(UltraAmpColors.ChassisDark)
+                    .ultraAmpBevel(recessed = true)
                     .padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -215,8 +215,8 @@ fun PrefsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    RetroAmpPrefs.skinNames.take(5).forEachIndexed { idx, name ->
-                        RetroAmpButton(
+                    UltraAmpPrefs.skinNames.take(5).forEachIndexed { idx, name ->
+                        UltraAmpButton(
                             label = name,
                             active = skinId == idx,
                             onClick = { onSelectSkin(idx) },
@@ -229,29 +229,29 @@ fun PrefsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    RetroAmpButton(
+                    UltraAmpButton(
                         label = "CUSTOM COLOR",
-                        active = skinId == RetroAmpColors.SKIN_CUSTOM,
-                        onClick = { onSelectSkin(RetroAmpColors.SKIN_CUSTOM) },
+                        active = skinId == UltraAmpColors.SKIN_CUSTOM,
+                        onClick = { onSelectSkin(UltraAmpColors.SKIN_CUSTOM) },
                         modifier = Modifier.weight(1f),
                         fontSize = 9.sp
                     )
-                    RetroAmpButton(
+                    UltraAmpButton(
                         label = "LIVE SKIN FX",
-                        active = skinId == RetroAmpColors.SKIN_LIVE,
-                        onClick = { onSelectSkin(RetroAmpColors.SKIN_LIVE) },
+                        active = skinId == UltraAmpColors.SKIN_LIVE,
+                        onClick = { onSelectSkin(UltraAmpColors.SKIN_LIVE) },
                         modifier = Modifier.weight(1f),
                         fontSize = 9.sp
                     )
                 }
 
-                if (skinId == RetroAmpColors.SKIN_CUSTOM) {
+                if (skinId == UltraAmpColors.SKIN_CUSTOM) {
                     val quickHues = listOf(0f, 28f, 52f, 130f, 185f, 215f, 268f, 322f)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(RetroAmpColors.LcdBlack)
-                            .retroAmpBevel(recessed = true)
+                            .background(UltraAmpColors.LcdBlack)
+                            .ultraAmpBevel(recessed = true)
                             .padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -259,21 +259,21 @@ fun PrefsDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(RetroAmpColors.TitleBarActive)
+                                .background(UltraAmpColors.TitleBarActive)
                                 .padding(horizontal = 6.dp, vertical = 3.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = "CUSTOM SKIN PREVIEW",
-                                color = RetroAmpColors.TitleBarGold,
+                                color = UltraAmpColors.TitleBarGold,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.sp
                             )
                             Text(
                                 text = "03:42 320kbps",
-                                color = RetroAmpColors.NeonGreen,
+                                color = UltraAmpColors.NeonGreen,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.sp
@@ -294,7 +294,7 @@ fun PrefsDialog(
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 quickHues.forEach { h ->
-                                    val c = RetroAmpColors.hsvColor(h, 0.85f, 0.85f)
+                                    val c = UltraAmpColors.hsvColor(h, 0.85f, 0.85f)
                                     Box(
                                         modifier = Modifier
                                             .size(16.dp)
@@ -317,7 +317,7 @@ fun PrefsDialog(
                                 .background(
                                     Brush.horizontalGradient(
                                         listOf(0f, 60f, 120f, 180f, 240f, 300f, 360f).map {
-                                            RetroAmpColors.hsvColor(it, 0.9f, 0.9f)
+                                            UltraAmpColors.hsvColor(it, 0.9f, 0.9f)
                                         }
                                     )
                                 )
@@ -328,9 +328,9 @@ fun PrefsDialog(
                             valueRange = 0f..360f,
                             modifier = Modifier.fillMaxWidth().height(26.dp),
                             colors = SliderDefaults.colors(
-                                thumbColor = RetroAmpColors.hsvColor(customPrimaryHue, 0.9f, 1f),
-                                activeTrackColor = RetroAmpColors.hsvColor(customPrimaryHue, 0.85f, 0.75f),
-                                inactiveTrackColor = RetroAmpColors.ChassisMid
+                                thumbColor = UltraAmpColors.hsvColor(customPrimaryHue, 0.9f, 1f),
+                                activeTrackColor = UltraAmpColors.hsvColor(customPrimaryHue, 0.85f, 0.75f),
+                                inactiveTrackColor = UltraAmpColors.ChassisMid
                             )
                         )
 
@@ -348,7 +348,7 @@ fun PrefsDialog(
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 quickHues.forEach { h ->
-                                    val c = RetroAmpColors.hsvColor(h, 0.95f, 1.0f)
+                                    val c = UltraAmpColors.hsvColor(h, 0.95f, 1.0f)
                                     Box(
                                         modifier = Modifier
                                             .size(16.dp)
@@ -370,9 +370,9 @@ fun PrefsDialog(
                             valueRange = 0f..360f,
                             modifier = Modifier.fillMaxWidth().height(26.dp),
                             colors = SliderDefaults.colors(
-                                thumbColor = RetroAmpColors.hsvColor(customAccentHue, 0.95f, 1f),
-                                activeTrackColor = RetroAmpColors.hsvColor(customAccentHue, 0.95f, 0.9f),
-                                inactiveTrackColor = RetroAmpColors.ChassisMid
+                                thumbColor = UltraAmpColors.hsvColor(customAccentHue, 0.95f, 1f),
+                                activeTrackColor = UltraAmpColors.hsvColor(customAccentHue, 0.95f, 0.9f),
+                                inactiveTrackColor = UltraAmpColors.ChassisMid
                             )
                         )
 
@@ -389,20 +389,20 @@ fun PrefsDialog(
                             valueRange = 0.2f..1.0f,
                             modifier = Modifier.fillMaxWidth().height(26.dp),
                             colors = SliderDefaults.colors(
-                                thumbColor = RetroAmpColors.NeonGreen,
-                                activeTrackColor = RetroAmpColors.NeonGreen,
-                                inactiveTrackColor = RetroAmpColors.ChassisMid
+                                thumbColor = UltraAmpColors.NeonGreen,
+                                activeTrackColor = UltraAmpColors.NeonGreen,
+                                inactiveTrackColor = UltraAmpColors.ChassisMid
                             )
                         )
                     }
                 }
 
-                if (skinId == RetroAmpColors.SKIN_LIVE) {
+                if (skinId == UltraAmpColors.SKIN_LIVE) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(RetroAmpColors.LcdBlack)
-                            .retroAmpBevel(recessed = true)
+                            .background(UltraAmpColors.LcdBlack)
+                            .ultraAmpBevel(recessed = true)
                             .padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -410,13 +410,13 @@ fun PrefsDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(22.dp)
-                                .retroAmpLiveTitleBackground()
+                                .ultraAmpLiveTitleBackground()
                                 .padding(horizontal = 6.dp),
                             contentAlignment = Alignment.CenterStart
                         ) {
                             Text(
-                                text = "LIVE EFFECT: ${RetroAmpPrefs.liveSkinEffects.getOrElse(liveSkinEffect) { "OIL SLICK" }}",
-                                color = RetroAmpColors.TitleBarGold,
+                                text = "LIVE EFFECT: ${UltraAmpPrefs.liveSkinEffects.getOrElse(liveSkinEffect) { "OIL SLICK" }}",
+                                color = UltraAmpColors.TitleBarGold,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.sp
@@ -426,8 +426,8 @@ fun PrefsDialog(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
-                            RetroAmpPrefs.liveSkinEffects.take(3).forEachIndexed { idx, name ->
-                                RetroAmpButton(
+                            UltraAmpPrefs.liveSkinEffects.take(3).forEachIndexed { idx, name ->
+                                UltraAmpButton(
                                     label = name,
                                     active = liveSkinEffect == idx,
                                     onClick = { onSelectLiveSkinEffect(idx) },
@@ -440,9 +440,9 @@ fun PrefsDialog(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
-                            RetroAmpPrefs.liveSkinEffects.drop(3).forEachIndexed { offset, name ->
+                            UltraAmpPrefs.liveSkinEffects.drop(3).forEachIndexed { offset, name ->
                                 val idx = offset + 3
-                                RetroAmpButton(
+                                UltraAmpButton(
                                     label = name,
                                     active = liveSkinEffect == idx,
                                     onClick = { onSelectLiveSkinEffect(idx) },
@@ -457,8 +457,8 @@ fun PrefsDialog(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text("FLOW SPEED:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 9.sp)
-                            RetroAmpPrefs.liveSkinSpeedOptions.forEach { (spd, lbl) ->
-                                RetroAmpButton(
+                            UltraAmpPrefs.liveSkinSpeedOptions.forEach { (spd, lbl) ->
+                                UltraAmpButton(
                                     label = lbl,
                                     active = kotlin.math.abs(liveSkinSpeed - spd) < 0.1f,
                                     onClick = { onSelectLiveSkinSpeed(spd) },
@@ -479,7 +479,7 @@ fun PrefsDialog(
                 } else {
                     "THEME LIBRARY ($totalThemes THEMES • $totalPacks PACKS)"
                 }
-                RetroAmpButton(
+                UltraAmpButton(
                     label = libLabel,
                     active = themeLibraryExpanded || activeLibraryTheme != null,
                     onClick = { themeLibraryExpanded = !themeLibraryExpanded },
@@ -492,14 +492,14 @@ fun PrefsDialog(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(RetroAmpColors.LcdBlack)
-                            .retroAmpBevel(recessed = true)
+                            .background(UltraAmpColors.LcdBlack)
+                            .ultraAmpBevel(recessed = true)
                             .padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             text = "PACK: $selectedThemeCategory (${packThemes.size} THEMES)",
-                            color = RetroAmpColors.TitleBarGold,
+                            color = UltraAmpColors.TitleBarGold,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp
@@ -510,7 +510,7 @@ fun PrefsDialog(
                                 horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 catRow.forEach { cat ->
-                                    RetroAmpButton(
+                                    UltraAmpButton(
                                         label = cat,
                                         active = selectedThemeCategory == cat,
                                         onClick = { selectedThemeCategory = cat },
@@ -532,10 +532,10 @@ fun PrefsDialog(
                             ) {
                                 pair.forEach { entry ->
                                     val isSelected = skinId == entry.id
-                                    val cardBg = if (isSelected) RetroAmpColors.TitleBarActive else RetroAmpColors.ChassisMid
+                                    val cardBg = if (isSelected) UltraAmpColors.TitleBarActive else UltraAmpColors.ChassisMid
                                     val isCardLight = (0.299f * cardBg.red + 0.587f * cardBg.green + 0.114f * cardBg.blue) > 0.58f
                                     val cardTextColor = if (isSelected) {
-                                        if (isCardLight) Color(0xFF141824) else RetroAmpColors.NeonGreen
+                                        if (isCardLight) Color(0xFF141824) else UltraAmpColors.NeonGreen
                                     } else {
                                         if (isCardLight) Color(0xFF1A1E2E) else Color(0xFFE0E5F5)
                                     }
@@ -543,7 +543,7 @@ fun PrefsDialog(
                                         modifier = Modifier
                                             .weight(1f)
                                             .background(cardBg)
-                                            .retroAmpBevel(recessed = isSelected)
+                                            .ultraAmpBevel(recessed = isSelected)
                                             .clickable { onSelectSkin(entry.id) }
                                             .padding(horizontal = 6.dp, vertical = 5.dp),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -592,8 +592,8 @@ fun PrefsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    RetroAmpPrefs.videoFitModes.forEachIndexed { idx, label ->
-                        RetroAmpButton(
+                    UltraAmpPrefs.videoFitModes.forEachIndexed { idx, label ->
+                        UltraAmpButton(
                             label = label,
                             active = videoFitMode == idx,
                             onClick = { onSelectVideoFitMode(idx) },
@@ -613,8 +613,8 @@ fun PrefsDialog(
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp
                     )
-                    RetroAmpPrefs.tilt3dSensitivityOptions.forEach { (value, label) ->
-                        RetroAmpButton(
+                    UltraAmpPrefs.tilt3dSensitivityOptions.forEach { (value, label) ->
+                        UltraAmpButton(
                             label = label,
                             active = kotlin.math.abs(tilt3dSensitivity - value) < 0.05f,
                             onClick = { onSelectTilt3dSensitivity(value) },
@@ -634,8 +634,8 @@ fun PrefsDialog(
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp
                     )
-                    RetroAmpPrefs.video3dCurveOptions.forEach { (value, label) ->
-                        RetroAmpButton(
+                    UltraAmpPrefs.video3dCurveOptions.forEach { (value, label) ->
+                        UltraAmpButton(
                             label = label,
                             active = kotlin.math.abs(video3dCurve - value) < 0.05f,
                             onClick = { onSelectVideo3dCurve(value) },
@@ -655,8 +655,8 @@ fun PrefsDialog(
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp
                     )
-                    RetroAmpPrefs.video3dFillModes.forEachIndexed { idx, label ->
-                        RetroAmpButton(
+                    UltraAmpPrefs.video3dFillModes.forEachIndexed { idx, label ->
+                        UltraAmpButton(
                             label = label,
                             active = video3dFillMode == idx,
                             onClick = { onSelectVideo3dFillMode(idx) },
@@ -665,7 +665,7 @@ fun PrefsDialog(
                         )
                     }
                 }
-                RetroAmpButton(
+                UltraAmpButton(
                     label = if (allow3dAutoRotate) "3D AUTO-ROTATE: ON" else "3D AUTO-ROTATE: OFF (LOCKED)",
                     active = allow3dAutoRotate,
                     onClick = onToggleAllow3dAutoRotate,
@@ -675,7 +675,7 @@ fun PrefsDialog(
                 if (videoFitMode == 3) {
                     Text(
                         text = "3D TILT: Concave theater wrap + 2.5D depth parallax (applies to 3D Video & 3D Visualizer).",
-                        color = RetroAmpColors.NeonGreen,
+                        color = UltraAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp
                     )
@@ -683,7 +683,7 @@ fun PrefsDialog(
 
                 // SECTION 2B: HAPTIC TOUCH FEEDBACK
                 PrefsSectionLabel("HAPTIC TOUCH FEEDBACK")
-                RetroAmpButton(
+                UltraAmpButton(
                     label = if (hapticTouchEnabled) "HAPTIC TOUCH FEEDBACK: ON" else "HAPTIC TOUCH FEEDBACK: OFF",
                     active = hapticTouchEnabled,
                     onClick = onToggleHapticTouch,
@@ -692,7 +692,7 @@ fun PrefsDialog(
                 )
                 Text(
                     text = "Crisp tactile click on deck buttons, sliders, EQ faders, and controls.",
-                    color = if (hapticTouchEnabled) RetroAmpColors.NeonGreen else Color(0xFF9AA2BE),
+                    color = if (hapticTouchEnabled) UltraAmpColors.NeonGreen else Color(0xFF9AA2BE),
                     fontFamily = FontFamily.Monospace,
                     fontSize = 9.sp
                 )
@@ -705,9 +705,9 @@ fun PrefsDialog(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text("SPEED:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
-                    RetroAmpPrefs.speedOptions.forEach { sp ->
+                    UltraAmpPrefs.speedOptions.forEach { sp ->
                         val label = if (sp == 1.0f) "1.0x" else "${sp}x"
-                        RetroAmpButton(
+                        UltraAmpButton(
                             label = label,
                             active = kotlin.math.abs(playbackSpeed - sp) < 0.02f,
                             onClick = { onSelectSpeed(sp) },
@@ -727,7 +727,7 @@ fun PrefsDialog(
                     listOf(0 to "OFF", 15 to "15m", 30 to "30m", 60 to "60m").forEach { (mins, lbl) ->
                         val isAct = (mins == 0 && sleepTimerMinutesRemaining == 0) ||
                             (mins > 0 && sleepTimerMinutesRemaining > 0 && sleepTimerMinutesRemaining <= mins && sleepTimerMinutesRemaining > mins - 15)
-                        RetroAmpButton(
+                        UltraAmpButton(
                             label = lbl,
                             active = isAct,
                             onClick = { onSetSleepTimer(mins) },
@@ -741,14 +741,14 @@ fun PrefsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    RetroAmpButton(
+                    UltraAmpButton(
                         label = if (keepScreenAwake) "KEEP AWAKE: ON" else "KEEP AWAKE: OFF",
                         active = keepScreenAwake,
                         onClick = onToggleKeepAwake,
                         modifier = Modifier.weight(1f),
                         fontSize = 9.sp
                     )
-                    RetroAmpButton(
+                    UltraAmpButton(
                         label = if (resumeLastTrack) "AUTO-RESUME: ON" else "AUTO-RESUME: OFF",
                         active = resumeLastTrack,
                         onClick = onToggleResumeLast,
@@ -757,7 +757,7 @@ fun PrefsDialog(
                     )
                 }
 
-                RetroAmpButton(
+                UltraAmpButton(
                     label = if (batteryUnrestricted) "BACKGROUND PLAY: UNRESTRICTED ✓" else "ALLOW BACKGROUND PLAY (BATTERY)",
                     active = batteryUnrestricted,
                     onClick = onRequestBatteryUnrestricted,
@@ -768,14 +768,14 @@ fun PrefsDialog(
                 // SECTION 3: VISUALIZER
                 PrefsSectionLabel("VISUALIZER ENGINE (${VIS_PRESET_NAMES.size} PRESETS)")
                 val customFxCount = visCustomConfig.activeCustomCount()
-                RetroAmpButton(
+                UltraAmpButton(
                     label = if (customFxCount > 0) "OPEN VISUALIZER CUSTOMIZER ($customFxCount FX ACTIVE)" else "OPEN VISUALIZER CUSTOMIZER (PREVIEW & FX)",
                     active = customFxCount > 0,
                     onClick = onOpenVisCustomizer,
                     modifier = Modifier.fillMaxWidth(),
                     fontSize = 9.sp
                 )
-                RetroAmpButton(
+                UltraAmpButton(
                     label = if (vis3dMode) "3D GYRO PERSPECTIVE: ON" else "3D GYRO PERSPECTIVE: OFF",
                     active = vis3dMode,
                     onClick = onToggleVis3dMode,
@@ -788,8 +788,8 @@ fun PrefsDialog(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text("AUTO:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
-                    RetroAmpPrefs.cycleIntervalOptions.forEach { sec ->
-                        RetroAmpButton(
+                    UltraAmpPrefs.cycleIntervalOptions.forEach { sec ->
+                        UltraAmpButton(
                             label = "${sec}s",
                             active = visCycleSeconds == sec,
                             onClick = { onSelectVisCycleSeconds(sec) },
@@ -806,7 +806,7 @@ fun PrefsDialog(
                 ) {
                     Text("SENS:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
                     listOf(0.7f to "LOW", 1.0f to "MED", 1.45f to "HIGH").forEach { (sens, lbl) ->
-                        RetroAmpButton(
+                        UltraAmpButton(
                             label = lbl,
                             active = kotlin.math.abs(visSensitivity - sens) < 0.05f,
                             onClick = { onSelectVisSensitivity(sens) },
@@ -814,7 +814,7 @@ fun PrefsDialog(
                             fontSize = 9.sp
                         )
                     }
-                    RetroAmpButton(
+                    UltraAmpButton(
                         label = if (visEcoFps) "ECO FPS" else "SMOOTH",
                         active = !visEcoFps,
                         onClick = onToggleVisEcoFps,
@@ -839,7 +839,7 @@ fun PrefsDialog(
                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         VisCustomConfig.beatAmplitudeOptions.forEach { (ampVal, lbl) ->
-                            RetroAmpButton(
+                            UltraAmpButton(
                                 label = lbl,
                                 active = kotlin.math.abs(visCustomConfig.beatAmplitude - ampVal) < 0.08f,
                                 onClick = { onUpdateVisCustomConfig(visCustomConfig.copy(beatAmplitude = ampVal)) },
@@ -856,8 +856,8 @@ fun PrefsDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(RetroAmpColors.LcdBlack)
-                        .retroAmpBevel(recessed = true)
+                        .background(UltraAmpColors.LcdBlack)
+                        .ultraAmpBevel(recessed = true)
                         .padding(5.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -866,7 +866,7 @@ fun PrefsDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        RetroAmpButton(
+                        UltraAmpButton(
                             label = "◀",
                             onClick = {
                                 onSelectVisPreset((safeBeatPreset - 1 + VIS_PRESET_NAMES.size) % VIS_PRESET_NAMES.size)
@@ -875,13 +875,13 @@ fun PrefsDialog(
                         )
                         Text(
                             text = "BEAT FX: ${VIS_PRESET_NAMES[safeBeatPreset]}",
-                            color = RetroAmpColors.NeonGreen,
+                            color = UltraAmpColors.NeonGreen,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp,
                             modifier = Modifier.weight(1f)
                         )
-                        RetroAmpButton(
+                        UltraAmpButton(
                             label = "▶",
                             onClick = {
                                 onSelectVisPreset((safeBeatPreset + 1) % VIS_PRESET_NAMES.size)
@@ -896,7 +896,7 @@ fun PrefsDialog(
                         ) {
                             rowTargets.forEach { (bit, lbl) ->
                                 val on = (currentBeatMask and bit) != 0
-                                RetroAmpButton(
+                                UltraAmpButton(
                                     label = lbl,
                                     active = on,
                                     onClick = {
@@ -912,7 +912,7 @@ fun PrefsDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        RetroAmpButton(
+                        UltraAmpButton(
                             label = if (currentBeatMask == VisCustomConfig.BEAT_ALL) "ALL OFF" else "ALL ON",
                             onClick = {
                                 val nextMask = if (currentBeatMask == VisCustomConfig.BEAT_ALL) 0 else VisCustomConfig.BEAT_ALL
@@ -921,7 +921,7 @@ fun PrefsDialog(
                             modifier = Modifier.weight(1f),
                             fontSize = 7.sp
                         )
-                        RetroAmpButton(
+                        UltraAmpButton(
                             label = "APPLY TO ALL ${VIS_PRESET_NAMES.size}",
                             onClick = {
                                 onUpdateVisCustomConfig(
@@ -940,8 +940,8 @@ fun PrefsDialog(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text("BRIGHT:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
-                    RetroAmpPrefs.visBrightnessOptions.forEach { (valF, lbl) ->
-                        RetroAmpButton(
+                    UltraAmpPrefs.visBrightnessOptions.forEach { (valF, lbl) ->
+                        UltraAmpButton(
                             label = lbl,
                             active = kotlin.math.abs(visBrightness - valF) < 0.05f,
                             onClick = { onSelectVisBrightness(valF) },
@@ -957,8 +957,8 @@ fun PrefsDialog(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text("SPEED:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
-                    RetroAmpPrefs.visSpeedOptions.forEach { (valF, lbl) ->
-                        RetroAmpButton(
+                    UltraAmpPrefs.visSpeedOptions.forEach { (valF, lbl) ->
+                        UltraAmpButton(
                             label = lbl,
                             active = kotlin.math.abs(visSpeed - valF) < 0.05f,
                             onClick = { onSelectVisSpeed(valF) },
@@ -974,8 +974,8 @@ fun PrefsDialog(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text("TRAILS:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
-                    RetroAmpPrefs.visTrailOptions.forEach { (valF, lbl) ->
-                        RetroAmpButton(
+                    UltraAmpPrefs.visTrailOptions.forEach { (valF, lbl) ->
+                        UltraAmpButton(
                             label = lbl,
                             active = kotlin.math.abs(visTrails - valF) < 0.03f,
                             onClick = { onSelectVisTrails(valF) },
@@ -990,14 +990,14 @@ fun PrefsDialog(
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text("COLOR PALETTE:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 9.sp)
-                    RetroAmpPrefs.visColorModes.chunked(5).forEachIndexed { rowIdx, rowItems ->
+                    UltraAmpPrefs.visColorModes.chunked(5).forEachIndexed { rowIdx, rowItems ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             rowItems.forEachIndexed { colIdx, lbl ->
                                 val idx = rowIdx * 5 + colIdx
-                                RetroAmpButton(
+                                UltraAmpButton(
                                     label = lbl,
                                     active = visColorMode == idx,
                                     onClick = { onSelectVisColorMode(idx) },
@@ -1015,8 +1015,8 @@ fun PrefsDialog(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text("PARTICLES:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 9.sp)
-                    RetroAmpPrefs.visParticlesModes.forEachIndexed { idx, lbl ->
-                        RetroAmpButton(
+                    UltraAmpPrefs.visParticlesModes.forEachIndexed { idx, lbl ->
+                        UltraAmpButton(
                             label = lbl,
                             active = visParticlesMode == idx,
                             onClick = { onSelectVisParticlesMode(idx) },
@@ -1026,7 +1026,7 @@ fun PrefsDialog(
                     }
                 }
 
-                RetroAmpButton(
+                UltraAmpButton(
                     label = if (micVisActive) "LIVE ROOM MIC VIS: ON (REACTS WHEN IDLE)" else "LIVE ROOM MIC VIS: OFF (OPTIONAL)",
                     active = micVisActive,
                     onClick = {
@@ -1054,7 +1054,7 @@ fun PrefsDialog(
                 if (micStatusNote != null) {
                     Text(
                         text = micStatusNote!!,
-                        color = if (micVisActive) RetroAmpColors.NeonGreen else RetroAmpColors.TitleBarGold,
+                        color = if (micVisActive) UltraAmpColors.NeonGreen else UltraAmpColors.TitleBarGold,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 8.5.sp
                     )
@@ -1065,26 +1065,26 @@ fun PrefsDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(RetroAmpColors.LcdBlack)
-                        .retroAmpBevel(recessed = true)
+                        .background(UltraAmpColors.LcdBlack)
+                        .ultraAmpBevel(recessed = true)
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "OFFLINE MEDIA: $offlineStorageMb MB",
-                        color = RetroAmpColors.NeonGreen,
+                        color = UltraAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp
                     )
                     Text(
                         text = "$totalLibraryTracks TRACKS",
-                        color = RetroAmpColors.TitleBarGold,
+                        color = UltraAmpColors.TitleBarGold,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp
                     )
                 }
-                RetroAmpButton(
+                UltraAmpButton(
                     label = if (copyLocalFiles) "LOCAL IMPORT: COPY OFFLINE (DUPES STORAGE)" else "LOCAL IMPORT: DIRECT URI (ZERO COPY)",
                     active = !copyLocalFiles,
                     onClick = onToggleCopyLocalFiles,
@@ -1095,13 +1095,13 @@ fun PrefsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    RetroAmpButton(
+                    UltraAmpButton(
                         label = "VERIFY LIBRARY",
                         onClick = onVerifyLibrary,
                         modifier = Modifier.weight(1f),
                         fontSize = 9.sp
                     )
-                    RetroAmpButton(
+                    UltraAmpButton(
                         label = "RESET EQ FLAT",
                         onClick = onResetEq,
                         modifier = Modifier.weight(1f),
@@ -1110,12 +1110,12 @@ fun PrefsDialog(
                 }
                 // SECTION 5: IN-APP GITHUB RELEASE UPDATER
                 PrefsSectionLabel("APP UPDATES")
-                RetroAmpButton(
+                UltraAmpButton(
                     label = if (autoUpdateEnabled) "AUTO-UPDATE IN BACKGROUND: ON" else "AUTO-UPDATE IN BACKGROUND: OFF",
                     active = autoUpdateEnabled,
                     onClick = {
                         autoUpdateEnabled = !autoUpdateEnabled
-                        RetroAmpPrefs.setAutoUpdateEnabled(context, autoUpdateEnabled)
+                        UltraAmpPrefs.setAutoUpdateEnabled(context, autoUpdateEnabled)
                     },
                     modifier = Modifier.fillMaxWidth(),
                     fontSize = 8.5.sp
@@ -1123,14 +1123,14 @@ fun PrefsDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(RetroAmpColors.LcdBlack)
-                        .retroAmpBevel(recessed = true)
+                        .background(UltraAmpColors.LcdBlack)
+                        .ultraAmpBevel(recessed = true)
                         .padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Text(
                         text = updateStatus,
-                        color = if (updateInfo != null) RetroAmpColors.TitleBarGold else RetroAmpColors.NeonGreen,
+                        color = if (updateInfo != null) UltraAmpColors.TitleBarGold else UltraAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = 9.5.sp
@@ -1139,7 +1139,7 @@ fun PrefsDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        RetroAmpButton(
+                        UltraAmpButton(
                             label = if (isCheckingUpdate) "CHECKING..." else "CHECK FOR UPDATES",
                             onClick = {
                                 if (!isCheckingUpdate && !isDownloadingUpdate) {
@@ -1174,7 +1174,7 @@ fun PrefsDialog(
                         )
                         val avail = updateInfo
                         if (avail == null && cachedReadyUpdate != null) {
-                            RetroAmpButton(
+                            UltraAmpButton(
                                 label = "INSTALL ${cachedReadyUpdate.tagName}",
                                 active = true,
                                 onClick = {
@@ -1193,7 +1193,7 @@ fun PrefsDialog(
                             )
                         }
                         if (avail != null) {
-                            RetroAmpButton(
+                            UltraAmpButton(
                                 label = if (isDownloadingUpdate) "DL ${downloadPct}%" else "INSTALL ${avail.tagName}",
                                 active = true,
                                 onClick = {
@@ -1226,7 +1226,7 @@ fun PrefsDialog(
                     }
                 }
 
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "PRIVACY POLICY",
                     onClick = {
                         try {
@@ -1241,7 +1241,7 @@ fun PrefsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     fontSize = 9.sp
                 )
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "SAVE STATE & CLOSE APP",
                     onClick = onCloseApp,
                     modifier = Modifier.fillMaxWidth(),
@@ -1257,7 +1257,7 @@ fun PrefsDialog(
 private fun PrefsSectionLabel(text: String) {
     Text(
         text = "=== $text ===",
-        color = RetroAmpColors.TitleBarGold,
+        color = UltraAmpColors.TitleBarGold,
         fontFamily = FontFamily.Monospace,
         fontWeight = FontWeight.Bold,
         fontSize = 10.sp

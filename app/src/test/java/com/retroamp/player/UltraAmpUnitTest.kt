@@ -6,7 +6,7 @@ import com.retroamp.player.data.AppUpdateChecker
 import com.retroamp.player.data.ChatMessage
 import com.retroamp.player.data.ChessColor
 import com.retroamp.player.data.ChessStatus
-import com.retroamp.player.data.RetroChessEngine
+import com.retroamp.player.data.UltraChessEngine
 import com.retroamp.player.data.LrcLyricsLoader
 import com.retroamp.player.data.VisCustomConfig
 import com.retroamp.player.service.AudioEqController
@@ -19,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-class RetroAmpUnitTest {
+class UltraAmpUnitTest {
 
     @Test
     fun trackDisplayLabelFormatsArtistAndTitle() {
@@ -236,27 +236,27 @@ class RetroAmpUnitTest {
     }
 
     @Test
-    fun retroChessEngineValidatesInitialMovesCheckmateBotAndRoomSync() {
-        val init = RetroChessEngine.initialState()
-        assertEquals(20, RetroChessEngine.allLegalMoves(init).size)
-        assertEquals(ChessStatus.IN_PROGRESS, RetroChessEngine.gameStatus(init))
+    fun ultraChessEngineValidatesInitialMovesCheckmateBotAndRoomSync() {
+        val init = UltraChessEngine.initialState()
+        assertEquals(20, UltraChessEngine.allLegalMoves(init).size)
+        assertEquals(ChessStatus.IN_PROGRESS, UltraChessEngine.gameStatus(init))
 
         // Scholar's Mate: 1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#
-        var st = RetroChessEngine.applyUciMove(init, "e2e4")!!
-        st = RetroChessEngine.applyUciMove(st, "e7e5")!!
-        st = RetroChessEngine.applyUciMove(st, "d1h5")!!
-        st = RetroChessEngine.applyUciMove(st, "b8c6")!!
-        st = RetroChessEngine.applyUciMove(st, "f1c4")!!
-        st = RetroChessEngine.applyUciMove(st, "g8f6")!!
-        st = RetroChessEngine.applyUciMove(st, "h5f7")!!
-        assertEquals(ChessStatus.CHECKMATE, RetroChessEngine.gameStatus(st))
+        var st = UltraChessEngine.applyUciMove(init, "e2e4")!!
+        st = UltraChessEngine.applyUciMove(st, "e7e5")!!
+        st = UltraChessEngine.applyUciMove(st, "d1h5")!!
+        st = UltraChessEngine.applyUciMove(st, "b8c6")!!
+        st = UltraChessEngine.applyUciMove(st, "f1c4")!!
+        st = UltraChessEngine.applyUciMove(st, "g8f6")!!
+        st = UltraChessEngine.applyUciMove(st, "h5f7")!!
+        assertEquals(ChessStatus.CHECKMATE, UltraChessEngine.gameStatus(st))
         assertEquals(ChessColor.BLACK, st.turn)
 
-        // Retro-Bot AI picks a legal reply after 1. e4
-        val afterE4 = RetroChessEngine.applyUciMove(init, "e2e4")!!
-        val botMove = RetroChessEngine.chooseBestMove(afterE4, depth = 2)
+        // Ultra-Bot AI picks a legal reply after 1. e4
+        val afterE4 = UltraChessEngine.applyUciMove(init, "e2e4")!!
+        val botMove = UltraChessEngine.chooseBestMove(afterE4, depth = 2)
         assertNotNull(botMove)
-        assertNotNull(RetroChessEngine.applyLegalMove(afterE4, botMove!!.from, botMove.to))
+        assertNotNull(UltraChessEngine.applyLegalMove(afterE4, botMove!!.from, botMove.to))
 
         // Live chat room replay reconstructs state & players
         val chatMsgs = listOf(
@@ -264,7 +264,7 @@ class RetroAmpUnitTest {
             ChatMessage(2L, "#lounge", "u1", "Alice", "[CHESS] MOVE e2e4", "", "", 2000L),
             ChatMessage(3L, "#lounge", "u2", "Bob", "[CHESS] MOVE e7e5", "", "", 3000L)
         )
-        val snap = RetroChessEngine.replayFromChatMessages(chatMsgs)
+        val snap = UltraChessEngine.replayFromChatMessages(chatMsgs)
         assertTrue(snap.hasActiveRoomGame)
         assertEquals("Alice", snap.whiteHandle)
         assertEquals("Bob", snap.blackHandle)

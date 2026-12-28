@@ -74,7 +74,7 @@ class PlayUpdateHelper(
     }
 
     /**
-     * Triggers Play Store to install the downloaded update and restart Retro-Amp.
+     * Triggers Play Store to install the downloaded update and restart Ultra-Amp.
      */
     fun completeUpdate() {
         try {

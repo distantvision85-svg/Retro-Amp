@@ -28,7 +28,7 @@ data class ChessMove(
     val isEnPassant: Boolean = false
 ) {
     fun toUci(): String {
-        val base = "${RetroChessEngine.sqToAlg(from)}${RetroChessEngine.sqToAlg(to)}"
+        val base = "${UltraChessEngine.sqToAlg(from)}${UltraChessEngine.sqToAlg(to)}"
         return if (promotion != null) "${base}q" else base
     }
 }
@@ -62,11 +62,11 @@ data class RoomChessSnapshot(
 )
 
 /**
- * Pure-Kotlin standard Chess rules engine + fast 2-ply alpha-beta Retro-Bot AI
+ * Pure-Kotlin standard Chess rules engine + fast 2-ply alpha-beta Ultra-Bot AI
  * + compact `[CHESS]` chat-room multiplayer synchronization protocol.
  * Board indexing: 0 = a8 (top-left), 7 = h8 (top-right), 56 = a1, 63 = h1.
  */
-object RetroChessEngine {
+object UltraChessEngine {
 
     const val CHESS_PREFIX = "[CHESS]"
     private const val CASTLE_WK = 1
@@ -476,7 +476,7 @@ object RetroChessEngine {
     }
 
     /**
-     * Fast 2-ply alpha-beta Retro-Bot AI (instant tactical captures + positional awareness).
+     * Fast 2-ply alpha-beta Ultra-Bot AI (instant tactical captures + positional awareness).
      */
     fun chooseBestMove(state: ChessState, depth: Int = 2): ChessMove? {
         val moves = allLegalMoves(state)

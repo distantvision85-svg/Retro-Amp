@@ -6,7 +6,7 @@ import android.media.AudioManager
 import android.os.Build
 import java.io.File
 
-object RetroAmpPrefs {
+object UltraAmpPrefs {
 
     private const val PREFS_NAME = "retro_amp_prefs"
     const val DEFAULT_CHAT_SERVER_URL = "https://apps-backend-659234514529.us-west1.run.app"
@@ -34,9 +34,9 @@ object RetroAmpPrefs {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun getSkinId(context: Context): Int =
-        prefs(context).getInt("skin_id", 0).coerceIn(0, com.retroamp.player.ui.RetroAmpColors.MAX_SKIN_ID)
+        prefs(context).getInt("skin_id", 0).coerceIn(0, com.retroamp.player.ui.UltraAmpColors.MAX_SKIN_ID)
     fun setSkinId(context: Context, id: Int) {
-        prefs(context).edit().putInt("skin_id", id.coerceIn(0, com.retroamp.player.ui.RetroAmpColors.MAX_SKIN_ID)).apply()
+        prefs(context).edit().putInt("skin_id", id.coerceIn(0, com.retroamp.player.ui.UltraAmpColors.MAX_SKIN_ID)).apply()
     }
 
     fun getPlaybackSpeed(context: Context): Float = prefs(context).getFloat("playback_speed", 1.0f).coerceIn(0.5f, 2.0f)
@@ -308,9 +308,9 @@ object RetroAmpPrefs {
 
     fun getChatSessionToken(context: Context): String {
         val raw = prefs(context).getString("chat_session_token", "") ?: ""
-        val plain = RetroAmpChatCrypto.unprotectSecret(raw)
+        val plain = UltraAmpChatCrypto.unprotectSecret(raw)
         if (raw.isNotBlank() && plain == raw) {
-            val wrapped = RetroAmpChatCrypto.protectSecret(plain)
+            val wrapped = UltraAmpChatCrypto.protectSecret(plain)
             if (wrapped != raw) {
                 prefs(context).edit().putString("chat_session_token", wrapped).apply()
             }
@@ -319,7 +319,7 @@ object RetroAmpPrefs {
     }
 
     fun setChatSessionToken(context: Context, token: String) {
-        val protected = RetroAmpChatCrypto.protectSecret(token.trim())
+        val protected = UltraAmpChatCrypto.protectSecret(token.trim())
         prefs(context).edit().putString("chat_session_token", protected).apply()
     }
 
@@ -328,10 +328,10 @@ object RetroAmpPrefs {
 
     fun getChatEcPrivateKey(context: Context): String {
         val raw = prefs(context).getString("chat_ec_private_key", "") ?: ""
-        val plain = RetroAmpChatCrypto.unprotectSecret(raw)
+        val plain = UltraAmpChatCrypto.unprotectSecret(raw)
         // Transparently migrate legacy plaintext private key into AndroidKeyStore-wrapped format
         if (raw.isNotBlank() && plain == raw) {
-            val wrapped = RetroAmpChatCrypto.protectSecret(plain)
+            val wrapped = UltraAmpChatCrypto.protectSecret(plain)
             if (wrapped != raw) {
                 prefs(context).edit().putString("chat_ec_private_key", wrapped).apply()
             }
@@ -340,7 +340,7 @@ object RetroAmpPrefs {
     }
 
     fun saveChatEcKeyPair(context: Context, publicKeyB64: String, privateKeyB64: String) {
-        val wrappedPriv = RetroAmpChatCrypto.protectSecret(privateKeyB64)
+        val wrappedPriv = UltraAmpChatCrypto.protectSecret(privateKeyB64)
         prefs(context).edit()
             .putString("chat_ec_public_key", publicKeyB64)
             .putString("chat_ec_private_key", wrappedPriv)
@@ -349,7 +349,7 @@ object RetroAmpPrefs {
 
     fun getKnownPeerPublicKey(context: Context, dmRoom: String): String {
         val p = prefs(context)
-        val shaKey = "chat_tofu_sha_${RetroAmpChatCrypto.sha256Hex(dmRoom).take(32)}"
+        val shaKey = "chat_tofu_sha_${UltraAmpChatCrypto.sha256Hex(dmRoom).take(32)}"
         val modern = p.getString(shaKey, "") ?: ""
         if (modern.isNotBlank()) return modern
         // Migrate legacy 32-bit hashCode key if present
@@ -363,7 +363,7 @@ object RetroAmpPrefs {
 
     fun setKnownPeerPublicKey(context: Context, dmRoom: String, pubKey: String) {
         if (pubKey.isNotBlank()) {
-            val shaKey = "chat_tofu_sha_${RetroAmpChatCrypto.sha256Hex(dmRoom).take(32)}"
+            val shaKey = "chat_tofu_sha_${UltraAmpChatCrypto.sha256Hex(dmRoom).take(32)}"
             prefs(context).edit().putString(shaKey, pubKey).apply()
         }
     }
@@ -371,9 +371,9 @@ object RetroAmpPrefs {
     fun getChatRoomPassphrase(context: Context, roomCode: String): String {
         val key = "chat_room_key_${roomCode.trim().lowercase()}"
         val raw = prefs(context).getString(key, "") ?: ""
-        val plain = RetroAmpChatCrypto.unprotectSecret(raw)
+        val plain = UltraAmpChatCrypto.unprotectSecret(raw)
         if (raw.isNotBlank() && plain == raw) {
-            val wrapped = RetroAmpChatCrypto.protectSecret(plain)
+            val wrapped = UltraAmpChatCrypto.protectSecret(plain)
             if (wrapped != raw) {
                 prefs(context).edit().putString(key, wrapped).apply()
             }
@@ -385,7 +385,7 @@ object RetroAmpPrefs {
         val key = "chat_room_key_${roomCode.trim().lowercase()}"
         val clean = passphrase.trim()
         val editor = prefs(context).edit()
-        if (clean.isBlank()) editor.remove(key) else editor.putString(key, RetroAmpChatCrypto.protectSecret(clean))
+        if (clean.isBlank()) editor.remove(key) else editor.putString(key, UltraAmpChatCrypto.protectSecret(clean))
         editor.apply()
     }
 

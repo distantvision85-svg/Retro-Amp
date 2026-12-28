@@ -1,6 +1,6 @@
-# Retro-Amp R8 / ProGuard rules
+# Ultra-Amp R8 / ProGuard rules
 # AndroidX, Jetpack Compose, and Media3 bundle their own consumer rules,
-# which R8 merges automatically. These rules harden Retro-Amp's custom
+# which R8 merges automatically. These rules harden Ultra-Amp's custom
 # components, keep crash stack traces readable, and silence harmless
 # compile-time annotation warnings from Guava / AndroidX / Play Core.
 

@@ -42,7 +42,7 @@ import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import com.retroamp.player.data.ChatSafetyModerator
 import com.retroamp.player.data.ChatUser
-import com.retroamp.player.data.RetroAmpPrefs
+import com.retroamp.player.data.UltraAmpPrefs
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -58,7 +58,7 @@ private data class PendingChatReport(
 )
 
 @Composable
-fun RetroAmpChatPanel(
+fun UltraAmpChatPanel(
     myClientId: String,
     myHandle: String,
     activeRoom: String,
@@ -96,9 +96,9 @@ fun RetroAmpChatPanel(
     var keyDraft by remember(activeRoom, activeRoomPassphrase) { mutableStateOf(activeRoomPassphrase) }
 
     val context = LocalContext.current
-    var moderationEnabled by remember { mutableStateOf(RetroAmpPrefs.getChatModerationEnabled(context)) }
-    var inviteOnlyMode by remember { mutableStateOf(RetroAmpPrefs.getChatInviteOnlyMode(context)) }
-    var reportedMsgIds by remember { mutableStateOf(RetroAmpPrefs.getReportedMessageIds(context)) }
+    var moderationEnabled by remember { mutableStateOf(UltraAmpPrefs.getChatModerationEnabled(context)) }
+    var inviteOnlyMode by remember { mutableStateOf(UltraAmpPrefs.getChatInviteOnlyMode(context)) }
+    var reportedMsgIds by remember { mutableStateOf(UltraAmpPrefs.getReportedMessageIds(context)) }
     var safetyBanner by remember { mutableStateOf<String?>(null) }
     var pendingReport by remember { mutableStateOf<PendingChatReport?>(null) }
     var selectedReportReason by remember { mutableStateOf(ChatSafetyModerator.REPORT_REASONS.first()) }
@@ -132,8 +132,8 @@ fun RetroAmpChatPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(RetroAmpColors.ChassisDark)
-            .retroAmpBevel(recessed = false)
+            .background(UltraAmpColors.ChassisDark)
+            .ultraAmpBevel(recessed = false)
             .padding(4.dp)
     ) {
         // Header bar
@@ -145,10 +145,10 @@ fun RetroAmpChatPanel(
             Box(modifier = Modifier.weight(1f)) {
                 val lock = if (isE2eeActive) "🔒 " else ""
                 val badge = if (isOnline) "● ON" else "○ OFF"
-                RetroAmpTitleBar("${lock}CHAT $activeRoomLabel [$badge]")
+                UltraAmpTitleBar("${lock}CHAT $activeRoomLabel [$badge]")
             }
             if (isPrivateRoom) {
-                RetroAmpButton(
+                UltraAmpButton(
                     label = if (activeRoomPassphrase.isNotBlank()) "KEY*" else "KEY",
                     onClick = {
                         keyDraft = activeRoomPassphrase
@@ -158,7 +158,7 @@ fun RetroAmpChatPanel(
                     fontSize = 9.sp
                 )
             }
-            RetroAmpButton(
+            UltraAmpButton(
                 label = "NAME",
                 onClick = {
                     handleDraft = myHandle
@@ -166,7 +166,7 @@ fun RetroAmpChatPanel(
                 },
                 fontSize = 9.sp
             )
-            RetroAmpButton(label = "X", onClick = onClose, fontSize = 9.sp)
+            UltraAmpButton(label = "X", onClick = onClose, fontSize = 9.sp)
         }
 
         Spacer(Modifier.height(4.dp))
@@ -176,28 +176,28 @@ fun RetroAmpChatPanel(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            RetroAmpButton(
+            UltraAmpButton(
                 label = "CHAT",
                 onClick = { activeTab = 0 },
                 modifier = Modifier.weight(1f),
                 active = activeTab == 0,
                 fontSize = 9.sp
             )
-            RetroAmpButton(
+            UltraAmpButton(
                 label = "ROOMS (${visibleRooms.size})",
                 onClick = { activeTab = 1; onRefresh() },
                 modifier = Modifier.weight(1f),
                 active = activeTab == 1,
                 fontSize = 9.sp
             )
-            RetroAmpButton(
+            UltraAmpButton(
                 label = "ONLINE (${visibleOnlineUsers.size})",
                 onClick = { activeTab = 2; onRefresh() },
                 modifier = Modifier.weight(1f),
                 active = activeTab == 2,
                 fontSize = 8.5.sp
             )
-            RetroAmpButton(
+            UltraAmpButton(
                 label = "GAMES",
                 onClick = { activeTab = 3 },
                 modifier = Modifier.weight(0.9f),
@@ -214,11 +214,11 @@ fun RetroAmpChatPanel(
             horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            RetroAmpButton(
+            UltraAmpButton(
                 label = if (moderationEnabled) "🛡 MOD: ON" else "🛡 MOD: OFF",
                 onClick = {
                     moderationEnabled = !moderationEnabled
-                    RetroAmpPrefs.setChatModerationEnabled(context, moderationEnabled)
+                    UltraAmpPrefs.setChatModerationEnabled(context, moderationEnabled)
                     safetyBanner = if (moderationEnabled) {
                         "Chat moderation filter & anti-spam enabled."
                     } else {
@@ -229,11 +229,11 @@ fun RetroAmpChatPanel(
                 modifier = Modifier.weight(1f),
                 fontSize = 8.sp
             )
-            RetroAmpButton(
+            UltraAmpButton(
                 label = if (inviteOnlyMode) "🔒 INVITE-ONLY: ON" else "🌐 INVITE-ONLY: OFF",
                 onClick = {
                     inviteOnlyMode = !inviteOnlyMode
-                    RetroAmpPrefs.setChatInviteOnlyMode(context, inviteOnlyMode)
+                    UltraAmpPrefs.setChatInviteOnlyMode(context, inviteOnlyMode)
                     safetyBanner = if (inviteOnlyMode) {
                         "Invite-Only Mode ON: public lounges hidden. Use private rooms or DMs."
                     } else {
@@ -258,7 +258,7 @@ fun RetroAmpChatPanel(
             ) {
                 Text(
                     text = safetyBanner ?: "",
-                    color = RetroAmpColors.TitleBarGold,
+                    color = UltraAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 8.5.sp,
                     maxLines = 2,
@@ -266,7 +266,7 @@ fun RetroAmpChatPanel(
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(4.dp))
-                RetroAmpButton(label = "OK", onClick = { safetyBanner = null }, fontSize = 7.5.sp)
+                UltraAmpButton(label = "OK", onClick = { safetyBanner = null }, fontSize = 7.5.sp)
             }
         }
 
@@ -290,7 +290,7 @@ fun RetroAmpChatPanel(
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(4.dp))
-                RetroAmpButton(label = "RETRY", onClick = onRefresh, fontSize = 8.sp)
+                UltraAmpButton(label = "RETRY", onClick = onRefresh, fontSize = 8.sp)
             }
         }
 
@@ -303,8 +303,8 @@ fun RetroAmpChatPanel(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(175.dp)
-                        .background(RetroAmpColors.LcdBlack)
-                        .retroAmpBevel(recessed = true)
+                        .background(UltraAmpColors.LcdBlack)
+                        .ultraAmpBevel(recessed = true)
                         .padding(5.dp)
                 ) {
                     if (isPublicBlockedByInviteOnly) {
@@ -314,18 +314,18 @@ fun RetroAmpChatPanel(
                         ) {
                             Text(
                                 text = "🔒 INVITE-ONLY MODE ACTIVE\nPublic lounge $activeRoomLabel is hidden. Create a private room or join an invited #CODE room to chat with friends only.",
-                                color = RetroAmpColors.TitleBarGold,
+                                color = UltraAmpColors.TitleBarGold,
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 10.sp
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                RetroAmpButton(
+                                UltraAmpButton(
                                     label = "+ 🔒 CREATE PRIVATE ROOM",
                                     onClick = { onCreatePrivateRoom() },
                                     active = true,
                                     fontSize = 9.sp
                                 )
-                                RetroAmpButton(
+                                UltraAmpButton(
                                     label = "JOIN #CODE",
                                     onClick = { activeTab = 1 },
                                     fontSize = 9.sp
@@ -345,7 +345,7 @@ fun RetroAmpChatPanel(
                             } else {
                                 "Connecting to Ultra-Amp Online Lounge...\n(Requires internet connection)"
                             },
-                            color = RetroAmpColors.DimGreen,
+                            color = UltraAmpColors.DimGreen,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 10.sp
                         )
@@ -369,13 +369,13 @@ fun RetroAmpChatPanel(
                                     ) {
                                         Text(
                                             text = "[$ts] ${if (msg.encrypted) "🔒 " else ""}",
-                                            color = RetroAmpColors.DimGreen,
+                                            color = UltraAmpColors.DimGreen,
                                             fontFamily = FontFamily.Monospace,
                                             fontSize = 9.sp
                                         )
                                         Text(
                                             text = msg.senderHandle,
-                                            color = if (isMine) RetroAmpColors.TitleBarGold else RetroAmpColors.NeonGreen,
+                                            color = if (isMine) UltraAmpColors.TitleBarGold else UltraAmpColors.NeonGreen,
                                             fontFamily = FontFamily.Monospace,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 10.sp,
@@ -409,7 +409,7 @@ fun RetroAmpChatPanel(
                                         val displayMsgText = ChatSafetyModerator.filterMessage(msg.text, moderationEnabled)
                                         Text(
                                             text = displayMsgText,
-                                            color = RetroAmpColors.PlaylistActiveText,
+                                            color = UltraAmpColors.PlaylistActiveText,
                                             fontFamily = FontFamily.Monospace,
                                             fontSize = 11.sp
                                         )
@@ -420,7 +420,7 @@ fun RetroAmpChatPanel(
                                             modifier = Modifier
                                                 .padding(top = 2.dp)
                                                 .background(Color(0xFF152A22))
-                                                .retroAmpBevel(recessed = false)
+                                                .ultraAmpBevel(recessed = false)
                                                 .clickable(enabled = hasUrl) {
                                                     onPlaySharedTrack(msg.trackTitle, msg.trackUrl)
                                                 }
@@ -429,7 +429,7 @@ fun RetroAmpChatPanel(
                                         ) {
                                             Text(
                                                 text = if (hasUrl) "▶ ${msg.trackTitle} [TAP TO ADD]" else "♫ NOW PLAYING: ${msg.trackTitle}",
-                                                color = if (hasUrl) RetroAmpColors.TitleBarGold else RetroAmpColors.NeonGreen,
+                                                color = if (hasUrl) UltraAmpColors.TitleBarGold else UltraAmpColors.NeonGreen,
                                                 fontFamily = FontFamily.Monospace,
                                                 fontSize = 9.sp,
                                                 maxLines = 1,
@@ -457,33 +457,33 @@ fun RetroAmpChatPanel(
                         placeholder = {
                             Text(
                                 if (isE2eeActive) "🔒 Encrypted message..." else "Message $activeRoomLabel...",
-                                color = RetroAmpColors.DimGreen,
+                                color = UltraAmpColors.DimGreen,
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 10.sp
                             )
                         },
                         singleLine = true,
                         textStyle = TextStyle(
-                            color = RetroAmpColors.NeonGreen,
+                            color = UltraAmpColors.NeonGreen,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 11.sp
                         ),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = RetroAmpColors.NeonGreen,
-                            unfocusedBorderColor = RetroAmpColors.BevelDark,
-                            focusedContainerColor = RetroAmpColors.LcdBlack,
-                            unfocusedContainerColor = RetroAmpColors.LcdBlack
+                            focusedBorderColor = UltraAmpColors.NeonGreen,
+                            unfocusedBorderColor = UltraAmpColors.BevelDark,
+                            focusedContainerColor = UltraAmpColors.LcdBlack,
+                            unfocusedContainerColor = UltraAmpColors.LcdBlack
                         ),
                         modifier = Modifier.weight(1f)
                     )
                     if (canShareNowPlaying) {
-                        RetroAmpButton(
+                        UltraAmpButton(
                             label = "♫",
                             onClick = onShareNowPlaying,
                             fontSize = 11.sp
                         )
                     }
-                    RetroAmpButton(
+                    UltraAmpButton(
                         label = "SEND",
                         onClick = {
                             if (isPublicBlockedByInviteOnly) {
@@ -514,8 +514,8 @@ fun RetroAmpChatPanel(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(215.dp)
-                        .background(RetroAmpColors.LcdBlack)
-                        .retroAmpBevel(recessed = true)
+                        .background(UltraAmpColors.LcdBlack)
+                        .ultraAmpBevel(recessed = true)
                         .padding(6.dp)
                 ) {
                     Row(
@@ -523,7 +523,7 @@ fun RetroAmpChatPanel(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RetroAmpButton(
+                        UltraAmpButton(
                             label = "+ 🔒 ROOM",
                             onClick = {
                                 onCreatePrivateRoom()
@@ -537,26 +537,26 @@ fun RetroAmpChatPanel(
                             placeholder = {
                                 Text(
                                     "#CODE",
-                                    color = RetroAmpColors.DimGreen,
+                                    color = UltraAmpColors.DimGreen,
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 10.sp
                                 )
                             },
                             singleLine = true,
                             textStyle = TextStyle(
-                                color = RetroAmpColors.TitleBarGold,
+                                color = UltraAmpColors.TitleBarGold,
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 10.sp
                             ),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = RetroAmpColors.TitleBarGold,
-                                unfocusedBorderColor = RetroAmpColors.BevelDark,
-                                focusedContainerColor = RetroAmpColors.ChassisDark,
-                                unfocusedContainerColor = RetroAmpColors.ChassisDark
+                                focusedBorderColor = UltraAmpColors.TitleBarGold,
+                                unfocusedBorderColor = UltraAmpColors.BevelDark,
+                                focusedContainerColor = UltraAmpColors.ChassisDark,
+                                unfocusedContainerColor = UltraAmpColors.ChassisDark
                             ),
                             modifier = Modifier.weight(1f)
                         )
-                        RetroAmpButton(
+                        UltraAmpButton(
                             label = "JOIN",
                             onClick = {
                                 val code = joinCodeText.trim().let { if (it.startsWith("#")) it else "#$it" }
@@ -582,7 +582,7 @@ fun RetroAmpChatPanel(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(if (selected) RetroAmpColors.PlaylistActiveBg else Color(0xFF101820))
+                                    .background(if (selected) UltraAmpColors.PlaylistActiveBg else Color(0xFF101820))
                                     .clickable {
                                         onSelectRoom(room.code, room.code)
                                         activeTab = 0
@@ -593,7 +593,7 @@ fun RetroAmpChatPanel(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "${room.code} — ${room.name}",
-                                        color = if (selected) RetroAmpColors.TitleBarGold else RetroAmpColors.NeonGreen,
+                                        color = if (selected) UltraAmpColors.TitleBarGold else UltraAmpColors.NeonGreen,
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp
@@ -601,7 +601,7 @@ fun RetroAmpChatPanel(
                                     if (room.topic.isNotBlank()) {
                                         Text(
                                             text = room.topic,
-                                            color = RetroAmpColors.DimGreen,
+                                            color = UltraAmpColors.DimGreen,
                                             fontFamily = FontFamily.Monospace,
                                             fontSize = 9.sp,
                                             maxLines = 1,
@@ -611,7 +611,7 @@ fun RetroAmpChatPanel(
                                 }
                                 Text(
                                     text = "${room.onlineCount} online",
-                                    color = RetroAmpColors.TitleBarGold,
+                                    color = UltraAmpColors.TitleBarGold,
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 9.sp
                                 )
@@ -627,15 +627,15 @@ fun RetroAmpChatPanel(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(215.dp)
-                        .background(RetroAmpColors.LcdBlack)
-                        .retroAmpBevel(recessed = true)
+                        .background(UltraAmpColors.LcdBlack)
+                        .ultraAmpBevel(recessed = true)
                         .padding(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     item {
                         Text(
                             text = "ONLINE LISTENERS (TAP FOR 🔒 E2EE DM)",
-                            color = RetroAmpColors.TitleBarGold,
+                            color = UltraAmpColors.TitleBarGold,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp
@@ -645,7 +645,7 @@ fun RetroAmpChatPanel(
                         item {
                             Text(
                                 text = "No other listeners online right now.",
-                                color = RetroAmpColors.DimGreen,
+                                color = UltraAmpColors.DimGreen,
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 10.sp
                             )
@@ -669,7 +669,7 @@ fun RetroAmpChatPanel(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = if (isMe) "${user.handle} (YOU) • ${user.room}" else "● ${user.handle} • ${user.room}",
-                                        color = if (isMe) RetroAmpColors.TitleBarGold else RetroAmpColors.NeonGreen,
+                                        color = if (isMe) UltraAmpColors.TitleBarGold else UltraAmpColors.NeonGreen,
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 10.sp
@@ -677,7 +677,7 @@ fun RetroAmpChatPanel(
                                     if (user.nowPlaying.isNotBlank()) {
                                         Text(
                                             text = "♫ ${user.nowPlaying}",
-                                            color = RetroAmpColors.DimGreen,
+                                            color = UltraAmpColors.DimGreen,
                                             fontFamily = FontFamily.Monospace,
                                             fontSize = 9.sp,
                                             maxLines = 1,
@@ -686,13 +686,13 @@ fun RetroAmpChatPanel(
                                     }
                                 }
                                 if (!isMe) {
-                                    RetroAmpButton(
+                                    UltraAmpButton(
                                         label = if (isMuted) "UNBLOCK" else "BLOCK",
                                         onClick = { onToggleMuteUser(user.clientId) },
                                         active = isMuted,
                                         fontSize = 7.5.sp
                                     )
-                                    RetroAmpButton(
+                                    UltraAmpButton(
                                         label = "⚑",
                                         onClick = {
                                             selectedReportReason = ChatSafetyModerator.REPORT_REASONS.first()
@@ -707,7 +707,7 @@ fun RetroAmpChatPanel(
                                     )
                                     Text(
                                         text = "🔒DM ›",
-                                        color = RetroAmpColors.TitleBarGold,
+                                        color = UltraAmpColors.TitleBarGold,
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 9.sp
                                     )
@@ -721,7 +721,7 @@ fun RetroAmpChatPanel(
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = "🔒 ENCRYPTED DIRECT MESSAGES",
-                                color = RetroAmpColors.TitleBarGold,
+                                color = UltraAmpColors.TitleBarGold,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.sp
@@ -731,7 +731,7 @@ fun RetroAmpChatPanel(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(if (activeRoom == dm.room) RetroAmpColors.PlaylistActiveBg else Color(0xFF121A18))
+                                    .background(if (activeRoom == dm.room) UltraAmpColors.PlaylistActiveBg else Color(0xFF121A18))
                                     .clickable {
                                         onOpenDmThread(dm)
                                         activeTab = 0
@@ -742,14 +742,14 @@ fun RetroAmpChatPanel(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "${if (dm.peerOnline) "●" else "○"} @${dm.peerHandle}",
-                                        color = RetroAmpColors.NeonGreen,
+                                        color = UltraAmpColors.NeonGreen,
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 10.sp
                                     )
                                     Text(
                                         text = dm.lastText,
-                                        color = RetroAmpColors.PlaylistActiveText,
+                                        color = UltraAmpColors.PlaylistActiveText,
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 9.sp,
                                         maxLines = 1,
@@ -758,7 +758,7 @@ fun RetroAmpChatPanel(
                                 }
                                 Text(
                                     text = "OPEN ›",
-                                    color = RetroAmpColors.TitleBarGold,
+                                    color = UltraAmpColors.TitleBarGold,
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 9.sp
                                 )
@@ -768,7 +768,7 @@ fun RetroAmpChatPanel(
                 }
             }
             3 -> {
-                RetroChessGameView(
+                UltraChessGameView(
                     myClientId = myClientId,
                     myHandle = myHandle,
                     activeRoomLabel = activeRoomLabel,
@@ -783,11 +783,11 @@ fun RetroAmpChatPanel(
     if (showHandleDialog) {
         AlertDialog(
             onDismissRequest = { showHandleDialog = false },
-            containerColor = RetroAmpColors.ChassisDark,
+            containerColor = UltraAmpColors.ChassisDark,
             title = {
                 Text(
                     "SET CHAT HANDLE",
-                    color = RetroAmpColors.TitleBarGold,
+                    color = UltraAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
@@ -799,17 +799,17 @@ fun RetroAmpChatPanel(
                     onValueChange = { if (it.length <= 24) handleDraft = it },
                     singleLine = true,
                     label = { Text("Your Handle", fontFamily = FontFamily.Monospace, fontSize = 11.sp) },
-                    textStyle = TextStyle(color = RetroAmpColors.NeonGreen, fontFamily = FontFamily.Monospace),
+                    textStyle = TextStyle(color = UltraAmpColors.NeonGreen, fontFamily = FontFamily.Monospace),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = RetroAmpColors.NeonGreen,
-                        unfocusedBorderColor = RetroAmpColors.BevelDark,
-                        focusedContainerColor = RetroAmpColors.LcdBlack,
-                        unfocusedContainerColor = RetroAmpColors.LcdBlack
+                        focusedBorderColor = UltraAmpColors.NeonGreen,
+                        unfocusedBorderColor = UltraAmpColors.BevelDark,
+                        focusedContainerColor = UltraAmpColors.LcdBlack,
+                        unfocusedContainerColor = UltraAmpColors.LcdBlack
                     )
                 )
             },
             confirmButton = {
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "SAVE",
                     onClick = {
                         val cleaned = handleDraft.trim()
@@ -821,7 +821,7 @@ fun RetroAmpChatPanel(
                 )
             },
             dismissButton = {
-                RetroAmpButton(label = "CANCEL", onClick = { showHandleDialog = false })
+                UltraAmpButton(label = "CANCEL", onClick = { showHandleDialog = false })
             }
         )
     }
@@ -829,11 +829,11 @@ fun RetroAmpChatPanel(
     if (showKeyDialog) {
         AlertDialog(
             onDismissRequest = { showKeyDialog = false },
-            containerColor = RetroAmpColors.ChassisDark,
+            containerColor = UltraAmpColors.ChassisDark,
             title = {
                 Text(
                     "🔒 ROOM E2EE KEY ($activeRoom)",
-                    color = RetroAmpColors.TitleBarGold,
+                    color = UltraAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
@@ -843,7 +843,7 @@ fun RetroAmpChatPanel(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "Share this room code & passphrase with friends. Messages are AES-256-GCM encrypted on-device.",
-                        color = RetroAmpColors.PlaylistActiveText,
+                        color = UltraAmpColors.PlaylistActiveText,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp
                     )
@@ -852,18 +852,18 @@ fun RetroAmpChatPanel(
                         onValueChange = { if (it.length <= 48) keyDraft = it },
                         singleLine = true,
                         label = { Text("Room Passphrase", fontFamily = FontFamily.Monospace, fontSize = 11.sp) },
-                        textStyle = TextStyle(color = RetroAmpColors.TitleBarGold, fontFamily = FontFamily.Monospace),
+                        textStyle = TextStyle(color = UltraAmpColors.TitleBarGold, fontFamily = FontFamily.Monospace),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = RetroAmpColors.TitleBarGold,
-                            unfocusedBorderColor = RetroAmpColors.BevelDark,
-                            focusedContainerColor = RetroAmpColors.LcdBlack,
-                            unfocusedContainerColor = RetroAmpColors.LcdBlack
+                            focusedBorderColor = UltraAmpColors.TitleBarGold,
+                            unfocusedBorderColor = UltraAmpColors.BevelDark,
+                            focusedContainerColor = UltraAmpColors.LcdBlack,
+                            unfocusedContainerColor = UltraAmpColors.LcdBlack
                         )
                     )
                 }
             },
             confirmButton = {
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "SAVE KEY",
                     onClick = {
                         onSetRoomPassphrase(activeRoom, keyDraft.trim())
@@ -872,7 +872,7 @@ fun RetroAmpChatPanel(
                 )
             },
             dismissButton = {
-                RetroAmpButton(label = "CANCEL", onClick = { showKeyDialog = false })
+                UltraAmpButton(label = "CANCEL", onClick = { showKeyDialog = false })
             }
         )
     }
@@ -881,11 +881,11 @@ fun RetroAmpChatPanel(
     if (activeReport != null) {
         AlertDialog(
             onDismissRequest = { pendingReport = null },
-            containerColor = RetroAmpColors.ChassisMid,
+            containerColor = UltraAmpColors.ChassisMid,
             title = {
                 Text(
                     "⚑ REPORT USER / CONTENT",
-                    color = RetroAmpColors.TitleBarGold,
+                    color = UltraAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
@@ -895,14 +895,14 @@ fun RetroAmpChatPanel(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "Reporting ${activeReport.targetHandle} in ${activeReport.room}",
-                        color = RetroAmpColors.PlaylistActiveText,
+                        color = UltraAmpColors.PlaylistActiveText,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp
                     )
                     if (activeReport.excerpt.isNotBlank()) {
                         Text(
                             text = "\"${activeReport.excerpt.take(100)}\"",
-                            color = RetroAmpColors.DimGreen,
+                            color = UltraAmpColors.DimGreen,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 9.sp,
                             maxLines = 2,
@@ -910,7 +910,7 @@ fun RetroAmpChatPanel(
                         )
                     }
                     ChatSafetyModerator.REPORT_REASONS.forEach { reason ->
-                        RetroAmpButton(
+                        UltraAmpButton(
                             label = if (selectedReportReason == reason) "● $reason" else "○ $reason",
                             onClick = { selectedReportReason = reason },
                             active = selectedReportReason == reason,
@@ -918,7 +918,7 @@ fun RetroAmpChatPanel(
                             fontSize = 8.5.sp
                         )
                     }
-                    RetroAmpButton(
+                    UltraAmpButton(
                         label = if (blockOnReport) "[X] ALSO BLOCK THIS USER" else "[ ] ALSO BLOCK THIS USER",
                         onClick = { blockOnReport = !blockOnReport },
                         active = blockOnReport,
@@ -929,15 +929,15 @@ fun RetroAmpChatPanel(
             },
             confirmButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    RetroAmpButton(
+                    UltraAmpButton(
                         label = "REPORT",
                         active = true,
                         onClick = {
                             if (activeReport.messageId > 0L) {
-                                RetroAmpPrefs.addReportedMessageId(context, activeReport.messageId)
-                                reportedMsgIds = RetroAmpPrefs.getReportedMessageIds(context)
+                                UltraAmpPrefs.addReportedMessageId(context, activeReport.messageId)
+                                reportedMsgIds = UltraAmpPrefs.getReportedMessageIds(context)
                             }
-                            RetroAmpPrefs.recordModerationReport(
+                            UltraAmpPrefs.recordModerationReport(
                                 context = context,
                                 targetHandle = activeReport.targetHandle,
                                 targetId = activeReport.targetUserId,
@@ -957,14 +957,14 @@ fun RetroAmpChatPanel(
                         },
                         fontSize = 9.sp
                     )
-                    RetroAmpButton(
+                    UltraAmpButton(
                         label = "EMAIL MOD",
                         onClick = {
                             if (activeReport.messageId > 0L) {
-                                RetroAmpPrefs.addReportedMessageId(context, activeReport.messageId)
-                                reportedMsgIds = RetroAmpPrefs.getReportedMessageIds(context)
+                                UltraAmpPrefs.addReportedMessageId(context, activeReport.messageId)
+                                reportedMsgIds = UltraAmpPrefs.getReportedMessageIds(context)
                             }
-                            RetroAmpPrefs.recordModerationReport(
+                            UltraAmpPrefs.recordModerationReport(
                                 context = context,
                                 targetHandle = activeReport.targetHandle,
                                 targetId = activeReport.targetUserId,
@@ -998,7 +998,7 @@ fun RetroAmpChatPanel(
                 }
             },
             dismissButton = {
-                RetroAmpButton(label = "CANCEL", onClick = { pendingReport = null }, fontSize = 9.sp)
+                UltraAmpButton(label = "CANCEL", onClick = { pendingReport = null }, fontSize = 9.sp)
             }
         )
     }

@@ -64,9 +64,9 @@ data class ChatRoomsBatch(
 
 class ChatSessionExpiredException(message: String) : IllegalStateException(message)
 
-object RetroAmpChatClient {
+object UltraAmpChatClient {
 
-    private val USER_AGENT = "Retro-Amp/${BuildConfig.VERSION_NAME} (Android)"
+    private val USER_AGENT = "Ultra-Amp/${BuildConfig.VERSION_NAME} (Android)"
     private const val CONNECT_TIMEOUT_MS = 10_000
     private const val READ_TIMEOUT_MS = 12_000
     private const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
@@ -76,7 +76,7 @@ object RetroAmpChatClient {
     }
 
     private fun cleanBase(baseUrl: String): String =
-        baseUrl.trim().trimEnd('/').ifBlank { RetroAmpPrefs.DEFAULT_CHAT_SERVER_URL }
+        baseUrl.trim().trimEnd('/').ifBlank { UltraAmpPrefs.DEFAULT_CHAT_SERVER_URL }
 
     private fun enc(v: String): String = URLEncoder.encode(v, "UTF-8")
 
@@ -204,7 +204,7 @@ object RetroAmpChatClient {
             trackTitle = o.optString("track_title", ""),
             trackUrl = o.optString("track_url", ""),
             createdAtMs = o.optLong("created_at", 0L),
-            encrypted = RetroAmpChatCrypto.isEncrypted(raw)
+            encrypted = UltraAmpChatCrypto.isEncrypted(raw)
         )
     }
 

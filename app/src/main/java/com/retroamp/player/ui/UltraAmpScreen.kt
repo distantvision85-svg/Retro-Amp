@@ -105,7 +105,7 @@ import androidx.media3.common.VideoSize
 import com.retroamp.player.data.CatalogItem
 import com.retroamp.player.data.DeviceMediaFile
 import com.retroamp.player.data.Playlist
-import com.retroamp.player.data.RetroAmpPrefs
+import com.retroamp.player.data.UltraAmpPrefs
 import com.retroamp.player.data.ChatDmThread
 import com.retroamp.player.data.ChatMessage
 import com.retroamp.player.data.ChatRoom
@@ -125,7 +125,7 @@ import kotlin.random.Random
 
 @kotlin.OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun RetroAmpScreen(
+fun UltraAmpScreen(
     tracks: List<Track>,
     currentIndex: Int,
     selectedIndex: Int,
@@ -374,7 +374,7 @@ fun RetroAmpScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .retroAmpLiveChassisBackground(outer = true)
+            .ultraAmpLiveChassisBackground(outer = true)
     ) {
     Column(
         modifier = Modifier
@@ -383,13 +383,13 @@ fun RetroAmpScreen(
             .padding(6.dp)
     ) {
         // ============================================================
-        // WINDOW 1: CLASSIC RETRO-AMP MAIN DECK
+        // WINDOW 1: CLASSIC ULTRA-AMP MAIN DECK
         // ============================================================
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .retroAmpLiveChassisBackground(outer = false)
-                .retroAmpBevel(recessed = false)
+                .ultraAmpLiveChassisBackground(outer = false)
+                .ultraAmpBevel(recessed = false)
                 .padding(4.dp)
         ) {
             Row(
@@ -399,15 +399,15 @@ fun RetroAmpScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     val sleepTag = if (sleepTimerMinutesRemaining > 0) " [${sleepTimerMinutesRemaining}m]" else ""
-                    RetroAmpTitleBar("ULTRA-AMP v${BuildConfig.VERSION_NAME}$sleepTag")
+                    UltraAmpTitleBar("ULTRA-AMP v${BuildConfig.VERSION_NAME}$sleepTag")
                 }
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "PREFS",
                     onClick = onOpenPrefs,
                     active = showPrefsDialog,
                     fontSize = 9.sp
                 )
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "EXIT",
                     onClick = onCloseApp,
                     active = false,
@@ -425,8 +425,8 @@ fun RetroAmpScreen(
                 Column(
                     modifier = Modifier
                         .width(146.dp)
-                        .background(RetroAmpColors.LcdBlack)
-                        .retroAmpBevel(recessed = true)
+                        .background(UltraAmpColors.LcdBlack)
+                        .ultraAmpBevel(recessed = true)
                         .padding(6.dp)
                 ) {
                     Row(
@@ -439,7 +439,7 @@ fun RetroAmpScreen(
                     ) {
                         Text(
                             text = if (isPlaying) "▶" else "■",
-                            color = if (isPlaying) RetroAmpColors.NeonGreen else RetroAmpColors.AmberPeak,
+                            color = if (isPlaying) UltraAmpColors.NeonGreen else UltraAmpColors.AmberPeak,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 11.sp
                         )
@@ -452,7 +452,7 @@ fun RetroAmpScreen(
                         }
                         Text(
                             text = timeString,
-                            color = RetroAmpColors.NeonGreen,
+                            color = UltraAmpColors.NeonGreen,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 19.sp
@@ -484,8 +484,8 @@ fun RetroAmpScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(RetroAmpColors.LcdBlack)
-                            .retroAmpBevel(recessed = true)
+                            .background(UltraAmpColors.LcdBlack)
+                            .ultraAmpBevel(recessed = true)
                             .padding(horizontal = 6.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -494,8 +494,8 @@ fun RetroAmpScreen(
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
-                                .background(RetroAmpColors.ChassisDark)
-                                .retroAmpBevel(recessed = true),
+                                .background(UltraAmpColors.ChassisDark)
+                                .ultraAmpBevel(recessed = true),
                             contentAlignment = Alignment.Center
                         ) {
                             if (art != null) {
@@ -508,7 +508,7 @@ fun RetroAmpScreen(
                             } else {
                                 Text(
                                     text = "♫",
-                                    color = RetroAmpColors.NeonGreen.copy(alpha = 0.65f),
+                                    color = UltraAmpColors.NeonGreen.copy(alpha = 0.65f),
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 14.sp,
                                     modifier = Modifier.semantics {
@@ -531,7 +531,7 @@ fun RetroAmpScreen(
                         }
                         Text(
                             text = marqueeText,
-                            color = RetroAmpColors.NeonGreen,
+                            color = UltraAmpColors.NeonGreen,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 12.sp,
                             maxLines = 1,
@@ -557,7 +557,7 @@ fun RetroAmpScreen(
                         }
                         Text(
                             text = modeBadge,
-                            color = if (activeTrack != null) RetroAmpColors.NeonGreen else RetroAmpColors.DimGreen,
+                            color = if (activeTrack != null) UltraAmpColors.NeonGreen else UltraAmpColors.DimGreen,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp
@@ -570,7 +570,7 @@ fun RetroAmpScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Color(0xFF142A1B))
-                        .border(1.dp, RetroAmpColors.NeonGreen)
+                        .border(1.dp, UltraAmpColors.NeonGreen)
                         .clickable { onInstallReadyUpdate() }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -578,7 +578,7 @@ fun RetroAmpScreen(
                 ) {
                     Text(
                         text = "★ UPDATE $readyUpdateTag READY — TAP TO INSTALL",
-                        color = RetroAmpColors.NeonGreen,
+                        color = UltraAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = 9.5.sp,
@@ -587,7 +587,7 @@ fun RetroAmpScreen(
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(6.dp))
-                    RetroAmpButton(
+                    UltraAmpButton(
                         label = "X",
                         onClick = onDismissUpdateBanner,
                         fontSize = 8.sp
@@ -597,21 +597,21 @@ fun RetroAmpScreen(
 
             Spacer(Modifier.height(5.dp))
 
-                    // Classic Retro-Amp Green-Yellow-Red Volume Bar
+                    // Classic Ultra-Amp Green-Yellow-Red Volume Bar
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = if (volume <= 0.001f) "MUTE" else "VOL",
-                            color = if (volume <= 0.001f) RetroAmpColors.TitleBarGold else Color(0xFFB7BED6),
+                            color = if (volume <= 0.001f) UltraAmpColors.TitleBarGold else Color(0xFFB7BED6),
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp,
                             modifier = Modifier.semantics { contentDescription = if (volume <= 0.001f) "Unmute audio" else "Mute audio"; role = Role.Button }.clickable { onToggleMute() }
                         )
                         Spacer(Modifier.width(4.dp))
-                        RetroAmpVolumeBar(
+                        UltraAmpVolumeBar(
                             volume = volume,
                             onVolumeChange = onVolumeChange,
                             modifier = Modifier
@@ -628,13 +628,13 @@ fun RetroAmpScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(RetroAmpColors.LcdBlack)
-                        .retroAmpBevel(recessed = true)
+                        .background(UltraAmpColors.LcdBlack)
+                        .ultraAmpBevel(recessed = true)
                         .padding(horizontal = 6.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = "♪ $activeLyric",
-                        color = RetroAmpColors.NeonGreen,
+                        color = UltraAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = 9.5.sp,
@@ -645,13 +645,13 @@ fun RetroAmpScreen(
                 Spacer(Modifier.height(4.dp))
             }
 
-            // Custom Classic Retro-Amp Rectangular Beveled Seek Bar
+            // Custom Classic Ultra-Amp Rectangular Beveled Seek Bar
             val progress = if (isDraggingSeek) {
                 dragFraction
             } else {
                 (positionMs.toFloat() / safeDuration.toFloat()).coerceIn(0f, 1f)
             }
-            RetroAmpSeekBar(
+            UltraAmpSeekBar(
                 progress = progress,
                 enabled = activeTrack?.isStream != true,
                 onDrag = { frac ->
@@ -675,17 +675,17 @@ fun RetroAmpScreen(
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RetroAmpButton("|<", onPrev, Modifier.weight(1f), contentDescriptionText = "Previous track")
-                RetroAmpButton(
+                UltraAmpButton("|<", onPrev, Modifier.weight(1f), contentDescriptionText = "Previous track")
+                UltraAmpButton(
                     if (isPlaying) "||" else "▶",
                     onPlayPause,
                     Modifier.weight(1.25f),
                     active = isPlaying,
                     contentDescriptionText = if (isPlaying) "Pause" else "Play"
                 )
-                RetroAmpButton("■", onStop, Modifier.weight(1f), contentDescriptionText = "Stop playback")
-                RetroAmpButton(">|", onNext, Modifier.weight(1f), contentDescriptionText = "Next track")
-                RetroAmpButton("⏏", onAddFiles, Modifier.weight(1f), contentDescriptionText = "Add media files")
+                UltraAmpButton("■", onStop, Modifier.weight(1f), contentDescriptionText = "Stop playback")
+                UltraAmpButton(">|", onNext, Modifier.weight(1f), contentDescriptionText = "Next track")
+                UltraAmpButton("⏏", onAddFiles, Modifier.weight(1f), contentDescriptionText = "Add media files")
             }
 
             Spacer(Modifier.height(4.dp))
@@ -695,28 +695,28 @@ fun RetroAmpScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                RetroAmpButton("SHUF", onToggleShuffle, Modifier.weight(1f), active = shuffleEnabled, fontSize = 10.sp, contentDescriptionText = if (shuffleEnabled) "Disable shuffle" else "Enable shuffle")
-                RetroAmpButton(if (repeatOneEnabled) "REP 1" else "REP", onToggleRepeat, Modifier.weight(1f), active = repeatOneEnabled, fontSize = 10.sp, contentDescriptionText = if (repeatOneEnabled) "Repeat one enabled" else "Toggle repeat mode")
-                RetroAmpButton("EQ", onToggleEqWindow, Modifier.weight(1f), active = showEq, fontSize = 10.sp, contentDescriptionText = if (showEq) "Hide equalizer" else "Show equalizer")
-                RetroAmpButton("VIS", onToggleVisWindow, Modifier.weight(1f), active = showVis, fontSize = 10.sp, contentDescriptionText = if (showVis) "Hide visualizer" else "Show visualizer")
-                RetroAmpButton("VID", onToggleVideo, Modifier.weight(1f), active = showVideo, fontSize = 10.sp, contentDescriptionText = if (showVideo) "Hide video player" else "Show video player")
-                RetroAmpButton("CHAT", onToggleChat, Modifier.weight(1f), active = showChat, fontSize = 10.sp, contentDescriptionText = if (showChat) "Hide chat panel" else "Show chat panel")
+                UltraAmpButton("SHUF", onToggleShuffle, Modifier.weight(1f), active = shuffleEnabled, fontSize = 10.sp, contentDescriptionText = if (shuffleEnabled) "Disable shuffle" else "Enable shuffle")
+                UltraAmpButton(if (repeatOneEnabled) "REP 1" else "REP", onToggleRepeat, Modifier.weight(1f), active = repeatOneEnabled, fontSize = 10.sp, contentDescriptionText = if (repeatOneEnabled) "Repeat one enabled" else "Toggle repeat mode")
+                UltraAmpButton("EQ", onToggleEqWindow, Modifier.weight(1f), active = showEq, fontSize = 10.sp, contentDescriptionText = if (showEq) "Hide equalizer" else "Show equalizer")
+                UltraAmpButton("VIS", onToggleVisWindow, Modifier.weight(1f), active = showVis, fontSize = 10.sp, contentDescriptionText = if (showVis) "Hide visualizer" else "Show visualizer")
+                UltraAmpButton("VID", onToggleVideo, Modifier.weight(1f), active = showVideo, fontSize = 10.sp, contentDescriptionText = if (showVideo) "Hide video player" else "Show video player")
+                UltraAmpButton("CHAT", onToggleChat, Modifier.weight(1f), active = showChat, fontSize = 10.sp, contentDescriptionText = if (showChat) "Hide chat panel" else "Show chat panel")
             }
         }
 
         // ============================================================
-        // WINDOW 2: COLLAPSIBLE CLASSIC RETRO-AMP GRAPHIC EQUALIZER (EQ)
+        // WINDOW 2: COLLAPSIBLE CLASSIC ULTRA-AMP GRAPHIC EQUALIZER (EQ)
         // ============================================================
         if (showEq) {
             Spacer(Modifier.height(6.dp))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(RetroAmpColors.ChassisDark)
-                    .retroAmpBevel(recessed = false)
+                    .background(UltraAmpColors.ChassisDark)
+                    .ultraAmpBevel(recessed = false)
                     .padding(4.dp)
             ) {
-                RetroAmpTitleBar("ULTRA-AMP 10-BAND EQUALIZER")
+                UltraAmpTitleBar("ULTRA-AMP 10-BAND EQUALIZER")
                 Spacer(Modifier.height(4.dp))
 
                 Row(
@@ -724,10 +724,10 @@ fun RetroAmpScreen(
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RetroAmpButton("ON", onToggleEqEnabled, active = eqEnabled, fontSize = 9.sp)
-                    RetroAmpButton("PRESET: $eqPresetName", onCycleEqPreset, fontSize = 9.sp)
-                    RetroAmpButton("SAVE", onSaveCustomEqPreset, active = eqPresetName == "CUSTOM", fontSize = 9.sp)
-                    RetroAmpButton(
+                    UltraAmpButton("ON", onToggleEqEnabled, active = eqEnabled, fontSize = 9.sp)
+                    UltraAmpButton("PRESET: $eqPresetName", onCycleEqPreset, fontSize = 9.sp)
+                    UltraAmpButton("SAVE", onSaveCustomEqPreset, active = eqPresetName == "CUSTOM", fontSize = 9.sp)
+                    UltraAmpButton(
                         label = if (autoOutputEqEnabled) "AUTO:$activeOutputRouteLabel" else activeOutputRouteLabel,
                         onClick = onToggleAutoOutputEq,
                         active = autoOutputEqEnabled,
@@ -754,8 +754,8 @@ fun RetroAmpScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(24.dp)
-                            .background(RetroAmpColors.LcdBlack)
-                            .retroAmpBevel(recessed = true)
+                            .background(UltraAmpColors.LcdBlack)
+                            .ultraAmpBevel(recessed = true)
                     )
                 }
 
@@ -774,7 +774,7 @@ fun RetroAmpScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.weight(1.1f)
                     ) {
-                        RetroAmpVerticalSlider(
+                        UltraAmpVerticalSlider(
                             value = eqPreamp,
                             onValueChange = onEqPreampChange,
                             modifier = Modifier
@@ -784,7 +784,7 @@ fun RetroAmpScreen(
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = "PRE",
-                            color = if (eqEnabled) RetroAmpColors.TitleBarGold else RetroAmpColors.DimGreen,
+                            color = if (eqEnabled) UltraAmpColors.TitleBarGold else UltraAmpColors.DimGreen,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 7.sp,
@@ -798,7 +798,7 @@ fun RetroAmpScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.weight(1f)
                         ) {
-                            RetroAmpVerticalSlider(
+                            UltraAmpVerticalSlider(
                                 value = level,
                                 onValueChange = { v -> onEqBandChange(idx, v) },
                                 modifier = Modifier
@@ -808,7 +808,7 @@ fun RetroAmpScreen(
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 text = label,
-                                color = if (eqEnabled) RetroAmpColors.NeonGreen else RetroAmpColors.DimGreen,
+                                color = if (eqEnabled) UltraAmpColors.NeonGreen else UltraAmpColors.DimGreen,
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 7.sp,
                                 maxLines = 1
@@ -832,13 +832,13 @@ fun RetroAmpScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    RetroAmpButton(
+                    UltraAmpButton(
                         label = "BAL:$balLabel",
                         onClick = { onStereoBalanceChange(0f) },
                         active = kotlin.math.abs(stereoBalance) >= 0.05f,
                         fontSize = 8.sp
                     )
-                    Text("L", color = RetroAmpColors.DimGreen, fontFamily = FontFamily.Monospace, fontSize = 9.sp)
+                    Text("L", color = UltraAmpColors.DimGreen, fontFamily = FontFamily.Monospace, fontSize = 9.sp)
                     Slider(
                         value = stereoBalance,
                         onValueChange = { raw ->
@@ -848,12 +848,12 @@ fun RetroAmpScreen(
                         valueRange = -1f..1f,
                         modifier = Modifier.weight(1f).height(22.dp),
                         colors = SliderDefaults.colors(
-                            thumbColor = RetroAmpColors.NeonGreen,
-                            activeTrackColor = RetroAmpColors.NeonGreen,
-                            inactiveTrackColor = RetroAmpColors.ChassisMid
+                            thumbColor = UltraAmpColors.NeonGreen,
+                            activeTrackColor = UltraAmpColors.NeonGreen,
+                            inactiveTrackColor = UltraAmpColors.ChassisMid
                         )
                     )
-                    Text("R", color = RetroAmpColors.DimGreen, fontFamily = FontFamily.Monospace, fontSize = 9.sp)
+                    Text("R", color = UltraAmpColors.DimGreen, fontFamily = FontFamily.Monospace, fontSize = 9.sp)
                 }
             }
         }
@@ -866,8 +866,8 @@ fun RetroAmpScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(RetroAmpColors.ChassisDark)
-                    .retroAmpBevel(recessed = false)
+                    .background(UltraAmpColors.ChassisDark)
+                    .ultraAmpBevel(recessed = false)
                     .padding(4.dp)
             ) {
                 Row(
@@ -876,17 +876,17 @@ fun RetroAmpScreen(
                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
-                        RetroAmpTitleBar("ULTRA-AMP VIDEO")
+                        UltraAmpTitleBar("ULTRA-AMP VIDEO")
                     }
-                    RetroAmpButton(label = "FULL", onClick = onOpenFullscreenVideo, fontSize = 9.sp)
+                    UltraAmpButton(label = "FULL", onClick = onOpenFullscreenVideo, fontSize = 9.sp)
                 }
                 Spacer(Modifier.height(4.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(185.dp)
-                        .background(RetroAmpColors.LcdBlack)
-                        .retroAmpBevel(recessed = true)
+                        .background(UltraAmpColors.LcdBlack)
+                        .ultraAmpBevel(recessed = true)
                         .semantics { contentDescription = "Open fullscreen video player"; role = Role.Button }
                         .clickable { onOpenFullscreenVideo() },
                     contentAlignment = Alignment.Center
@@ -916,7 +916,7 @@ fun RetroAmpScreen(
                     } else {
                         Text(
                             text = "NO VIDEO ACTIVE",
-                            color = RetroAmpColors.DimGreen,
+                            color = UltraAmpColors.DimGreen,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 12.sp
                         )
@@ -932,7 +932,7 @@ fun RetroAmpScreen(
         // ============================================================
         if (showVis && !fullscreenVis && !showVisCustomizer) {
             Spacer(Modifier.height(6.dp))
-            RetroAmpVisWindow(
+            UltraAmpVisWindow(
                 isPlaying = isPlaying,
                 presetIndex = visPresetIndex,
                 autoCycle = visAutoCycle,
@@ -960,7 +960,7 @@ fun RetroAmpScreen(
         // ============================================================
         if (showChat) {
             Spacer(Modifier.height(6.dp))
-            RetroAmpChatPanel(
+            UltraAmpChatPanel(
                 myClientId = chatClientId,
                 myHandle = chatHandle,
                 activeRoom = chatRoom,
@@ -991,14 +991,14 @@ fun RetroAmpScreen(
         }
 
         // ============================================================
-        // WINDOW 4: CLASSIC RETRO-AMP PLAYLIST EDITOR
+        // WINDOW 4: CLASSIC ULTRA-AMP PLAYLIST EDITOR
         // ============================================================
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .background(RetroAmpColors.ChassisDark)
-                .retroAmpBevel(recessed = false)
+                .background(UltraAmpColors.ChassisDark)
+                .ultraAmpBevel(recessed = false)
                 .padding(4.dp)
         ) {
             Row(
@@ -1007,16 +1007,16 @@ fun RetroAmpScreen(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Box(modifier = Modifier.weight(1f)) {
-                    RetroAmpTitleBar("PLAYLIST: $activePlaylistName")
+                    UltraAmpTitleBar("PLAYLIST: $activePlaylistName")
                 }
-                val sortLbl = RetroAmpPrefs.playlistSortModes.getOrElse(playlistSortMode) { "ORD" }
-                RetroAmpButton(
+                val sortLbl = UltraAmpPrefs.playlistSortModes.getOrElse(playlistSortMode) { "ORD" }
+                UltraAmpButton(
                     label = "SRT:$sortLbl",
                     onClick = onCyclePlaylistSort,
                     active = playlistSortMode != 0,
                     fontSize = 8.sp
                 )
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "FIND",
                     onClick = {
                         showPlaylistFilter = !showPlaylistFilter
@@ -1025,7 +1025,7 @@ fun RetroAmpScreen(
                     active = showPlaylistFilter || filterQuery.isNotBlank(),
                     fontSize = 8.sp
                 )
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "LIST",
                     onClick = onOpenPlaylistDialog,
                     active = showPlaylistDialog || activePlaylistId != null,
@@ -1041,23 +1041,23 @@ fun RetroAmpScreen(
                     placeholder = {
                         Text(
                             "Filter tracks (tap to play, hold to select)...",
-                            color = RetroAmpColors.DimGreen,
+                            color = UltraAmpColors.DimGreen,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 11.sp
                         )
                     },
                     singleLine = true,
                     textStyle = TextStyle(
-                        color = RetroAmpColors.NeonGreen,
+                        color = UltraAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 12.sp
                     ),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = RetroAmpColors.LcdBlack,
-                        unfocusedContainerColor = RetroAmpColors.LcdBlack,
-                        focusedBorderColor = RetroAmpColors.NeonGreen,
-                        unfocusedBorderColor = RetroAmpColors.BevelLight,
-                        cursorColor = RetroAmpColors.NeonGreen
+                        focusedContainerColor = UltraAmpColors.LcdBlack,
+                        unfocusedContainerColor = UltraAmpColors.LcdBlack,
+                        focusedBorderColor = UltraAmpColors.NeonGreen,
+                        unfocusedBorderColor = UltraAmpColors.BevelLight,
+                        cursorColor = UltraAmpColors.NeonGreen
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1069,14 +1069,14 @@ fun RetroAmpScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .background(RetroAmpColors.LcdBlack)
-                    .retroAmpBevel(recessed = true)
+                    .background(UltraAmpColors.LcdBlack)
+                    .ultraAmpBevel(recessed = true)
                     .padding(4.dp)
             ) {
                 if (tracks.isEmpty()) {
                     Text(
                         text = "Playlist is empty.\nTap + ADD (picker), SCAN (phone storage), + URL (Radio/Archive/Podcasts), or LIST (playlists).",
-                        color = RetroAmpColors.DimGreen,
+                        color = UltraAmpColors.DimGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 12.sp,
                         modifier = Modifier
@@ -1086,7 +1086,7 @@ fun RetroAmpScreen(
                 } else if (indexedFilteredTracks.isEmpty()) {
                     Text(
                         text = "No tracks match \"$filterQuery\".",
-                        color = RetroAmpColors.DimGreen,
+                        color = UltraAmpColors.DimGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 12.sp,
                         modifier = Modifier
@@ -1101,8 +1101,8 @@ fun RetroAmpScreen(
                         items(indexedFilteredTracks, key = { it.second.sha256 }) { (idx, track) ->
                             val isCurrent = idx == currentIndex
                             val isSelected = idx == selectedIndex
-                            val rowBg = if (isSelected) RetroAmpColors.PlaylistActiveBg else Color.Transparent
-                            val textColor = if (isCurrent) RetroAmpColors.PlaylistActiveText else RetroAmpColors.PlaylistText
+                            val rowBg = if (isSelected) UltraAmpColors.PlaylistActiveBg else Color.Transparent
+                            val textColor = if (isCurrent) UltraAmpColors.PlaylistActiveText else UltraAmpColors.PlaylistText
                             val prefix = when {
                                 track.isStream -> "[RADIO] "
                                 track.isVideo -> "[VID] "
@@ -1122,7 +1122,7 @@ fun RetroAmpScreen(
                             ) {
                                 Text(
                                     text = if (track.isFavorite) "★" else "☆",
-                                    color = if (track.isFavorite) RetroAmpColors.TitleBarGold else RetroAmpColors.DimGreen,
+                                    color = if (track.isFavorite) UltraAmpColors.TitleBarGold else UltraAmpColors.DimGreen,
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 13.sp,
                                     modifier = Modifier
@@ -1131,7 +1131,7 @@ fun RetroAmpScreen(
                                             role = Role.Button
                                         }
                                         .clickable {
-                                            RetroAmpHaptics.tick(view)
+                                            UltraAmpHaptics.tick(view)
                                             onToggleFavorite(track)
                                         }
                                         .padding(end = 6.dp)
@@ -1168,22 +1168,22 @@ fun RetroAmpScreen(
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RetroAmpButton(if (isImporting) "WAIT.." else "+ ADD", onAddFiles, active = isImporting, fontSize = 9.sp)
-                RetroAmpButton("SCAN", onOpenDeviceScanner, active = showDeviceScannerDialog, fontSize = 9.sp)
-                RetroAmpButton("+ URL", onOpenUrlDialog, active = showUrlDialog, fontSize = 9.sp)
-                RetroAmpButton("▲", onMoveSelectedUp, active = selectedIndex > 0, fontSize = 9.sp)
-                RetroAmpButton("▼", onMoveSelectedDown, active = selectedIndex in 0 until (tracks.size - 1), fontSize = 9.sp)
-                RetroAmpButton("- REM", onDeleteSelected, fontSize = 9.sp)
+                UltraAmpButton(if (isImporting) "WAIT.." else "+ ADD", onAddFiles, active = isImporting, fontSize = 9.sp)
+                UltraAmpButton("SCAN", onOpenDeviceScanner, active = showDeviceScannerDialog, fontSize = 9.sp)
+                UltraAmpButton("+ URL", onOpenUrlDialog, active = showUrlDialog, fontSize = 9.sp)
+                UltraAmpButton("▲", onMoveSelectedUp, active = selectedIndex > 0, fontSize = 9.sp)
+                UltraAmpButton("▼", onMoveSelectedDown, active = selectedIndex in 0 until (tracks.size - 1), fontSize = 9.sp)
+                UltraAmpButton("- REM", onDeleteSelected, fontSize = 9.sp)
                 Spacer(Modifier.weight(1f))
                 Box(
                     modifier = Modifier
-                        .background(RetroAmpColors.LcdBlack)
-                        .retroAmpBevel(recessed = true)
+                        .background(UltraAmpColors.LcdBlack)
+                        .ultraAmpBevel(recessed = true)
                         .padding(horizontal = 5.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = "${tracks.size} TRK / ${formatTime(totalMs)}",
-                        color = RetroAmpColors.NeonGreen,
+                        color = UltraAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp
                     )
@@ -1196,11 +1196,11 @@ fun RetroAmpScreen(
     if (pendingDeleteTrack != null) {
         AlertDialog(
             onDismissRequest = onDismissDelete,
-            containerColor = RetroAmpColors.ChassisDark,
+            containerColor = UltraAmpColors.ChassisDark,
             title = {
                 Text(
                     text = "DELETE TRACK?",
-                    color = RetroAmpColors.TitleBarGold,
+                    color = UltraAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
@@ -1210,16 +1210,16 @@ fun RetroAmpScreen(
                 val scope = when { pendingDeleteTrack.isStream -> "your playlist"; pendingDeleteTrack.isExternalUri -> "your playlist (original file stays on device)"; else -> "your playlist and app storage" }
                 Text(
                     text = "Remove \"${pendingDeleteTrack.displayLabel}\" from $scope?",
-                    color = RetroAmpColors.NeonGreen,
+                    color = UltraAmpColors.NeonGreen,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 12.sp
                 )
             },
             confirmButton = {
-                RetroAmpButton("DELETE", { onConfirmDelete(pendingDeleteTrack) }, active = true, fontSize = 11.sp)
+                UltraAmpButton("DELETE", { onConfirmDelete(pendingDeleteTrack) }, active = true, fontSize = 11.sp)
             },
             dismissButton = {
-                RetroAmpButton("CANCEL", onDismissDelete, fontSize = 11.sp)
+                UltraAmpButton("CANCEL", onDismissDelete, fontSize = 11.sp)
             }
         )
     }
@@ -1329,7 +1329,7 @@ fun RetroAmpScreen(
             tilt3dSensitivity = tilt3dSensitivity,
             video3dCurve = video3dCurve,
             video3dFillMode = video3dFillMode,
-            onCycleVideoFitMode = { onSelectVideoFitMode((videoFitMode + 1) % RetroAmpPrefs.videoFitModes.size) },
+            onCycleVideoFitMode = { onSelectVideoFitMode((videoFitMode + 1) % UltraAmpPrefs.videoFitModes.size) },
             onPrev = onPrev,
             onPlayPause = onPlayPause,
             onNext = onNext,
@@ -1412,7 +1412,7 @@ fun RetroAmpScreen(
 }
 
 @Composable
-private fun RetroAmpSeekBar(
+private fun UltraAmpSeekBar(
     progress: Float,
     enabled: Boolean,
     onDrag: (Float) -> Unit,
@@ -1426,14 +1426,14 @@ private fun RetroAmpSeekBar(
 
     Box(
         modifier = modifier
-            .background(RetroAmpColors.LcdBlack)
-            .retroAmpBevel(recessed = true)
+            .background(UltraAmpColors.LcdBlack)
+            .ultraAmpBevel(recessed = true)
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 detectTapGestures { offset ->
                     val frac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
                     latestFrac = frac
-                    RetroAmpHaptics.tap(view)
+                    UltraAmpHaptics.tap(view)
                     onCommit(frac)
                 }
             }
@@ -1444,7 +1444,7 @@ private fun RetroAmpSeekBar(
                         val frac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
                         latestFrac = frac
                         lastHapticStep = (frac * 20f).toInt()
-                        RetroAmpHaptics.tap(view)
+                        UltraAmpHaptics.tap(view)
                         onDrag(frac)
                     },
                     onHorizontalDrag = { change, _ ->
@@ -1454,7 +1454,7 @@ private fun RetroAmpSeekBar(
                         val step = (frac * 20f).toInt()
                         if (step != lastHapticStep) {
                             lastHapticStep = step
-                            RetroAmpHaptics.tick(view)
+                            UltraAmpHaptics.tick(view)
                         }
                         onDrag(frac)
                     },
@@ -1465,29 +1465,29 @@ private fun RetroAmpSeekBar(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val grooveY = size.height / 2f
-            drawLine(RetroAmpColors.DimGreen, Offset(4f, grooveY), Offset(size.width - 4f, grooveY), strokeWidth = 3f)
+            drawLine(UltraAmpColors.DimGreen, Offset(4f, grooveY), Offset(size.width - 4f, grooveY), strokeWidth = 3f)
             val fillEnd = 4f + (size.width - 8f) * clamped
-            drawLine(RetroAmpColors.NeonGreen, Offset(4f, grooveY), Offset(fillEnd, grooveY), strokeWidth = 3f)
+            drawLine(UltraAmpColors.NeonGreen, Offset(4f, grooveY), Offset(fillEnd, grooveY), strokeWidth = 3f)
 
             val thumbW = 28f
             val thumbH = size.height - 4f
             val thumbX = (clamped * (size.width - thumbW - 4f) + 2f).coerceIn(2f, size.width - thumbW - 2f)
             val thumbY = 2f
 
-            // Classic rectangular beveled Retro-Amp metal thumb
-            drawRect(RetroAmpColors.ButtonFace, Offset(thumbX, thumbY), Size(thumbW, thumbH))
-            drawLine(RetroAmpColors.BevelLight, Offset(thumbX, thumbY), Offset(thumbX + thumbW, thumbY), 2f)
-            drawLine(RetroAmpColors.BevelLight, Offset(thumbX, thumbY), Offset(thumbX, thumbY + thumbH), 2f)
-            drawLine(RetroAmpColors.BevelDark, Offset(thumbX, thumbY + thumbH), Offset(thumbX + thumbW, thumbY + thumbH), 2f)
-            drawLine(RetroAmpColors.BevelDark, Offset(thumbX + thumbW, thumbY), Offset(thumbX + thumbW, thumbY + thumbH), 2f)
+            // Classic rectangular beveled Ultra-Amp metal thumb
+            drawRect(UltraAmpColors.ButtonFace, Offset(thumbX, thumbY), Size(thumbW, thumbH))
+            drawLine(UltraAmpColors.BevelLight, Offset(thumbX, thumbY), Offset(thumbX + thumbW, thumbY), 2f)
+            drawLine(UltraAmpColors.BevelLight, Offset(thumbX, thumbY), Offset(thumbX, thumbY + thumbH), 2f)
+            drawLine(UltraAmpColors.BevelDark, Offset(thumbX, thumbY + thumbH), Offset(thumbX + thumbW, thumbY + thumbH), 2f)
+            drawLine(UltraAmpColors.BevelDark, Offset(thumbX + thumbW, thumbY), Offset(thumbX + thumbW, thumbY + thumbH), 2f)
             // Center grip notch
-            drawLine(RetroAmpColors.AmberPeak, Offset(thumbX + thumbW / 2f, thumbY + 4f), Offset(thumbX + thumbW / 2f, thumbY + thumbH - 4f), 2f)
+            drawLine(UltraAmpColors.AmberPeak, Offset(thumbX + thumbW / 2f, thumbY + 4f), Offset(thumbX + thumbW / 2f, thumbY + thumbH - 4f), 2f)
         }
     }
 }
 
 @Composable
-private fun RetroAmpVolumeBar(
+private fun UltraAmpVolumeBar(
     volume: Float,
     onVolumeChange: (Float) -> Unit,
     modifier: Modifier = Modifier
@@ -1497,12 +1497,12 @@ private fun RetroAmpVolumeBar(
     val clamped = volume.coerceIn(0f, 1f)
     Box(
         modifier = modifier
-            .background(RetroAmpColors.LcdBlack)
-            .retroAmpBevel(recessed = true)
+            .background(UltraAmpColors.LcdBlack)
+            .ultraAmpBevel(recessed = true)
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val frac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                    RetroAmpHaptics.tap(view)
+                    UltraAmpHaptics.tap(view)
                     onVolumeChange(frac)
                 }
             }
@@ -1513,7 +1513,7 @@ private fun RetroAmpVolumeBar(
                     val step = (frac * 10f).toInt()
                     if (step != lastHapticStep) {
                         lastHapticStep = step
-                        RetroAmpHaptics.tick(view)
+                        UltraAmpHaptics.tick(view)
                     }
                     onVolumeChange(frac)
                 }
@@ -1521,24 +1521,24 @@ private fun RetroAmpVolumeBar(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val fillColor = when {
-                clamped > 0.80f -> RetroAmpColors.RedPeak
-                clamped > 0.50f -> RetroAmpColors.AmberPeak
-                else -> RetroAmpColors.NeonGreen
+                clamped > 0.80f -> UltraAmpColors.RedPeak
+                clamped > 0.50f -> UltraAmpColors.AmberPeak
+                else -> UltraAmpColors.NeonGreen
             }
             val fillW = (size.width - 4f) * clamped
             drawRect(fillColor, Offset(2f, 3f), Size(fillW, size.height - 6f))
 
             val thumbW = 14f
             val thumbX = (clamped * (size.width - thumbW - 2f) + 1f).coerceIn(1f, size.width - thumbW - 1f)
-            drawRect(RetroAmpColors.ButtonFace, Offset(thumbX, 1f), Size(thumbW, size.height - 2f))
-            drawLine(RetroAmpColors.BevelLight, Offset(thumbX, 1f), Offset(thumbX + thumbW, 1f), 1.5f)
-            drawLine(RetroAmpColors.BevelDark, Offset(thumbX, size.height - 1f), Offset(thumbX + thumbW, size.height - 1f), 1.5f)
+            drawRect(UltraAmpColors.ButtonFace, Offset(thumbX, 1f), Size(thumbW, size.height - 2f))
+            drawLine(UltraAmpColors.BevelLight, Offset(thumbX, 1f), Offset(thumbX + thumbW, 1f), 1.5f)
+            drawLine(UltraAmpColors.BevelDark, Offset(thumbX, size.height - 1f), Offset(thumbX + thumbW, size.height - 1f), 1.5f)
         }
     }
 }
 
 @Composable
-private fun RetroAmpVerticalSlider(
+private fun UltraAmpVerticalSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier
@@ -1548,12 +1548,12 @@ private fun RetroAmpVerticalSlider(
     val norm = ((value + 1f) / 2f).coerceIn(0f, 1f)
     Box(
         modifier = modifier
-            .background(RetroAmpColors.LcdBlack)
-            .retroAmpBevel(recessed = true)
+            .background(UltraAmpColors.LcdBlack)
+            .ultraAmpBevel(recessed = true)
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val frac = 1f - (offset.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                    RetroAmpHaptics.tap(view)
+                    UltraAmpHaptics.tap(view)
                     onValueChange(frac * 2f - 1f)
                 }
             }
@@ -1564,7 +1564,7 @@ private fun RetroAmpVerticalSlider(
                     val step = (frac * 10f).toInt()
                     if (step != lastHapticStep) {
                         lastHapticStep = step
-                        RetroAmpHaptics.tick(view)
+                        UltraAmpHaptics.tick(view)
                     }
                     onValueChange(frac * 2f - 1f)
                 }
@@ -1573,19 +1573,19 @@ private fun RetroAmpVerticalSlider(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val midX = size.width / 2f
             val barColor = when {
-                norm > 0.78f -> RetroAmpColors.RedPeak
-                norm > 0.52f -> RetroAmpColors.AmberPeak
-                else -> RetroAmpColors.NeonGreen
+                norm > 0.78f -> UltraAmpColors.RedPeak
+                norm > 0.52f -> UltraAmpColors.AmberPeak
+                else -> UltraAmpColors.NeonGreen
             }
             val fillTop = size.height * (1f - norm)
-            drawLine(RetroAmpColors.DimGreen, Offset(midX, 4f), Offset(midX, size.height - 4f), strokeWidth = 4f)
+            drawLine(UltraAmpColors.DimGreen, Offset(midX, 4f), Offset(midX, size.height - 4f), strokeWidth = 4f)
             drawLine(barColor, Offset(midX, fillTop), Offset(midX, size.height - 4f), strokeWidth = 4f)
 
             val thumbH = 14f
             val thumbY = ((1f - norm) * (size.height - thumbH - 2f) + 1f).coerceIn(1f, size.height - thumbH - 1f)
-            drawRect(RetroAmpColors.ButtonFace, Offset(2f, thumbY), Size(size.width - 4f, thumbH))
-            drawLine(RetroAmpColors.BevelLight, Offset(2f, thumbY), Offset(size.width - 2f, thumbY), 1.5f)
-            drawLine(RetroAmpColors.BevelDark, Offset(2f, thumbY + thumbH), Offset(size.width - 2f, thumbY + thumbH), 1.5f)
+            drawRect(UltraAmpColors.ButtonFace, Offset(2f, thumbY), Size(size.width - 4f, thumbH))
+            drawLine(UltraAmpColors.BevelLight, Offset(2f, thumbY), Offset(size.width - 2f, thumbY), 1.5f)
+            drawLine(UltraAmpColors.BevelDark, Offset(2f, thumbY + thumbH), Offset(size.width - 2f, thumbY + thumbH), 1.5f)
         }
     }
 }
@@ -1598,7 +1598,7 @@ private fun EqCurvePreview(
 ) {
     Canvas(modifier = modifier) {
         val midY = size.height / 2f
-        drawLine(RetroAmpColors.DimGreen, Offset(2f, midY), Offset(size.width - 2f, midY), strokeWidth = 1f)
+        drawLine(UltraAmpColors.DimGreen, Offset(2f, midY), Offset(size.width - 2f, midY), strokeWidth = 1f)
         if (levels.size >= 2) {
             val path = Path()
             val step = (size.width - 8f) / (levels.size - 1)
@@ -1609,7 +1609,7 @@ private fun EqCurvePreview(
             }
             drawPath(
                 path = path,
-                color = if (enabled) RetroAmpColors.NeonGreen else RetroAmpColors.DimGreen,
+                color = if (enabled) UltraAmpColors.NeonGreen else UltraAmpColors.DimGreen,
                 style = Stroke(width = 2f)
             )
         }
@@ -1617,13 +1617,13 @@ private fun EqCurvePreview(
 }
 
 @Composable
-fun RetroAmpTitleBar(title: String) {
-    val lineColor = RetroAmpColors.TitleBarGold.copy(alpha = 0.82f)
+fun UltraAmpTitleBar(title: String) {
+    val lineColor = UltraAmpColors.TitleBarGold.copy(alpha = 0.82f)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(20.dp)
-            .retroAmpLiveTitleBackground()
+            .ultraAmpLiveTitleBackground()
             .padding(horizontal = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1645,7 +1645,7 @@ fun RetroAmpTitleBar(title: String) {
             content = {
                 Text(
                     text = title,
-                    color = RetroAmpColors.TitleBarGold,
+                    color = UltraAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.sp,
@@ -1682,7 +1682,7 @@ fun RetroAmpTitleBar(title: String) {
         }
         Text(
             text = "■",
-            color = RetroAmpColors.BevelLight,
+            color = UltraAmpColors.BevelLight,
             fontSize = 9.sp,
             maxLines = 1,
             softWrap = false
@@ -1695,13 +1695,13 @@ private fun LcdBadge(value: String, unit: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
-                .background(RetroAmpColors.LcdBlack)
-                .retroAmpBevel(recessed = true)
+                .background(UltraAmpColors.LcdBlack)
+                .ultraAmpBevel(recessed = true)
                 .padding(horizontal = 4.dp, vertical = 1.dp)
         ) {
             Text(
                 text = value,
-                color = RetroAmpColors.NeonGreen,
+                color = UltraAmpColors.NeonGreen,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 10.sp
             )
@@ -1762,7 +1762,7 @@ private fun SpectrumAnalyzer(
                 val sample = if (isPlaying) wave[(i * 2).coerceAtMost(wave.lastIndex)] else 0f
                 val y = midY + sample * (size.height * 0.46f)
                 val next = Offset(i * step, y)
-                if (i > 0) drawLine(RetroAmpColors.NeonGreen, prev, next, strokeWidth = 2f)
+                if (i > 0) drawLine(UltraAmpColors.NeonGreen, prev, next, strokeWidth = 2f)
                 prev = next
             }
         } else {
@@ -1774,9 +1774,9 @@ private fun SpectrumAnalyzer(
                 val left = i * (barWidth + gap)
                 val top = size.height - barHeight
                 val barColor = when {
-                    level > 0.82f -> RetroAmpColors.RedPeak
-                    level > 0.55f -> RetroAmpColors.AmberPeak
-                    else -> RetroAmpColors.NeonGreen
+                    level > 0.82f -> UltraAmpColors.RedPeak
+                    level > 0.55f -> UltraAmpColors.AmberPeak
+                    else -> UltraAmpColors.NeonGreen
                 }
                 drawRect(
                     color = barColor,
@@ -1839,7 +1839,7 @@ private fun FullscreenVideoOverlay(
     val density = LocalDensity.current.density
     val currentOnHudVis = rememberUpdatedState(onHudVisibilityChanged)
     val is3dTiltMode = videoFitMode == 3
-    val fitLabel = RetroAmpPrefs.videoFitModes.getOrElse(videoFitMode) { "FIT" }
+    val fitLabel = UltraAmpPrefs.videoFitModes.getOrElse(videoFitMode) { "FIT" }
 
     // Track actual video aspect ratio for accurate 3D Tilt widescreen panning
     DisposableEffect(player) {
@@ -2073,7 +2073,7 @@ private fun FullscreenVideoOverlay(
         } else {
             Text(
                 text = "NO VIDEO ACTIVE",
-                color = RetroAmpColors.DimGreen,
+                color = UltraAmpColors.DimGreen,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 13.sp,
                 modifier = Modifier.align(Alignment.Center)
@@ -2096,7 +2096,7 @@ private fun FullscreenVideoOverlay(
                     if (is3dTiltMode) {
                         detectDragGesturesAfterLongPress(
                             onDragStart = {
-                                if (RetroAmpHaptics.enabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if (UltraAmpHaptics.enabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 touchPanX = tiltPanNorm
                                 touchPanY = tiltPitchNorm
                                 isTouchPanning = true
@@ -2138,14 +2138,14 @@ private fun FullscreenVideoOverlay(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (is3dTiltMode) "ULTRA-AMP VIDEO [3D TILT]" else "ULTRA-AMP VIDEO",
-                        color = RetroAmpColors.TitleBarGold,
+                        color = UltraAmpColors.TitleBarGold,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp
                     )
                     Text(
                         text = trackLabel,
-                        color = RetroAmpColors.NeonGreen,
+                        color = UltraAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp,
                         maxLines = 1,
@@ -2153,13 +2153,13 @@ private fun FullscreenVideoOverlay(
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    RetroAmpButton(
+                    UltraAmpButton(
                         label = fitLabel,
                         onClick = { hudTick++; onCycleVideoFitMode() },
                         active = videoFitMode != 0,
                         fontSize = 9.sp
                     )
-                    RetroAmpButton(label = "EXIT", onClick = onDismiss, fontSize = 9.sp)
+                    UltraAmpButton(label = "EXIT", onClick = onDismiss, fontSize = 9.sp)
                 }
             }
         }
@@ -2190,13 +2190,13 @@ private fun FullscreenVideoOverlay(
                     ) {
                         Text(
                             text = "◀ TILT PHONE TO PAN 3D VIEW ▶",
-                            color = RetroAmpColors.TitleBarGold,
+                            color = UltraAmpColors.TitleBarGold,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 9.sp
                         )
                         Text(
                             text = "PAN $panPct%",
-                            color = RetroAmpColors.NeonGreen,
+                            color = UltraAmpColors.NeonGreen,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 9.sp
                         )
@@ -2210,24 +2210,24 @@ private fun FullscreenVideoOverlay(
                 ) {
                     Text(
                         text = if (isStream) "LIVE" else formatTime(if (isDragging) (dragFrac * safeDur).toLong() else positionMs),
-                        color = RetroAmpColors.NeonGreen,
+                        color = UltraAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp
                     )
                     Text(
                         text = "DOUBLE-TAP TO HIDE",
-                        color = RetroAmpColors.DimGreen,
+                        color = UltraAmpColors.DimGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp
                     )
                     Text(
                         text = if (isStream) "STREAM" else formatTime(safeDur),
-                        color = RetroAmpColors.NeonGreen,
+                        color = UltraAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp
                     )
                 }
-                RetroAmpSeekBar(
+                UltraAmpSeekBar(
                     progress = prog,
                     enabled = durationMs > 0L && !isStream,
                     onDrag = { frac ->
@@ -2250,14 +2250,14 @@ private fun FullscreenVideoOverlay(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    RetroAmpButton("|<", { hudTick++; onPrev() }, Modifier.weight(1f))
-                    RetroAmpButton(
+                    UltraAmpButton("|<", { hudTick++; onPrev() }, Modifier.weight(1f))
+                    UltraAmpButton(
                         label = if (isPlaying) "|| PAUSE" else "▶ PLAY",
                         onClick = { hudTick++; onPlayPause() },
                         modifier = Modifier.weight(1.4f),
                         active = isPlaying
                     )
-                    RetroAmpButton(">|", { hudTick++; onNext() }, Modifier.weight(1f))
+                    UltraAmpButton(">|", { hudTick++; onNext() }, Modifier.weight(1f))
                 }
             }
         }

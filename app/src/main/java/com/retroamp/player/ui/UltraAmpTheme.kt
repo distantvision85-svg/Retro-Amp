@@ -35,7 +35,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-data class RetroAmpSkinPalette(
+data class UltraAmpSkinPalette(
     val bgOuter: Color,
     val chassisDark: Color,
     val chassisMid: Color,
@@ -55,7 +55,7 @@ data class RetroAmpSkinPalette(
     val ledOff: Color
 )
 
-object RetroAmpColors {
+object UltraAmpColors {
 
     const val SKIN_CUSTOM = 5
     const val SKIN_LIVE = 6
@@ -69,9 +69,9 @@ object RetroAmpColors {
     const val LIVE_LIQUID_CHROME = 4
     const val LIVE_LAVA_EMBER = 5
 
-    private val skins: List<RetroAmpSkinPalette> = listOf(
-        // 0: CLASSIC RETRO-AMP
-        RetroAmpSkinPalette(
+    private val skins: List<UltraAmpSkinPalette> = listOf(
+        // 0: CLASSIC ULTRA-AMP
+        UltraAmpSkinPalette(
             bgOuter = Color(0xFF14161E),
             chassisDark = Color(0xFF232533),
             chassisMid = Color(0xFF34384B),
@@ -91,7 +91,7 @@ object RetroAmpColors {
             ledOff = Color(0xFF1F2B21)
         ),
         // 1: MATRIX TERMINAL
-        RetroAmpSkinPalette(
+        UltraAmpSkinPalette(
             bgOuter = Color(0xFF050A06),
             chassisDark = Color(0xFF0C170E),
             chassisMid = Color(0xFF132617),
@@ -111,7 +111,7 @@ object RetroAmpColors {
             ledOff = Color(0xFF0F2414)
         ),
         // 2: AMBER CRT
-        RetroAmpSkinPalette(
+        UltraAmpSkinPalette(
             bgOuter = Color(0xFF14100A),
             chassisDark = Color(0xFF241D14),
             chassisMid = Color(0xFF362B1E),
@@ -131,7 +131,7 @@ object RetroAmpColors {
             ledOff = Color(0xFF2B2012)
         ),
         // 3: MIDNIGHT CYAN
-        RetroAmpSkinPalette(
+        UltraAmpSkinPalette(
             bgOuter = Color(0xFF0B101B),
             chassisDark = Color(0xFF151F33),
             chassisMid = Color(0xFF202F4D),
@@ -151,7 +151,7 @@ object RetroAmpColors {
             ledOff = Color(0xFF142436)
         ),
         // 4: CRIMSON PLASMA
-        RetroAmpSkinPalette(
+        UltraAmpSkinPalette(
             bgOuter = Color(0xFF140B0D),
             chassisDark = Color(0xFF241418),
             chassisMid = Color(0xFF361D24),
@@ -191,11 +191,11 @@ object RetroAmpColors {
         return Color(AndroidColor.HSVToColor(buf))
     }
 
-    fun buildCustomPalette(primaryHue: Float, accentHue: Float, saturation: Float): RetroAmpSkinPalette {
+    fun buildCustomPalette(primaryHue: Float, accentHue: Float, saturation: Float): UltraAmpSkinPalette {
         val s = saturation.coerceIn(0.15f, 1.0f)
         val pSat = (s * 0.55f).coerceIn(0.10f, 0.72f)
         val aSat = s.coerceIn(0.35f, 1.0f)
-        return RetroAmpSkinPalette(
+        return UltraAmpSkinPalette(
             bgOuter = hsvColor(primaryHue, pSat * 0.85f, 0.09f),
             chassisDark = hsvColor(primaryHue, pSat * 0.90f, 0.16f),
             chassisMid = hsvColor(primaryHue, pSat * 0.85f, 0.24f),
@@ -368,11 +368,11 @@ object RetroAmpColors {
     val LedOff: Color get() = currentPalette.ledOff
 }
 
-fun Modifier.retroAmpLiveTitleBackground(): Modifier = this.drawBehind {
-    if (RetroAmpColors.isLiveSkin) {
-        val phase = RetroAmpColors.livePhase
+fun Modifier.ultraAmpLiveTitleBackground(): Modifier = this.drawBehind {
+    if (UltraAmpColors.isLiveSkin) {
+        val phase = UltraAmpColors.livePhase
         val shiftX = size.width * 0.35f * sin(phase * 2f * PI.toFloat())
-        val colors = RetroAmpColors.liveGradientColors(RetroAmpColors.liveEffectId, phase, isTitleBar = true)
+        val colors = UltraAmpColors.liveGradientColors(UltraAmpColors.liveEffectId, phase, isTitleBar = true)
         drawRect(
             brush = Brush.linearGradient(
                 colors = colors,
@@ -381,17 +381,17 @@ fun Modifier.retroAmpLiveTitleBackground(): Modifier = this.drawBehind {
             )
         )
     } else {
-        drawRect(color = RetroAmpColors.TitleBarActive)
+        drawRect(color = UltraAmpColors.TitleBarActive)
     }
 }
 
-fun Modifier.retroAmpLiveChassisBackground(outer: Boolean = false): Modifier = this.drawBehind {
-    if (RetroAmpColors.isLiveSkin) {
-        val phase = RetroAmpColors.livePhase
+fun Modifier.ultraAmpLiveChassisBackground(outer: Boolean = false): Modifier = this.drawBehind {
+    if (UltraAmpColors.isLiveSkin) {
+        val phase = UltraAmpColors.livePhase
         val shift = size.height * 0.25f * sin(phase * 2f * PI.toFloat())
-        val colors = RetroAmpColors.liveGradientColors(RetroAmpColors.liveEffectId, phase, isTitleBar = false)
+        val colors = UltraAmpColors.liveGradientColors(UltraAmpColors.liveEffectId, phase, isTitleBar = false)
         val darkened = if (outer) colors.map { it.copy(alpha = 0.72f) } else colors
-        drawRect(color = if (outer) RetroAmpColors.BgOuter else RetroAmpColors.ChassisDark)
+        drawRect(color = if (outer) UltraAmpColors.BgOuter else UltraAmpColors.ChassisDark)
         drawRect(
             brush = Brush.linearGradient(
                 colors = darkened,
@@ -400,17 +400,17 @@ fun Modifier.retroAmpLiveChassisBackground(outer: Boolean = false): Modifier = t
             )
         )
     } else {
-        drawRect(color = if (outer) RetroAmpColors.BgOuter else RetroAmpColors.ChassisDark)
+        drawRect(color = if (outer) UltraAmpColors.BgOuter else UltraAmpColors.ChassisDark)
     }
 }
 
-fun Modifier.retroAmpBevel(
+fun Modifier.ultraAmpBevel(
     recessed: Boolean = false,
     strokeWidth: Dp = 1.5.dp
 ): Modifier = this.drawBehind {
     val w = strokeWidth.toPx()
-    val topLeft = if (recessed) RetroAmpColors.BevelDark else RetroAmpColors.BevelLight
-    val bottomRight = if (recessed) RetroAmpColors.BevelLight else RetroAmpColors.BevelDark
+    val topLeft = if (recessed) UltraAmpColors.BevelDark else UltraAmpColors.BevelLight
+    val bottomRight = if (recessed) UltraAmpColors.BevelLight else UltraAmpColors.BevelDark
 
     // Top & Left
     drawLine(topLeft, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = w)
@@ -420,7 +420,7 @@ fun Modifier.retroAmpBevel(
     drawLine(bottomRight, Offset(size.width, 0f), Offset(size.width, size.height), strokeWidth = w)
 }
 
-object RetroAmpHaptics {
+object UltraAmpHaptics {
     @Volatile
     var enabled: Boolean = true
 
@@ -436,7 +436,7 @@ object RetroAmpHaptics {
 }
 
 @Composable
-fun RetroAmpButton(
+fun UltraAmpButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -445,11 +445,11 @@ fun RetroAmpButton(
     contentDescriptionText: String = label
 ) {
     val view = LocalView.current
-    val btnBg = if (active) RetroAmpColors.TitleBarActive else RetroAmpColors.ButtonFace
+    val btnBg = if (active) UltraAmpColors.TitleBarActive else UltraAmpColors.ButtonFace
     val isLightBg = (0.299f * btnBg.red + 0.587f * btnBg.green + 0.114f * btnBg.blue) > 0.58f
     val labelColor = if (active) {
-        val accentLight = (0.299f * RetroAmpColors.NeonGreen.red + 0.587f * RetroAmpColors.NeonGreen.green + 0.114f * RetroAmpColors.NeonGreen.blue) > 0.58f
-        if (isLightBg && accentLight) Color(0xFF141824) else RetroAmpColors.NeonGreen
+        val accentLight = (0.299f * UltraAmpColors.NeonGreen.red + 0.587f * UltraAmpColors.NeonGreen.green + 0.114f * UltraAmpColors.NeonGreen.blue) > 0.58f
+        if (isLightBg && accentLight) Color(0xFF141824) else UltraAmpColors.NeonGreen
     } else {
         if (isLightBg) Color(0xFF1A1E2E) else Color(0xFFE0E5F5)
     }
@@ -460,9 +460,9 @@ fun RetroAmpButton(
                 role = Role.Button
             }
             .background(btnBg)
-            .retroAmpBevel(recessed = active)
+            .ultraAmpBevel(recessed = active)
             .clickable {
-                RetroAmpHaptics.tap(view)
+                UltraAmpHaptics.tap(view)
                 onClick()
             }
             .padding(horizontal = 8.dp, vertical = 6.dp),

@@ -22,13 +22,13 @@ sealed class ImportResult {
 
 object MediaImporter {
 
-    private val USER_AGENT = "Retro-Amp/${BuildConfig.VERSION_NAME} (Android)"
+    private val USER_AGENT = "Ultra-Amp/${BuildConfig.VERSION_NAME} (Android)"
 
     fun importUri(
         context: Context,
         db: LocalMediaDb,
         uri: Uri,
-        copyToLocal: Boolean = RetroAmpPrefs.getCopyLocalFiles(context)
+        copyToLocal: Boolean = UltraAmpPrefs.getCopyLocalFiles(context)
     ): ImportResult {
         val resolver = context.contentResolver
         val rawName = queryDisplayName(context, uri) ?: "Track_${System.currentTimeMillis()}"

@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.retroamp.player.data.RetroAmpPrefs
+import com.retroamp.player.data.UltraAmpPrefs
 import com.retroamp.player.data.VisCustomConfig
 import com.retroamp.player.data.VisPresetProfile
 import com.retroamp.player.service.AudioVisAnalyzer
@@ -95,7 +95,7 @@ fun VisualizerCustomizerDialog(
     val themeScapes = VisCustomConfig.themeScapesFor(safePreset)
     val themeSwatches = VisCustomConfig.themeScapeSwatchesFor(safePreset)
     val safeScape = profile.themeScape.coerceIn(0, themeScapes.lastIndex)
-    val safeGlobalColor = visColorMode.coerceIn(0, RetroAmpPrefs.visColorModes.lastIndex)
+    val safeGlobalColor = visColorMode.coerceIn(0, UltraAmpPrefs.visColorModes.lastIndex)
 
     var selectedTab by remember { mutableStateOf(CustomizerTab.SCENE) }
     var isBypassHeld by remember { mutableStateOf(false) }
@@ -112,7 +112,7 @@ fun VisualizerCustomizerDialog(
     var liveBeat by remember { mutableStateOf(0f) }
     LaunchedEffect(Unit) {
         while (true) {
-            liveFps = RetroAmpGlRenderer.latestFps
+            liveFps = UltraAmpGlRenderer.latestFps
             val f = AudioVisAnalyzer.latestFrame
             liveBass = f.bass.coerceIn(0f, 1f)
             liveMid = f.mid.coerceIn(0f, 1f)
@@ -145,8 +145,8 @@ fun VisualizerCustomizerDialog(
     }
     val gpuColor = when (gpuLevel) {
         2 -> Color(0xFFFF7043)
-        1 -> RetroAmpColors.TitleBarGold
-        else -> RetroAmpColors.NeonGreen
+        1 -> UltraAmpColors.TitleBarGold
+        else -> UltraAmpColors.NeonGreen
     }
 
     Dialog(
@@ -157,8 +157,8 @@ fun VisualizerCustomizerDialog(
             modifier = Modifier
                 .fillMaxWidth(0.96f)
                 .fillMaxHeight(0.94f)
-                .background(RetroAmpColors.ChassisDark)
-                .retroAmpBevel(recessed = false)
+                .background(UltraAmpColors.ChassisDark)
+                .ultraAmpBevel(recessed = false)
                 .padding(6.dp)
         ) {
             // Header bar
@@ -166,21 +166,21 @@ fun VisualizerCustomizerDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(26.dp)
-                    .background(RetroAmpColors.TitleBarActive)
+                    .background(UltraAmpColors.TitleBarActive)
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = "PRO VIS STUDIO" + if (presetFxCount > 0) " [$presetFxCount FX]" else "",
-                    color = RetroAmpColors.TitleBarGold,
+                    color = UltraAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                RetroAmpButton(label = "DONE", onClick = onDismiss, fontSize = 9.sp)
+                UltraAmpButton(label = "DONE", onClick = onDismiss, fontSize = 9.sp)
             }
 
             Spacer(Modifier.height(5.dp))
@@ -190,11 +190,11 @@ fun VisualizerCustomizerDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(176.dp)
-                    .background(RetroAmpColors.LcdBlack)
-                    .retroAmpBevel(recessed = true)
+                    .background(UltraAmpColors.LcdBlack)
+                    .ultraAmpBevel(recessed = true)
                     .padding(2.dp)
             ) {
-                RetroAmpGlVisualizer(
+                UltraAmpGlVisualizer(
                     isPlaying = isPlaying,
                     presetIndex = safePreset,
                     sensitivity = visSensitivity,
@@ -222,7 +222,7 @@ fun VisualizerCustomizerDialog(
                     Text(
                         text = if (isBypassHeld) "A/B ORIGINAL: ${VIS_PRESET_NAMES[safePreset]}"
                         else "${VIS_PRESET_NAMES[safePreset]} • ${themeScapes[safeScape]}",
-                        color = if (isBypassHeld) RetroAmpColors.TitleBarGold else RetroAmpColors.NeonGreen,
+                        color = if (isBypassHeld) UltraAmpColors.TitleBarGold else UltraAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = 8.sp,
@@ -242,7 +242,7 @@ fun VisualizerCustomizerDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(
                             text = "${liveFps}FPS",
-                            color = if (liveFps >= 48) RetroAmpColors.NeonGreen else Color(0xFFFFB74D),
+                            color = if (liveFps >= 48) UltraAmpColors.NeonGreen else Color(0xFFFFB74D),
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 7.5.sp
@@ -271,8 +271,8 @@ fun VisualizerCustomizerDialog(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(4.dp)
-                        .background(if (isBypassHeld) RetroAmpColors.TitleBarActive else Color(0xB8000000))
-                        .border(1.dp, if (isBypassHeld) RetroAmpColors.TitleBarGold else Color(0x668090B0))
+                        .background(if (isBypassHeld) UltraAmpColors.TitleBarActive else Color(0xB8000000))
+                        .border(1.dp, if (isBypassHeld) UltraAmpColors.TitleBarGold else Color(0x668090B0))
                         .pointerInput(Unit) {
                             detectTapGestures(
                                 onPress = {
@@ -286,7 +286,7 @@ fun VisualizerCustomizerDialog(
                 ) {
                     Text(
                         text = if (isBypassHeld) "SHOWING ORIG" else "HOLD: A/B ORIG",
-                        color = if (isBypassHeld) RetroAmpColors.TitleBarGold else Color(0xFFD0D8F0),
+                        color = if (isBypassHeld) UltraAmpColors.TitleBarGold else Color(0xFFD0D8F0),
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = 7.5.sp
@@ -302,7 +302,7 @@ fun VisualizerCustomizerDialog(
                 ) {
                     Text(
                         text = "CUSTOM: $customPresetsCount/${VIS_PRESET_NAMES.size}",
-                        color = RetroAmpColors.TitleBarGold,
+                        color = UltraAmpColors.TitleBarGold,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = 7.5.sp
@@ -318,19 +318,19 @@ fun VisualizerCustomizerDialog(
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "◀",
                     onClick = { onSelectVisPreset((safePreset - 1 + VIS_PRESET_NAMES.size) % VIS_PRESET_NAMES.size) },
                     modifier = Modifier.weight(0.65f),
                     fontSize = 9.sp
                 )
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "▶",
                     onClick = { onSelectVisPreset((safePreset + 1) % VIS_PRESET_NAMES.size) },
                     modifier = Modifier.weight(0.65f),
                     fontSize = 9.sp
                 )
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "UNDO",
                     active = undoStack.isNotEmpty(),
                     onClick = {
@@ -343,7 +343,7 @@ fun VisualizerCustomizerDialog(
                     modifier = Modifier.weight(1f),
                     fontSize = 7.5.sp
                 )
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "REDO",
                     active = redoStack.isNotEmpty(),
                     onClick = {
@@ -356,13 +356,13 @@ fun VisualizerCustomizerDialog(
                     modifier = Modifier.weight(1f),
                     fontSize = 7.5.sp
                 )
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "RAND",
                     onClick = { updateThisPreset { VisPresetProfile.randomMix() } },
                     modifier = Modifier.weight(1f),
                     fontSize = 7.5.sp
                 )
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "RESET",
                     onClick = { applyConfigWithUndo(customConfig.resetProfile(safePreset)) },
                     modifier = Modifier.weight(1f),
@@ -383,7 +383,7 @@ fun VisualizerCustomizerDialog(
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "COPY CODE",
                     onClick = {
                         val code = customConfig.toShareCode(safePreset)
@@ -393,7 +393,7 @@ fun VisualizerCustomizerDialog(
                     modifier = Modifier.weight(1f),
                     fontSize = 7.5.sp
                 )
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "PASTE CODE",
                     onClick = {
                         val raw = clipboardManager.getText()?.text.orEmpty()
@@ -411,7 +411,7 @@ fun VisualizerCustomizerDialog(
                 if (shareStatus != null) {
                     Text(
                         text = shareStatus!!,
-                        color = if (shareStatus!!.startsWith("INVALID")) Color(0xFFFF7043) else RetroAmpColors.NeonGreen,
+                        color = if (shareStatus!!.startsWith("INVALID")) Color(0xFFFF7043) else UltraAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = 7.5.sp,
@@ -433,7 +433,7 @@ fun VisualizerCustomizerDialog(
                 val perfLabel = VisCustomConfig.performanceModeOptions[
                     customConfig.performanceMode.coerceIn(0, VisCustomConfig.performanceModeOptions.lastIndex)
                 ]
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "FPS: $perfLabel",
                     active = customConfig.performanceMode != 0,
                     onClick = {
@@ -443,13 +443,13 @@ fun VisualizerCustomizerDialog(
                     modifier = Modifier.weight(1.35f),
                     fontSize = 7.5.sp
                 )
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "COPY ALL",
                     onClick = { applyConfigWithUndo(customConfig.copyProfileToAll(safePreset, VIS_PRESET_NAMES.size)) },
                     modifier = Modifier.weight(1f),
                     fontSize = 7.5.sp
                 )
-                RetroAmpButton(
+                UltraAmpButton(
                     label = "RESET ALL",
                     onClick = { applyConfigWithUndo(VisCustomConfig(performanceMode = customConfig.performanceMode)) },
                     modifier = Modifier.weight(1f),
@@ -475,11 +475,11 @@ fun VisualizerCustomizerDialog(
                 CustomizerTab.values().forEach { tab ->
                     val isSelected = selectedTab == tab
                     val hasFx = tabHasOverrides[tab] == true
-                    RetroAmpButton(
+                    UltraAmpButton(
                         label = if (hasFx) "${tab.label}•" else tab.label,
                         active = isSelected,
                         onClick = {
-                            RetroAmpHaptics.tick(view)
+                            UltraAmpHaptics.tick(view)
                             selectedTab = tab
                         },
                         modifier = Modifier.weight(1f),
@@ -501,7 +501,7 @@ fun VisualizerCustomizerDialog(
                 when (selectedTab) {
                     CustomizerTab.SCENE -> {
                         CustomizerCategoryHeader("SCENE & THEME-SCAPE (${VIS_PRESET_NAMES[safePreset]})")
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "BASE VISUALIZATION",
                             options = VIS_PRESET_NAMES,
                             selectedIndex = safePreset,
@@ -532,7 +532,7 @@ fun VisualizerCustomizerDialog(
                                 )
                             }
                         }
-                        RetroSliderRow(
+                        UltraSliderRow(
                             label = "EFFECT SIZING (ZOOM)",
                             value = profile.effectSize,
                             valueRange = 0.45f..2.00f,
@@ -541,13 +541,13 @@ fun VisualizerCustomizerDialog(
                             onValueChange = { v -> updateThisPreset(recordUndo = false) { it.copy(effectSize = v) } },
                             onResetDefault = { updateThisPreset { it.copy(effectSize = 1.0f) } }
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "DIRECTION / FLOW",
                             options = VisCustomConfig.effectDirectionOptions,
                             selectedIndex = profile.effectDirection,
                             onSelect = { idx -> updateThisPreset { it.copy(effectDirection = idx) } }
                         )
-                        RetroSliderRow(
+                        UltraSliderRow(
                             label = "ANIMATION SPEED",
                             value = profile.speedMultiplier,
                             valueRange = 0.35f..2.00f,
@@ -560,7 +560,7 @@ fun VisualizerCustomizerDialog(
 
                     CustomizerTab.NEON -> {
                         CustomizerCategoryHeader("NEON ENGINE & ANIMATED FRAMES")
-                        RetroSliderRow(
+                        UltraSliderRow(
                             label = "NEON GLOW BOOST",
                             value = profile.neonIntensity,
                             valueRange = 0.0f..1.50f,
@@ -569,13 +569,13 @@ fun VisualizerCustomizerDialog(
                             onValueChange = { v -> updateThisPreset(recordUndo = false) { it.copy(neonIntensity = v) } },
                             onResetDefault = { updateThisPreset { it.copy(neonIntensity = 0.0f) } }
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "NEON EDGE OUTLINE",
                             options = VisCustomConfig.neonEdgeOptions,
                             selectedIndex = profile.neonEdgeMode,
                             onSelect = { idx -> updateThisPreset { it.copy(neonEdgeMode = idx) } }
                         )
-                        RetroSliderRow(
+                        UltraSliderRow(
                             label = "NEON SIGN FLICKER",
                             value = profile.neonFlicker,
                             valueRange = 0.0f..1.00f,
@@ -584,13 +584,13 @@ fun VisualizerCustomizerDialog(
                             onValueChange = { v -> updateThisPreset(recordUndo = false) { it.copy(neonFlicker = v) } },
                             onResetDefault = { updateThisPreset { it.copy(neonFlicker = 0.0f) } }
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "ANIMATED FRAME",
                             options = VisCustomConfig.animatedFrameOptions,
                             selectedIndex = profile.animatedFrameMode,
                             onSelect = { idx -> updateThisPreset { it.copy(animatedFrameMode = idx) } }
                         )
-                        RetroSliderRow(
+                        UltraSliderRow(
                             label = "BRIGHTNESS",
                             value = profile.brightnessScale,
                             valueRange = 0.45f..1.75f,
@@ -599,7 +599,7 @@ fun VisualizerCustomizerDialog(
                             onValueChange = { v -> updateThisPreset(recordUndo = false) { it.copy(brightnessScale = v) } },
                             onResetDefault = { updateThisPreset { it.copy(brightnessScale = 1.0f) } }
                         )
-                        RetroSliderRow(
+                        UltraSliderRow(
                             label = "COLOR SATURATION",
                             value = profile.saturationScale,
                             valueRange = 0.40f..1.80f,
@@ -626,7 +626,7 @@ fun VisualizerCustomizerDialog(
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             VisualSwatchChip(
-                                label = "GLOBAL (${RetroAmpPrefs.visColorModes[safeGlobalColor]})",
+                                label = "GLOBAL (${UltraAmpPrefs.visColorModes[safeGlobalColor]})",
                                 startColor = Color(0xFF455A64),
                                 endColor = Color(0xFF90A4AE),
                                 selected = profile.colorModeOverride < 0,
@@ -635,7 +635,7 @@ fun VisualizerCustomizerDialog(
                                     onSelectVisColorMode(safeGlobalColor)
                                 }
                             )
-                            RetroAmpPrefs.visColorModes.forEachIndexed { idx, name ->
+                            UltraAmpPrefs.visColorModes.forEachIndexed { idx, name ->
                                 val sw = VisCustomConfig.paletteSwatchColors.getOrElse(idx) { 0xFF00E5FFL to 0xFFFF2AD4L }
                                 VisualSwatchChip(
                                     label = name,
@@ -646,19 +646,19 @@ fun VisualizerCustomizerDialog(
                                 )
                             }
                         }
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "COLOR FX",
                             options = VisCustomConfig.colorTransformOptions,
                             selectedIndex = profile.colorTransform,
                             onSelect = { idx -> updateThisPreset { it.copy(colorTransform = idx) } }
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "GLOW & BLOOM",
                             options = VisCustomConfig.glowModeOptions,
                             selectedIndex = profile.glowMode,
                             onSelect = { idx -> updateThisPreset { it.copy(glowMode = idx) } }
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "PRISM & LENS FX",
                             options = VisCustomConfig.prismLensOptions,
                             selectedIndex = profile.prismLensMode,
@@ -668,31 +668,31 @@ fun VisualizerCustomizerDialog(
 
                     CustomizerTab.MOTION -> {
                         CustomizerCategoryHeader("GEOMETRY, WARPS & 3D TILT")
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "SYMMETRY / KALEID",
                             options = VisCustomConfig.symmetryOptions,
                             selectedIndex = profile.symmetryMode,
                             onSelect = { idx -> updateThisPreset { it.copy(symmetryMode = idx) } }
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "SPACE WARP / LENS",
                             options = VisCustomConfig.spaceWarpOptions,
                             selectedIndex = profile.spaceWarpMode,
                             onSelect = { idx -> updateThisPreset { it.copy(spaceWarpMode = idx) } }
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "FEEDBACK TRAILS",
                             options = VisCustomConfig.trailModeOptions,
                             selectedIndex = profile.trailMode,
                             onSelect = { idx -> updateThisPreset { it.copy(trailMode = idx) } }
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "BEAT ZOOM & SPIN",
                             options = VisCustomConfig.motionFxOptions,
                             selectedIndex = profile.motionFxMode,
                             onSelect = { idx -> updateThisPreset { it.copy(motionFxMode = idx) } }
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "3D CONCAVE TILT",
                             options = listOf("OFF", "ON (3D GYRO)"),
                             selectedIndex = if (vis3dMode) 1 else 0,
@@ -702,55 +702,55 @@ fun VisualizerCustomizerDialog(
 
                     CustomizerTab.FX -> {
                         CustomizerCategoryHeader("AUDIO OVERLAYS, PHYSICS & RETRO")
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "SPECTRUM OVERLAY",
                             options = VisCustomConfig.spectrumOverlayOptions,
                             selectedIndex = profile.spectrumOverlay,
                             onSelect = { idx -> updateThisPreset { it.copy(spectrumOverlay = idx) } }
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "WAVEFORM / SCOPE",
                             options = VisCustomConfig.waveformOverlayOptions,
                             selectedIndex = profile.waveformOverlay,
                             onSelect = { idx -> updateThisPreset { it.copy(waveformOverlay = idx) } }
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "ENERGY & BEAMS",
                             options = VisCustomConfig.energyOverlayOptions,
                             selectedIndex = profile.energyOverlay,
                             onSelect = { idx -> updateThisPreset { it.copy(energyOverlay = idx) } }
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "PARTICLE DENSITY",
-                            options = RetroAmpPrefs.visParticlesModes,
-                            selectedIndex = visParticlesMode.coerceIn(0, RetroAmpPrefs.visParticlesModes.lastIndex),
+                            options = UltraAmpPrefs.visParticlesModes,
+                            selectedIndex = visParticlesMode.coerceIn(0, UltraAmpPrefs.visParticlesModes.lastIndex),
                             onSelect = onSelectVisParticlesMode
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "PARTICLE PHYSICS",
                             options = VisCustomConfig.particlePhysicsOptions,
                             selectedIndex = profile.particlePhysics,
                             onSelect = { idx -> updateThisPreset { it.copy(particlePhysics = idx) } }
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "SIMULATION LAYER",
                             options = VisCustomConfig.simulationLayerOptions,
                             selectedIndex = profile.simulationLayer,
                             onSelect = { idx -> updateThisPreset { it.copy(simulationLayer = idx) } }
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "PATTERN OVERLAY",
                             options = VisCustomConfig.patternOverlayOptions,
                             selectedIndex = profile.patternOverlay,
                             onSelect = { idx -> updateThisPreset { it.copy(patternOverlay = idx) } }
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "RETRO DISPLAY",
                             options = VisCustomConfig.retroDisplayOptions,
                             selectedIndex = profile.retroDisplayMode,
                             onSelect = { idx -> updateThisPreset { it.copy(retroDisplayMode = idx) } }
                         )
-                        RetroDropdownRow(
+                        UltraDropdownRow(
                             label = "FILM & FRAMING",
                             options = VisCustomConfig.filmFramingOptions,
                             selectedIndex = profile.filmFramingMode,
@@ -760,7 +760,7 @@ fun VisualizerCustomizerDialog(
 
                     CustomizerTab.BEAT -> {
                         CustomizerCategoryHeader("BEAT REACTION (${VIS_PRESET_NAMES[safePreset]})")
-                        RetroSliderRow(
+                        UltraSliderRow(
                             label = "BEAT AMPLITUDE",
                             value = profile.beatAmplitude,
                             valueRange = 0.0f..2.10f,
@@ -776,7 +776,7 @@ fun VisualizerCustomizerDialog(
                                 horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 rowTargets.forEach { (bit, lbl) ->
-                                    RetroAmpButton(
+                                    UltraAmpButton(
                                         label = lbl,
                                         active = (previewBeatMask and bit) != 0,
                                         onClick = { applyConfigWithUndo(customConfig.toggleBeatTarget(safePreset, bit)) },
@@ -790,7 +790,7 @@ fun VisualizerCustomizerDialog(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            RetroAmpButton(
+                            UltraAmpButton(
                                 label = if (previewBeatMask == VisCustomConfig.BEAT_ALL) "ALL TARGETS OFF" else "ALL TARGETS ON",
                                 onClick = {
                                     val nextMask = if (previewBeatMask == VisCustomConfig.BEAT_ALL) 0 else VisCustomConfig.BEAT_ALL
@@ -799,7 +799,7 @@ fun VisualizerCustomizerDialog(
                                 modifier = Modifier.weight(1f),
                                 fontSize = 7.5.sp
                             )
-                            RetroAmpButton(
+                            UltraAmpButton(
                                 label = "APPLY BEAT TO ALL",
                                 onClick = {
                                     applyConfigWithUndo(customConfig.applyBeatMaskToAll(previewBeatMask, VIS_PRESET_NAMES.size))
@@ -847,13 +847,13 @@ private fun VisualSwatchChip(
     Column(
         modifier = Modifier
             .width(108.dp)
-            .background(if (selected) RetroAmpColors.TitleBarActive else RetroAmpColors.ChassisMid)
+            .background(if (selected) UltraAmpColors.TitleBarActive else UltraAmpColors.ChassisMid)
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) RetroAmpColors.NeonGreen else Color(0xFF3A425C)
+                color = if (selected) UltraAmpColors.NeonGreen else Color(0xFF3A425C)
             )
             .clickable {
-                RetroAmpHaptics.tick(view)
+                UltraAmpHaptics.tick(view)
                 onClick()
             }
             .padding(4.dp)
@@ -867,7 +867,7 @@ private fun VisualSwatchChip(
         Spacer(Modifier.height(3.dp))
         Text(
             text = label,
-            color = if (selected) RetroAmpColors.NeonGreen else Color(0xFFD8DEF0),
+            color = if (selected) UltraAmpColors.NeonGreen else Color(0xFFD8DEF0),
             fontFamily = FontFamily.Monospace,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             fontSize = 7.5.sp,
@@ -878,7 +878,7 @@ private fun VisualSwatchChip(
 }
 
 @Composable
-private fun RetroSliderRow(
+private fun UltraSliderRow(
     label: String,
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
@@ -891,8 +891,8 @@ private fun RetroSliderRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(RetroAmpColors.ChassisMid)
-            .retroAmpBevel(recessed = false)
+            .background(UltraAmpColors.ChassisMid)
+            .ultraAmpBevel(recessed = false)
             .pointerInput(defaultValue) {
                 detectTapGestures(onDoubleTap = { onResetDefault() })
             }
@@ -916,7 +916,7 @@ private fun RetroSliderRow(
             ) {
                 Text(
                     text = valueText,
-                    color = if (isCustom) RetroAmpColors.NeonGreen else Color(0xFF9AA2BE),
+                    color = if (isCustom) UltraAmpColors.NeonGreen else Color(0xFF9AA2BE),
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 8.5.sp
@@ -924,7 +924,7 @@ private fun RetroSliderRow(
                 if (isCustom) {
                     Text(
                         text = "↺",
-                        color = RetroAmpColors.TitleBarGold,
+                        color = UltraAmpColors.TitleBarGold,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.sp,
@@ -941,9 +941,9 @@ private fun RetroSliderRow(
                 .fillMaxWidth()
                 .height(24.dp),
             colors = SliderDefaults.colors(
-                thumbColor = if (isCustom) RetroAmpColors.NeonGreen else RetroAmpColors.TitleBarGold,
-                activeTrackColor = RetroAmpColors.NeonGreen,
-                inactiveTrackColor = RetroAmpColors.LcdBlack
+                thumbColor = if (isCustom) UltraAmpColors.NeonGreen else UltraAmpColors.TitleBarGold,
+                activeTrackColor = UltraAmpColors.NeonGreen,
+                inactiveTrackColor = UltraAmpColors.LcdBlack
             )
         )
     }
@@ -953,7 +953,7 @@ private fun RetroSliderRow(
 private fun CustomizerCategoryHeader(title: String) {
     Text(
         text = "▸ $title",
-        color = RetroAmpColors.TitleBarGold,
+        color = UltraAmpColors.TitleBarGold,
         fontFamily = FontFamily.Monospace,
         fontWeight = FontWeight.Bold,
         fontSize = 9.5.sp,
@@ -962,7 +962,7 @@ private fun CustomizerCategoryHeader(title: String) {
 }
 
 @Composable
-private fun RetroDropdownRow(
+private fun UltraDropdownRow(
     label: String,
     options: List<String>,
     selectedIndex: Int,
@@ -977,8 +977,8 @@ private fun RetroDropdownRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(RetroAmpColors.ChassisMid)
-            .retroAmpBevel(recessed = false)
+            .background(UltraAmpColors.ChassisMid)
+            .ultraAmpBevel(recessed = false)
             .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -998,10 +998,10 @@ private fun RetroDropdownRow(
             Row(
                 modifier = Modifier
                     .width(146.dp)
-                    .background(if (isActive) RetroAmpColors.TitleBarActive else RetroAmpColors.LcdBlack)
-                    .retroAmpBevel(recessed = true)
+                    .background(if (isActive) UltraAmpColors.TitleBarActive else UltraAmpColors.LcdBlack)
+                    .ultraAmpBevel(recessed = true)
                     .clickable {
-                        RetroAmpHaptics.tap(view)
+                        UltraAmpHaptics.tap(view)
                         expanded = true
                     }
                     .padding(horizontal = 6.dp, vertical = 5.dp),
@@ -1010,7 +1010,7 @@ private fun RetroDropdownRow(
             ) {
                 Text(
                     text = selectedText,
-                    color = if (isActive) RetroAmpColors.NeonGreen else Color(0xFF9AA2BE),
+                    color = if (isActive) UltraAmpColors.NeonGreen else Color(0xFF9AA2BE),
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 8.5.sp,
@@ -1020,7 +1020,7 @@ private fun RetroDropdownRow(
                 )
                 Text(
                     text = "▾",
-                    color = RetroAmpColors.TitleBarGold,
+                    color = UltraAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 10.sp
                 )
@@ -1029,7 +1029,7 @@ private fun RetroDropdownRow(
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                modifier = Modifier.background(RetroAmpColors.ChassisDark)
+                modifier = Modifier.background(UltraAmpColors.ChassisDark)
             ) {
                 options.forEachIndexed { idx, opt ->
                     val isSel = idx == safeIdx
@@ -1037,14 +1037,14 @@ private fun RetroDropdownRow(
                         text = {
                             Text(
                                 text = if (isSel) "● $opt" else "  $opt",
-                                color = if (isSel) RetroAmpColors.NeonGreen else Color(0xFFE0E5F5),
+                                color = if (isSel) UltraAmpColors.NeonGreen else Color(0xFFE0E5F5),
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
                                 fontSize = 10.sp
                             )
                         },
                         onClick = {
-                            RetroAmpHaptics.tick(view)
+                            UltraAmpHaptics.tick(view)
                             expanded = false
                             onSelect(idx)
                         }

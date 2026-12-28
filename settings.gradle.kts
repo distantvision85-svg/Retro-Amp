@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Retro-Amp"
+rootProject.name = "Ultra-Amp"
 include(":app")

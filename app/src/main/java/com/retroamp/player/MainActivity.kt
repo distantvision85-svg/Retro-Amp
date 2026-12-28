@@ -52,15 +52,15 @@ import com.retroamp.player.data.Playlist
 import com.retroamp.player.data.AppUpdateChecker
 import com.retroamp.player.data.PlayUpdateHelper
 import com.retroamp.player.data.ReadyUpdateApk
-import com.retroamp.player.data.RetroAmpPrefs
+import com.retroamp.player.data.UltraAmpPrefs
 import com.retroamp.player.data.ChatDmThread
 import com.retroamp.player.data.ChatMessage
 import com.retroamp.player.data.ChatRoom
 import com.retroamp.player.data.ChatEcKeyPair
 import com.retroamp.player.data.ChatSessionExpiredException
 import com.retroamp.player.data.ChatUser
-import com.retroamp.player.data.RetroAmpChatClient
-import com.retroamp.player.data.RetroAmpChatCrypto
+import com.retroamp.player.data.UltraAmpChatClient
+import com.retroamp.player.data.UltraAmpChatCrypto
 import com.retroamp.player.data.Track
 import com.retroamp.player.data.VisCustomConfig
 import android.media.AudioDeviceCallback
@@ -72,9 +72,9 @@ import com.retroamp.player.service.AudioEqController
 import com.retroamp.player.service.AudioVisAnalyzer
 import com.retroamp.player.service.PlaybackService
 import com.retroamp.player.ui.VIS_PRESET_NAMES
-import com.retroamp.player.ui.RetroAmpColors
-import com.retroamp.player.ui.RetroAmpHaptics
-import com.retroamp.player.ui.RetroAmpScreen
+import com.retroamp.player.ui.UltraAmpColors
+import com.retroamp.player.ui.UltraAmpHaptics
+import com.retroamp.player.ui.UltraAmpScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -107,7 +107,7 @@ class MainActivity : ComponentActivity() {
     private var showChat by mutableStateOf(false)
     private var chatClientId by mutableStateOf("")
     private var chatHandle by mutableStateOf("Listener")
-    private var chatServerUrl by mutableStateOf(RetroAmpPrefs.DEFAULT_CHAT_SERVER_URL)
+    private var chatServerUrl by mutableStateOf(UltraAmpPrefs.DEFAULT_CHAT_SERVER_URL)
     private var chatRoom by mutableStateOf("#lounge")
     private var chatRoomLabel by mutableStateOf("#lounge")
     private var chatOnline by mutableStateOf(false)
@@ -171,7 +171,7 @@ class MainActivity : ComponentActivity() {
     private var eqPresetIndex by mutableIntStateOf(0)
     private var eqBandLabels by mutableStateOf(AudioEqController.bandLabels)
     private var eqBandLevels by mutableStateOf(AudioEqController.normalizedLevels.toList())
-    private var activeOutputRoute by mutableStateOf(RetroAmpPrefs.AudioOutputRoute.SPEAKER)
+    private var activeOutputRoute by mutableStateOf(UltraAmpPrefs.AudioOutputRoute.SPEAKER)
     private var autoOutputEqEnabled by mutableStateOf(true)
     private var audioDeviceCallback: AudioDeviceCallback? = null
     private var isImporting by mutableStateOf(false)
@@ -250,40 +250,40 @@ class MainActivity : ComponentActivity() {
 
         db = LocalMediaDb(this)
 
-        skinId = RetroAmpPrefs.getSkinId(this)
-        customPrimaryHue = RetroAmpPrefs.getCustomPrimaryHue(this)
-        customAccentHue = RetroAmpPrefs.getCustomAccentHue(this)
-        customSaturation = RetroAmpPrefs.getCustomSaturation(this)
-        liveSkinEffect = RetroAmpPrefs.getLiveSkinEffect(this)
-        liveSkinSpeed = RetroAmpPrefs.getLiveSkinSpeed(this)
-        videoFitMode = RetroAmpPrefs.getVideoFitMode(this)
-        tilt3dSensitivity = RetroAmpPrefs.getTilt3dSensitivity(this)
-        video3dCurve = RetroAmpPrefs.getVideo3dCurve(this)
-        video3dFillMode = RetroAmpPrefs.getVideo3dFillMode(this)
-        allow3dAutoRotate = RetroAmpPrefs.getAllow3dAutoRotate(this)
-        hapticTouchEnabled = RetroAmpPrefs.getHapticTouchEnabled(this)
-        RetroAmpHaptics.enabled = hapticTouchEnabled
-        copyLocalFiles = RetroAmpPrefs.getCopyLocalFiles(this)
-        playlistSortMode = RetroAmpPrefs.getPlaylistSortMode(this)
-        RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
-        playbackSpeed = RetroAmpPrefs.getPlaybackSpeed(this)
-        shuffleEnabled = RetroAmpPrefs.getShuffleEnabled(this)
-        repeatOneEnabled = RetroAmpPrefs.getRepeatOne(this)
-        keepScreenAwake = RetroAmpPrefs.getKeepScreenAwake(this)
-        resumeLastTrack = RetroAmpPrefs.getResumeLastTrack(this)
-        visPresetIndex = RetroAmpPrefs.getVisPresetIndex(this) % VIS_PRESET_NAMES.size
-        visAutoCycle = RetroAmpPrefs.getVisAutoCycle(this)
-        visCycleSeconds = RetroAmpPrefs.getVisCycleSeconds(this)
-        visSensitivity = RetroAmpPrefs.getVisSensitivity(this)
-        visEcoFps = RetroAmpPrefs.getVisEcoFps(this)
-        visBrightness = RetroAmpPrefs.getVisBrightness(this)
-        visSpeed = RetroAmpPrefs.getVisSpeed(this)
-        visTrails = RetroAmpPrefs.getVisTrails(this)
-        visColorMode = RetroAmpPrefs.getVisColorMode(this)
-        visParticlesMode = RetroAmpPrefs.getVisParticlesMode(this)
-        vis3dMode = RetroAmpPrefs.getVis3dMode(this)
-        visCustomConfig = RetroAmpPrefs.getVisCustomConfig(this)
-        val savedClose = RetroAmpPrefs.getSavedCloseState(this)
+        skinId = UltraAmpPrefs.getSkinId(this)
+        customPrimaryHue = UltraAmpPrefs.getCustomPrimaryHue(this)
+        customAccentHue = UltraAmpPrefs.getCustomAccentHue(this)
+        customSaturation = UltraAmpPrefs.getCustomSaturation(this)
+        liveSkinEffect = UltraAmpPrefs.getLiveSkinEffect(this)
+        liveSkinSpeed = UltraAmpPrefs.getLiveSkinSpeed(this)
+        videoFitMode = UltraAmpPrefs.getVideoFitMode(this)
+        tilt3dSensitivity = UltraAmpPrefs.getTilt3dSensitivity(this)
+        video3dCurve = UltraAmpPrefs.getVideo3dCurve(this)
+        video3dFillMode = UltraAmpPrefs.getVideo3dFillMode(this)
+        allow3dAutoRotate = UltraAmpPrefs.getAllow3dAutoRotate(this)
+        hapticTouchEnabled = UltraAmpPrefs.getHapticTouchEnabled(this)
+        UltraAmpHaptics.enabled = hapticTouchEnabled
+        copyLocalFiles = UltraAmpPrefs.getCopyLocalFiles(this)
+        playlistSortMode = UltraAmpPrefs.getPlaylistSortMode(this)
+        UltraAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
+        playbackSpeed = UltraAmpPrefs.getPlaybackSpeed(this)
+        shuffleEnabled = UltraAmpPrefs.getShuffleEnabled(this)
+        repeatOneEnabled = UltraAmpPrefs.getRepeatOne(this)
+        keepScreenAwake = UltraAmpPrefs.getKeepScreenAwake(this)
+        resumeLastTrack = UltraAmpPrefs.getResumeLastTrack(this)
+        visPresetIndex = UltraAmpPrefs.getVisPresetIndex(this) % VIS_PRESET_NAMES.size
+        visAutoCycle = UltraAmpPrefs.getVisAutoCycle(this)
+        visCycleSeconds = UltraAmpPrefs.getVisCycleSeconds(this)
+        visSensitivity = UltraAmpPrefs.getVisSensitivity(this)
+        visEcoFps = UltraAmpPrefs.getVisEcoFps(this)
+        visBrightness = UltraAmpPrefs.getVisBrightness(this)
+        visSpeed = UltraAmpPrefs.getVisSpeed(this)
+        visTrails = UltraAmpPrefs.getVisTrails(this)
+        visColorMode = UltraAmpPrefs.getVisColorMode(this)
+        visParticlesMode = UltraAmpPrefs.getVisParticlesMode(this)
+        vis3dMode = UltraAmpPrefs.getVis3dMode(this)
+        visCustomConfig = UltraAmpPrefs.getVisCustomConfig(this)
+        val savedClose = UltraAmpPrefs.getSavedCloseState(this)
         if (savedClose.hasSavedState) {
             activePlaylistId = savedClose.activePlaylistId
             selectedIndex = savedClose.selectedIndex
@@ -297,14 +297,14 @@ class MainActivity : ComponentActivity() {
             pendingRestoreVolume = savedClose.volume
             pendingResumeAutoPlay = savedClose.wasPlaying
             if (savedClose.wasPlaying) {
-                RetroAmpPrefs.clearSavedWasPlaying(this)
+                UltraAmpPrefs.clearSavedWasPlaying(this)
             }
         }
-        val savedEqEnabled = RetroAmpPrefs.getEqEnabled(this)
-        val savedEqPreset = RetroAmpPrefs.getEqPresetIndex(this).coerceIn(0, presetNames.lastIndex)
-        val savedEqBands = RetroAmpPrefs.getEqBands(this)
-        val savedEqPreamp = RetroAmpPrefs.getEqPreamp(this)
-        val savedEqBalance = RetroAmpPrefs.getEqBalance(this)
+        val savedEqEnabled = UltraAmpPrefs.getEqEnabled(this)
+        val savedEqPreset = UltraAmpPrefs.getEqPresetIndex(this).coerceIn(0, presetNames.lastIndex)
+        val savedEqBands = UltraAmpPrefs.getEqBands(this)
+        val savedEqPreamp = UltraAmpPrefs.getEqPreamp(this)
+        val savedEqBalance = UltraAmpPrefs.getEqBalance(this)
         AudioEqController.setAllBands(savedEqBands)
         AudioEqController.setPreampNormalized(savedEqPreamp)
         AudioEqController.setStereoBalance(savedEqBalance)
@@ -324,7 +324,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             playUpdateHelper = helper
-            if (RetroAmpPrefs.getAutoUpdateEnabled(applicationContext)) {
+            if (UltraAmpPrefs.getAutoUpdateEnabled(applicationContext)) {
                 helper.checkForUpdate(playUpdateLauncher)
             }
         } else {
@@ -336,11 +336,11 @@ class MainActivity : ComponentActivity() {
                     readyUpdateApk = cached
                 }
                 while (true) {
-                    if (RetroAmpPrefs.getAutoUpdateEnabled(applicationContext)) {
+                    if (UltraAmpPrefs.getAutoUpdateEnabled(applicationContext)) {
                         val nowMs = System.currentTimeMillis()
-                        val lastMs = RetroAmpPrefs.getLastUpdateCheckMs(applicationContext)
+                        val lastMs = UltraAmpPrefs.getLastUpdateCheckMs(applicationContext)
                         if (nowMs - lastMs >= 15L * 60_000L) {
-                            RetroAmpPrefs.setLastUpdateCheckMs(applicationContext, nowMs)
+                            UltraAmpPrefs.setLastUpdateCheckMs(applicationContext, nowMs)
                             val prepared = withContext(Dispatchers.IO) {
                                 AppUpdateChecker.checkAndPrepareBackgroundUpdate(applicationContext).getOrNull()
                             }
@@ -356,11 +356,11 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-                autoOutputEqEnabled = RetroAmpPrefs.getAutoOutputEqEnabled(this)
-        activeOutputRoute = RetroAmpPrefs.detectAudioOutputRoute(this)
-        if (autoOutputEqEnabled && RetroAmpPrefs.hasEqProfileForRoute(this, activeOutputRoute)) {
-            val routeBands = RetroAmpPrefs.getEqBandsForRoute(this, activeOutputRoute)
-            val routePreset = RetroAmpPrefs.getEqPresetForRoute(this, activeOutputRoute).coerceIn(0, presetNames.lastIndex)
+                autoOutputEqEnabled = UltraAmpPrefs.getAutoOutputEqEnabled(this)
+        activeOutputRoute = UltraAmpPrefs.detectAudioOutputRoute(this)
+        if (autoOutputEqEnabled && UltraAmpPrefs.hasEqProfileForRoute(this, activeOutputRoute)) {
+            val routeBands = UltraAmpPrefs.getEqBandsForRoute(this, activeOutputRoute)
+            val routePreset = UltraAmpPrefs.getEqPresetForRoute(this, activeOutputRoute).coerceIn(0, presetNames.lastIndex)
             AudioEqController.setAllBands(routeBands)
             eqBandLevels = AudioEqController.normalizedLevels.toList()
             eqPresetIndex = routePreset
@@ -406,14 +406,14 @@ class MainActivity : ComponentActivity() {
             controller?.let { c ->
                 if (c.mediaItemCount == 0 && tracks.isNotEmpty()) {
                     val useSaved = resumeLastTrack || savedClose.hasSavedState
-                    val lastHash = if (useSaved) RetroAmpPrefs.getLastTrackHash(this@MainActivity) else ""
+                    val lastHash = if (useSaved) UltraAmpPrefs.getLastTrackHash(this@MainActivity) else ""
                     val resumeIdx = if (lastHash.isNotBlank()) {
                         tracks.indexOfFirst { it.sha256 == lastHash }.coerceAtLeast(0)
                     } else {
                         0
                     }
                     val resumePos = if (useSaved && lastHash.isNotBlank() && tracks.getOrNull(resumeIdx)?.isStream == false) {
-                        RetroAmpPrefs.getLastPositionMs(this@MainActivity)
+                        UltraAmpPrefs.getLastPositionMs(this@MainActivity)
                     } else {
                         0L
                     }
@@ -438,19 +438,19 @@ class MainActivity : ComponentActivity() {
             notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         ensurePlaybackServiceStarted()
-        chatClientId = RetroAmpPrefs.getChatClientId(this)
-        chatHandle = RetroAmpPrefs.getChatHandle(this)
-        chatServerUrl = RetroAmpPrefs.getChatServerUrl(this)
-        chatRoom = RetroAmpPrefs.getChatRoom(this)
+        chatClientId = UltraAmpPrefs.getChatClientId(this)
+        chatHandle = UltraAmpPrefs.getChatHandle(this)
+        chatServerUrl = UltraAmpPrefs.getChatServerUrl(this)
+        chatRoom = UltraAmpPrefs.getChatRoom(this)
         chatRoomLabel = if (chatRoom.startsWith("dm:")) "DM" else chatRoom
-        chatMutedUserIds = RetroAmpPrefs.getMutedChatUsers(this)
+        chatMutedUserIds = UltraAmpPrefs.getMutedChatUsers(this)
         val initialRoom = chatRoom
         lifecycleScope.launch {
             val (tok, kp, pass) = withContext(Dispatchers.IO) {
                 Triple(
-                    RetroAmpPrefs.getChatSessionToken(applicationContext),
-                    RetroAmpChatCrypto.ensureKeyPair(applicationContext),
-                    RetroAmpPrefs.getChatRoomPassphrase(applicationContext, initialRoom)
+                    UltraAmpPrefs.getChatSessionToken(applicationContext),
+                    UltraAmpChatCrypto.ensureKeyPair(applicationContext),
+                    UltraAmpPrefs.getChatRoomPassphrase(applicationContext, initialRoom)
                 )
             }
             chatSessionToken = tok
@@ -480,7 +480,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             BindLifecycleEffects()
-            RenderRetroAmpScreen()
+            RenderUltraAmpScreen()
         }
     }
 
@@ -540,7 +540,7 @@ class MainActivity : ComponentActivity() {
                 }
         val onToggleShuffle: () -> Unit = {
                     shuffleEnabled = !shuffleEnabled
-                    RetroAmpPrefs.setShuffleEnabled(this@MainActivity, shuffleEnabled)
+                    UltraAmpPrefs.setShuffleEnabled(this@MainActivity, shuffleEnabled)
                     controller?.shuffleModeEnabled = shuffleEnabled
                     if (shuffleEnabled) {
                         PlaybackService.reshuffle(currentIndex)
@@ -548,7 +548,7 @@ class MainActivity : ComponentActivity() {
                 }
         val onToggleRepeat: () -> Unit = {
                     repeatOneEnabled = !repeatOneEnabled
-                    RetroAmpPrefs.setRepeatOne(this@MainActivity, repeatOneEnabled)
+                    UltraAmpPrefs.setRepeatOne(this@MainActivity, repeatOneEnabled)
                     controller?.repeatMode = if (repeatOneEnabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_ALL
                 }
         val onToggleVideo: () -> Unit = {
@@ -576,15 +576,15 @@ class MainActivity : ComponentActivity() {
                 }
         val onPrevVisPreset: () -> Unit = {
                     visPresetIndex = (visPresetIndex - 1 + VIS_PRESET_NAMES.size) % VIS_PRESET_NAMES.size
-                    RetroAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
+                    UltraAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
                 }
         val onCycleVisPreset: () -> Unit = {
                     visPresetIndex = (visPresetIndex + 1) % VIS_PRESET_NAMES.size
-                    RetroAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
+                    UltraAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
                 }
         val onToggleVisAutoCycle: () -> Unit = {
                     visAutoCycle = !visAutoCycle
-                    RetroAmpPrefs.setVisAutoCycle(this@MainActivity, visAutoCycle)
+                    UltraAmpPrefs.setVisAutoCycle(this@MainActivity, visAutoCycle)
                 }
         val onOpenFullscreenVis: () -> Unit = {
                     fullscreenHudVisible = true
@@ -603,7 +603,7 @@ class MainActivity : ComponentActivity() {
                     showPrefsDialog = true
                     lifecycleScope.launch {
                         val bytes = withContext(Dispatchers.IO) {
-                            RetroAmpPrefs.computeOfflineStorageBytes(this@MainActivity)
+                            UltraAmpPrefs.computeOfflineStorageBytes(this@MainActivity)
                         }
                         offlineStorageMb = "%.1f".format(bytes / (1024.0 * 1024.0))
                     }
@@ -612,69 +612,69 @@ class MainActivity : ComponentActivity() {
         val onCloseApp: () -> Unit = { closeAppAndShutdown() }
         val onSelectSkin: (Int) -> Unit = { id ->
                     skinId = id
-                    RetroAmpColors.applySkin(id, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
-                    RetroAmpPrefs.setSkinId(this@MainActivity, id)
+                    UltraAmpColors.applySkin(id, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
+                    UltraAmpPrefs.setSkinId(this@MainActivity, id)
                 }
         val onChangeCustomPrimaryHue: (Float) -> Unit = { hue ->
                     customPrimaryHue = hue
-                    RetroAmpPrefs.setCustomPrimaryHue(this@MainActivity, hue)
-                    if (skinId == RetroAmpColors.SKIN_CUSTOM) {
-                        RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
+                    UltraAmpPrefs.setCustomPrimaryHue(this@MainActivity, hue)
+                    if (skinId == UltraAmpColors.SKIN_CUSTOM) {
+                        UltraAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
                     }
                 }
         val onChangeCustomAccentHue: (Float) -> Unit = { hue ->
                     customAccentHue = hue
-                    RetroAmpPrefs.setCustomAccentHue(this@MainActivity, hue)
-                    if (skinId == RetroAmpColors.SKIN_CUSTOM) {
-                        RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
+                    UltraAmpPrefs.setCustomAccentHue(this@MainActivity, hue)
+                    if (skinId == UltraAmpColors.SKIN_CUSTOM) {
+                        UltraAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
                     }
                 }
         val onChangeCustomSaturation: (Float) -> Unit = { sat ->
                     customSaturation = sat
-                    RetroAmpPrefs.setCustomSaturation(this@MainActivity, sat)
-                    if (skinId == RetroAmpColors.SKIN_CUSTOM) {
-                        RetroAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
+                    UltraAmpPrefs.setCustomSaturation(this@MainActivity, sat)
+                    if (skinId == UltraAmpColors.SKIN_CUSTOM) {
+                        UltraAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
                     }
                 }
         val onSelectLiveSkinEffect: (Int) -> Unit = { effect ->
                     liveSkinEffect = effect
-                    RetroAmpPrefs.setLiveSkinEffect(this@MainActivity, effect)
-                    if (skinId == RetroAmpColors.SKIN_LIVE) {
-                        RetroAmpColors.applyLiveFrame(effect, RetroAmpColors.livePhase)
+                    UltraAmpPrefs.setLiveSkinEffect(this@MainActivity, effect)
+                    if (skinId == UltraAmpColors.SKIN_LIVE) {
+                        UltraAmpColors.applyLiveFrame(effect, UltraAmpColors.livePhase)
                     }
                 }
         val onSelectLiveSkinSpeed: (Float) -> Unit = { spd ->
                     liveSkinSpeed = spd
-                    RetroAmpPrefs.setLiveSkinSpeed(this@MainActivity, spd)
+                    UltraAmpPrefs.setLiveSkinSpeed(this@MainActivity, spd)
                 }
         val onSelectVideoFitMode: (Int) -> Unit = { mode ->
                     videoFitMode = mode
-                    RetroAmpPrefs.setVideoFitMode(this@MainActivity, mode)
+                    UltraAmpPrefs.setVideoFitMode(this@MainActivity, mode)
                 }
         val onSelectTilt3dSensitivity: (Float) -> Unit = { sens ->
                     tilt3dSensitivity = sens
-                    RetroAmpPrefs.setTilt3dSensitivity(this@MainActivity, sens)
+                    UltraAmpPrefs.setTilt3dSensitivity(this@MainActivity, sens)
                 }
         val onSelectVideo3dCurve: (Float) -> Unit = { curve ->
                     video3dCurve = curve
-                    RetroAmpPrefs.setVideo3dCurve(this@MainActivity, curve)
+                    UltraAmpPrefs.setVideo3dCurve(this@MainActivity, curve)
                 }
         val onSelectVideo3dFillMode: (Int) -> Unit = { mode ->
                     video3dFillMode = mode
-                    RetroAmpPrefs.setVideo3dFillMode(this@MainActivity, mode)
+                    UltraAmpPrefs.setVideo3dFillMode(this@MainActivity, mode)
                 }
         val onToggleAllow3dAutoRotate: () -> Unit = {
                     allow3dAutoRotate = !allow3dAutoRotate
-                    RetroAmpPrefs.setAllow3dAutoRotate(this@MainActivity, allow3dAutoRotate)
+                    UltraAmpPrefs.setAllow3dAutoRotate(this@MainActivity, allow3dAutoRotate)
                 }
         val onToggleHapticTouch: () -> Unit = {
                     hapticTouchEnabled = !hapticTouchEnabled
-                    RetroAmpHaptics.enabled = hapticTouchEnabled
-                    RetroAmpPrefs.setHapticTouchEnabled(this@MainActivity, hapticTouchEnabled)
+                    UltraAmpHaptics.enabled = hapticTouchEnabled
+                    UltraAmpPrefs.setHapticTouchEnabled(this@MainActivity, hapticTouchEnabled)
                 }
         val onSelectSpeed: (Float) -> Unit = { sp ->
                     playbackSpeed = sp
-                    RetroAmpPrefs.setPlaybackSpeed(this@MainActivity, sp)
+                    UltraAmpPrefs.setPlaybackSpeed(this@MainActivity, sp)
                     controller?.setPlaybackSpeed(sp)
                 }
         val onSetSleepTimer: (Int) -> Unit = { mins ->
@@ -689,59 +689,59 @@ class MainActivity : ComponentActivity() {
                 }
         val onToggleKeepAwake: () -> Unit = {
                     keepScreenAwake = !keepScreenAwake
-                    RetroAmpPrefs.setKeepScreenAwake(this@MainActivity, keepScreenAwake)
+                    UltraAmpPrefs.setKeepScreenAwake(this@MainActivity, keepScreenAwake)
                 }
         val onToggleResumeLast: () -> Unit = {
                     resumeLastTrack = !resumeLastTrack
-                    RetroAmpPrefs.setResumeLastTrack(this@MainActivity, resumeLastTrack)
+                    UltraAmpPrefs.setResumeLastTrack(this@MainActivity, resumeLastTrack)
                 }
         val onSelectVisCycleSeconds: (Int) -> Unit = { sec ->
                     visCycleSeconds = sec
-                    RetroAmpPrefs.setVisCycleSeconds(this@MainActivity, sec)
+                    UltraAmpPrefs.setVisCycleSeconds(this@MainActivity, sec)
                 }
         val onSelectVisSensitivity: (Float) -> Unit = { sens ->
                     visSensitivity = sens
-                    RetroAmpPrefs.setVisSensitivity(this@MainActivity, sens)
+                    UltraAmpPrefs.setVisSensitivity(this@MainActivity, sens)
                 }
         val onToggleVisEcoFps: () -> Unit = {
                     visEcoFps = !visEcoFps
-                    RetroAmpPrefs.setVisEcoFps(this@MainActivity, visEcoFps)
+                    UltraAmpPrefs.setVisEcoFps(this@MainActivity, visEcoFps)
                 }
         val onSelectVisBrightness: (Float) -> Unit = { b ->
                     visBrightness = b
-                    RetroAmpPrefs.setVisBrightness(this@MainActivity, b)
+                    UltraAmpPrefs.setVisBrightness(this@MainActivity, b)
                 }
         val onSelectVisSpeed: (Float) -> Unit = { s ->
                     visSpeed = s
-                    RetroAmpPrefs.setVisSpeed(this@MainActivity, s)
+                    UltraAmpPrefs.setVisSpeed(this@MainActivity, s)
                 }
         val onSelectVisTrails: (Float) -> Unit = { tr ->
                     visTrails = tr
-                    RetroAmpPrefs.setVisTrails(this@MainActivity, tr)
+                    UltraAmpPrefs.setVisTrails(this@MainActivity, tr)
                 }
         val onSelectVisColorMode: (Int) -> Unit = { mode ->
                     visColorMode = mode
-                    RetroAmpPrefs.setVisColorMode(this@MainActivity, mode)
+                    UltraAmpPrefs.setVisColorMode(this@MainActivity, mode)
                 }
         val onSelectVisParticlesMode: (Int) -> Unit = { mode ->
                     visParticlesMode = mode
-                    RetroAmpPrefs.setVisParticlesMode(this@MainActivity, mode)
+                    UltraAmpPrefs.setVisParticlesMode(this@MainActivity, mode)
                 }
         val onToggleVis3dMode: () -> Unit = {
                     vis3dMode = !vis3dMode
-                    RetroAmpPrefs.setVis3dMode(this@MainActivity, vis3dMode)
+                    UltraAmpPrefs.setVis3dMode(this@MainActivity, vis3dMode)
                 }
         val onSelectVisPreset: (Int) -> Unit = { idx ->
                     visPresetIndex = idx.coerceIn(0, VIS_PRESET_NAMES.lastIndex)
-                    RetroAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
+                    UltraAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
                 }
         val onUpdateVisCustomConfig: (VisCustomConfig) -> Unit = { cfg ->
                     visCustomConfig = cfg
-                    RetroAmpPrefs.setVisCustomConfig(this@MainActivity, cfg)
+                    UltraAmpPrefs.setVisCustomConfig(this@MainActivity, cfg)
                 }
         val onToggleCopyLocalFiles: () -> Unit = {
                     copyLocalFiles = !copyLocalFiles
-                    RetroAmpPrefs.setCopyLocalFiles(this@MainActivity, copyLocalFiles)
+                    UltraAmpPrefs.setCopyLocalFiles(this@MainActivity, copyLocalFiles)
                 }
         val onVerifyLibrary: () -> Unit = { verifyLibraryFiles() }
         val onRequestBatteryUnrestricted: () -> Unit = { requestBatteryUnrestricted() }
@@ -754,10 +754,10 @@ class MainActivity : ComponentActivity() {
                     AudioEqController.setStereoBalance(0f)
                     eqEnabled = false
                     AudioEqController.setEnabled(false)
-                    RetroAmpPrefs.setEqPreamp(this@MainActivity, 0f)
-                    RetroAmpPrefs.setEqBalance(this@MainActivity, 0f)
-                    RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
-                    if (autoOutputEqEnabled) { RetroAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
+                    UltraAmpPrefs.setEqPreamp(this@MainActivity, 0f)
+                    UltraAmpPrefs.setEqBalance(this@MainActivity, 0f)
+                    UltraAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
+                    if (autoOutputEqEnabled) { UltraAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
                     Toast.makeText(this@MainActivity, "EQ & Balance reset to FLAT", Toast.LENGTH_SHORT).show()
                 }
         val onToggleEqWindow: () -> Unit = {
@@ -771,14 +771,14 @@ class MainActivity : ComponentActivity() {
         val onToggleEqEnabled: () -> Unit = {
                     eqEnabled = !eqEnabled
                     AudioEqController.setEnabled(eqEnabled)
-                    RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
-                    if (autoOutputEqEnabled) { RetroAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
+                    UltraAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
+                    if (autoOutputEqEnabled) { UltraAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
                 }
         val onCycleEqPreset: () -> Unit = {
                     eqPresetIndex = (eqPresetIndex + 1) % presetNames.size
                     val name = presetNames[eqPresetIndex]
                     if (name == "CUSTOM") {
-                        val custom = RetroAmpPrefs.getCustomEqBands(this@MainActivity)
+                        val custom = UltraAmpPrefs.getCustomEqBands(this@MainActivity)
                         AudioEqController.setAllBands(custom)
                         eqBandLevels = AudioEqController.normalizedLevels.toList()
                     } else {
@@ -788,8 +788,8 @@ class MainActivity : ComponentActivity() {
                         eqEnabled = true
                         AudioEqController.setEnabled(true)
                     }
-                    RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
-                    if (autoOutputEqEnabled) { RetroAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
+                    UltraAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
+                    if (autoOutputEqEnabled) { UltraAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
                 }
         val onEqBandChange: (Int, Float) -> Unit = { bandIdx, value ->
                     AudioEqController.setBandNormalized(bandIdx, value)
@@ -798,8 +798,8 @@ class MainActivity : ComponentActivity() {
                         eqEnabled = true
                         AudioEqController.setEnabled(true)
                     }
-                    RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
-                    if (autoOutputEqEnabled) { RetroAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
+                    UltraAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
+                    if (autoOutputEqEnabled) { UltraAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
                 }
         val onEqPreampChange: (Float) -> Unit = { value ->
                     eqPreamp = value
@@ -808,25 +808,25 @@ class MainActivity : ComponentActivity() {
                         eqEnabled = true
                         AudioEqController.setEnabled(true)
                     }
-                    RetroAmpPrefs.setEqPreamp(this@MainActivity, value)
-                    RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
-                    if (autoOutputEqEnabled) { RetroAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
+                    UltraAmpPrefs.setEqPreamp(this@MainActivity, value)
+                    UltraAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
+                    if (autoOutputEqEnabled) { UltraAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
                 }
         val onStereoBalanceChange: (Float) -> Unit = { value ->
                     stereoBalance = value
                     AudioEqController.setStereoBalance(value)
-                    RetroAmpPrefs.setEqBalance(this@MainActivity, value)
+                    UltraAmpPrefs.setEqBalance(this@MainActivity, value)
                 }
         val onSaveCustomEqPreset: () -> Unit = {
-                    RetroAmpPrefs.saveCustomEqBands(this@MainActivity, eqBandLevels)
+                    UltraAmpPrefs.saveCustomEqBands(this@MainActivity, eqBandLevels)
                     eqPresetIndex = presetNames.indexOf("CUSTOM").coerceAtLeast(0)
-                    RetroAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
-                    if (autoOutputEqEnabled) { RetroAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
+                    UltraAmpPrefs.saveEqState(this@MainActivity, eqEnabled, eqPresetIndex, eqBandLevels)
+                    if (autoOutputEqEnabled) { UltraAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels) }
                     Toast.makeText(this@MainActivity, "Saved CUSTOM 10-band EQ preset", Toast.LENGTH_SHORT).show()
                 }
         val onCyclePlaylistSort: () -> Unit = {
-                    playlistSortMode = (playlistSortMode + 1) % RetroAmpPrefs.playlistSortModes.size
-                    RetroAmpPrefs.setPlaylistSortMode(this@MainActivity, playlistSortMode)
+                    playlistSortMode = (playlistSortMode + 1) % UltraAmpPrefs.playlistSortModes.size
+                    UltraAmpPrefs.setPlaylistSortMode(this@MainActivity, playlistSortMode)
                     tracks = applyPlaylistSort(tracks)
                     syncControllerQueueToActiveTracks(preserveCurrentIfPresent = true)
                     syncPlayerIndices(autoOpenVideo = false)
@@ -892,23 +892,23 @@ class MainActivity : ComponentActivity() {
                     chatRoom = code
                     chatRoomLabel = label
                     chatPeerPublicKey = ""
-                    chatRoomPassphrase = RetroAmpPrefs.getChatRoomPassphrase(this@MainActivity, code)
+                    chatRoomPassphrase = UltraAmpPrefs.getChatRoomPassphrase(this@MainActivity, code)
                     if (!code.startsWith("dm:")) {
-                        RetroAmpPrefs.setChatRoom(this@MainActivity, code)
+                        UltraAmpPrefs.setChatRoom(this@MainActivity, code)
                     }
                     chatLatestId = 0L
                     chatMessages = emptyList()
                 }
         val onCreatePrivateChatRoom: () -> Unit = { createPrivateChatRoom() }
         val onSetChatRoomPassphrase: (String, String) -> Unit = { roomCode, passphrase ->
-                    RetroAmpPrefs.setChatRoomPassphrase(this@MainActivity, roomCode, passphrase)
+                    UltraAmpPrefs.setChatRoomPassphrase(this@MainActivity, roomCode, passphrase)
                     chatRoomPassphrase = passphrase.trim()
                     chatLatestId = 0L
                     chatMessages = emptyList()
                     lifecycleScope.launch { pollChatOnce(fetchDirectory = false) }
                 }
         val onOpenChatDm: (ChatUser) -> Unit = { user ->
-                    val dmRoom = RetroAmpChatClient.dmRoomId(chatClientId, user.clientId)
+                    val dmRoom = UltraAmpChatClient.dmRoomId(chatClientId, user.clientId)
                     chatRoom = dmRoom
                     chatRoomLabel = "@${user.handle}"
                     chatPeerPublicKey = user.publicKey
@@ -925,7 +925,7 @@ class MainActivity : ComponentActivity() {
                     chatMessages = emptyList()
                 }
         val onToggleMuteChatUser: (String) -> Unit = { userId ->
-                    val updated = RetroAmpPrefs.toggleMutedChatUser(this@MainActivity, userId)
+                    val updated = UltraAmpPrefs.toggleMutedChatUser(this@MainActivity, userId)
                     chatMutedUserIds = updated
                     val msg = if (userId in updated) "User muted locally" else "User unmuted"
                     Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
@@ -935,7 +935,7 @@ class MainActivity : ComponentActivity() {
         val onPlaySharedTrackFromChat: (String, String) -> Unit = { title, url -> playSharedTrackFromChat(title, url) }
         val onUpdateChatHandle: (String) -> Unit = { newHandle ->
                     chatHandle = newHandle
-                    RetroAmpPrefs.setChatHandle(this@MainActivity, newHandle)
+                    UltraAmpPrefs.setChatHandle(this@MainActivity, newHandle)
                     lifecycleScope.launch { pollChatOnce(fetchDirectory = true) }
                 }
         val onRefreshChat: () -> Unit = {
@@ -954,7 +954,7 @@ class MainActivity : ComponentActivity() {
             while (visAutoCycle && isPlaying && (showVis || fullscreenVis)) {
                 delay(visCycleSeconds * 1000L)
                 visPresetIndex = (visPresetIndex + 1) % VIS_PRESET_NAMES.size
-                RetroAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
+                UltraAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
             }
         }
 
@@ -973,10 +973,10 @@ class MainActivity : ComponentActivity() {
         }
 
         LaunchedEffect(isActivityStarted, skinId, liveSkinEffect, liveSkinSpeed) {
-            if (!isActivityStarted || skinId != RetroAmpColors.SKIN_LIVE) return@LaunchedEffect
-            var phase = RetroAmpColors.livePhase
-            while (isActivityStarted && skinId == RetroAmpColors.SKIN_LIVE) {
-                RetroAmpColors.applyLiveFrame(liveSkinEffect, phase)
+            if (!isActivityStarted || skinId != UltraAmpColors.SKIN_LIVE) return@LaunchedEffect
+            var phase = UltraAmpColors.livePhase
+            while (isActivityStarted && skinId == UltraAmpColors.SKIN_LIVE) {
+                UltraAmpColors.applyLiveFrame(liveSkinEffect, phase)
                 delay(66L)
                 phase = (phase + 0.0066f * liveSkinSpeed) % 1f
             }
@@ -1026,8 +1026,8 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun RenderRetroAmpScreen() {
-        RetroAmpScreen(
+    private fun RenderUltraAmpScreen() {
+        UltraAmpScreen(
             tracks = tracks,
             currentIndex = currentIndex,
             selectedIndex = selectedIndex,
@@ -1107,9 +1107,9 @@ class MainActivity : ComponentActivity() {
             autoOutputEqEnabled = autoOutputEqEnabled,
             onToggleAutoOutputEq = {
                 autoOutputEqEnabled = !autoOutputEqEnabled
-                RetroAmpPrefs.setAutoOutputEqEnabled(this@MainActivity, autoOutputEqEnabled)
+                UltraAmpPrefs.setAutoOutputEqEnabled(this@MainActivity, autoOutputEqEnabled)
                 if (autoOutputEqEnabled) {
-                    RetroAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels)
+                    UltraAmpPrefs.saveEqStateForRoute(this@MainActivity, activeOutputRoute, eqPresetIndex, eqBandLevels)
                 }
                 Toast.makeText(
                     this@MainActivity,
@@ -1292,11 +1292,11 @@ class MainActivity : ComponentActivity() {
             eqBandLevels = AudioEqController.normalizedLevels.toList()
             eqEnabled = AudioEqController.eqEnabled
             if (c.mediaItemCount == 0 && tracks.isNotEmpty()) {
-                val useSaved = resumeLastTrack || RetroAmpPrefs.getSavedCloseState(this).hasSavedState
-                val lastHash = if (useSaved) RetroAmpPrefs.getLastTrackHash(this) else ""
+                val useSaved = resumeLastTrack || UltraAmpPrefs.getSavedCloseState(this).hasSavedState
+                val lastHash = if (useSaved) UltraAmpPrefs.getLastTrackHash(this) else ""
                 val resumeIdx = tracks.indexOfFirst { it.sha256 == lastHash }.takeIf { it >= 0 } ?: 0
                 val resumePos = if (useSaved && lastHash.isNotEmpty() && !tracks[resumeIdx].isStream) {
-                    RetroAmpPrefs.getLastPositionMs(this)
+                    UltraAmpPrefs.getLastPositionMs(this)
                 } else {
                     0L
                 }
@@ -1341,7 +1341,7 @@ class MainActivity : ComponentActivity() {
         controller?.let { c ->
             val activeHash = c.currentMediaItem?.mediaId
             if (!activeHash.isNullOrBlank()) {
-                RetroAmpPrefs.saveLastPlayback(this, activeHash, c.currentPosition)
+                UltraAmpPrefs.saveLastPlayback(this, activeHash, c.currentPosition)
             }
         }
         stopPreview()
@@ -1357,7 +1357,7 @@ class MainActivity : ComponentActivity() {
         val playingNow = (c?.isPlaying == true) || isPlaying
 
         // Synchronously commit full app & UI state before process termination
-        RetroAmpPrefs.saveFullAppStateSync(
+        UltraAmpPrefs.saveFullAppStateSync(
             context = this,
             trackHash = activeHash,
             positionMs = activePos,
@@ -1404,16 +1404,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleAudioOutputRouteChanged() {
-        val nextRoute = RetroAmpPrefs.detectAudioOutputRoute(this)
+        val nextRoute = UltraAmpPrefs.detectAudioOutputRoute(this)
         if (nextRoute == activeOutputRoute) return
         activeOutputRoute = nextRoute
-        if (autoOutputEqEnabled && RetroAmpPrefs.hasEqProfileForRoute(this, nextRoute)) {
-            val routeBands = RetroAmpPrefs.getEqBandsForRoute(this, nextRoute)
-            val routePreset = RetroAmpPrefs.getEqPresetForRoute(this, nextRoute).coerceIn(0, presetNames.lastIndex)
+        if (autoOutputEqEnabled && UltraAmpPrefs.hasEqProfileForRoute(this, nextRoute)) {
+            val routeBands = UltraAmpPrefs.getEqBandsForRoute(this, nextRoute)
+            val routePreset = UltraAmpPrefs.getEqPresetForRoute(this, nextRoute).coerceIn(0, presetNames.lastIndex)
             AudioEqController.setAllBands(routeBands)
             eqBandLevels = AudioEqController.normalizedLevels.toList()
             eqPresetIndex = routePreset
-            RetroAmpPrefs.saveEqState(this, eqEnabled, eqPresetIndex, eqBandLevels)
+            UltraAmpPrefs.saveEqState(this, eqEnabled, eqPresetIndex, eqBandLevels)
             Toast.makeText(this, "Auto-EQ switched -> ${nextRoute.label}", Toast.LENGTH_SHORT).show()
         }
     }
@@ -1897,7 +1897,7 @@ class MainActivity : ComponentActivity() {
                 }
                 val a = db.getAllTracks()
                 val act = db.getTracksForPlaylist(plId)
-                val b = RetroAmpPrefs.computeOfflineStorageBytes(this@MainActivity)
+                val b = UltraAmpPrefs.computeOfflineStorageBytes(this@MainActivity)
                 Quad(rm, a, act, b)
             }
             allTracks = all
@@ -2025,7 +2025,7 @@ class MainActivity : ComponentActivity() {
 
     private fun ensureChatSessionSync(forceReRegister: Boolean = false, failedToken: String = ""): String {
         synchronized(chatSessionLock) {
-            val kp = chatKeyPair ?: RetroAmpChatCrypto.ensureKeyPair(this).also { freshKp ->
+            val kp = chatKeyPair ?: UltraAmpChatCrypto.ensureKeyPair(this).also { freshKp ->
                 runOnUiThread { chatKeyPair = freshKp }
             }
             val currentToken = chatSessionToken
@@ -2033,7 +2033,7 @@ class MainActivity : ComponentActivity() {
             if (forceReRegister && failedToken.isNotBlank() && currentToken.isNotBlank() && currentToken != failedToken) {
                 return currentToken
             }
-            val token = RetroAmpChatClient.register(
+            val token = UltraAmpChatClient.register(
                 baseUrl = chatServerUrl,
                 clientId = chatClientId,
                 handle = chatHandle,
@@ -2041,7 +2041,7 @@ class MainActivity : ComponentActivity() {
                 existingToken = if (forceReRegister) "" else currentToken
             )
             if (token.isNotBlank()) {
-                RetroAmpPrefs.setChatSessionToken(this, token)
+                UltraAmpPrefs.setChatSessionToken(this, token)
                 runOnUiThread { chatSessionToken = token }
             }
             return token
@@ -2066,9 +2066,9 @@ class MainActivity : ComponentActivity() {
         peerPub: String,
         roomPass: String
     ): ChatMessage {
-        if (!RetroAmpChatCrypto.isEncrypted(msg.text)) {
+        if (!UltraAmpChatCrypto.isEncrypted(msg.text)) {
             if (room.startsWith("dm:") && msg.text.isNotBlank()) {
-                val flagged = RetroAmpChatCrypto.decryptDm(
+                val flagged = UltraAmpChatCrypto.decryptDm(
                     privateKeyB64 = chatKeyPair?.privateKeyB64.orEmpty(),
                     peerPublicKeyB64 = peerPub,
                     dmRoom = room,
@@ -2079,16 +2079,16 @@ class MainActivity : ComponentActivity() {
             return msg
         }
         val plain = when {
-            msg.text.startsWith(RetroAmpChatCrypto.PREFIX_DM) -> {
-                RetroAmpChatCrypto.decryptDm(
+            msg.text.startsWith(UltraAmpChatCrypto.PREFIX_DM) -> {
+                UltraAmpChatCrypto.decryptDm(
                     privateKeyB64 = chatKeyPair?.privateKeyB64.orEmpty(),
                     peerPublicKeyB64 = peerPub,
                     dmRoom = room,
                     rawText = msg.text
                 )
             }
-            msg.text.startsWith(RetroAmpChatCrypto.PREFIX_ROOM) -> {
-                RetroAmpChatCrypto.decryptRoom(room, roomPass, msg.text)
+            msg.text.startsWith(UltraAmpChatCrypto.PREFIX_ROOM) -> {
+                UltraAmpChatCrypto.decryptRoom(room, roomPass, msg.text)
             }
             else -> msg.text
         }
@@ -2100,12 +2100,12 @@ class MainActivity : ComponentActivity() {
             val priv = chatKeyPair?.privateKeyB64.orEmpty()
             val peerPub = chatPeerPublicKey
             if (priv.isNotBlank() && peerPub.isNotBlank()) {
-                return RetroAmpChatCrypto.encryptDm(priv, peerPub, room, plaintext) to true
+                return UltraAmpChatCrypto.encryptDm(priv, peerPub, room, plaintext) to true
             }
             return plaintext to false
         }
         if (!isPublicLoungeRoom(room) && chatRoomPassphrase.isNotBlank()) {
-            return RetroAmpChatCrypto.encryptRoom(room, chatRoomPassphrase, plaintext) to true
+            return UltraAmpChatCrypto.encryptRoom(room, chatRoomPassphrase, plaintext) to true
         }
         return plaintext to false
     }
@@ -2118,12 +2118,12 @@ class MainActivity : ComponentActivity() {
         val np = currentNowPlayingTitle()
         try {
             val batch = withChatSession { token ->
-                RetroAmpChatClient.fetchMessages(baseUrl, room, chatLatestId, cid, token, handle, np)
+                UltraAmpChatClient.fetchMessages(baseUrl, room, chatLatestId, cid, token, handle, np)
             }
             if (batch.room == chatRoom) {
                 if (batch.peerPublicKey.isNotBlank() && batch.peerPublicKey != chatPeerPublicKey) {
                     if (room.startsWith("dm:")) {
-                        val knownKey = RetroAmpPrefs.getKnownPeerPublicKey(this, room)
+                        val knownKey = UltraAmpPrefs.getKnownPeerPublicKey(this, room)
                         if (knownKey.isNotBlank() && knownKey != batch.peerPublicKey) {
                             Toast.makeText(
                                 this,
@@ -2131,7 +2131,7 @@ class MainActivity : ComponentActivity() {
                                 Toast.LENGTH_LONG
                             ).show()
                         }
-                        RetroAmpPrefs.setKnownPeerPublicKey(this, room, batch.peerPublicKey)
+                        UltraAmpPrefs.setKnownPeerPublicKey(this, room, batch.peerPublicKey)
                     }
                     chatPeerPublicKey = batch.peerPublicKey
                 }
@@ -2159,14 +2159,14 @@ class MainActivity : ComponentActivity() {
             }
             chatOnlineUsers = batch.onlineUsers
             if (fetchDirectory) {
-                val roomsBatch = withContext(Dispatchers.IO) { RetroAmpChatClient.fetchRooms(baseUrl) }
-                val rawDms = withChatSession { token -> RetroAmpChatClient.fetchDms(baseUrl, cid, token) }
+                val roomsBatch = withContext(Dispatchers.IO) { UltraAmpChatClient.fetchRooms(baseUrl) }
+                val rawDms = withChatSession { token -> UltraAmpChatClient.fetchDms(baseUrl, cid, token) }
                 val myPriv = chatKeyPair?.privateKeyB64.orEmpty()
                 chatRooms = roomsBatch.rooms
                 chatDmThreads = withContext(Dispatchers.Default) {
                     rawDms.map { dm ->
                         if (dm.lastText.isNotBlank()) {
-                            val preview = RetroAmpChatCrypto.decryptDm(myPriv, dm.peerPublicKey, dm.room, dm.lastText)
+                            val preview = UltraAmpChatCrypto.decryptDm(myPriv, dm.peerPublicKey, dm.room, dm.lastText)
                             dm.copy(lastText = preview)
                         } else {
                             dm
@@ -2186,15 +2186,15 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 val code = withChatSession { token ->
-                    RetroAmpChatClient.createPrivateRoom(chatServerUrl, chatClientId, token, chatHandle)
+                    UltraAmpChatClient.createPrivateRoom(chatServerUrl, chatClientId, token, chatHandle)
                 }
-                val passphrase = RetroAmpChatCrypto.generateRoomPassphrase()
-                RetroAmpPrefs.setChatRoomPassphrase(this@MainActivity, code, passphrase)
+                val passphrase = UltraAmpChatCrypto.generateRoomPassphrase()
+                UltraAmpPrefs.setChatRoomPassphrase(this@MainActivity, code, passphrase)
                 chatRoom = code
                 chatRoomLabel = code
                 chatPeerPublicKey = ""
                 chatRoomPassphrase = passphrase
-                RetroAmpPrefs.setChatRoom(this@MainActivity, code)
+                UltraAmpPrefs.setChatRoom(this@MainActivity, code)
                 chatLatestId = 0L
                 chatMessages = emptyList()
                 Toast.makeText(
@@ -2218,7 +2218,7 @@ class MainActivity : ComponentActivity() {
                     encryptOutgoingText(room, text)
                 }
                 val msg = withChatSession { token ->
-                    RetroAmpChatClient.sendMessage(
+                    UltraAmpChatClient.sendMessage(
                         baseUrl = chatServerUrl,
                         clientId = chatClientId,
                         sessionToken = token,
@@ -2254,7 +2254,7 @@ class MainActivity : ComponentActivity() {
                     encryptOutgoingText(room, plain)
                 }
                 val msg = withChatSession { token ->
-                    RetroAmpChatClient.sendMessage(
+                    UltraAmpChatClient.sendMessage(
                         baseUrl = chatServerUrl,
                         clientId = chatClientId,
                         sessionToken = token,

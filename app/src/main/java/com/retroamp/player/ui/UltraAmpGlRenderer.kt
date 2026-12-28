@@ -16,12 +16,12 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Pure OpenGL ES 2.0 Ping-Pong Framebuffer (FBO) GPU Visualizer Renderer for Retro-Amp.
+ * Pure OpenGL ES 2.0 Ping-Pong Framebuffer (FBO) GPU Visualizer Renderer for Ultra-Amp.
  *
  * Tuned for high-definition crisp geometry, deep black contrast (zero white-out),
  * smooth hypnotic pacing, fine detail, and geometric Kaleidoscope & 12 distinct themes.
  */
-class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer {
+class UltraAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     @Volatile var isPlaying: Boolean = false
     @Volatile var presetIndex: Int = 0
@@ -980,7 +980,7 @@ class RetroAmpGlRenderer(private val context: Context) : GLSurfaceView.Renderer 
     }
 
     companion object {
-        private const val TAG = "RetroAmpGlRenderer"
+        private const val TAG = "UltraAmpGlRenderer"
         @Volatile var latestFps: Int = 60
     }
 }
