@@ -456,14 +456,12 @@ fun UltraAmpScreen(
                     onOpenDm = onOpenChatDm,
                     onOpenDmThread = onOpenChatDmThread,
                     onToggleMuteUser = onToggleMuteChatUser,
-                    onEditHandle = onEditChatHandle,
                     onSendMessage = onSendChatMessage,
                     onShareNowPlaying = onShareNowPlayingToChat,
-                    onDeleteMessage = onDeleteChatMessage,
-                    onBlockUser = onBlockChatUser,
-                    onReportMessage = onReportChatMessage,
-                    onClose = onToggleChat,
-                    modifier = Modifier.fillMaxSize()
+                    onPlaySharedTrack = onPlaySharedTrackFromChat,
+                    onUpdateHandle = onUpdateChatHandle,
+                    onRefresh = onRefreshChat,
+                    onClose = onToggleChat
                 )
             }
         }
