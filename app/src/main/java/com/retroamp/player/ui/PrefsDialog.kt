@@ -470,6 +470,28 @@ fun PrefsDialog(
                     }
                 }
 
+                Text(
+                    text = "PLAYERS",
+                    color = UltraAmpColors.TitleBarGold,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 9.sp
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    FullSkinMode.flagshipSkins.forEach { fullSkin ->
+                        UltraAmpButton(
+                            label = fullSkin.shortLabel,
+                            active = skinId == fullSkin.skinId,
+                            onClick = { onSelectSkin(fullSkin.skinId) },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 8.sp
+                        )
+                    }
+                }
+
                 val totalThemes = ThemeLibraryCatalog.entries.size
                 val totalPacks = ThemeLibraryCatalog.categories.size
                 val libLabel = if (activeLibraryTheme != null) {

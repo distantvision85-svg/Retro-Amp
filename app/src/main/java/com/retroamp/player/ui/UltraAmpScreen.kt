@@ -371,11 +371,92 @@ fun UltraAmpScreen(
         }
     }
 
+    val fullSkinMode = remember(skinId) { FullSkinMode.fromSkinId(skinId) }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .ultraAmpLiveChassisBackground(outer = true)
     ) {
+    if (fullSkinMode != FullSkinMode.NONE) {
+        UltraAmpFullSkinPlayer(
+            mode = fullSkinMode,
+            tracks = tracks,
+            indexedTracks = indexedFilteredTracks,
+            currentIndex = currentIndex,
+            selectedIndex = selectedIndex,
+            activePlaylistName = activePlaylistName,
+            isPlaying = isPlaying,
+            positionMs = displayPositionMs,
+            durationMs = durationMs,
+            shuffleEnabled = shuffleEnabled,
+            repeatOneEnabled = repeatOneEnabled,
+            eqEnabled = eqEnabled,
+            eqPresetName = eqPresetName,
+            eqBandLabels = eqBandLabels,
+            eqBandLevels = eqBandLevels,
+            showChat = showChat,
+            playlistListState = playlistListState,
+            onSelectTrack = onSelectTrack,
+            onPlayTrack = onPlayTrack,
+            onPrev = onPrev,
+            onPlayPause = onPlayPause,
+            onNext = onNext,
+            onSeek = onSeek,
+            onToggleShuffle = onToggleShuffle,
+            onToggleRepeat = onToggleRepeat,
+            onToggleEqEnabled = onToggleEqEnabled,
+            onCycleEqPreset = onCycleEqPreset,
+            onEqBandChange = onEqBandChange,
+            onOpenFullscreenVis = onOpenFullscreenVis,
+            onOpenPrefs = onOpenPrefs,
+            onToggleChat = onToggleChat,
+            onAddFiles = onAddFiles,
+            onOpenDeviceScanner = onOpenDeviceScanner,
+            onOpenUrlDialog = onOpenUrlDialog,
+            onOpenPlaylistDialog = onOpenPlaylistDialog,
+            onCloseApp = onCloseApp
+        )
+        if (showChat) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xAA000000))
+                    .systemBarsPadding()
+                    .padding(10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                UltraAmpChatPanel(
+                    myClientId = chatClientId,
+                    myHandle = chatHandle,
+                    activeRoom = chatRoom,
+                    activeRoomLabel = chatRoomLabel,
+                    activeRoomPassphrase = chatRoomPassphrase,
+                    isE2eeActive = chatE2eeActive,
+                    isOnline = chatOnline,
+                    statusError = chatError,
+                    rooms = chatRooms,
+                    messages = chatMessages,
+                    onlineUsers = chatOnlineUsers,
+                    dmThreads = chatDmThreads,
+                    mutedUserIds = chatMutedUserIds,
+                    canShareNowPlaying = activeTrack != null,
+                    onSelectRoom = onSelectChatRoom,
+                    onCreatePrivateRoom = onCreatePrivateChatRoom,
+                    onSetRoomPassphrase = onSetChatRoomPassphrase,
+                    onOpenDm = onOpenChatDm,
+                    onOpenDmThread = onOpenChatDmThread,
+                    onToggleMuteUser = onToggleMuteChatUser,
+                    onSendMessage = onSendChatMessage,
+                    onShareNowPlaying = onShareNowPlayingToChat,
+                    onPlaySharedTrack = onPlaySharedTrackFromChat,
+                    onUpdateHandle = onUpdateChatHandle,
+                    onRefresh = onRefreshChat,
+                    onClose = onToggleChat
+                )
+            }
+        }
+    } else {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1190,6 +1271,7 @@ fun UltraAmpScreen(
                 }
             }
         }
+    }
     }
 
     // Delete Confirmation Dialog
