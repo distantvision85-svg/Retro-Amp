@@ -3039,6 +3039,1362 @@
           "h": 0.0262
         }
       }
+    },
+    {
+      "slug": "temples-of-the-sun",
+      "name": "Temples of the Sun",
+      "shortLabel": "SUN TEMPLE",
+      "category": "Nature & Zen",
+      "description": "Carved Mayan jade-and-gold temple deck with emerald stone transport medallions, jungle equalizer, and glowing turquoise seek bar.",
+      "version": 1,
+      "minAppVersion": "2.16.0",
+      "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/chassis.webp",
+      "renderMode": "SKIN_1TO1",
+      "palette": {
+        "shellTop": 4279904802,
+        "shellMid": 4279377432,
+        "shellBottom": 4278850576,
+        "borderAccent": 4292128602,
+        "primaryAccent": 4281263782,
+        "secondaryAccent": 4293313127,
+        "screenBg": 4278916882,
+        "textPrimary": 4294306768,
+        "textSecondary": 4287608996,
+        "lightMode": false
+      },
+      "layout": {
+        "lcd": {
+          "x": 0.14,
+          "y": 0.505,
+          "w": 0.72,
+          "h": 0.085
+        },
+        "vis": {
+          "x": 0.06,
+          "y": 0.665,
+          "w": 0.88,
+          "h": 0.085
+        },
+        "seek": {
+          "x": 0.06,
+          "y": 0.605,
+          "w": 0.88,
+          "h": 0.03
+        },
+        "transport": {
+          "x": 0.05,
+          "y": 0.768,
+          "w": 0.9,
+          "h": 0.125
+        },
+        "vuStyle": "NONE",
+        "mascotStyle": "NONE",
+        "fxStyle": "SPARKLES",
+        "visStyle": "BARS",
+        "controlStyle": "STANDARD",
+        "btnShuffle": {
+          "x": 0.055,
+          "y": 0.812,
+          "w": 0.075,
+          "h": 0.036
+        },
+        "btnPrev": {
+          "x": 0.165,
+          "y": 0.785,
+          "w": 0.185,
+          "h": 0.095
+        },
+        "btnPlay": {
+          "x": 0.355,
+          "y": 0.768,
+          "w": 0.29,
+          "h": 0.128
+        },
+        "btnNext": {
+          "x": 0.65,
+          "y": 0.785,
+          "w": 0.185,
+          "h": 0.095
+        },
+        "btnRepeat": {
+          "x": 0.87,
+          "y": 0.812,
+          "w": 0.075,
+          "h": 0.036
+        }
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/btn_shuffle.webp",
+        "btn_shuffle_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/btn_shuffle_pressed.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/btn_prev.webp",
+        "btn_prev_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/btn_prev_pressed.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/btn_play.webp",
+        "btn_play_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/btn_play_pressed.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/btn_next.webp",
+        "btn_next_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/btn_next_pressed.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/btn_repeat.webp",
+        "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/btn_repeat_pressed.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/seek_thumb.webp"
+      }
+    },
+    {
+      "slug": "y2k-copper-feline",
+      "name": "Y2K Copper Feline",
+      "shortLabel": "Y2K COPPER",
+      "category": "Retro Hardware",
+      "description": "Transparent bronze-and-copper Y2K portable MP3 player with backlit ice-blue LCD, 7-band metallic faders, and brushed clickwheel.",
+      "version": 1,
+      "minAppVersion": "2.16.0",
+      "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/chassis.webp",
+      "renderMode": "SKIN_1TO1",
+      "palette": {
+        "shellTop": 4282264864,
+        "shellMid": 4281016086,
+        "shellBottom": 4279898637,
+        "borderAccent": 4291140461,
+        "primaryAccent": 4286240752,
+        "secondaryAccent": 4293114246,
+        "screenBg": 4280833392,
+        "textPrimary": 4294239956,
+        "textSecondary": 4290287736,
+        "lightMode": false
+      },
+      "layout": {
+        "lcd": {
+          "x": 0.08,
+          "y": 0.255,
+          "w": 0.84,
+          "h": 0.125
+        },
+        "vis": {
+          "x": 0.08,
+          "y": 0.13,
+          "w": 0.84,
+          "h": 0.125
+        },
+        "seek": {
+          "x": 0.42,
+          "y": 0.265,
+          "w": 0.48,
+          "h": 0.022
+        },
+        "transport": {
+          "x": 0.14,
+          "y": 0.605,
+          "w": 0.72,
+          "h": 0.305
+        },
+        "eq": {
+          "x": 0.1,
+          "y": 0.435,
+          "w": 0.8,
+          "h": 0.12
+        },
+        "vuStyle": "NONE",
+        "mascotStyle": "NONE",
+        "fxStyle": "NONE",
+        "visStyle": "BARS",
+        "controlStyle": "STANDARD",
+        "btnShuffle": {
+          "x": 0.83,
+          "y": 0.908,
+          "w": 0.115,
+          "h": 0.028
+        },
+        "btnPrev": {
+          "x": 0.215,
+          "y": 0.715,
+          "w": 0.165,
+          "h": 0.09
+        },
+        "btnPlay": {
+          "x": 0.39,
+          "y": 0.708,
+          "w": 0.22,
+          "h": 0.105
+        },
+        "btnNext": {
+          "x": 0.62,
+          "y": 0.715,
+          "w": 0.165,
+          "h": 0.09
+        },
+        "btnRepeat": {
+          "x": 0.83,
+          "y": 0.855,
+          "w": 0.115,
+          "h": 0.028
+        }
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/btn_shuffle.webp",
+        "btn_shuffle_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/btn_shuffle_pressed.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/btn_prev.webp",
+        "btn_prev_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/btn_prev_pressed.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/btn_play.webp",
+        "btn_play_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/btn_play_pressed.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/btn_next.webp",
+        "btn_next_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/btn_next_pressed.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/btn_repeat.webp",
+        "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/btn_repeat_pressed.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/eq_thumb.webp"
+      }
+    },
+    {
+      "slug": "orbital-spire-48",
+      "name": "Orbital Spire 4.8",
+      "shortLabel": "ORBITAL 4.8",
+      "category": "Sci-Fi Cyber",
+      "description": "High-orbit megacity glass audio deck with dual-band ice-cyan-to-violet spectrum, floating seek bar, and illuminated transport rings.",
+      "version": 1,
+      "minAppVersion": "2.16.0",
+      "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/chassis.webp",
+      "renderMode": "SKIN_1TO1",
+      "palette": {
+        "shellTop": 4279444024,
+        "shellMid": 4278982698,
+        "shellBottom": 4278652956,
+        "borderAccent": 4284277247,
+        "primaryAccent": 4284277247,
+        "secondaryAccent": 4289758463,
+        "screenBg": 4278850596,
+        "textPrimary": 4293654271,
+        "textSecondary": 4287277255,
+        "lightMode": false
+      },
+      "layout": {
+        "lcd": {
+          "x": 0.08,
+          "y": 0.495,
+          "w": 0.84,
+          "h": 0.075
+        },
+        "vis": {
+          "x": 0.1,
+          "y": 0.65,
+          "w": 0.8,
+          "h": 0.105
+        },
+        "seek": {
+          "x": 0.16,
+          "y": 0.57,
+          "w": 0.68,
+          "h": 0.024
+        },
+        "transport": {
+          "x": 0.09,
+          "y": 0.79,
+          "w": 0.82,
+          "h": 0.07
+        },
+        "volume": {
+          "x": 0.16,
+          "y": 0.865,
+          "w": 0.68,
+          "h": 0.024
+        },
+        "vuStyle": "NONE",
+        "mascotStyle": "NONE",
+        "fxStyle": "SPARKLES",
+        "visStyle": "BARS",
+        "controlStyle": "STANDARD",
+        "btnShuffle": {
+          "x": 0.115,
+          "y": 0.798,
+          "w": 0.112,
+          "h": 0.052
+        },
+        "btnPrev": {
+          "x": 0.265,
+          "y": 0.798,
+          "w": 0.112,
+          "h": 0.052
+        },
+        "btnPlay": {
+          "x": 0.415,
+          "y": 0.788,
+          "w": 0.17,
+          "h": 0.072
+        },
+        "btnNext": {
+          "x": 0.618,
+          "y": 0.798,
+          "w": 0.112,
+          "h": 0.052
+        },
+        "btnRepeat": {
+          "x": 0.77,
+          "y": 0.798,
+          "w": 0.112,
+          "h": 0.052
+        }
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/btn_shuffle.webp",
+        "btn_shuffle_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/btn_shuffle_pressed.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/btn_prev.webp",
+        "btn_prev_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/btn_prev_pressed.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/btn_play.webp",
+        "btn_play_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/btn_play_pressed.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/btn_next.webp",
+        "btn_next_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/btn_next_pressed.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/btn_repeat.webp",
+        "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/btn_repeat_pressed.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/seek_thumb.webp",
+        "vol_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/vol_thumb.webp"
+      }
+    },
+    {
+      "slug": "neo-tokyo-neural",
+      "name": "Neo-Tokyo Neural",
+      "shortLabel": "NEO-TOKYO",
+      "category": "Sci-Fi Cyber",
+      "description": "Precision sapphire-and-ice-cyan neural audio engine with stereo peak meters, glowing wave interference display, and 5-band neural EQ.",
+      "version": 1,
+      "minAppVersion": "2.16.0",
+      "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/chassis.webp",
+      "renderMode": "SKIN_1TO1",
+      "palette": {
+        "shellTop": 4279245864,
+        "shellMid": 4278850075,
+        "shellBottom": 4278586129,
+        "borderAccent": 4284146431,
+        "primaryAccent": 4284146431,
+        "secondaryAccent": 4288409599,
+        "screenBg": 4278718488,
+        "textPrimary": 4293588991,
+        "textSecondary": 4286489272,
+        "lightMode": false
+      },
+      "layout": {
+        "lcd": {
+          "x": 0.05,
+          "y": 0.18,
+          "w": 0.9,
+          "h": 0.08
+        },
+        "vis": {
+          "x": 0.05,
+          "y": 0.285,
+          "w": 0.9,
+          "h": 0.155
+        },
+        "seek": {
+          "x": 0.06,
+          "y": 0.462,
+          "w": 0.88,
+          "h": 0.024
+        },
+        "transport": {
+          "x": 0.04,
+          "y": 0.525,
+          "w": 0.92,
+          "h": 0.08
+        },
+        "eq": {
+          "x": 0.11,
+          "y": 0.665,
+          "w": 0.8,
+          "h": 0.118
+        },
+        "queue": {
+          "x": 0.05,
+          "y": 0.87,
+          "w": 0.9,
+          "h": 0.11
+        },
+        "vuLeft": {
+          "x": 0.09,
+          "y": 0.102,
+          "w": 0.78,
+          "h": 0.018
+        },
+        "vuRight": {
+          "x": 0.09,
+          "y": 0.13,
+          "w": 0.78,
+          "h": 0.018
+        },
+        "vuStyle": "BARS",
+        "mascotStyle": "NONE",
+        "fxStyle": "NONE",
+        "visStyle": "WAVEFORM",
+        "controlStyle": "STANDARD",
+        "btnShuffle": {
+          "x": 0.145,
+          "y": 0.548,
+          "w": 0.088,
+          "h": 0.044
+        },
+        "btnPrev": {
+          "x": 0.295,
+          "y": 0.548,
+          "w": 0.085,
+          "h": 0.04
+        },
+        "btnPlay": {
+          "x": 0.422,
+          "y": 0.522,
+          "w": 0.156,
+          "h": 0.088
+        },
+        "btnNext": {
+          "x": 0.618,
+          "y": 0.548,
+          "w": 0.085,
+          "h": 0.04
+        },
+        "btnRepeat": {
+          "x": 0.765,
+          "y": 0.548,
+          "w": 0.088,
+          "h": 0.04
+        }
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/btn_shuffle.webp",
+        "btn_shuffle_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/btn_shuffle_pressed.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/btn_prev.webp",
+        "btn_prev_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/btn_prev_pressed.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/btn_play.webp",
+        "btn_play_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/btn_play_pressed.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/btn_next.webp",
+        "btn_next_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/btn_next_pressed.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/btn_repeat.webp",
+        "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/btn_repeat_pressed.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/eq_thumb.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/seek_thumb.webp"
+      }
+    },
+    {
+      "slug": "matrix-crt-terminal",
+      "name": "Matrix CRT Terminal",
+      "shortLabel": "MATRIX CRT",
+      "category": "Sci-Fi Cyber",
+      "description": "Emerald-phosphor CRT oscilloscope terminal with falling digital rain, glowing neon transport buttons, and 5-band rail equalizer.",
+      "version": 1,
+      "minAppVersion": "2.16.0",
+      "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/chassis.webp",
+      "renderMode": "SKIN_1TO1",
+      "palette": {
+        "shellTop": 4278852112,
+        "shellMid": 4278653451,
+        "shellBottom": 4278454790,
+        "borderAccent": 4281991048,
+        "primaryAccent": 4281991048,
+        "secondaryAccent": 4288413630,
+        "screenBg": 4278588683,
+        "textPrimary": 4292476901,
+        "textSecondary": 4285052292,
+        "lightMode": false
+      },
+      "layout": {
+        "lcd": {
+          "x": 0.05,
+          "y": 0.088,
+          "w": 0.9,
+          "h": 0.032
+        },
+        "vis": {
+          "x": 0.08,
+          "y": 0.165,
+          "w": 0.84,
+          "h": 0.305
+        },
+        "seek": {
+          "x": 0.06,
+          "y": 0.514,
+          "w": 0.88,
+          "h": 0.022
+        },
+        "transport": {
+          "x": 0.05,
+          "y": 0.565,
+          "w": 0.9,
+          "h": 0.075
+        },
+        "eq": {
+          "x": 0.11,
+          "y": 0.688,
+          "w": 0.78,
+          "h": 0.095
+        },
+        "queue": {
+          "x": 0.06,
+          "y": 0.838,
+          "w": 0.88,
+          "h": 0.098
+        },
+        "vuLeft": {
+          "x": 0.62,
+          "y": 0.032,
+          "w": 0.29,
+          "h": 0.016
+        },
+        "vuRight": {
+          "x": 0.62,
+          "y": 0.058,
+          "w": 0.29,
+          "h": 0.016
+        },
+        "vuStyle": "BARS",
+        "mascotStyle": "NONE",
+        "fxStyle": "PIXELS",
+        "visStyle": "WAVEFORM",
+        "controlStyle": "STANDARD",
+        "btnShuffle": {
+          "x": 0.05,
+          "y": 0.585,
+          "w": 0.105,
+          "h": 0.048
+        },
+        "btnPrev": {
+          "x": 0.19,
+          "y": 0.585,
+          "w": 0.105,
+          "h": 0.048
+        },
+        "btnPlay": {
+          "x": 0.432,
+          "y": 0.572,
+          "w": 0.136,
+          "h": 0.072
+        },
+        "btnNext": {
+          "x": 0.705,
+          "y": 0.585,
+          "w": 0.105,
+          "h": 0.048
+        },
+        "btnRepeat": {
+          "x": 0.845,
+          "y": 0.585,
+          "w": 0.105,
+          "h": 0.048
+        }
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/btn_shuffle.webp",
+        "btn_shuffle_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/btn_shuffle_pressed.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/btn_prev.webp",
+        "btn_prev_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/btn_prev_pressed.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/btn_play.webp",
+        "btn_play_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/btn_play_pressed.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/btn_next.webp",
+        "btn_next_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/btn_next_pressed.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/btn_repeat.webp",
+        "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/btn_repeat_pressed.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/eq_thumb.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/seek_thumb.webp"
+      }
+    },
+    {
+      "slug": "nebula-observation",
+      "name": "Nebula Observation",
+      "shortLabel": "NEBULA DECK",
+      "category": "Sci-Fi Cyber",
+      "description": "Deep-space brass-and-indigo observatory viewport with spiral galaxy display, golden wave analyzer, and illuminated transport medallions.",
+      "version": 1,
+      "minAppVersion": "2.16.0",
+      "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/chassis.webp",
+      "renderMode": "SKIN_1TO1",
+      "palette": {
+        "shellTop": 4280362560,
+        "shellMid": 4279704368,
+        "shellBottom": 4279111968,
+        "borderAccent": 4293444738,
+        "primaryAccent": 4294297979,
+        "secondaryAccent": 4289240319,
+        "screenBg": 4279046176,
+        "textPrimary": 4294438880,
+        "textSecondary": 4288981191,
+        "lightMode": false
+      },
+      "layout": {
+        "lcd": {
+          "x": 0.12,
+          "y": 0.415,
+          "w": 0.76,
+          "h": 0.082
+        },
+        "vis": {
+          "x": 0.05,
+          "y": 0.535,
+          "w": 0.9,
+          "h": 0.105
+        },
+        "seek": {
+          "x": 0.05,
+          "y": 0.678,
+          "w": 0.9,
+          "h": 0.032
+        },
+        "transport": {
+          "x": 0.05,
+          "y": 0.75,
+          "w": 0.9,
+          "h": 0.115
+        },
+        "volume": {
+          "x": 0.12,
+          "y": 0.905,
+          "w": 0.76,
+          "h": 0.026
+        },
+        "vuStyle": "NONE",
+        "mascotStyle": "NONE",
+        "fxStyle": "SPARKLES",
+        "visStyle": "WAVEFORM",
+        "controlStyle": "STANDARD",
+        "btnShuffle": {
+          "x": 0.068,
+          "y": 0.785,
+          "w": 0.095,
+          "h": 0.048
+        },
+        "btnPrev": {
+          "x": 0.202,
+          "y": 0.775,
+          "w": 0.132,
+          "h": 0.068
+        },
+        "btnPlay": {
+          "x": 0.375,
+          "y": 0.748,
+          "w": 0.25,
+          "h": 0.118
+        },
+        "btnNext": {
+          "x": 0.665,
+          "y": 0.775,
+          "w": 0.132,
+          "h": 0.068
+        },
+        "btnRepeat": {
+          "x": 0.832,
+          "y": 0.785,
+          "w": 0.095,
+          "h": 0.048
+        }
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/btn_shuffle.webp",
+        "btn_shuffle_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/btn_shuffle_pressed.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/btn_prev.webp",
+        "btn_prev_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/btn_prev_pressed.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/btn_play.webp",
+        "btn_play_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/btn_play_pressed.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/btn_next.webp",
+        "btn_next_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/btn_next_pressed.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/btn_repeat.webp",
+        "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/btn_repeat_pressed.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/seek_thumb.webp",
+        "vol_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/vol_thumb.webp"
+      }
+    },
+    {
+      "slug": "prism-dream-holo",
+      "name": "Prism Dream Hologram",
+      "shortLabel": "PRISM DREAM",
+      "category": "Kawaii Pop",
+      "description": "Iridescent pearl-and-pastel cyber-pop deck with rainbow glass trim, dotted spectral wave, and opalescent pill controls.",
+      "version": 1,
+      "minAppVersion": "2.16.0",
+      "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/chassis.webp",
+      "renderMode": "SKIN_1TO1",
+      "palette": {
+        "shellTop": 4294113023,
+        "shellMid": 4293587194,
+        "shellBottom": 4293061623,
+        "borderAccent": 4288333311,
+        "primaryAccent": 4285376767,
+        "secondaryAccent": 4293240053,
+        "screenBg": 4294967295,
+        "textPrimary": 4280231744,
+        "textSecondary": 4285036697,
+        "lightMode": true
+      },
+      "layout": {
+        "lcd": {
+          "x": 0.14,
+          "y": 0.33,
+          "w": 0.72,
+          "h": 0.095
+        },
+        "vis": {
+          "x": 0.04,
+          "y": 0.52,
+          "w": 0.92,
+          "h": 0.1
+        },
+        "seek": {
+          "x": 0.08,
+          "y": 0.436,
+          "w": 0.84,
+          "h": 0.028
+        },
+        "transport": {
+          "x": 0.04,
+          "y": 0.658,
+          "w": 0.92,
+          "h": 0.082
+        },
+        "queue": {
+          "x": 0.04,
+          "y": 0.805,
+          "w": 0.92,
+          "h": 0.132
+        },
+        "vuStyle": "NONE",
+        "mascotStyle": "NONE",
+        "fxStyle": "SPARKLES",
+        "visStyle": "BARS",
+        "controlStyle": "STANDARD",
+        "btnShuffle": {
+          "x": 0.065,
+          "y": 0.672,
+          "w": 0.112,
+          "h": 0.056
+        },
+        "btnPrev": {
+          "x": 0.205,
+          "y": 0.672,
+          "w": 0.112,
+          "h": 0.056
+        },
+        "btnPlay": {
+          "x": 0.352,
+          "y": 0.665,
+          "w": 0.292,
+          "h": 0.07
+        },
+        "btnNext": {
+          "x": 0.675,
+          "y": 0.672,
+          "w": 0.112,
+          "h": 0.056
+        },
+        "btnRepeat": {
+          "x": 0.812,
+          "y": 0.672,
+          "w": 0.112,
+          "h": 0.056
+        }
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/btn_shuffle.webp",
+        "btn_shuffle_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/btn_shuffle_pressed.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/btn_prev.webp",
+        "btn_prev_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/btn_prev_pressed.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/btn_play.webp",
+        "btn_play_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/btn_play_pressed.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/btn_next.webp",
+        "btn_next_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/btn_next_pressed.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/btn_repeat.webp",
+        "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/btn_repeat_pressed.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/seek_thumb.webp"
+      }
+    },
+    {
+      "slug": "ca01-tactical-rack",
+      "name": "CA-01 Tactical Rack",
+      "shortLabel": "CA-01 RACK",
+      "category": "Pro Studio",
+      "description": "Brushed-steel studio DSP hardware rack with dual LED peak bars, 4096-pt green harmonic analyzer, amber Play trigger, and knurled EQ knobs.",
+      "version": 1,
+      "minAppVersion": "2.16.0",
+      "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/chassis.webp",
+      "renderMode": "SKIN_1TO1",
+      "palette": {
+        "shellTop": 4281547070,
+        "shellMid": 4280625710,
+        "shellBottom": 4279835936,
+        "borderAccent": 4283232906,
+        "primaryAccent": 4294946882,
+        "secondaryAccent": 4283232906,
+        "screenBg": 4278983186,
+        "textPrimary": 4293522156,
+        "textSecondary": 4287603608,
+        "lightMode": false
+      },
+      "layout": {
+        "lcd": {
+          "x": 0.43,
+          "y": 0.038,
+          "w": 0.49,
+          "h": 0.088
+        },
+        "vis": {
+          "x": 0.07,
+          "y": 0.258,
+          "w": 0.86,
+          "h": 0.195
+        },
+        "transport": {
+          "x": 0.05,
+          "y": 0.505,
+          "w": 0.72,
+          "h": 0.076
+        },
+        "eq": {
+          "x": 0.14,
+          "y": 0.64,
+          "w": 0.72,
+          "h": 0.108
+        },
+        "queue": {
+          "x": 0.04,
+          "y": 0.825,
+          "w": 0.92,
+          "h": 0.12
+        },
+        "vuLeft": {
+          "x": 0.15,
+          "y": 0.152,
+          "w": 0.75,
+          "h": 0.018
+        },
+        "vuRight": {
+          "x": 0.15,
+          "y": 0.192,
+          "w": 0.75,
+          "h": 0.018
+        },
+        "vuStyle": "BARS",
+        "mascotStyle": "NONE",
+        "fxStyle": "NONE",
+        "visStyle": "WAVEFORM",
+        "controlStyle": "STANDARD",
+        "btnShuffle": {
+          "x": 0.665,
+          "y": 0.562,
+          "w": 0.095,
+          "h": 0.022
+        },
+        "btnPrev": {
+          "x": 0.068,
+          "y": 0.512,
+          "w": 0.095,
+          "h": 0.048
+        },
+        "btnPlay": {
+          "x": 0.282,
+          "y": 0.51,
+          "w": 0.172,
+          "h": 0.052
+        },
+        "btnNext": {
+          "x": 0.672,
+          "y": 0.512,
+          "w": 0.095,
+          "h": 0.048
+        },
+        "btnRepeat": {
+          "x": 0.565,
+          "y": 0.562,
+          "w": 0.085,
+          "h": 0.022
+        }
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/btn_shuffle.webp",
+        "btn_shuffle_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/btn_shuffle_pressed.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/btn_prev.webp",
+        "btn_prev_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/btn_prev_pressed.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/btn_play.webp",
+        "btn_play_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/btn_play_pressed.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/btn_next.webp",
+        "btn_next_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/btn_next_pressed.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/btn_repeat.webp",
+        "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/btn_repeat_pressed.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/eq_thumb.webp"
+      }
+    },
+    {
+      "slug": "mecha-foundry-mk4",
+      "name": "Mecha Foundry MK-IV",
+      "shortLabel": "MECHA MK-IV",
+      "category": "Sci-Fi Cyber",
+      "description": "Volcanic obsidian-and-magma mecha cockpit player with 3D molten terrain spectrum, glowing Play/Ignite trigger, and tactical EQ faders.",
+      "version": 1,
+      "minAppVersion": "2.16.0",
+      "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/chassis.webp",
+      "renderMode": "SKIN_1TO1",
+      "palette": {
+        "shellTop": 4280821542,
+        "shellMid": 4280097819,
+        "shellBottom": 4279374353,
+        "borderAccent": 4294937650,
+        "primaryAccent": 4294937650,
+        "secondaryAccent": 4294951012,
+        "screenBg": 4279767307,
+        "textPrimary": 4294963423,
+        "textSecondary": 4290288254,
+        "lightMode": false
+      },
+      "layout": {
+        "lcd": {
+          "x": 0.14,
+          "y": 0.228,
+          "w": 0.72,
+          "h": 0.048
+        },
+        "vis": {
+          "x": 0.1,
+          "y": 0.278,
+          "w": 0.8,
+          "h": 0.155
+        },
+        "seek": {
+          "x": 0.2,
+          "y": 0.446,
+          "w": 0.6,
+          "h": 0.024
+        },
+        "transport": {
+          "x": 0.08,
+          "y": 0.52,
+          "w": 0.84,
+          "h": 0.072
+        },
+        "eq": {
+          "x": 0.12,
+          "y": 0.652,
+          "w": 0.76,
+          "h": 0.096
+        },
+        "queue": {
+          "x": 0.08,
+          "y": 0.832,
+          "w": 0.84,
+          "h": 0.142
+        },
+        "vuLeft": {
+          "x": 0.1,
+          "y": 0.122,
+          "w": 0.36,
+          "h": 0.016
+        },
+        "vuRight": {
+          "x": 0.1,
+          "y": 0.15,
+          "w": 0.36,
+          "h": 0.016
+        },
+        "vuStyle": "BARS",
+        "mascotStyle": "NONE",
+        "fxStyle": "PIXELS",
+        "visStyle": "WAVEFORM",
+        "controlStyle": "STANDARD",
+        "btnShuffle": {
+          "x": 0.095,
+          "y": 0.53,
+          "w": 0.106,
+          "h": 0.056
+        },
+        "btnPrev": {
+          "x": 0.22,
+          "y": 0.53,
+          "w": 0.106,
+          "h": 0.056
+        },
+        "btnPlay": {
+          "x": 0.345,
+          "y": 0.522,
+          "w": 0.192,
+          "h": 0.068
+        },
+        "btnNext": {
+          "x": 0.678,
+          "y": 0.53,
+          "w": 0.106,
+          "h": 0.056
+        },
+        "btnRepeat": {
+          "x": 0.8,
+          "y": 0.53,
+          "w": 0.106,
+          "h": 0.056
+        }
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/btn_shuffle.webp",
+        "btn_shuffle_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/btn_shuffle_pressed.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/btn_prev.webp",
+        "btn_prev_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/btn_prev_pressed.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/btn_play.webp",
+        "btn_play_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/btn_play_pressed.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/btn_next.webp",
+        "btn_next_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/btn_next_pressed.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/btn_repeat.webp",
+        "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/btn_repeat_pressed.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/eq_thumb.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/seek_thumb.webp"
+      }
+    },
+    {
+      "slug": "night-ops-radar-nvg",
+      "name": "Night-Ops Radar NVG",
+      "shortLabel": "NIGHT-OPS",
+      "category": "Sci-Fi Cyber",
+      "description": "Carbon-fiber crimson night-vision deck with circular radial audio radar, backlit red tactical keys, and precision 5-band equalizer.",
+      "version": 1,
+      "minAppVersion": "2.16.0",
+      "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/chassis.webp",
+      "renderMode": "SKIN_1TO1",
+      "palette": {
+        "shellTop": 4280490010,
+        "shellMid": 4279701522,
+        "shellBottom": 4279110155,
+        "borderAccent": 4294916923,
+        "primaryAccent": 4294916923,
+        "secondaryAccent": 4294935925,
+        "screenBg": 4279568650,
+        "textPrimary": 4294961898,
+        "textSecondary": 4290280058,
+        "lightMode": false
+      },
+      "layout": {
+        "lcd": {
+          "x": 0.14,
+          "y": 0.132,
+          "w": 0.72,
+          "h": 0.068
+        },
+        "vis": {
+          "x": 0.22,
+          "y": 0.24,
+          "w": 0.56,
+          "h": 0.3
+        },
+        "seek": {
+          "x": 0.16,
+          "y": 0.198,
+          "w": 0.68,
+          "h": 0.02
+        },
+        "transport": {
+          "x": 0.13,
+          "y": 0.56,
+          "w": 0.74,
+          "h": 0.11
+        },
+        "eq": {
+          "x": 0.18,
+          "y": 0.72,
+          "w": 0.64,
+          "h": 0.095
+        },
+        "queue": {
+          "x": 0.13,
+          "y": 0.87,
+          "w": 0.74,
+          "h": 0.096
+        },
+        "vuLeft": {
+          "x": 0.15,
+          "y": 0.075,
+          "w": 0.7,
+          "h": 0.014
+        },
+        "vuRight": {
+          "x": 0.15,
+          "y": 0.1,
+          "w": 0.7,
+          "h": 0.014
+        },
+        "vuStyle": "BARS",
+        "mascotStyle": "NONE",
+        "fxStyle": "PIXELS",
+        "visStyle": "WAVEFORM",
+        "controlStyle": "STANDARD",
+        "btnShuffle": {
+          "x": 0.15,
+          "y": 0.642,
+          "w": 0.165,
+          "h": 0.028
+        },
+        "btnPrev": {
+          "x": 0.15,
+          "y": 0.572,
+          "w": 0.118,
+          "h": 0.05
+        },
+        "btnPlay": {
+          "x": 0.432,
+          "y": 0.562,
+          "w": 0.136,
+          "h": 0.068
+        },
+        "btnNext": {
+          "x": 0.73,
+          "y": 0.572,
+          "w": 0.118,
+          "h": 0.05
+        },
+        "btnRepeat": {
+          "x": 0.328,
+          "y": 0.642,
+          "w": 0.165,
+          "h": 0.028
+        }
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/btn_shuffle.webp",
+        "btn_shuffle_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/btn_shuffle_pressed.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/btn_prev.webp",
+        "btn_prev_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/btn_prev_pressed.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/btn_play.webp",
+        "btn_play_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/btn_play_pressed.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/btn_next.webp",
+        "btn_next_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/btn_next_pressed.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/btn_repeat.webp",
+        "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/btn_repeat_pressed.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/eq_thumb.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/seek_thumb.webp"
+      }
+    },
+    {
+      "slug": "ultra-amp-64k-sid",
+      "name": "Ultra-Amp 64K SID",
+      "shortLabel": "64K SID",
+      "category": "Retro Computer",
+      "description": "Classic beige 8-bit 64K CRT audio terminal with SID 6581 spectrum & waveform scope, mechanical tape keys, and 5-band retro faders.",
+      "version": 1,
+      "minAppVersion": "2.16.0",
+      "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/chassis.webp",
+      "renderMode": "SKIN_1TO1",
+      "palette": {
+        "shellTop": 4292464824,
+        "shellMid": 4291280550,
+        "shellBottom": 4289767054,
+        "borderAccent": 4285236704,
+        "primaryAccent": 4286555135,
+        "secondaryAccent": 4293316730,
+        "screenBg": 4280824970,
+        "textPrimary": 4281018400,
+        "textSecondary": 4284109896,
+        "lightMode": true
+      },
+      "layout": {
+        "lcd": {
+          "x": 0.12,
+          "y": 0.195,
+          "w": 0.76,
+          "h": 0.068
+        },
+        "vis": {
+          "x": 0.12,
+          "y": 0.315,
+          "w": 0.76,
+          "h": 0.18
+        },
+        "transport": {
+          "x": 0.07,
+          "y": 0.572,
+          "w": 0.86,
+          "h": 0.062
+        },
+        "eq": {
+          "x": 0.14,
+          "y": 0.665,
+          "w": 0.72,
+          "h": 0.088
+        },
+        "queue": {
+          "x": 0.08,
+          "y": 0.835,
+          "w": 0.84,
+          "h": 0.128
+        },
+        "vuLeft": {
+          "x": 0.18,
+          "y": 0.27,
+          "w": 0.56,
+          "h": 0.014
+        },
+        "vuRight": {
+          "x": 0.18,
+          "y": 0.286,
+          "w": 0.56,
+          "h": 0.014
+        },
+        "vuStyle": "BARS",
+        "mascotStyle": "NONE",
+        "fxStyle": "PIXELS",
+        "visStyle": "BARS",
+        "controlStyle": "STANDARD",
+        "btnShuffle": {
+          "x": 0.185,
+          "y": 0.575,
+          "w": 0.102,
+          "h": 0.054
+        },
+        "btnPrev": {
+          "x": 0.08,
+          "y": 0.575,
+          "w": 0.102,
+          "h": 0.054
+        },
+        "btnPlay": {
+          "x": 0.29,
+          "y": 0.575,
+          "w": 0.102,
+          "h": 0.054
+        },
+        "btnNext": {
+          "x": 0.71,
+          "y": 0.575,
+          "w": 0.102,
+          "h": 0.054
+        },
+        "btnRepeat": {
+          "x": 0.815,
+          "y": 0.575,
+          "w": 0.102,
+          "h": 0.054
+        }
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/btn_shuffle.webp",
+        "btn_shuffle_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/btn_shuffle_pressed.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/btn_prev.webp",
+        "btn_prev_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/btn_prev_pressed.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/btn_play.webp",
+        "btn_play_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/btn_play_pressed.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/btn_next.webp",
+        "btn_next_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/btn_next_pressed.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/btn_repeat.webp",
+        "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/btn_repeat_pressed.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/eq_thumb.webp"
+      }
+    },
+    {
+      "slug": "mojave-amber-radio",
+      "name": "Mojave Amber Radio",
+      "shortLabel": "MOJAVE FI",
+      "category": "Retro Hardware",
+      "description": "Weathered wasteland brass-and-amber CRT broadcast deck with vertical amber VU towers, glowing Play key, rotary dials, and 5-band EQ.",
+      "version": 1,
+      "minAppVersion": "2.16.0",
+      "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/chassis.webp",
+      "renderMode": "SKIN_1TO1",
+      "palette": {
+        "shellTop": 4282530348,
+        "shellMid": 4281412384,
+        "shellBottom": 4280228628,
+        "borderAccent": 4294947392,
+        "primaryAccent": 4294947392,
+        "secondaryAccent": 4294956160,
+        "screenBg": 4280161288,
+        "textPrimary": 4294962114,
+        "textSecondary": 4290289266,
+        "lightMode": false
+      },
+      "layout": {
+        "lcd": {
+          "x": 0.26,
+          "y": 0.095,
+          "w": 0.48,
+          "h": 0.076
+        },
+        "vis": {
+          "x": 0.12,
+          "y": 0.285,
+          "w": 0.76,
+          "h": 0.21
+        },
+        "transport": {
+          "x": 0.06,
+          "y": 0.63,
+          "w": 0.36,
+          "h": 0.075
+        },
+        "eq": {
+          "x": 0.49,
+          "y": 0.642,
+          "w": 0.44,
+          "h": 0.122
+        },
+        "queue": {
+          "x": 0.06,
+          "y": 0.84,
+          "w": 0.88,
+          "h": 0.098
+        },
+        "vuLeft": {
+          "x": 0.08,
+          "y": 0.062,
+          "w": 0.12,
+          "h": 0.115
+        },
+        "vuRight": {
+          "x": 0.8,
+          "y": 0.062,
+          "w": 0.12,
+          "h": 0.115
+        },
+        "vuStyle": "BARS",
+        "mascotStyle": "NONE",
+        "fxStyle": "NONE",
+        "visStyle": "BARS",
+        "controlStyle": "STANDARD",
+        "btnShuffle": {
+          "x": 0.065,
+          "y": 0.968,
+          "w": 0.16,
+          "h": 0.026
+        },
+        "btnPrev": {
+          "x": 0.16,
+          "y": 0.632,
+          "w": 0.086,
+          "h": 0.036
+        },
+        "btnPlay": {
+          "x": 0.252,
+          "y": 0.632,
+          "w": 0.152,
+          "h": 0.036
+        },
+        "btnNext": {
+          "x": 0.16,
+          "y": 0.67,
+          "w": 0.112,
+          "h": 0.036
+        },
+        "btnRepeat": {
+          "x": 0.31,
+          "y": 0.968,
+          "w": 0.145,
+          "h": 0.026
+        }
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/btn_shuffle.webp",
+        "btn_shuffle_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/btn_shuffle_pressed.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/btn_prev.webp",
+        "btn_prev_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/btn_prev_pressed.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/btn_play.webp",
+        "btn_play_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/btn_play_pressed.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/btn_next.webp",
+        "btn_next_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/btn_next_pressed.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/btn_repeat.webp",
+        "btn_repeat_pressed": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/btn_repeat_pressed.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/eq_thumb.webp"
+      }
     }
   ]
 }
