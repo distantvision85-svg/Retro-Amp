@@ -3,6 +3,157 @@
   "updatedAt": "2026-12-28T10:30:00Z",
   "packs": [
     {
+      "slug": "bow-kitty-blueprint",
+      "name": "Bow Kitty Blueprint",
+      "shortLabel": "KITTY V1",
+      "category": "BLUEPRINT VECTOR",
+      "version": 1,
+      "author": "Ultra-Amp Blueprint Studio",
+      "description": "Zero-image native Compose vector kawaii deck with kitty-ear bow crest, live heart LED meters, CRT dual-wave visualizer, bow-crowned Play button, heart seekbar, bow volume slider, and 5-band paw-pad EQ faders.",
+      "archetype": "BLUEPRINT_V1",
+      "palette": {
+        "shellTop": "#FFFFF2F7",
+        "shellMid": "#FFFFDCEB",
+        "shellBottom": "#FFF9C2DA",
+        "borderAccent": "#FFE868A2",
+        "primaryAccent": "#FFFF2E88",
+        "secondaryAccent": "#FFFF78B4",
+        "screenBg": "#FF241020",
+        "textPrimary": "#FF4A1834",
+        "textSecondary": "#FF8C466B",
+        "lightMode": true
+      },
+      "assets": {},
+      "blueprint": {
+        "surfaceFinish": "GLOSSY_ACRYLIC",
+        "cornerRadiusDp": 26,
+        "bevelDepth": 0.85,
+        "topAccent": "KITTY_EARS_BOW",
+        "ledStripCount": 8,
+        "ledStyle": "HEARTS",
+        "screenStyle": "CRT_GLASS",
+        "visStyle": "DUAL_WAVE",
+        "buttonMaterial": "KAWAII_GLOSS",
+        "playBadge": "BOW",
+        "seekThumb": "HEART",
+        "volThumb": "BOW",
+        "eqThumb": "PAW",
+        "sections": [
+          {
+            "type": "HEADER_CREST",
+            "title": "ULTRA-AMP"
+          },
+          {
+            "type": "SCREEN",
+            "weight": 1.35,
+            "showInlineSeek": true,
+            "showFavButton": true
+          },
+          {
+            "type": "TRANSPORT",
+            "buttons": [
+              "SHUFFLE",
+              "PREV",
+              "PLAY",
+              "NEXT",
+              "REPEAT"
+            ]
+          },
+          {
+            "type": "VOLUME_BAR"
+          },
+          {
+            "type": "EQ_BANK",
+            "title": "MEOW-EQ \u2022 5-BAND",
+            "bandCount": 5
+          },
+          {
+            "type": "QUEUE",
+            "title": "QUEUE",
+            "weight": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "slug": "studio-rack-mk1-blueprint",
+      "name": "Studio Rack MK1 Blueprint",
+      "shortLabel": "RACK MK1",
+      "category": "BLUEPRINT VECTOR",
+      "version": 1,
+      "author": "Ultra-Amp Blueprint Studio",
+      "description": "Zero-image brushed-aluminum pro-audio rack deck with rack-mount ears, live stereo analog VU meters, OLED spectrum display, 6-button tactile aluminum transport, studio volume fader, and 10-band mastering EQ.",
+      "archetype": "BLUEPRINT_V1",
+      "palette": {
+        "shellTop": "#FF262A32",
+        "shellMid": "#FF1B1E25",
+        "shellBottom": "#FF111318",
+        "borderAccent": "#FF4A5364",
+        "primaryAccent": "#FF00E5FF",
+        "secondaryAccent": "#FFFFB300",
+        "screenBg": "#FF080C12",
+        "textPrimary": "#FFEAF2FF",
+        "textSecondary": "#FF8C9BB0",
+        "lightMode": false
+      },
+      "assets": {},
+      "blueprint": {
+        "surfaceFinish": "BRUSHED_METAL",
+        "cornerRadiusDp": 12,
+        "bevelDepth": 0.9,
+        "topAccent": "RACK_EARS",
+        "ledStripCount": 10,
+        "ledStyle": "BARS",
+        "screenStyle": "STUDIO_GLASS",
+        "visStyle": "BARS",
+        "buttonMaterial": "BRUSHED_ALUM",
+        "playBadge": "HALO",
+        "seekThumb": "DIAMOND",
+        "volThumb": "KNOB",
+        "eqThumb": "FADER_CAP",
+        "sections": [
+          {
+            "type": "HEADER_CREST",
+            "title": "STUDIO RACK MK1"
+          },
+          {
+            "type": "DUAL_VU",
+            "title": "STEREO VU"
+          },
+          {
+            "type": "SCREEN",
+            "weight": 1.15,
+            "showInlineSeek": true,
+            "showFavButton": true
+          },
+          {
+            "type": "TRANSPORT",
+            "buttons": [
+              "SHUFFLE",
+              "PREV",
+              "PLAY",
+              "STOP",
+              "NEXT",
+              "REPEAT"
+            ]
+          },
+          {
+            "type": "VOLUME_BAR"
+          },
+          {
+            "type": "EQ_BANK",
+            "title": "MASTERING 10-BAND EQ",
+            "bandCount": 10
+          },
+          {
+            "type": "QUEUE",
+            "title": "RACK QUEUE",
+            "weight": 0.9
+          }
+        ]
+      }
+    },
+    {
       "slug": "classic-bow-kitty-hd",
       "name": "Classic Bow-Kitty 1:1 HD",
       "shortLabel": "BOW 1:1",
@@ -1593,8 +1744,8 @@
     },
     {
       "slug": "espresso-cafe-lofi",
-      "name": "Espresso Café Lo-Fi",
-      "shortLabel": "CAFÉ LO-FI",
+      "name": "Espresso Caf\u00e9 Lo-Fi",
+      "shortLabel": "CAF\u00c9 LO-FI",
       "category": "Cozy Analog",
       "version": 1,
       "minAppVersion": "2.16.0",

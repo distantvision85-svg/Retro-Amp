@@ -74,6 +74,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.retroamp.player.data.CustomDeckLayoutConfig
 import com.retroamp.player.data.CustomSpriteProfile
 import com.retroamp.player.data.CustomSpriteStore
+import com.retroamp.player.data.DeckBlueprintSpec
 import com.retroamp.player.data.DeckElementSlot
 import com.retroamp.player.data.RemoteSkinLayout
 import com.retroamp.player.data.SkinRect
@@ -253,9 +254,60 @@ fun RemotePlayerDeckPlayer(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // 1:1 HD SKIN BACKDROP + INTERACTIVE & ANIMATED OVERLAY MODE
+        // BLUEPRINT_V1 NATIVE DECLARATIVE VECTOR DECK ENGINE (ZERO RASTER CUTTING)
         val loadedChassis = chassisBmp
-        if (spec.archetype == "SKIN_1TO1" && loadedChassis != null) {
+        if (spec.archetype == "BLUEPRINT_V1") {
+            BlueprintV1PlayerDeck(
+                pack = pack,
+                blueprint = spec.blueprint ?: DeckBlueprintSpec(),
+                activeTrack = activeTrack,
+                indexedTracks = indexedTracks,
+                currentIndex = currentIndex,
+                selectedIndex = selectedIndex,
+                isPlaying = isPlaying,
+                positionMs = positionMs,
+                durationMs = durationMs,
+                progress = progress,
+                shuffleEnabled = shuffleEnabled,
+                repeatOneEnabled = repeatOneEnabled,
+                volume = volume,
+                eqEnabled = eqEnabled,
+                eqBandLevels = eqBandLevels,
+                liveBands = liveBands,
+                vuLeft = vuLeft,
+                vuRight = vuRight,
+                animPhase = animPhase,
+                activeLyric = if (showLyricsOverlay) activeLyric else null,
+                readyUpdateTag = readyUpdateTag,
+                showToolsDock = showToolsDock,
+                showChat = showChat,
+                playlistListState = playlistListState,
+                onToggleToolsDock = { showToolsDock = !showToolsDock },
+                onInstallReadyUpdate = onInstallReadyUpdate,
+                onSelectTrack = onSelectTrack,
+                onPlayTrack = onPlayTrack,
+                onToggleFavorite = onToggleFavorite,
+                onPrev = onPrev,
+                onPlayPause = onPlayPause,
+                onStop = onStop,
+                onNext = onNext,
+                onSeek = onSeek,
+                onVolumeChange = onVolumeChange,
+                onToggleMute = onToggleMute,
+                onToggleShuffle = onToggleShuffle,
+                onToggleRepeat = onToggleRepeat,
+                onToggleEqEnabled = onToggleEqEnabled,
+                onEqBandChange = onEqBandChange,
+                onOpenFullscreenVis = onOpenFullscreenVis,
+                onOpenPrefs = onOpenPrefs,
+                onToggleChat = onToggleChat,
+                onAddFiles = onAddFiles,
+                onOpenDeviceScanner = onOpenDeviceScanner,
+                onOpenUrlDialog = onOpenUrlDialog,
+                onOpenPlaylistDialog = onOpenPlaylistDialog,
+                onCloseApp = onCloseApp
+            )
+        } else if (spec.archetype == "SKIN_1TO1" && loadedChassis != null) {
             Skin1to1PlayerDeck(
                 pack = pack,
                 chassisBmp = loadedChassis,

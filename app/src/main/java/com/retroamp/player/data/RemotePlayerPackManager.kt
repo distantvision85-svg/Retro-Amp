@@ -233,7 +233,8 @@ data class RemotePlayerPackSpec(
     val archetype: String,
     val palette: RemotePackPalette,
     val assets: Map<String, String>,
-    val layout: RemoteSkinLayout? = null
+    val layout: RemoteSkinLayout? = null,
+    val blueprint: DeckBlueprintSpec? = null
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("slug", slug)
@@ -249,6 +250,7 @@ data class RemotePlayerPackSpec(
         assets.forEach { (k, v) -> assetsObj.put(k, v) }
         put("assets", assetsObj)
         layout?.let { put("layout", it.toJson()) }
+        blueprint?.let { put("blueprint", it.toJson()) }
     }
 
     companion object {
@@ -278,6 +280,7 @@ data class RemotePlayerPackSpec(
                 }
             }
             val layout = RemoteSkinLayout.fromJson(obj.optJSONObject("layout"))
+            val blueprint = DeckBlueprintSpec.fromJson(obj.optJSONObject("blueprint"))
             return RemotePlayerPackSpec(
                 slug = slug,
                 name = name,
@@ -289,7 +292,8 @@ data class RemotePlayerPackSpec(
                 archetype = archetype,
                 palette = palette,
                 assets = assetsMap,
-                layout = layout
+                layout = layout,
+                blueprint = blueprint
             )
         }
     }
