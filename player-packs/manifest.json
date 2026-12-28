@@ -7,8 +7,8 @@
       "name": "Classic Bow-Kitty 1:1 HD",
       "shortLabel": "BOW 1:1",
       "category": "1:1 HD DECK",
-      "version": 3,
-      "minAppVersion": "2.11.0",
+      "version": 4,
+      "minAppVersion": "2.15.0",
       "featured": true,
       "assetSizeKb": 55,
       "tags": [
@@ -35,7 +35,15 @@
         "lightMode": true
       },
       "assets": {
-        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/chassis.webp"
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/btn_shuffle.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/btn_prev.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/btn_play.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/btn_next.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/btn_repeat.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/eq_thumb.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/seek_thumb.webp",
+        "vol_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/vol_thumb.webp"
       },
       "layout": {
         "lcd": {
@@ -98,8 +106,8 @@
       "name": "Kawaii OS Ultra-Amp 1:1",
       "shortLabel": "KAWAII OS",
       "category": "1:1 HD DECK",
-      "version": 3,
-      "minAppVersion": "2.11.0",
+      "version": 4,
+      "minAppVersion": "2.15.0",
       "featured": true,
       "assetSizeKb": 73,
       "tags": [
@@ -125,7 +133,14 @@
         "lightMode": false
       },
       "assets": {
-        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/kawaii-os-cyber/chassis.webp"
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/kawaii-os-cyber/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/kawaii-os-cyber/btn_shuffle.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/kawaii-os-cyber/btn_prev.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/kawaii-os-cyber/btn_play.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/kawaii-os-cyber/btn_next.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/kawaii-os-cyber/btn_repeat.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/kawaii-os-cyber/eq_thumb.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/kawaii-os-cyber/seek_thumb.webp"
       },
       "layout": {
         "lcd": {
@@ -194,8 +209,8 @@
       "name": "Pink Circuit 2003 1:1",
       "shortLabel": "CIRCUIT 03",
       "category": "1:1 HD DECK",
-      "version": 3,
-      "minAppVersion": "2.11.0",
+      "version": 4,
+      "minAppVersion": "2.15.0",
       "featured": true,
       "assetSizeKb": 81,
       "tags": [
@@ -222,7 +237,14 @@
         "lightMode": true
       },
       "assets": {
-        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pink-circuit-2003/chassis.webp"
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pink-circuit-2003/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pink-circuit-2003/btn_shuffle.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pink-circuit-2003/btn_prev.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pink-circuit-2003/btn_play.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pink-circuit-2003/btn_next.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pink-circuit-2003/btn_repeat.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pink-circuit-2003/eq_thumb.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pink-circuit-2003/seek_thumb.webp"
       },
       "layout": {
         "lcd": {
@@ -291,8 +313,8 @@
       "name": "Strawberry Milkway Lo-Fi 1:1",
       "shortLabel": "MILKWAY",
       "category": "1:1 HD DECK",
-      "version": 3,
-      "minAppVersion": "2.11.0",
+      "version": 4,
+      "minAppVersion": "2.15.0",
       "featured": true,
       "assetSizeKb": 64,
       "tags": [
@@ -319,7 +341,15 @@
         "lightMode": true
       },
       "assets": {
-        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-milkway-lofi/chassis.webp"
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-milkway-lofi/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-milkway-lofi/btn_shuffle.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-milkway-lofi/btn_prev.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-milkway-lofi/btn_play.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-milkway-lofi/btn_next.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-milkway-lofi/btn_repeat.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-milkway-lofi/eq_thumb.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-milkway-lofi/seek_thumb.webp",
+        "vol_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-milkway-lofi/vol_thumb.webp"
       },
       "layout": {
         "lcd": {
@@ -394,8 +424,8 @@
       "name": "Gothic Punk-Kitty 1:1 HD",
       "shortLabel": "GOTH 1:1",
       "category": "1:1 HD DECK",
-      "version": 3,
-      "minAppVersion": "2.11.0",
+      "version": 4,
+      "minAppVersion": "2.15.0",
       "featured": true,
       "assetSizeKb": 63,
       "tags": [
@@ -422,7 +452,14 @@
         "lightMode": false
       },
       "assets": {
-        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/gothic-punk-kitty-hd/chassis.webp"
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/gothic-punk-kitty-hd/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/gothic-punk-kitty-hd/btn_shuffle.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/gothic-punk-kitty-hd/btn_prev.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/gothic-punk-kitty-hd/btn_play.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/gothic-punk-kitty-hd/btn_next.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/gothic-punk-kitty-hd/btn_repeat.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/gothic-punk-kitty-hd/eq_thumb.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/gothic-punk-kitty-hd/seek_thumb.webp"
       },
       "layout": {
         "lcd": {
@@ -491,8 +528,8 @@
       "name": "Astral Drift Cloud-Amp 1:1",
       "shortLabel": "ASTRAL",
       "category": "1:1 HD DECK",
-      "version": 3,
-      "minAppVersion": "2.11.0",
+      "version": 4,
+      "minAppVersion": "2.15.0",
       "featured": true,
       "assetSizeKb": 64,
       "tags": [
@@ -519,7 +556,14 @@
         "lightMode": true
       },
       "assets": {
-        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/astral-drift-cloud/chassis.webp"
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/astral-drift-cloud/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/astral-drift-cloud/btn_shuffle.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/astral-drift-cloud/btn_prev.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/astral-drift-cloud/btn_play.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/astral-drift-cloud/btn_next.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/astral-drift-cloud/btn_repeat.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/astral-drift-cloud/eq_thumb.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/astral-drift-cloud/seek_thumb.webp"
       },
       "layout": {
         "lcd": {
@@ -588,8 +632,8 @@
       "name": "8-Bit Pocket Kitty 1:1",
       "shortLabel": "8-BIT",
       "category": "1:1 HD DECK",
-      "version": 3,
-      "minAppVersion": "2.11.0",
+      "version": 4,
+      "minAppVersion": "2.15.0",
       "featured": true,
       "assetSizeKb": 49,
       "tags": [
@@ -616,7 +660,14 @@
         "lightMode": true
       },
       "assets": {
-        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pocket-kitty-8bit/chassis.webp"
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pocket-kitty-8bit/chassis.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pocket-kitty-8bit/btn_prev.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pocket-kitty-8bit/btn_next.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pocket-kitty-8bit/btn_shuffle.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pocket-kitty-8bit/btn_repeat.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pocket-kitty-8bit/btn_play.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pocket-kitty-8bit/eq_thumb.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pocket-kitty-8bit/seek_thumb.webp"
       },
       "layout": {
         "lcd": {
@@ -673,8 +724,8 @@
       "name": "Rose Quartz Luxury 1:1",
       "shortLabel": "QUARTZ",
       "category": "1:1 HD DECK",
-      "version": 3,
-      "minAppVersion": "2.11.0",
+      "version": 4,
+      "minAppVersion": "2.15.0",
       "featured": true,
       "assetSizeKb": 61,
       "tags": [
@@ -701,7 +752,15 @@
         "lightMode": true
       },
       "assets": {
-        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/chassis.webp"
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/btn_shuffle.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/btn_prev.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/btn_play.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/btn_next.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/btn_repeat.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/eq_thumb.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/seek_thumb.webp",
+        "vol_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/vol_thumb.webp"
       },
       "layout": {
         "lcd": {
@@ -776,8 +835,8 @@
       "name": "Strawberry Soda Hop 1:1 HD",
       "shortLabel": "SODA 1:1",
       "category": "1:1 HD DECK",
-      "version": 3,
-      "minAppVersion": "2.11.0",
+      "version": 4,
+      "minAppVersion": "2.15.0",
       "featured": true,
       "assetSizeKb": 83,
       "tags": [
@@ -804,7 +863,14 @@
         "lightMode": true
       },
       "assets": {
-        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-soda-hop-hd/chassis.webp"
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-soda-hop-hd/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-soda-hop-hd/btn_shuffle.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-soda-hop-hd/btn_prev.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-soda-hop-hd/btn_play.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-soda-hop-hd/btn_next.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-soda-hop-hd/btn_repeat.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-soda-hop-hd/eq_thumb.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-soda-hop-hd/seek_thumb.webp"
       },
       "layout": {
         "lcd": {
@@ -867,8 +933,8 @@
       "name": "Holo Chrome Kitty 1:1 HD",
       "shortLabel": "HOLO 1:1",
       "category": "1:1 HD DECK",
-      "version": 3,
-      "minAppVersion": "2.11.0",
+      "version": 4,
+      "minAppVersion": "2.15.0",
       "featured": true,
       "assetSizeKb": 93,
       "tags": [
@@ -895,7 +961,14 @@
         "lightMode": false
       },
       "assets": {
-        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/holo-chrome-kitty-hd/chassis.webp"
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/holo-chrome-kitty-hd/chassis.webp",
+        "btn_shuffle": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/holo-chrome-kitty-hd/btn_shuffle.webp",
+        "btn_prev": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/holo-chrome-kitty-hd/btn_prev.webp",
+        "btn_play": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/holo-chrome-kitty-hd/btn_play.webp",
+        "btn_next": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/holo-chrome-kitty-hd/btn_next.webp",
+        "btn_repeat": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/holo-chrome-kitty-hd/btn_repeat.webp",
+        "eq_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/holo-chrome-kitty-hd/eq_thumb.webp",
+        "seek_thumb": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/holo-chrome-kitty-hd/seek_thumb.webp"
       },
       "layout": {
         "lcd": {

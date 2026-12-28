@@ -62,6 +62,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -181,6 +183,7 @@ fun RemotePlayerDeckPlayer(
     var medallionBmp by remember(spec.slug) { mutableStateOf<ImageBitmap?>(null) }
     var leftBmp by remember(spec.slug) { mutableStateOf<ImageBitmap?>(null) }
     var rightBmp by remember(spec.slug) { mutableStateOf<ImageBitmap?>(null) }
+    var nativeAssets by remember(spec.slug) { mutableStateOf<Map<String, ImageBitmap>>(emptyMap()) }
 
     LaunchedEffect(spec.slug, pack.localAssets) {
         chassisBmp = RemotePlayerPackManager.decodePackBitmap(pack.localAssets["chassis"])
@@ -189,6 +192,12 @@ fun RemotePlayerDeckPlayer(
         medallionBmp = RemotePlayerPackManager.decodePackBitmap(pack.localAssets["play_medallion"])
         leftBmp = RemotePlayerPackManager.decodePackBitmap(pack.localAssets["accent_left"])
         rightBmp = RemotePlayerPackManager.decodePackBitmap(pack.localAssets["accent_right"])
+        val componentKeys = listOf("btn_shuffle", "btn_prev", "btn_play", "btn_next", "btn_repeat", "eq_thumb", "seek_thumb", "vol_thumb")
+        val loaded = mutableMapOf<String, ImageBitmap>()
+        componentKeys.forEach { k ->
+            RemotePlayerPackManager.decodePackBitmap(pack.localAssets[k])?.let { loaded[k] = it }
+        }
+        nativeAssets = loaded
     }
 
     val liveBands = remember { mutableStateListOf<Float>().apply { repeat(16) { add(0.08f) } } }
@@ -245,6 +254,7 @@ fun RemotePlayerDeckPlayer(
             Skin1to1PlayerDeck(
                 pack = pack,
                 chassisBmp = loadedChassis,
+                nativeAssets = nativeAssets,
                 layout = spec.layout ?: RemoteSkinLayout.defaultLayout(),
                 activeTrack = activeTrack,
                 indexedTracks = indexedTracks,
@@ -931,6 +941,7 @@ fun RemotePlayerDeckPlayer(
 private fun Skin1to1PlayerDeck(
     pack: InstalledRemotePack,
     chassisBmp: ImageBitmap,
+    nativeAssets: Map<String, ImageBitmap> = emptyMap(),
     layout: RemoteSkinLayout,
     activeTrack: Track?,
     indexedTracks: List<Pair<Int, Track>>,
@@ -1306,13 +1317,24 @@ private fun Skin1to1PlayerDeck(
                     }
                 }
         ) {
+            val seekThumb = nativeAssets["seek_thumb"]
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val cy = size.height / 2f
-                val tx = (size.width * progress).coerceIn(8f, size.width - 8f)
-                drawLine(screenBg.copy(alpha = 0.55f), Offset(4f, cy), Offset(size.width - 4f, cy), strokeWidth = 5f, cap = StrokeCap.Round)
-                drawLine(Brush.horizontalGradient(listOf(secondary, primary)), Offset(4f, cy), Offset(tx, cy), strokeWidth = 5f, cap = StrokeCap.Round)
-                drawCircle(primary, 6.5f, Offset(tx, cy))
-                drawCircle(Color.White, 3f, Offset(tx, cy))
+                val cy = if (seekThumb != null) size.height * 0.38f else size.height / 2f
+                val tx = (size.width * progress).coerceIn(10f, size.width - 10f)
+                if (seekThumb != null) {
+                    drawLine(Brush.horizontalGradient(listOf(secondary, primary)), Offset(6f, cy), Offset(tx, cy), strokeWidth = 4.5f, cap = StrokeCap.Round)
+                    val sz = (size.height * 0.88f).coerceIn(18f, 44f).toInt()
+                    drawImage(
+                        image = seekThumb,
+                        dstOffset = IntOffset((tx - sz / 2f).toInt(), (cy - sz / 2f).toInt()),
+                        dstSize = IntSize(sz, sz)
+                    )
+                } else {
+                    drawLine(screenBg.copy(alpha = 0.55f), Offset(4f, cy), Offset(size.width - 4f, cy), strokeWidth = 5f, cap = StrokeCap.Round)
+                    drawLine(Brush.horizontalGradient(listOf(secondary, primary)), Offset(4f, cy), Offset(tx, cy), strokeWidth = 5f, cap = StrokeCap.Round)
+                    drawCircle(primary, 6.5f, Offset(tx, cy))
+                    drawCircle(Color.White, 3f, Offset(tx, cy))
+                }
             }
         }
 
@@ -1326,6 +1348,14 @@ private fun Skin1to1PlayerDeck(
         ).forEach { (slot, isActiveFlag, action) ->
             val elemOv = customDeckConfig.elements[slot.id]
             val btnRect = elemOv?.customRect ?: CustomSpriteStore.defaultElementRect(layout, slot)
+            val nativeKey = when (slot) {
+                DeckElementSlot.SHUFFLE_BTN -> "btn_shuffle"
+                DeckElementSlot.PREV_BTN -> "btn_prev"
+                DeckElementSlot.PLAY_BTN -> "btn_play"
+                DeckElementSlot.NEXT_BTN -> "btn_next"
+                DeckElementSlot.REPEAT_BTN -> "btn_repeat"
+                else -> ""
+            }
             InteractiveDeckButton(
                 slot = slot,
                 override = elemOv,
@@ -1335,6 +1365,7 @@ private fun Skin1to1PlayerDeck(
                 isPlaying = isPlaying,
                 bassEnergy = bassEnergy,
                 modifier = Modifier.placeRect(btnRect),
+                nativeButtonBmp = nativeAssets[nativeKey],
                 onClick = action
             )
         }
@@ -1356,11 +1387,21 @@ private fun Skin1to1PlayerDeck(
                         }
                     }
             ) {
+                val volThumb = nativeAssets["vol_thumb"]
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val cy = size.height / 2f
-                    val tx = (size.width * volume.coerceIn(0f, 1f)).coerceIn(6f, size.width - 6f)
-                    drawLine(primary.copy(alpha = 0.7f), Offset(4f, cy), Offset(tx, cy), strokeWidth = 4f, cap = StrokeCap.Round)
-                    drawCircle(Color.White, 5f, Offset(tx, cy))
+                    val tx = (size.width * volume.coerceIn(0f, 1f)).coerceIn(10f, size.width - 10f)
+                    drawLine(primary.copy(alpha = 0.72f), Offset(6f, cy), Offset(tx, cy), strokeWidth = 4f, cap = StrokeCap.Round)
+                    if (volThumb != null) {
+                        val sz = (size.height * 0.92f).coerceIn(16f, 38f).toInt()
+                        drawImage(
+                            image = volThumb,
+                            dstOffset = IntOffset((tx - sz / 2f).toInt(), (cy - sz / 2f).toInt()),
+                            dstSize = IntSize(sz, sz)
+                        )
+                    } else {
+                        drawCircle(Color.White, 5f, Offset(tx, cy))
+                    }
                 }
             }
         }
@@ -1393,21 +1434,32 @@ private fun Skin1to1PlayerDeck(
                             }
                         }
                 ) {
+                    val eqThumb = nativeAssets["eq_thumb"]
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val cx = size.width / 2f
-                        val pad = 8f
+                        val pad = 10f
                         val h = (size.height - pad * 2f).coerceAtLeast(10f)
                         val norm = ((lvl + 1f) / 2f).coerceIn(0f, 1f)
                         val ty = pad + (1f - norm) * h
                         drawLine(
-                            brush = Brush.verticalGradient(listOf(primary.copy(alpha = 0.85f), secondary.copy(alpha = 0.85f))),
+                            brush = Brush.verticalGradient(listOf(primary.copy(alpha = 0.75f), secondary.copy(alpha = 0.75f))),
                             start = Offset(cx, ty),
                             end = Offset(cx, pad + h),
-                            strokeWidth = 4.5f,
+                            strokeWidth = 4f,
                             cap = StrokeCap.Round
                         )
-                        drawCircle(primary, 6.5f, Offset(cx, ty))
-                        drawCircle(Color.White, 2.8f, Offset(cx, ty))
+                        if (eqThumb != null) {
+                            val tw = (size.width * 0.68f).coerceIn(18f, 44f).toInt()
+                            val th = (tw * (eqThumb.height.toFloat() / eqThumb.width.coerceAtLeast(1).toFloat())).toInt().coerceIn(16, 44)
+                            drawImage(
+                                image = eqThumb,
+                                dstOffset = IntOffset((cx - tw / 2f).toInt(), (ty - th / 2f).toInt()),
+                                dstSize = IntSize(tw, th)
+                            )
+                        } else {
+                            drawCircle(primary, 6.5f, Offset(cx, ty))
+                            drawCircle(Color.White, 2.8f, Offset(cx, ty))
+                        }
                     }
                 }
             }

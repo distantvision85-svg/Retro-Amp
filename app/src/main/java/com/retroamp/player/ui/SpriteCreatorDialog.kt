@@ -276,6 +276,7 @@ fun InteractiveDeckButton(
     isPlaying: Boolean,
     bassEnergy: Float,
     modifier: Modifier = Modifier,
+    nativeButtonBmp: ImageBitmap? = null,
     onPressChanged: ((Boolean) -> Unit)? = null,
     onClick: () -> Unit
 ) {
@@ -361,8 +362,23 @@ fun InteractiveDeckButton(
             }
         }
 
-        val activeImg = if (isPressed) (state2Bmp ?: state1Bmp) else state1Bmp
+        val userImg = if (isPressed) (state2Bmp ?: state1Bmp) else state1Bmp
+        val activeImg = userImg ?: if (style == ButtonStylePreset.ORIGINAL) nativeButtonBmp else null
         if (activeImg != null && (style == ButtonStylePreset.CUSTOM_IMAGE || style == ButtonStylePreset.ORIGINAL)) {
+            if (slot == DeckElementSlot.PLAY_BTN && isPlaying && userImg == null) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val r = size.minDimension * (0.48f + bassEnergy * 0.10f)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(primary.copy(alpha = 0.36f + bassEnergy * 0.25f), Color.Transparent),
+                            center = center,
+                            radius = r
+                        ),
+                        radius = r,
+                        center = center
+                    )
+                }
+            }
             Image(
                 bitmap = activeImg,
                 contentDescription = slot.label,
@@ -373,9 +389,21 @@ fun InteractiveDeckButton(
                         scaleX = effectiveScaleX
                         scaleY = effectiveScale
                         rotationZ = rot
-                        alpha = if (isPressed && state2Bmp == null) 0.85f else 1f
+                        translationY = if (isPressed) 2.5f else 0f
+                        alpha = if (isPressed && state2Bmp == null) 0.86f else 1f
                     }
             )
+            if (isActive && (slot == DeckElementSlot.SHUFFLE_BTN || slot == DeckElementSlot.REPEAT_BTN)) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(3.dp)
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(if (slot == DeckElementSlot.SHUFFLE_BTN) primary else secondary)
+                        .border(1.dp, Color.White, CircleShape)
+                )
+            }
         } else {
             when (style) {
                 ButtonStylePreset.ORIGINAL -> {
