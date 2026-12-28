@@ -215,7 +215,7 @@ object UltraAmpChatClient {
         publicKey: String,
         existingToken: String = ""
     ): String {
-        val url = "${cleanBase(baseUrl)}/api/retro-amp/chat/register"
+        val url = "${cleanBase(baseUrl)}/api/ultra-amp/chat/register"
         val payload = JSONObject()
             .put("client_id", clientId)
             .put("handle", handle)
@@ -225,7 +225,7 @@ object UltraAmpChatClient {
     }
 
     fun fetchRooms(baseUrl: String): ChatRoomsBatch {
-        val url = "${cleanBase(baseUrl)}/api/retro-amp/chat/rooms"
+        val url = "${cleanBase(baseUrl)}/api/ultra-amp/chat/rooms"
         val res = requestJson("GET", url)
         return ChatRoomsBatch(
             rooms = parseRooms(res.optJSONArray("rooms")),
@@ -239,7 +239,7 @@ object UltraAmpChatClient {
         sessionToken: String,
         handle: String
     ): String {
-        val url = "${cleanBase(baseUrl)}/api/retro-amp/chat/rooms/create"
+        val url = "${cleanBase(baseUrl)}/api/ultra-amp/chat/rooms/create"
         val payload = JSONObject()
             .put("client_id", clientId)
             .put("handle", handle)
@@ -264,7 +264,7 @@ object UltraAmpChatClient {
             if (handle.isNotBlank()) append("&handle=").append(enc(handle))
             if (nowPlaying.isNotBlank()) append("&now_playing=").append(enc(nowPlaying))
         }
-        val url = "${cleanBase(baseUrl)}/api/retro-amp/chat/messages?$q"
+        val url = "${cleanBase(baseUrl)}/api/ultra-amp/chat/messages?$q"
         val res = requestJson("GET", url, sessionToken = sessionToken)
         val msgArr = res.optJSONArray("messages")
         val msgs = ArrayList<ChatMessage>(msgArr?.length() ?: 0)
@@ -295,7 +295,7 @@ object UltraAmpChatClient {
         trackUrl: String = "",
         nowPlaying: String = ""
     ): ChatMessage {
-        val url = "${cleanBase(baseUrl)}/api/retro-amp/chat/messages"
+        val url = "${cleanBase(baseUrl)}/api/ultra-amp/chat/messages"
         val payload = JSONObject()
             .put("client_id", clientId)
             .put("handle", handle)
@@ -310,7 +310,7 @@ object UltraAmpChatClient {
     }
 
     fun fetchDms(baseUrl: String, clientId: String, sessionToken: String): List<ChatDmThread> {
-        val url = "${cleanBase(baseUrl)}/api/retro-amp/chat/dms?client_id=${enc(clientId)}"
+        val url = "${cleanBase(baseUrl)}/api/ultra-amp/chat/dms?client_id=${enc(clientId)}"
         val res = requestJson("GET", url, sessionToken = sessionToken)
         val arr = res.optJSONArray("threads") ?: return emptyList()
         val out = ArrayList<ChatDmThread>(arr.length())

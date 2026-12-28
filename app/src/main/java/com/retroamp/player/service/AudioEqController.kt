@@ -16,7 +16,7 @@ import kotlin.math.sin
 import kotlin.math.tanh
 
 /**
- * Pure in-process 10-band Winamp biquad IIR Equalizer + Preamp + L/R Balance wired directly
+ * Pure in-process 10-band biquad IIR Equalizer + Preamp + L/R Balance wired directly
  * into ExoPlayer's AudioSink.
  * Features clickless ~18 ms per-sample parameter smoothing (biquad coeffs, preamp/headroom gain,
  * L/R balance, and wet/dry bypass crossfade) plus a C1-continuous soft-knee limiter.
