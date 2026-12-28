@@ -177,7 +177,7 @@ object AppUpdateChecker {
                 return@runCatching ReadyUpdateApk(info.versionName, info.tagName, targetFile)
             }
 
-            val updatesDir = targetFile.parentFile!!
+            val updatesDir = targetFile.parentFile ?: context.cacheDir
             updatesDir.listFiles()?.forEach { old ->
                 if (old.isFile && old != targetFile) {
                     old.delete()

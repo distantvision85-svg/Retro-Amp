@@ -140,6 +140,8 @@ class MainActivity : ComponentActivity() {
     private var vis3dMode by mutableStateOf(false)
     private var visCustomConfig by mutableStateOf(VisCustomConfig())
     private var skinId by mutableIntStateOf(0)
+    private var playerStyleId by mutableIntStateOf(0)
+    @Volatile private var dbClosed: Boolean = false
     private var customPrimaryHue by mutableFloatStateOf(215f)
     private var customAccentHue by mutableFloatStateOf(135f)
     private var customSaturation by mutableFloatStateOf(0.85f)
@@ -251,6 +253,7 @@ class MainActivity : ComponentActivity() {
         db = LocalMediaDb(this)
 
         skinId = UltraAmpPrefs.getSkinId(this)
+        playerStyleId = UltraAmpPrefs.getPlayerStyleId(this)
         customPrimaryHue = UltraAmpPrefs.getCustomPrimaryHue(this)
         customAccentHue = UltraAmpPrefs.getCustomAccentHue(this)
         customSaturation = UltraAmpPrefs.getCustomSaturation(this)
@@ -612,9 +615,17 @@ class MainActivity : ComponentActivity() {
         val onCloseApp: () -> Unit = { closeAppAndShutdown() }
         val onSelectSkin: (Int) -> Unit = { id ->
                     skinId = id
+                    if (playerStyleId != 0) {
+                        playerStyleId = 0
+                        UltraAmpPrefs.setPlayerStyleId(this@MainActivity, 0)
+                    }
                     UltraAmpColors.applySkin(id, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
                     UltraAmpPrefs.setSkinId(this@MainActivity, id)
                 }
+        val onSelectPlayerStyle: (Int) -> Unit = { styleId ->
+                    playerStyleId = styleId
+                    UltraAmpPrefs.setPlayerStyleId(this@MainActivity, styleId)
+        }
         val onChangeCustomPrimaryHue: (Float) -> Unit = { hue ->
                     customPrimaryHue = hue
                     UltraAmpPrefs.setCustomPrimaryHue(this@MainActivity, hue)
@@ -950,8 +961,9 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun BindLifecycleEffects() {
-        LaunchedEffect(visAutoCycle, visCycleSeconds, isPlaying, showVis, fullscreenVis) {
-            while (visAutoCycle && isPlaying && (showVis || fullscreenVis)) {
+        LaunchedEffect(isActivityStarted, visAutoCycle, visCycleSeconds, isPlaying, showVis, fullscreenVis) {
+            if (!isActivityStarted) return@LaunchedEffect
+            while (isActivityStarted && visAutoCycle && isPlaying && (showVis || fullscreenVis)) {
                 delay(visCycleSeconds * 1000L)
                 visPresetIndex = (visPresetIndex + 1) % VIS_PRESET_NAMES.size
                 UltraAmpPrefs.setVisPresetIndex(this@MainActivity, visPresetIndex)
@@ -1055,6 +1067,7 @@ class MainActivity : ComponentActivity() {
             vis3dMode = vis3dMode,
             visCustomConfig = visCustomConfig,
             skinId = skinId,
+            playerStyleId = playerStyleId,
             customPrimaryHue = customPrimaryHue,
             customAccentHue = customAccentHue,
             customSaturation = customSaturation,
@@ -1158,6 +1171,7 @@ class MainActivity : ComponentActivity() {
             onDismissPrefs = screenCallbacks.onDismissPrefs,
             onCloseApp = screenCallbacks.onCloseApp,
             onSelectSkin = screenCallbacks.onSelectSkin,
+            onSelectPlayerStyle = screenCallbacks.onSelectPlayerStyle,
             onChangeCustomPrimaryHue = screenCallbacks.onChangeCustomPrimaryHue,
             onChangeCustomAccentHue = screenCallbacks.onChangeCustomAccentHue,
             onChangeCustomSaturation = screenCallbacks.onChangeCustomSaturation,
@@ -1396,9 +1410,7 @@ class MainActivity : ComponentActivity() {
 
         AudioVisAnalyzer.stopMicCapture()
         PlaybackService.shutdownNow(this)
-        try {
-            db.close()
-        } catch (e: Exception) { Log.w("MainActivity", "Ignored non-fatal error: ${e.message}") }
+        // Database is closed safely in onDestroy() once coroutines are cancelled.
 
         finishAndRemoveTask()
     }
@@ -1431,7 +1443,10 @@ class MainActivity : ComponentActivity() {
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
         controller = null
-        db.close()
+        if (!dbClosed) {
+            dbClosed = true
+            try { db.close() } catch (_: Exception) {}
+        }
         super.onDestroy()
     }
 
@@ -1912,11 +1927,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun ensurePlaybackServiceStarted() {
-        try {
-            ContextCompat.startForegroundService(this, Intent(this, PlaybackService::class.java))
-        } catch (_: Exception) {
-            // Safe fallback if background start restriction applies; MediaController binding still handles playback.
-        }
+        // Media3 MediaSessionService promotes itself to foreground automatically on play().
+        // Avoid manual startForegroundService() calls that can trigger 5s FGS ANRs on Android 14+.
     }
 
     private fun isBatteryUnrestricted(): Boolean {

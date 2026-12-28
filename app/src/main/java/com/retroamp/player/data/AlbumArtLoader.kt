@@ -70,7 +70,7 @@ object AlbumArtLoader {
             val retriever = MediaMetadataRetriever()
             try {
                 val uri = Uri.parse(uriString)
-                if (uriString!!.startsWith("/")) {
+                if (uriString.startsWith("/")) {
                     retriever.setDataSource(uriString)
                 } else {
                     retriever.setDataSource(context, uri)

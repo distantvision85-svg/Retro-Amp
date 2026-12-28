@@ -52,6 +52,11 @@ object AudioVisAnalyzer {
     private var micThread: Thread? = null
 
     @Volatile
+    private var activeRecorder: AudioRecord? = null
+
+    private val dspLock = Any()
+
+    @Volatile
     private var lastPlaybackPcmMs: Long = 0L
 
     /**
@@ -92,6 +97,7 @@ object AudioVisAnalyzer {
             return false
         }
 
+        activeRecorder = recorder
         micModeActive = true
         val worker = Thread({
             val raw = ByteArray(FFT_SIZE * 2)
@@ -116,6 +122,7 @@ object AudioVisAnalyzer {
                 // Clean exit on stop or audio focus interruption
             } finally {
                 micModeActive = false
+                if (activeRecorder === recorder) activeRecorder = null
                 runCatching { recorder.stop() }
                 runCatching { recorder.release() }
             }
@@ -130,6 +137,9 @@ object AudioVisAnalyzer {
     @Synchronized
     fun stopMicCapture() {
         micModeActive = false
+        val rec = activeRecorder
+        activeRecorder = null
+        runCatching { rec?.stop() }
         val t = micThread
         micThread = null
         t?.interrupt()
@@ -202,13 +212,15 @@ object AudioVisAnalyzer {
     )
 
     fun reset() {
-        ringL.fill(0f)
-        ringR.fill(0f)
-        ringIdx = 0
-        smoothSpec64.fill(0f)
-        bassAvg = 0.12f
-        beatEnvelope = 0f
-        latestFrame = emptyFrame()
+        synchronized(dspLock) {
+            ringL.fill(0f)
+            ringR.fill(0f)
+            ringIdx = 0
+            smoothSpec64.fill(0f)
+            bassAvg = 0.12f
+            beatEnvelope = 0f
+            latestFrame = emptyFrame()
+        }
     }
 
     /**
@@ -242,6 +254,18 @@ object AudioVisAnalyzer {
         if (fromPlayback) {
             lastPlaybackPcmMs = SystemClock.elapsedRealtime()
         }
+        synchronized(dspLock) {
+            pushPcmLocked(buffer, channels, bytesPerSample, isFloat, sampleRateHz)
+        }
+    }
+
+    private fun pushPcmLocked(
+        buffer: ByteBuffer,
+        channels: Int,
+        bytesPerSample: Int,
+        isFloat: Boolean,
+        sampleRateHz: Int
+    ) {
         val chCount = channels.coerceAtLeast(1)
         val bps = bytesPerSample.coerceIn(2, 4)
         val frameBytes = chCount * bps

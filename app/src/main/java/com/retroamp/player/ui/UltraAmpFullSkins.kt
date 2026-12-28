@@ -51,7 +51,10 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontFamily
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,21 +68,26 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-enum class FullSkinMode(val skinId: Int, val displayName: String, val shortLabel: String) {
-    NONE(-1, "Classic", "CLASSIC"),
-    HOLO_CHROME_KITTY(63, "Holo Chrome Kitty", "HOLO KITTY"),
-    GOTHIC_PUNK_KITTY(58, "Gothic Punk-Kitty", "GOTH KITTY"),
-    STRAWBERRY_DINER(62, "Strawberry Diner Jukebox", "DINER JUKEBOX");
+enum class FullSkinMode(val styleId: Int, val displayName: String, val shortLabel: String) {
+    NONE(0, "Classic Ultra-Amp", "CLASSIC"),
+    HOLO_CHROME_KITTY(1, "Holo Chrome Kitty", "HOLO KITTY"),
+    HARLEQUIN_RIOT(2, "Harlequin Riot", "HARLEQUIN"),
+    STRAWBERRY_DINER(3, "Strawberry Soda Hop", "SODA HOP"),
+    CLASSIC_BOW_KITTY(4, "Classic Bow-Kitty", "BOW KITTY"),
+    GOTHIC_PUNK_KITTY(5, "Gothic Punk-Kitty", "GOTH KITTY");
 
     companion object {
-        val flagshipSkins: List<FullSkinMode> = listOf(
+        val allPlayerStyles: List<FullSkinMode> = listOf(
+            NONE,
             HOLO_CHROME_KITTY,
-            GOTHIC_PUNK_KITTY,
-            STRAWBERRY_DINER
+            HARLEQUIN_RIOT,
+            STRAWBERRY_DINER,
+            CLASSIC_BOW_KITTY,
+            GOTHIC_PUNK_KITTY
         )
 
-        fun fromSkinId(skinId: Int): FullSkinMode =
-            flagshipSkins.firstOrNull { it.skinId == skinId } ?: NONE
+        fun fromStyleId(styleId: Int): FullSkinMode =
+            allPlayerStyles.firstOrNull { it.styleId == styleId } ?: NONE
     }
 }
 
@@ -139,32 +147,36 @@ fun UltraAmpFullSkinPlayer(
     var vuRight by remember { mutableFloatStateOf(0.12f) }
     var animPhase by remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(isPlaying) {
-        while (true) {
-            val frame = AudioVisAnalyzer.latestFrame
-            if (isPlaying) {
-                animPhase += 0.16f
-                var lSum = 0f
-                var rSum = 0f
-                for (i in 0 until 16) {
-                    val raw = frame.bands.getOrElse(i) { 0.08f }.coerceIn(0.06f, 1f)
-                    val smoothed = (liveBands[i] * 0.35f + raw * 0.65f).coerceIn(0.06f, 1f)
-                    liveBands[i] = smoothed
-                    if (i < 8) lSum += smoothed else rSum += smoothed
+    @Suppress("DEPRECATION")
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner, isPlaying) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val frame = AudioVisAnalyzer.latestFrame
+                if (isPlaying) {
+                    animPhase += 0.16f
+                    var lSum = 0f
+                    var rSum = 0f
+                    for (i in 0 until 16) {
+                        val raw = frame.bands.getOrElse(i) { 0.08f }.coerceIn(0.06f, 1f)
+                        val smoothed = (liveBands[i] * 0.35f + raw * 0.65f).coerceIn(0.06f, 1f)
+                        liveBands[i] = smoothed
+                        if (i < 8) lSum += smoothed else rSum += smoothed
+                    }
+                    val targetL = ((lSum / 8f) * 1.35f).coerceIn(0.08f, 1f)
+                    val targetR = ((rSum / 8f) * 1.45f).coerceIn(0.08f, 1f)
+                    vuLeft = vuLeft * 0.45f + targetL * 0.55f
+                    vuRight = vuRight * 0.45f + targetR * 0.55f
+                } else {
+                    animPhase += 0.03f
+                    for (i in 0 until 16) {
+                        liveBands[i] = (liveBands[i] * 0.78f).coerceAtLeast(0.06f)
+                    }
+                    vuLeft = (vuLeft * 0.80f).coerceAtLeast(0.06f)
+                    vuRight = (vuRight * 0.80f).coerceAtLeast(0.06f)
                 }
-                val targetL = ((lSum / 8f) * 1.35f).coerceIn(0.08f, 1f)
-                val targetR = ((rSum / 8f) * 1.45f).coerceIn(0.08f, 1f)
-                vuLeft = vuLeft * 0.45f + targetL * 0.55f
-                vuRight = vuRight * 0.45f + targetR * 0.55f
-            } else {
-                animPhase += 0.03f
-                for (i in 0 until 16) {
-                    liveBands[i] = (liveBands[i] * 0.78f).coerceAtLeast(0.06f)
-                }
-                vuLeft = (vuLeft * 0.80f).coerceAtLeast(0.06f)
-                vuRight = (vuRight * 0.80f).coerceAtLeast(0.06f)
+                delay(40L)
             }
-            delay(40L)
         }
     }
 
@@ -264,6 +276,78 @@ fun UltraAmpFullSkinPlayer(
             liveBands = liveBands,
             vuLeft = vuLeft,
             vuRight = vuRight,
+            animPhase = animPhase,
+            showChat = showChat,
+            playlistListState = playlistListState,
+            onSelectTrack = onSelectTrack,
+            onPlayTrack = onPlayTrack,
+            onPrev = onPrev,
+            onPlayPause = onPlayPause,
+            onNext = onNext,
+            onSeek = { frac -> onSeek((frac * safeDuration).toLong()) },
+            onToggleShuffle = onToggleShuffle,
+            onToggleRepeat = onToggleRepeat,
+            onToggleEqEnabled = onToggleEqEnabled,
+            onEqBandChange = onEqBandChange,
+            onOpenFullscreenVis = onOpenFullscreenVis,
+            onOpenPrefs = onOpenPrefs,
+            onToggleChat = onToggleChat,
+            onAddFiles = onAddFiles,
+            onOpenDeviceScanner = onOpenDeviceScanner,
+            onOpenUrlDialog = onOpenUrlDialog,
+            onOpenPlaylistDialog = onOpenPlaylistDialog,
+            onCloseApp = onCloseApp
+        )
+        FullSkinMode.HARLEQUIN_RIOT -> HarlequinRiotPlayer(
+            activeTrack = activeTrack,
+            indexedTracks = indexedTracks,
+            currentIndex = currentIndex,
+            selectedIndex = selectedIndex,
+            isPlaying = isPlaying,
+            positionMs = positionMs,
+            durationMs = durationMs,
+            progress = progress,
+            shuffleEnabled = shuffleEnabled,
+            repeatOneEnabled = repeatOneEnabled,
+            eqEnabled = eqEnabled,
+            eqBandLevels = eqBandLevels,
+            liveBands = liveBands,
+            animPhase = animPhase,
+            showChat = showChat,
+            playlistListState = playlistListState,
+            onSelectTrack = onSelectTrack,
+            onPlayTrack = onPlayTrack,
+            onPrev = onPrev,
+            onPlayPause = onPlayPause,
+            onNext = onNext,
+            onSeek = { frac -> onSeek((frac * safeDuration).toLong()) },
+            onToggleShuffle = onToggleShuffle,
+            onToggleRepeat = onToggleRepeat,
+            onToggleEqEnabled = onToggleEqEnabled,
+            onEqBandChange = onEqBandChange,
+            onOpenFullscreenVis = onOpenFullscreenVis,
+            onOpenPrefs = onOpenPrefs,
+            onToggleChat = onToggleChat,
+            onAddFiles = onAddFiles,
+            onOpenDeviceScanner = onOpenDeviceScanner,
+            onOpenUrlDialog = onOpenUrlDialog,
+            onOpenPlaylistDialog = onOpenPlaylistDialog,
+            onCloseApp = onCloseApp
+        )
+        FullSkinMode.CLASSIC_BOW_KITTY -> ClassicBowKittyPlayer(
+            activeTrack = activeTrack,
+            indexedTracks = indexedTracks,
+            currentIndex = currentIndex,
+            selectedIndex = selectedIndex,
+            isPlaying = isPlaying,
+            positionMs = positionMs,
+            durationMs = durationMs,
+            progress = progress,
+            shuffleEnabled = shuffleEnabled,
+            repeatOneEnabled = repeatOneEnabled,
+            eqEnabled = eqEnabled,
+            eqBandLevels = eqBandLevels,
+            liveBands = liveBands,
             animPhase = animPhase,
             showChat = showChat,
             playlistListState = playlistListState,

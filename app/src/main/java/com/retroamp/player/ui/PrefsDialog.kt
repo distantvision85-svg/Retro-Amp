@@ -60,6 +60,7 @@ import com.retroamp.player.data.VisCustomConfig
 @Composable
 fun PrefsDialog(
     skinId: Int,
+    playerStyleId: Int,
     customPrimaryHue: Float,
     customAccentHue: Float,
     customSaturation: Float,
@@ -91,6 +92,7 @@ fun PrefsDialog(
     batteryUnrestricted: Boolean,
     totalLibraryTracks: Int,
     onSelectSkin: (Int) -> Unit,
+    onSelectPlayerStyle: (Int) -> Unit,
     onChangeCustomPrimaryHue: (Float) -> Unit,
     onChangeCustomAccentHue: (Float) -> Unit,
     onChangeCustomSaturation: (Float) -> Unit,
@@ -471,24 +473,26 @@ fun PrefsDialog(
                 }
 
                 Text(
-                    text = "PLAYERS",
+                    text = "PLAYERS (HD CONCEPT DECKS)",
                     color = UltraAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.sp
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    FullSkinMode.flagshipSkins.forEach { fullSkin ->
-                        UltraAmpButton(
-                            label = fullSkin.shortLabel,
-                            active = skinId == fullSkin.skinId,
-                            onClick = { onSelectSkin(fullSkin.skinId) },
-                            modifier = Modifier.weight(1f),
-                            fontSize = 8.sp
-                        )
+                FullSkinMode.allPlayerStyles.chunked(3).forEach { rowSkins ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        rowSkins.forEach { fullSkin ->
+                            UltraAmpButton(
+                                label = fullSkin.shortLabel,
+                                active = playerStyleId == fullSkin.styleId,
+                                onClick = { onSelectPlayerStyle(fullSkin.styleId) },
+                                modifier = Modifier.weight(1f),
+                                fontSize = 8.sp
+                            )
+                        }
                     }
                 }
 
@@ -1073,9 +1077,9 @@ fun PrefsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     fontSize = 8.5.sp
                 )
-                if (micStatusNote != null) {
+                micStatusNote?.let { note ->
                     Text(
-                        text = micStatusNote!!,
+                        text = note,
                         color = if (micVisActive) UltraAmpColors.NeonGreen else UltraAmpColors.TitleBarGold,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 8.5.sp

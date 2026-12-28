@@ -583,8 +583,7 @@ fun UltraAmpGlVisualizer(
                     if (isResumed) {
                         isResumed = false
                         renderer.paused = true
-                        renderer.paused = true
-                glView.onPause()
+                        glView.onPause()
                     }
                 }
                 else -> {}

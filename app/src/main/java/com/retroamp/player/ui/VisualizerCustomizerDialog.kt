@@ -38,6 +38,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -110,15 +113,19 @@ fun VisualizerCustomizerDialog(
     var liveMid by remember { mutableStateOf(0f) }
     var liveTreb by remember { mutableStateOf(0f) }
     var liveBeat by remember { mutableStateOf(0f) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            liveFps = UltraAmpGlRenderer.latestFps
-            val f = AudioVisAnalyzer.latestFrame
-            liveBass = f.bass.coerceIn(0f, 1f)
-            liveMid = f.mid.coerceIn(0f, 1f)
-            liveTreb = f.treble.coerceIn(0f, 1f)
-            liveBeat = f.beat.coerceIn(0f, 1f)
-            delay(110L)
+    @Suppress("DEPRECATION")
+    val customizerLifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(customizerLifecycleOwner) {
+        customizerLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                liveFps = UltraAmpGlRenderer.latestFps
+                val f = AudioVisAnalyzer.latestFrame
+                liveBass = f.bass.coerceIn(0f, 1f)
+                liveMid = f.mid.coerceIn(0f, 1f)
+                liveTreb = f.treble.coerceIn(0f, 1f)
+                liveBeat = f.beat.coerceIn(0f, 1f)
+                delay(110L)
+            }
         }
     }
 
@@ -408,10 +415,10 @@ fun VisualizerCustomizerDialog(
                     modifier = Modifier.weight(1f),
                     fontSize = 7.5.sp
                 )
-                if (shareStatus != null) {
+                shareStatus?.let { statusText ->
                     Text(
-                        text = shareStatus!!,
-                        color = if (shareStatus!!.startsWith("INVALID")) Color(0xFFFF7043) else UltraAmpColors.NeonGreen,
+                        text = statusText,
+                        color = if (statusText.startsWith("INVALID")) Color(0xFFFF7043) else UltraAmpColors.NeonGreen,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = 7.5.sp,

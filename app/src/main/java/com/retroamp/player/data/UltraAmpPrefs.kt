@@ -39,6 +39,12 @@ object UltraAmpPrefs {
         prefs(context).edit().putInt("skin_id", id.coerceIn(0, com.retroamp.player.ui.UltraAmpColors.MAX_SKIN_ID)).apply()
     }
 
+    fun getPlayerStyleId(context: Context): Int =
+        prefs(context).getInt("player_style_id", 0).coerceIn(0, 5)
+    fun setPlayerStyleId(context: Context, id: Int) {
+        prefs(context).edit().putInt("player_style_id", id.coerceIn(0, 5)).apply()
+    }
+
     fun getPlaybackSpeed(context: Context): Float = prefs(context).getFloat("playback_speed", 1.0f).coerceIn(0.5f, 2.0f)
     fun setPlaybackSpeed(context: Context, speed: Float) {
         prefs(context).edit().putFloat("playback_speed", speed.coerceIn(0.5f, 2.0f)).apply()

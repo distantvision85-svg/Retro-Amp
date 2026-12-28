@@ -100,6 +100,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.platform.LocalDensity
 import androidx.media3.common.VideoSize
 import com.retroamp.player.data.CatalogItem
@@ -153,6 +156,7 @@ fun UltraAmpScreen(
     vis3dMode: Boolean,
     visCustomConfig: VisCustomConfig,
     skinId: Int,
+    playerStyleId: Int,
     customPrimaryHue: Float,
     customAccentHue: Float,
     customSaturation: Float,
@@ -226,6 +230,7 @@ fun UltraAmpScreen(
     onDismissPrefs: () -> Unit,
     onCloseApp: () -> Unit,
     onSelectSkin: (Int) -> Unit,
+    onSelectPlayerStyle: (Int) -> Unit,
     onChangeCustomPrimaryHue: (Float) -> Unit,
     onChangeCustomAccentHue: (Float) -> Unit,
     onChangeCustomSaturation: (Float) -> Unit,
@@ -339,15 +344,19 @@ fun UltraAmpScreen(
         LrcLyricsLoader.activeLineAt(lrcLines, displayPositionMs)?.text
     }
 
+    @Suppress("DEPRECATION")
+    val screenLifecycleOwner = LocalLifecycleOwner.current
     var limiterActive by remember { mutableStateOf(false) }
-    LaunchedEffect(showEq, isPlaying) {
+    LaunchedEffect(screenLifecycleOwner, showEq, isPlaying) {
         if (!showEq) {
             limiterActive = false
             return@LaunchedEffect
         }
-        while (true) {
-            limiterActive = AudioEqController.isLimiterActive()
-            delay(120L)
+        screenLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                limiterActive = AudioEqController.isLimiterActive()
+                delay(120L)
+            }
         }
     }
 
@@ -371,7 +380,7 @@ fun UltraAmpScreen(
         }
     }
 
-    val fullSkinMode = remember(skinId) { FullSkinMode.fromSkinId(skinId) }
+    val fullSkinMode = remember(playerStyleId) { FullSkinMode.fromStyleId(playerStyleId) }
 
     Box(
         modifier = Modifier
@@ -1425,6 +1434,7 @@ fun UltraAmpScreen(
     if (showPrefsDialog) {
         PrefsDialog(
             skinId = skinId,
+            playerStyleId = playerStyleId,
             customPrimaryHue = customPrimaryHue,
             customAccentHue = customAccentHue,
             customSaturation = customSaturation,
@@ -1456,6 +1466,7 @@ fun UltraAmpScreen(
             batteryUnrestricted = batteryUnrestricted,
             totalLibraryTracks = allTracks.size,
             onSelectSkin = onSelectSkin,
+            onSelectPlayerStyle = onSelectPlayerStyle,
             onChangeCustomPrimaryHue = onChangeCustomPrimaryHue,
             onChangeCustomAccentHue = onChangeCustomAccentHue,
             onChangeCustomSaturation = onChangeCustomSaturation,
@@ -1809,27 +1820,31 @@ private fun SpectrumAnalyzer(
     val peaks = remember { mutableStateListOf<Float>().apply { repeat(barCount) { add(0.08f) } } }
     var phase by remember { mutableStateOf(0f) }
 
-    LaunchedEffect(isPlaying) {
-        while (true) {
-            val live = AudioVisAnalyzer.latestFrame
-            if (isPlaying) {
-                phase += 0.35f
-                for (i in 0 until barCount) {
-                    val target = live.bands[i].coerceIn(0.06f, 1f)
-                    bars[i] = (bars[i] * 0.35f + target * 0.65f).coerceIn(0.06f, 1f)
-                    if (bars[i] >= peaks[i]) {
-                        peaks[i] = bars[i]
-                    } else {
-                        peaks[i] = (peaks[i] - 0.035f).coerceAtLeast(bars[i])
+    @Suppress("DEPRECATION")
+    val meterLifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(meterLifecycleOwner, isPlaying) {
+        meterLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val live = AudioVisAnalyzer.latestFrame
+                if (isPlaying) {
+                    phase += 0.35f
+                    for (i in 0 until barCount) {
+                        val target = live.bands[i].coerceIn(0.06f, 1f)
+                        bars[i] = (bars[i] * 0.35f + target * 0.65f).coerceIn(0.06f, 1f)
+                        if (bars[i] >= peaks[i]) {
+                            peaks[i] = bars[i]
+                        } else {
+                            peaks[i] = (peaks[i] - 0.035f).coerceAtLeast(bars[i])
+                        }
+                    }
+                } else {
+                    for (i in 0 until barCount) {
+                        bars[i] = (bars[i] * 0.7f).coerceAtLeast(0.05f)
+                        peaks[i] = (peaks[i] * 0.85f).coerceAtLeast(0.05f)
                     }
                 }
-            } else {
-                for (i in 0 until barCount) {
-                    bars[i] = (bars[i] * 0.7f).coerceAtLeast(0.05f)
-                    peaks[i] = (peaks[i] * 0.85f).coerceAtLeast(0.05f)
-                }
+                delay(40L)
             }
-            delay(40L)
         }
     }
 
