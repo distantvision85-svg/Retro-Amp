@@ -400,6 +400,8 @@ fun UltraAmpScreen(
             durationMs = durationMs,
             shuffleEnabled = shuffleEnabled,
             repeatOneEnabled = repeatOneEnabled,
+            volume = volume,
+            onVolumeChange = onVolumeChange,
             eqEnabled = eqEnabled,
             eqPresetName = eqPresetName,
             eqBandLabels = eqBandLabels,

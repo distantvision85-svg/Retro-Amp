@@ -479,16 +479,16 @@ fun PrefsDialog(
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.sp
                 )
-                FullSkinMode.allPlayerStyles.chunked(3).forEach { rowSkins ->
+                PlayerDeckCatalog.specs.chunked(3).forEach { rowSpecs ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        rowSkins.forEach { fullSkin ->
+                        rowSpecs.forEach { spec ->
                             UltraAmpButton(
-                                label = fullSkin.shortLabel,
-                                active = playerStyleId == fullSkin.styleId,
-                                onClick = { onSelectPlayerStyle(fullSkin.styleId) },
+                                label = spec.shortLabel,
+                                active = playerStyleId == spec.id,
+                                onClick = { onSelectPlayerStyle(spec.id) },
                                 modifier = Modifier.weight(1f),
                                 fontSize = 8.sp
                             )

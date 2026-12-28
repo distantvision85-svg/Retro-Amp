@@ -1,6 +1,10 @@
 package com.retroamp.player.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.retroamp.player.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -252,8 +256,7 @@ internal fun HarlequinRiotPlayer(
                     drawCircle(pinkNeon.copy(alpha = 0.8f), baseR * 0.94f, Offset(cx, cy), style = Stroke(2.2f))
                     drawCircle(Color(0xFF120B1C), baseR * 0.88f, Offset(cx, cy))
 
-                    // Custom vector Jester-Kitty Mascot inside the ring
-                    drawHarlequinMascot(Offset(cx, cy), baseR * 0.78f, pinkNeon, violetNeon)
+                    // Inner dark halo backing for HD Jester-Kitty mascot
 
                     // Bottom full-width neon pink-to-violet spectrum bars
                     val barCount = 32
@@ -277,6 +280,15 @@ internal fun HarlequinRiotPlayer(
                         )
                     }
                 }
+                Image(
+                    painter = painterResource(id = R.drawable.player_harlequin_mascot),
+                    contentDescription = "Harlequin Riot Mascot",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 18.dp)
+                        .size(104.dp)
+                )
             }
 
             // TRACK TITLE + ARTIST + GLOWING SKULL-BOW SEEKBAR
@@ -510,6 +522,8 @@ internal fun HarlequinRiotPlayer(
 @Composable
 internal fun ClassicBowKittyPlayer(
     activeTrack: Track?,
+    volume: Float,
+    onVolumeChange: (Float) -> Unit,
     indexedTracks: List<Pair<Int, Track>>,
     currentIndex: Int,
     selectedIndex: Int,
@@ -682,15 +696,24 @@ internal fun ClassicBowKittyPlayer(
                         drawCircle(Color(0xFFFFD6E8), 2.5f, Offset(sx, sy))
                     }
 
-                    // Top-right circular DJ-Kitty badge
-                    val badgeCenter = Offset(size.width - 24f, 22f)
-                    drawCircle(Color(0xFFFFD6E7), 19f, badgeCenter)
-                    drawCircle(hotPink, 19f, badgeCenter, style = Stroke(2f))
-                    // Cute cat face inside badge
-                    drawCircle(Color.White, 11f, badgeCenter)
-                    drawCircle(Color(0xFF421A2D), 1.8f, Offset(badgeCenter.x - 4f, badgeCenter.y))
-                    drawCircle(Color(0xFF421A2D), 1.8f, Offset(badgeCenter.x + 4f, badgeCenter.y))
-                    drawCircle(hotPink, 1.5f, Offset(badgeCenter.x, badgeCenter.y + 2.5f))
+                }
+                // Top-right HD circular DJ-Kitty Mascot Badge
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFFFE5F0))
+                        .border(2.dp, hotPink, CircleShape)
+                        .padding(2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.player_bow_dj_kitty),
+                        contentDescription = "DJ Kitty",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
 
                 // Track title & Heart Seekbar anchored at bottom of CRT screen
@@ -774,6 +797,40 @@ internal fun ClassicBowKittyPlayer(
                 }
                 BowKittyTransportKey("⏭", "NEXT", active = false, onClick = onNext)
                 BowKittyTransportKey("🔁", "REP", active = repeatOneEnabled, onClick = onToggleRepeat)
+            }
+
+            // RIBBON-BOW HORIZONTAL VOLUME SLIDER
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("🔈", fontSize = 11.sp)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(22.dp)
+                        .pointerInput(Unit) {
+                            detectTapGestures { pos ->
+                                onVolumeChange((pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
+                            }
+                        }
+                        .pointerInput(Unit) {
+                            detectHorizontalDragGestures { change, _ ->
+                                change.consume()
+                                onVolumeChange((change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
+                            }
+                        }
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val cy = size.height / 2f
+                        val vx = (size.width * volume.coerceIn(0f, 1f)).coerceIn(12f, size.width - 12f)
+                        drawLine(Color(0xFFF3C4D5), Offset(6f, cy), Offset(size.width - 6f, cy), strokeWidth = 5f, cap = StrokeCap.Round)
+                        drawLine(hotPink, Offset(6f, cy), Offset(vx, cy), strokeWidth = 5f, cap = StrokeCap.Round)
+                        drawSmallBow(Offset(vx, cy), 0.9f, roseCrimson, Color.White)
+                    }
+                }
+                Text("🔊", fontSize = 11.sp)
             }
 
             // MEOW-EQ 5-BAND CARD WITH CAT-PAW SLIDER THUMBS

@@ -1,6 +1,10 @@
 package com.retroamp.player.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.retroamp.player.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -111,6 +115,8 @@ fun UltraAmpFullSkinPlayer(
     durationMs: Long,
     shuffleEnabled: Boolean,
     repeatOneEnabled: Boolean,
+    volume: Float,
+    onVolumeChange: (Float) -> Unit,
     eqEnabled: Boolean,
     eqPresetName: String,
     eqBandLabels: List<String>,
@@ -336,6 +342,8 @@ fun UltraAmpFullSkinPlayer(
         )
         FullSkinMode.CLASSIC_BOW_KITTY -> ClassicBowKittyPlayer(
             activeTrack = activeTrack,
+            volume = volume,
+            onVolumeChange = onVolumeChange,
             indexedTracks = indexedTracks,
             currentIndex = currentIndex,
             selectedIndex = selectedIndex,
@@ -712,36 +720,29 @@ private fun HoloChromeKittyPlayer(
             ) {
                 HoloCircleButton("⇄", active = shuffleEnabled, onClick = onToggleShuffle)
                 HoloCircleButton("⏮", active = false, onClick = onPrev)
-                // Giant Paw-Print Play/Pause Orb
+                // Giant HD 3D Holographic Chrome Paw-Print Play/Pause Medallion
                 Box(
                     modifier = Modifier
-                        .size(62.dp)
+                        .size(66.dp)
                         .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                listOf(Color(0xFFFFFFFF), Color(0xFFE9D8FA), Color(0xFFB5EBF2), Color(0xFF9FB4CC))
-                            )
-                        )
-                        .border(2.5.dp, Color(0xFFFFFFFF), CircleShape)
                         .clickable { onPlayPause() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Canvas(modifier = Modifier.size(38.dp)) {
-                        if (isPlaying) {
-                            // Crisp holographic pause bars
-                            val barW = size.width * 0.22f
-                            val barH = size.height * 0.56f
-                            val topY = (size.height - barH) / 2f
-                            drawRoundRect(Color(0xFF526685), Offset(size.width * 0.22f, topY), Size(barW, barH), CornerRadius(6f, 6f))
-                            drawRoundRect(Color(0xFF526685), Offset(size.width * 0.56f, topY), Size(barW, barH), CornerRadius(6f, 6f))
-                        } else {
-                            // Sculpted chrome paw print!
-                            val pawColor = Color(0xFF6B80A0)
-                            drawOval(pawColor, Offset(size.width * 0.24f, size.height * 0.48f), Size(size.width * 0.52f, size.height * 0.38f))
-                            drawCircle(pawColor, size.width * 0.11f, Offset(size.width * 0.22f, size.height * 0.36f))
-                            drawCircle(pawColor, size.width * 0.11f, Offset(size.width * 0.41f, size.height * 0.22f))
-                            drawCircle(pawColor, size.width * 0.11f, Offset(size.width * 0.61f, size.height * 0.22f))
-                            drawCircle(pawColor, size.width * 0.11f, Offset(size.width * 0.78f, size.height * 0.36f))
+                    Image(
+                        painter = painterResource(id = R.drawable.player_holo_paw_medallion),
+                        contentDescription = if (isPlaying) "Pause" else "Play",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    if (isPlaying) {
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(Color(0x88141A2E)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("⏸", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
                         }
                     }
                 }
@@ -865,15 +866,12 @@ private fun GothicPunkKittyPlayer(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Canvas(modifier = Modifier.width(126.dp).height(22.dp)) {
-                        drawCatEarsAndBow(
-                            earFill = Color(0xFF20162E),
-                            earInner = Color(0xFFFF52AF),
-                            earStroke = Color(0xFF8B6AA8),
-                            bowFill = Color(0xFFFF3E9D),
-                            bowStroke = Color(0xFFFFB2DC)
-                        )
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.player_goth_crest),
+                        contentDescription = "Gothic Punk-Kitty Crest",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.width(116.dp).height(44.dp)
+                    )
                     Text(
                         text = "ULTRA-AMP",
                         color = Color(0xFFFF88CA),
@@ -1242,26 +1240,47 @@ private fun StrawberryDinerJukeboxPlayer(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 SkinMiniActionChip("⚙", creamIvory, deepCherry, onOpenPrefs, Modifier.width(34.dp))
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFF5D131D))
-                            .border(2.dp, chromeSilver, RoundedCornerShape(14.dp))
-                            .padding(horizontal = 18.dp, vertical = 3.dp)
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.player_soda_milkshake),
+                        contentDescription = "Strawberry Milkshake",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(34.dp)
+                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(horizontal = 4.dp)
                     ) {
-                        Text(
-                            text = "ULTRA-AMP",
-                            color = Color(0xFFFFF3E0),
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.sp,
-                            letterSpacing = 2.sp
-                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(0xFF5D131D))
+                                .border(2.dp, chromeSilver, RoundedCornerShape(14.dp))
+                                .padding(horizontal = 14.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = "ULTRA-AMP",
+                                color = Color(0xFFFFF3E0),
+                                fontFamily = FontFamily.SansSerif,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 13.sp,
+                                letterSpacing = 1.8.sp
+                            )
+                        }
+                        Canvas(modifier = Modifier.width(44.dp).height(14.dp)) {
+                            drawMetallicBow(Offset(size.width / 2f, size.height / 2f), 0.72f, Color(0xFFE53935), Color(0xFFFFCDD2))
+                        }
                     }
-                    Canvas(modifier = Modifier.width(44.dp).height(14.dp)) {
-                        drawMetallicBow(Offset(size.width / 2f, size.height / 2f), 0.72f, Color(0xFFE53935), Color(0xFFFFCDD2))
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.player_soda_milkshake),
+                        contentDescription = "Strawberry Milkshake",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(34.dp)
+                    )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     SkinMiniActionChip("💬", if (showChat) Color(0xFFFFD1DC) else creamIvory, deepCherry, onToggleChat, Modifier.width(34.dp))
