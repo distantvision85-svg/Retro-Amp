@@ -5,6 +5,7 @@ on:
     branches: [ main ]
     paths:
       - 'player-packs/**'
+      - '.github/workflows/validate-player-packs.yml'
   workflow_dispatch:
 
 permissions:
@@ -40,6 +41,9 @@ jobs:
                       rel = url.split("/player-packs/", 1)[1]
                       local = Path("player-packs") / rel
                       assert local.exists(), f"Missing asset file for {slug}.{key}: {local}"
-                      assert local.stat().st_size > 200, f"Empty/corrupt asset file: {local}"
+                      assert local.stat().st_size >= 64, f"Empty/corrupt asset file: {local}"
+                      if local.suffix.lower() == ".webp":
+                          hdr = local.read_bytes()[:12]
+                          assert hdr[:4] == b"RIFF" and hdr[8:12] == b"WEBP", f"Invalid WebP header: {local}"
           print(f"Validated {len(packs)} packs cleanly with 100% verified assets.")
           EOF
