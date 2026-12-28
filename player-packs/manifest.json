@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 2,
+  "updatedAt": "2026-12-28T08:55:00Z",
+  "packs": [
+    {
+      "slug": "gold-tube-hifi",
+      "name": "Gold Tube Hi-Fi",
+      "shortLabel": "GOLD TUBE",
+      "category": "AUDIOPHILE",
+      "version": 2,
+      "minAppVersion": "2.10.6",
+      "featured": true,
+      "assetSizeKb": 23,
+      "tags": [
+        "audiophile",
+        "tube",
+        "gold",
+        "vu"
+      ],
+      "author": "Ultra-Amp Studio",
+      "description": "Warm brushed-brass & obsidian vacuum-tube rack with twin analog VU meters.",
+      "archetype": "ANALOG_VU",
+      "palette": {
+        "shellTop": "#241B14",
+        "shellMid": "#1A130E",
+        "shellBottom": "#120D09",
+        "borderAccent": "#E5B85C",
+        "primaryAccent": "#FFB830",
+        "secondaryAccent": "#FF7A2F",
+        "screenBg": "#140E08",
+        "textPrimary": "#FFF0D1",
+        "textSecondary": "#C9A66B",
+        "lightMode": false
+      },
+      "assets": {
+        "crest": "https://raw.githubusercontent.com/distantvision85-svg/Retro-Amp/main/player-packs/assets/gold_tube_crest.webp"
+      }
+    },
+    {
+      "slug": "mecha-crimson-01",
+      "name": "Mecha Crimson 01",
+      "shortLabel": "MECHA 01",
+      "category": "MECHA CYBER",
+      "version": 1,
+      "minAppVersion": "2.10.6",
+      "featured": true,
+      "assetSizeKb": 18,
+      "tags": [
+        "mecha",
+        "crimson",
+        "titanium",
+        "hud"
+      ],
+      "author": "Ultra-Amp Studio",
+      "description": "Brushed titanium & crimson reactor deck with glowing cyber-core PLAY medallion.",
+      "archetype": "NEON_HUD",
+      "palette": {
+        "shellTop": "#231418",
+        "shellMid": "#170D11",
+        "shellBottom": "#0D070A",
+        "borderAccent": "#D9383A",
+        "primaryAccent": "#FF3B30",
+        "secondaryAccent": "#FF9500",
+        "screenBg": "#0E070A",
+        "textPrimary": "#FFF2F0",
+        "textSecondary": "#D69490",
+        "lightMode": false
+      },
+      "assets": {
+        "play_medallion": "https://raw.githubusercontent.com/distantvision85-svg/Retro-Amp/main/player-packs/assets/mecha_crimson_medallion.webp"
+      }
+    },
+    {
+      "slug": "emerald-frog-pond",
+      "name": "Emerald Frog Pond",
+      "shortLabel": "FROG DJ",
+      "category": "FROG POND",
+      "version": 1,
+      "minAppVersion": "2.10.6",
+      "featured": true,
+      "assetSizeKb": 38,
+      "tags": [
+        "frog",
+        "emerald",
+        "neon",
+        "dj"
+      ],
+      "author": "Ultra-Amp Studio",
+      "description": "Bioluminescent lily-pad synth deck with HD neon tree-frog DJ mascot.",
+      "archetype": "RADIAL_MASCOT",
+      "palette": {
+        "shellTop": "#0C2117",
+        "shellMid": "#081710",
+        "shellBottom": "#040E09",
+        "borderAccent": "#34D399",
+        "primaryAccent": "#00FF88",
+        "secondaryAccent": "#38BDF8",
+        "screenBg": "#05120C",
+        "textPrimary": "#E6FFF2",
+        "textSecondary": "#7AD9A8",
+        "lightMode": false
+      },
+      "assets": {
+        "mascot": "https://raw.githubusercontent.com/distantvision85-svg/Retro-Amp/main/player-packs/assets/frog_dj_mascot.webp"
+      }
+    },
+    {
+      "slug": "cyber-mint-neko",
+      "name": "Cyber Mint Neko",
+      "shortLabel": "MINT NEKO",
+      "category": "Y2K CHROME",
+      "version": 1,
+      "minAppVersion": "2.10.6",
+      "featured": false,
+      "assetSizeKb": 18,
+      "tags": [
+        "y2k",
+        "mint",
+        "chrome",
+        "neko"
+      ],
+      "author": "Ultra-Amp Studio",
+      "description": "Iridescent mint-chrome shell with cyan-lavender dome oscilloscope and paw medallion.",
+      "archetype": "CHROME_DOME",
+      "palette": {
+        "shellTop": "#C8F7EE",
+        "shellMid": "#DFF3FF",
+        "shellBottom": "#E6DAFF",
+        "borderAccent": "#6FEAD6",
+        "primaryAccent": "#00C9A7",
+        "secondaryAccent": "#9D6BFF",
+        "screenBg": "#0B1622",
+        "textPrimary": "#15323A",
+        "textSecondary": "#3D6C78",
+        "lightMode": true
+      },
+      "assets": {
+        "play_medallion": "https://raw.githubusercontent.com/distantvision85-svg/Retro-Amp/main/app/src/main/res/drawable-nodpi/player_holo_paw_medallion.webp"
+      }
+    },
+    {
+      "slug": "velvet-jester-neon",
+      "name": "Velvet Jester Neon",
+      "shortLabel": "VELVET",
+      "category": "GOTH PUNK",
+      "version": 1,
+      "minAppVersion": "2.10.6",
+      "featured": false,
+      "assetSizeKb": 22,
+      "tags": [
+        "goth",
+        "punk",
+        "velvet",
+        "jester"
+      ],
+      "author": "Ultra-Amp Studio",
+      "description": "Deep crimson-violet punk deck with radial mascot ring and glowing neon bars.",
+      "archetype": "RADIAL_MASCOT",
+      "palette": {
+        "shellTop": "#240B1A",
+        "shellMid": "#160814",
+        "shellBottom": "#0D050D",
+        "borderAccent": "#FF2E7E",
+        "primaryAccent": "#FF2E7E",
+        "secondaryAccent": "#9D4EDD",
+        "screenBg": "#110714",
+        "textPrimary": "#FFE6F2",
+        "textSecondary": "#D68CB2",
+        "lightMode": false
+      },
+      "assets": {
+        "mascot": "https://raw.githubusercontent.com/distantvision85-svg/Retro-Amp/main/app/src/main/res/drawable-nodpi/player_harlequin_mascot.webp"
+      }
+    },
+    {
+      "slug": "sakura-lofi-deck",
+      "name": "Sakura Lo-Fi Deck",
+      "shortLabel": "SAKURA",
+      "category": "KAWAII",
+      "version": 1,
+      "minAppVersion": "2.10.6",
+      "featured": false,
+      "assetSizeKb": 12,
+      "tags": [
+        "sakura",
+        "pastel",
+        "lofi",
+        "kawaii"
+      ],
+      "author": "Ultra-Amp Studio",
+      "description": "Soft cherry-blossom pastel deck with warm plum CRT screen and DJ-Kitty mascot.",
+      "archetype": "PASTEL_CRT",
+      "palette": {
+        "shellTop": "#FFF0F5",
+        "shellMid": "#FFE0EC",
+        "shellBottom": "#F9CCE0",
+        "borderAccent": "#F48FB1",
+        "primaryAccent": "#EC407A",
+        "secondaryAccent": "#AB47BC",
+        "screenBg": "#2D1221",
+        "textPrimary": "#5D1B36",
+        "textSecondary": "#9C4A6B",
+        "lightMode": true
+      },
+      "assets": {
+        "mascot": "https://raw.githubusercontent.com/distantvision85-svg/Retro-Amp/main/app/src/main/res/drawable-nodpi/player_bow_dj_kitty.webp"
+      }
+    }
+  ]
+}

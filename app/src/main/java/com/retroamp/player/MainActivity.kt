@@ -52,6 +52,8 @@ import com.retroamp.player.data.Playlist
 import com.retroamp.player.data.AppUpdateChecker
 import com.retroamp.player.data.PlayUpdateHelper
 import com.retroamp.player.data.ReadyUpdateApk
+import com.retroamp.player.data.InstalledRemotePack
+import com.retroamp.player.data.RemotePlayerPackManager
 import com.retroamp.player.data.UltraAmpPrefs
 import com.retroamp.player.data.ChatDmThread
 import com.retroamp.player.data.ChatMessage
@@ -141,6 +143,8 @@ class MainActivity : ComponentActivity() {
     private var visCustomConfig by mutableStateOf(VisCustomConfig())
     private var skinId by mutableIntStateOf(0)
     private var playerStyleId by mutableIntStateOf(0)
+    private var activeRemotePackSlug by mutableStateOf("")
+    private var activeRemotePack by mutableStateOf<InstalledRemotePack?>(null)
     @Volatile private var dbClosed: Boolean = false
     private var customPrimaryHue by mutableFloatStateOf(215f)
     private var customAccentHue by mutableFloatStateOf(135f)
@@ -254,6 +258,7 @@ class MainActivity : ComponentActivity() {
 
         skinId = UltraAmpPrefs.getSkinId(this)
         playerStyleId = UltraAmpPrefs.getPlayerStyleId(this)
+        activeRemotePackSlug = UltraAmpPrefs.getActiveRemotePackSlug(this)
         customPrimaryHue = UltraAmpPrefs.getCustomPrimaryHue(this)
         customAccentHue = UltraAmpPrefs.getCustomAccentHue(this)
         customSaturation = UltraAmpPrefs.getCustomSaturation(this)
@@ -619,12 +624,30 @@ class MainActivity : ComponentActivity() {
                         playerStyleId = 0
                         UltraAmpPrefs.setPlayerStyleId(this@MainActivity, 0)
                     }
+                    if (activeRemotePackSlug.isNotEmpty()) {
+                        activeRemotePackSlug = ""
+                        activeRemotePack = null
+                        UltraAmpPrefs.setActiveRemotePackSlug(this@MainActivity, "")
+                    }
                     UltraAmpColors.applySkin(id, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
                     UltraAmpPrefs.setSkinId(this@MainActivity, id)
                 }
         val onSelectPlayerStyle: (Int) -> Unit = { styleId ->
                     playerStyleId = styleId
                     UltraAmpPrefs.setPlayerStyleId(this@MainActivity, styleId)
+                    if (activeRemotePackSlug.isNotEmpty()) {
+                        activeRemotePackSlug = ""
+                        activeRemotePack = null
+                        UltraAmpPrefs.setActiveRemotePackSlug(this@MainActivity, "")
+                    }
+        }
+        val onSelectRemotePack: (String) -> Unit = { slug ->
+                    val cleaned = slug.trim()
+                    activeRemotePackSlug = cleaned
+                    UltraAmpPrefs.setActiveRemotePackSlug(this@MainActivity, cleaned)
+                    if (cleaned.isEmpty()) {
+                        activeRemotePack = null
+                    }
         }
         val onChangeCustomPrimaryHue: (Float) -> Unit = { hue ->
                     customPrimaryHue = hue
@@ -1014,6 +1037,13 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        LaunchedEffect(activeRemotePackSlug) {
+            val slug = activeRemotePackSlug
+            activeRemotePack = if (slug.isBlank()) null else withContext(Dispatchers.IO) {
+                RemotePlayerPackManager.loadInstalledPack(applicationContext, slug)
+            }
+        }
+
         LaunchedEffect(isActivityStarted) {
             if (!isActivityStarted) return@LaunchedEffect
             while (isActivityStarted) {
@@ -1068,6 +1098,8 @@ class MainActivity : ComponentActivity() {
             visCustomConfig = visCustomConfig,
             skinId = skinId,
             playerStyleId = playerStyleId,
+            activeRemotePack = activeRemotePack,
+            activeRemotePackSlug = activeRemotePackSlug,
             customPrimaryHue = customPrimaryHue,
             customAccentHue = customAccentHue,
             customSaturation = customSaturation,
@@ -1172,6 +1204,7 @@ class MainActivity : ComponentActivity() {
             onCloseApp = screenCallbacks.onCloseApp,
             onSelectSkin = screenCallbacks.onSelectSkin,
             onSelectPlayerStyle = screenCallbacks.onSelectPlayerStyle,
+            onSelectRemotePack = screenCallbacks.onSelectRemotePack,
             onChangeCustomPrimaryHue = screenCallbacks.onChangeCustomPrimaryHue,
             onChangeCustomAccentHue = screenCallbacks.onChangeCustomAccentHue,
             onChangeCustomSaturation = screenCallbacks.onChangeCustomSaturation,

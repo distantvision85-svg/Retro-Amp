@@ -40,6 +40,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.retroamp.player.BuildConfig
 import com.retroamp.player.data.AppUpdateChecker
+import com.retroamp.player.data.InstalledRemotePack
+import com.retroamp.player.data.RemotePlayerPackManager
+import com.retroamp.player.data.RemotePlayerPackSpec
+import com.retroamp.player.data.toComposeColor
 import com.retroamp.player.data.ReleaseUpdateInfo
 import com.retroamp.player.service.AudioVisAnalyzer
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +65,7 @@ import com.retroamp.player.data.VisCustomConfig
 fun PrefsDialog(
     skinId: Int,
     playerStyleId: Int,
+    activeRemotePackSlug: String,
     customPrimaryHue: Float,
     customAccentHue: Float,
     customSaturation: Float,
@@ -93,6 +98,7 @@ fun PrefsDialog(
     totalLibraryTracks: Int,
     onSelectSkin: (Int) -> Unit,
     onSelectPlayerStyle: (Int) -> Unit,
+    onSelectRemotePack: (String) -> Unit,
     onChangeCustomPrimaryHue: (Float) -> Unit,
     onChangeCustomAccentHue: (Float) -> Unit,
     onChangeCustomSaturation: (Float) -> Unit,
@@ -151,6 +157,13 @@ fun PrefsDialog(
     var autoUpdateEnabled by remember { mutableStateOf(UltraAmpPrefs.getAutoUpdateEnabled(context)) }
     val activeLibraryTheme = ThemeLibraryCatalog.findById(skinId)
     var themeLibraryExpanded by remember { mutableStateOf(activeLibraryTheme != null) }
+    var remotePacksExpanded by remember { mutableStateOf(false) }
+    var remotePacksLoading by remember { mutableStateOf(false) }
+    var remotePacksStatus by remember { mutableStateOf<String?>(null) }
+    var remoteCatalog by remember { mutableStateOf<List<RemotePlayerPackSpec>>(emptyList()) }
+    var installedRemotePacks by remember { mutableStateOf<List<InstalledRemotePack>>(emptyList()) }
+    var downloadingPackSlug by remember { mutableStateOf<String?>(null) }
+    var downloadingPackPct by remember { mutableStateOf(0) }
     var selectedThemeCategory by remember {
         mutableStateOf(activeLibraryTheme?.category ?: ThemeLibraryCatalog.categories.first())
     }
@@ -487,11 +500,195 @@ fun PrefsDialog(
                         rowSpecs.forEach { spec ->
                             UltraAmpButton(
                                 label = spec.shortLabel,
-                                active = playerStyleId == spec.id,
+                                active = activeRemotePackSlug.isEmpty() && playerStyleId == spec.id,
                                 onClick = { onSelectPlayerStyle(spec.id) },
                                 modifier = Modifier.weight(1f),
                                 fontSize = 8.sp
                             )
+                        }
+                    }
+                }
+
+                UltraAmpButton(
+                    label = if (activeRemotePackSlug.isNotEmpty()) {
+                        "REMOTE PLAYER PACKS • ACTIVE: ${activeRemotePackSlug.uppercase()}"
+                    } else if (remotePacksExpanded) {
+                        "HIDE REMOTE PLAYER PACKS"
+                    } else {
+                        "REMOTE PLAYER PACKS (ON-DEMAND HD)"
+                    },
+                    active = remotePacksExpanded || activeRemotePackSlug.isNotEmpty(),
+                    onClick = {
+                        remotePacksExpanded = !remotePacksExpanded
+                        if (remotePacksExpanded && remoteCatalog.isEmpty() && !remotePacksLoading) {
+                            remotePacksLoading = true
+                            remotePacksStatus = "Loading remote pack catalog..."
+                            scope.launch {
+                                val installed = withContext(Dispatchers.IO) { RemotePlayerPackManager.listInstalledPacks(context) }
+                                installedRemotePacks = installed
+                                val cached = withContext(Dispatchers.IO) { RemotePlayerPackManager.loadCachedManifest(context) }
+                                if (cached.isNotEmpty()) remoteCatalog = cached
+                                val res = RemotePlayerPackManager.fetchManifest(context)
+                                remotePacksLoading = false
+                                res.onSuccess { list ->
+                                    remoteCatalog = list
+                                    remotePacksStatus = "${list.size} remote pack(s) available • ${installed.size} installed"
+                                }.onFailure { err ->
+                                    remotePacksStatus = if (cached.isNotEmpty()) {
+                                        "Offline cache (${cached.size} packs)"
+                                    } else {
+                                        "Catalog check failed: ${err.message ?: "offline"}"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 8.5.sp
+                )
+
+                if (remotePacksExpanded) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(UltraAmpColors.LcdBlack)
+                            .ultraAmpBevel(recessed = true)
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = remotePacksStatus ?: "Tap REFRESH to load packs",
+                                color = UltraAmpColors.NeonGreen,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 8.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            UltraAmpButton(
+                                label = if (remotePacksLoading) "..." else "REFRESH",
+                                active = false,
+                                onClick = {
+                                    if (!remotePacksLoading) {
+                                        remotePacksLoading = true
+                                        remotePacksStatus = "Refreshing catalog..."
+                                        scope.launch {
+                                            installedRemotePacks = withContext(Dispatchers.IO) { RemotePlayerPackManager.listInstalledPacks(context) }
+                                            val res = RemotePlayerPackManager.fetchManifest(context)
+                                            remotePacksLoading = false
+                                            res.onSuccess { list ->
+                                                remoteCatalog = list
+                                                remotePacksStatus = "${list.size} pack(s) synced"
+                                            }.onFailure { err ->
+                                                remotePacksStatus = "Sync failed: ${err.message ?: "network"}"
+                                            }
+                                        }
+                                    }
+                                },
+                                fontSize = 8.sp
+                            )
+                        }
+
+                        val installedSlugs = installedRemotePacks.map { it.spec.slug }.toSet()
+                        val mergedSpecs = (remoteCatalog + installedRemotePacks.map { it.spec }).distinctBy { it.slug }
+                        if (mergedSpecs.isEmpty()) {
+                            Text(
+                                text = "No remote packs loaded yet.",
+                                color = Color(0xFFB7BED6),
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 8.sp
+                            )
+                        } else {
+                            mergedSpecs.forEach { rSpec ->
+                                val isInstalled = rSpec.slug in installedSlugs
+                                val isActive = activeRemotePackSlug == rSpec.slug
+                                val isBusy = downloadingPackSlug == rSpec.slug
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(if (isActive) Color(0xFF25324A) else Color(0xFF141824))
+                                        .padding(horizontal = 6.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(14.dp)
+                                            .background(rSpec.palette.primaryAccent.toComposeColor())
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = rSpec.name,
+                                            color = Color.White,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 8.5.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "${rSpec.category} • ${rSpec.archetype}",
+                                            color = Color(0xFF9FB0CC),
+                                            fontFamily = FontFamily.Monospace,
+                                            fontSize = 7.5.sp,
+                                            maxLines = 1
+                                        )
+                                    }
+                                    if (isInstalled) {
+                                        UltraAmpButton(
+                                            label = if (isActive) "ACTIVE" else "USE",
+                                            active = isActive,
+                                            onClick = { onSelectRemotePack(rSpec.slug) },
+                                            fontSize = 7.5.sp
+                                        )
+                                        UltraAmpButton(
+                                            label = "DEL",
+                                            active = false,
+                                            onClick = {
+                                                scope.launch {
+                                                    withContext(Dispatchers.IO) { RemotePlayerPackManager.deleteInstalledPack(context, rSpec.slug) }
+                                                    if (activeRemotePackSlug == rSpec.slug) onSelectRemotePack("")
+                                                    installedRemotePacks = withContext(Dispatchers.IO) { RemotePlayerPackManager.listInstalledPacks(context) }
+                                                    remotePacksStatus = "Removed ${rSpec.name}"
+                                                }
+                                            },
+                                            fontSize = 7.5.sp
+                                        )
+                                    } else {
+                                        UltraAmpButton(
+                                            label = if (isBusy) "${downloadingPackPct}%" else "GET",
+                                            active = isBusy,
+                                            onClick = {
+                                                if (downloadingPackSlug == null) {
+                                                    downloadingPackSlug = rSpec.slug
+                                                    downloadingPackPct = 5
+                                                    remotePacksStatus = "Downloading ${rSpec.name}..."
+                                                    scope.launch {
+                                                        val res = RemotePlayerPackManager.downloadAndInstallPack(context, rSpec) { pct ->
+                                                            downloadingPackPct = pct
+                                                        }
+                                                        downloadingPackSlug = null
+                                                        res.onSuccess {
+                                                            installedRemotePacks = withContext(Dispatchers.IO) { RemotePlayerPackManager.listInstalledPacks(context) }
+                                                            onSelectRemotePack(rSpec.slug)
+                                                            remotePacksStatus = "Installed & activated ${rSpec.name}"
+                                                        }.onFailure { err ->
+                                                            remotePacksStatus = "Install failed: ${err.message ?: "error"}"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            fontSize = 7.5.sp
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

@@ -112,6 +112,7 @@ import com.retroamp.player.data.ChatMessage
 import com.retroamp.player.data.ChatRoom
 import com.retroamp.player.data.ChatUser
 import com.retroamp.player.BuildConfig
+import com.retroamp.player.data.InstalledRemotePack
 import com.retroamp.player.data.Track
 import com.retroamp.player.data.VisCustomConfig
 import com.retroamp.player.service.AudioVisAnalyzer
@@ -155,6 +156,8 @@ fun UltraAmpScreen(
     visCustomConfig: VisCustomConfig,
     skinId: Int,
     playerStyleId: Int,
+    activeRemotePack: InstalledRemotePack?,
+    activeRemotePackSlug: String,
     customPrimaryHue: Float,
     customAccentHue: Float,
     customSaturation: Float,
@@ -229,6 +232,7 @@ fun UltraAmpScreen(
     onCloseApp: () -> Unit,
     onSelectSkin: (Int) -> Unit,
     onSelectPlayerStyle: (Int) -> Unit,
+    onSelectRemotePack: (String) -> Unit,
     onChangeCustomPrimaryHue: (Float) -> Unit,
     onChangeCustomAccentHue: (Float) -> Unit,
     onChangeCustomSaturation: (Float) -> Unit,
@@ -385,7 +389,85 @@ fun UltraAmpScreen(
             .fillMaxSize()
             .ultraAmpLiveChassisBackground(outer = true)
     ) {
-    if (fullSkinMode != FullSkinMode.NONE) {
+    if (activeRemotePack != null) {
+        RemotePlayerDeckPlayer(
+            pack = activeRemotePack,
+            tracks = tracks,
+            indexedTracks = indexedFilteredTracks,
+            currentIndex = currentIndex,
+            selectedIndex = selectedIndex,
+            isPlaying = isPlaying,
+            positionMs = displayPositionMs,
+            durationMs = durationMs,
+            shuffleEnabled = shuffleEnabled,
+            repeatOneEnabled = repeatOneEnabled,
+            volume = volume,
+            eqEnabled = eqEnabled,
+            eqBandLevels = eqBandLevels,
+            showChat = showChat,
+            playlistListState = playlistListState,
+            onSelectTrack = onSelectTrack,
+            onPlayTrack = onPlayTrack,
+            onPrev = onPrev,
+            onPlayPause = onPlayPause,
+            onNext = onNext,
+            onSeek = onSeek,
+            onVolumeChange = onVolumeChange,
+            onToggleShuffle = onToggleShuffle,
+            onToggleRepeat = onToggleRepeat,
+            onToggleEqEnabled = onToggleEqEnabled,
+            onEqBandChange = onEqBandChange,
+            onOpenFullscreenVis = onOpenFullscreenVis,
+            onOpenPrefs = onOpenPrefs,
+            onToggleChat = onToggleChat,
+            onAddFiles = onAddFiles,
+            onOpenDeviceScanner = onOpenDeviceScanner,
+            onOpenUrlDialog = onOpenUrlDialog,
+            onOpenPlaylistDialog = onOpenPlaylistDialog,
+            onCloseApp = onCloseApp
+        )
+        if (showChat) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xAA000000))
+                    .systemBarsPadding()
+                    .padding(10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                UltraAmpChatPanel(
+                    myClientId = chatClientId,
+                    myHandle = chatHandle,
+                    activeRoom = chatRoom,
+                    activeRoomLabel = chatRoomLabel,
+                    activeRoomPassphrase = chatRoomPassphrase,
+                    isE2eeActive = chatE2eeActive,
+                    isOnline = chatOnline,
+                    statusError = chatError,
+                    rooms = chatRooms,
+                    messages = chatMessages,
+                    onlineUsers = chatOnlineUsers,
+                    dmThreads = chatDmThreads,
+                    mutedUserIds = chatMutedUserIds,
+                    canShareNowPlaying = activeTrack != null,
+                    onSelectRoom = onSelectChatRoom,
+                    onCreatePrivateRoom = onCreatePrivateChatRoom,
+                    onSetRoomPassphrase = onSetChatRoomPassphrase,
+                    onOpenDm = onOpenChatDm,
+                    onOpenDmThread = onOpenChatDmThread,
+                    onToggleMuteUser = onToggleMuteChatUser,
+                    onEditHandle = onEditChatHandle,
+                    onSendMessage = onSendChatMessage,
+                    onShareNowPlaying = onShareNowPlayingToChat,
+                    onDeleteMessage = onDeleteChatMessage,
+                    onBlockUser = onBlockChatUser,
+                    onReportMessage = onReportChatMessage,
+                    onClose = onToggleChat,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+    } else if (fullSkinMode != FullSkinMode.NONE) {
         UltraAmpFullSkinPlayer(
             mode = fullSkinMode,
             tracks = tracks,
@@ -1435,6 +1517,7 @@ fun UltraAmpScreen(
         PrefsDialog(
             skinId = skinId,
             playerStyleId = playerStyleId,
+            activeRemotePackSlug = activeRemotePackSlug,
             customPrimaryHue = customPrimaryHue,
             customAccentHue = customAccentHue,
             customSaturation = customSaturation,
@@ -1467,6 +1550,7 @@ fun UltraAmpScreen(
             totalLibraryTracks = allTracks.size,
             onSelectSkin = onSelectSkin,
             onSelectPlayerStyle = onSelectPlayerStyle,
+            onSelectRemotePack = onSelectRemotePack,
             onChangeCustomPrimaryHue = onChangeCustomPrimaryHue,
             onChangeCustomAccentHue = onChangeCustomAccentHue,
             onChangeCustomSaturation = onChangeCustomSaturation,

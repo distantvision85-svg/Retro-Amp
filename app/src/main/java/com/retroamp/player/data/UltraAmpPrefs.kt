@@ -45,6 +45,12 @@ object UltraAmpPrefs {
         prefs(context).edit().putInt("player_style_id", id.coerceIn(0, 5)).apply()
     }
 
+    fun getActiveRemotePackSlug(context: Context): String =
+        prefs(context).getString("active_remote_pack_slug", "")?.trim() ?: ""
+    fun setActiveRemotePackSlug(context: Context, slug: String) {
+        prefs(context).edit().putString("active_remote_pack_slug", slug.trim()).apply()
+    }
+
     fun getPlaybackSpeed(context: Context): Float = prefs(context).getFloat("playback_speed", 1.0f).coerceIn(0.5f, 2.0f)
     fun setPlaybackSpeed(context: Context, speed: Float) {
         prefs(context).edit().putFloat("playback_speed", speed.coerceIn(0.5f, 2.0f)).apply()
