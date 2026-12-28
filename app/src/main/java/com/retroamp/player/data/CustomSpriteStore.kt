@@ -597,8 +597,8 @@ object CustomSpriteStore {
                 SkinRect(
                     x = rectObj.optDouble("x", 0.0).toFloat().coerceIn(0f, 0.96f),
                     y = rectObj.optDouble("y", 0.0).toFloat().coerceIn(0f, 0.96f),
-                    w = rectObj.optDouble("w", 0.16f).toFloat().coerceIn(0.04f, 0.95f),
-                    h = rectObj.optDouble("h", 0.08f).toFloat().coerceIn(0.03f, 0.95f)
+                    w = rectObj.optDouble("w", 0.16).toFloat().coerceIn(0.04f, 0.95f),
+                    h = rectObj.optDouble("h", 0.08).toFloat().coerceIn(0.03f, 0.95f)
                 )
             } else null
             map[k] = CustomElementOverride(
