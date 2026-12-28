@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.cos
+import com.retroamp.player.data.CustomPaintThemeStore
 import kotlin.math.sin
 
 data class UltraAmpSkinPalette(
@@ -59,8 +60,8 @@ object UltraAmpColors {
 
     const val SKIN_CUSTOM = 5
     const val SKIN_LIVE = 6
-    const val THEME_LIBRARY_START_ID = 7
-    val MAX_SKIN_ID: Int get() = THEME_LIBRARY_START_ID + ThemeLibraryCatalog.entries.lastIndex
+    const val SKIN_PAINT_CUSTOM = 7
+    const val MAX_SKIN_ID: Int = SKIN_PAINT_CUSTOM
 
     const val LIVE_OIL_SLICK = 0
     const val LIVE_AURORA = 1
@@ -235,8 +236,8 @@ object UltraAmpColors {
             }
             else -> {
                 isLiveSkin = false
-                currentPalette = if (skinId >= THEME_LIBRARY_START_ID) {
-                    ThemeLibraryCatalog.findById(skinId)?.palette ?: skins[0]
+                currentPalette = if (skinId == SKIN_PAINT_CUSTOM) {
+                    CustomPaintThemeStore.cachedConfig.toPalette()
                 } else {
                     skins[skinId.coerceIn(0, skins.lastIndex)]
                 }

@@ -43,6 +43,7 @@ import androidx.core.content.ContextCompat
 import com.retroamp.player.BuildConfig
 import com.retroamp.player.data.AppUpdateChecker
 import com.retroamp.player.data.InstalledRemotePack
+import com.retroamp.player.data.CustomPaintThemeStore
 import com.retroamp.player.data.RemotePlayerPackManager
 import com.retroamp.player.data.RemotePlayerPackSpec
 import com.retroamp.player.data.toComposeColor
@@ -128,6 +129,7 @@ fun PrefsDialog(
     onSelectVisPreset: (Int) -> Unit,
     onUpdateVisCustomConfig: (VisCustomConfig) -> Unit,
     onOpenVisCustomizer: () -> Unit,
+    onOpenThemePaintEditor: () -> Unit = {},
     onToggleCopyLocalFiles: () -> Unit,
     onVerifyLibrary: () -> Unit,
     onResetEq: () -> Unit,
@@ -157,8 +159,6 @@ fun PrefsDialog(
     var downloadPct by remember { mutableIntStateOf(0) }
     var updateInfo by remember { mutableStateOf<ReleaseUpdateInfo?>(null) }
     var autoUpdateEnabled by remember { mutableStateOf(UltraAmpPrefs.getAutoUpdateEnabled(context)) }
-    val activeLibraryTheme = ThemeLibraryCatalog.findById(skinId)
-    var themeLibraryExpanded by remember { mutableStateOf(activeLibraryTheme != null) }
     var remotePacksExpanded by remember { mutableStateOf(false) }
     var remotePacksLoading by remember { mutableStateOf(false) }
     var remotePacksStatus by remember { mutableStateOf<String?>(null) }
@@ -166,8 +166,6 @@ fun PrefsDialog(
     var installedRemotePacks by remember { mutableStateOf<List<InstalledRemotePack>>(emptyList()) }
     var downloadingPackSlug by remember { mutableStateOf<String?>(null) }
     var downloadingPackPct by remember { mutableStateOf(0) }
-    var selectedThemeCategory by remember {
-        mutableStateOf(activeLibraryTheme?.category ?: ThemeLibraryCatalog.categories.first())
     }
     val cachedReadyUpdate = remember { AppUpdateChecker.findReadyCachedUpdate(context) }
     var updateStatus by remember {
@@ -695,118 +693,76 @@ fun PrefsDialog(
                     }
                 }
 
-                val totalThemes = ThemeLibraryCatalog.entries.size
-                val totalPacks = ThemeLibraryCatalog.categories.size
-                val libLabel = if (activeLibraryTheme != null) {
-                    "THEME LIBRARY ($totalThemes) • #${activeLibraryTheme.conceptNumber} ${activeLibraryTheme.name}"
-                } else if (themeLibraryExpanded) {
-                    "HIDE THEME LIBRARY ($totalThemes THEMES)"
-                } else {
-                    "THEME LIBRARY ($totalThemes THEMES • $totalPacks PACKS)"
-                }
-                UltraAmpButton(
-                    label = libLabel,
-                    active = themeLibraryExpanded || activeLibraryTheme != null,
-                    onClick = { themeLibraryExpanded = !themeLibraryExpanded },
-                    modifier = Modifier.fillMaxWidth(),
-                    fontSize = 9.sp
-                )
-
-                if (themeLibraryExpanded) {
-                    val packThemes = ThemeLibraryCatalog.byCategory(selectedThemeCategory)
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(UltraAmpColors.LcdBlack)
-                            .ultraAmpBevel(recessed = true)
-                            .padding(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                // FULL FEATURE THEME CUSTOMIZER & PAINT EDITOR (Replaces Theme Library)
+                val paintRev = CustomPaintThemeStore.revision
+                val paintCfg = remember(paintRev) { CustomPaintThemeStore.loadConfig(context) }
+                val hasPaintedArt = remember(paintRev) { CustomPaintThemeStore.paintFile(context).exists() }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(UltraAmpColors.LcdBlack)
+                        .ultraAmpBevel(recessed = true)
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "THEME CUSTOMIZER & PAINT STUDIO",
+                        color = UltraAmpColors.TitleBarGold,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp
+                    )
+                    Text(
+                        text = "Draw directly on your own copy of Ultra-Amp using pencil, brush, spray paint, eraser, fill, stickers, text stamps & custom colors.",
+                        color = Color(0xFFB7BED6),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 7.5.sp
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
-                            text = "PACK: $selectedThemeCategory (${packThemes.size} THEMES)",
-                            color = UltraAmpColors.TitleBarGold,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp
+                        UltraAmpButton(
+                            label = "OPEN PAINT EDITOR",
+                            active = true,
+                            onClick = onOpenThemePaintEditor,
+                            modifier = Modifier.weight(1.3f),
+                            fontSize = 8.5.sp
                         )
-                        ThemeLibraryCatalog.categories.chunked(5).forEach { catRow ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                catRow.forEach { cat ->
-                                    UltraAmpButton(
-                                        label = cat,
-                                        active = selectedThemeCategory == cat,
-                                        onClick = { selectedThemeCategory = cat },
-                                        modifier = Modifier.weight(1f),
-                                        fontSize = 7.sp
+                        UltraAmpButton(
+                            label = if (skinId == UltraAmpColors.SKIN_PAINT_CUSTOM) "PALETTE: ON" else "USE PALETTE",
+                            active = skinId == UltraAmpColors.SKIN_PAINT_CUSTOM,
+                            onClick = { onSelectSkin(UltraAmpColors.SKIN_PAINT_CUSTOM) },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 8.sp
+                        )
+                    }
+                    if (hasPaintedArt) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            UltraAmpButton(
+                                label = if (paintCfg.showPaintOverlay) "PAINT ART: ON" else "PAINT ART: OFF",
+                                active = paintCfg.showPaintOverlay,
+                                onClick = {
+                                    CustomPaintThemeStore.saveConfig(
+                                        context,
+                                        paintCfg.copy(showPaintOverlay = !paintCfg.showPaintOverlay)
                                     )
-                                }
-                                if (catRow.size < 5) {
-                                    repeat(5 - catRow.size) {
-                                        Spacer(Modifier.weight(1f))
-                                    }
-                                }
-                            }
-                        }
-                        packThemes.chunked(2).forEach { pair ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                pair.forEach { entry ->
-                                    val isSelected = skinId == entry.id
-                                    val cardBg = if (isSelected) UltraAmpColors.TitleBarActive else UltraAmpColors.ChassisMid
-                                    val isCardLight = (0.299f * cardBg.red + 0.587f * cardBg.green + 0.114f * cardBg.blue) > 0.58f
-                                    val cardTextColor = if (isSelected) {
-                                        if (isCardLight) Color(0xFF141824) else UltraAmpColors.NeonGreen
-                                    } else {
-                                        if (isCardLight) Color(0xFF1A1E2E) else Color(0xFFE0E5F5)
-                                    }
-                                    Row(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .background(cardBg)
-                                            .ultraAmpBevel(recessed = isSelected)
-                                            .clickable { onSelectSkin(entry.id) }
-                                            .padding(horizontal = 6.dp, vertical = 5.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(9.dp)
-                                                .clip(CircleShape)
-                                                .background(entry.palette.chassisDark)
-                                                .border(1.dp, entry.palette.neonGreen, CircleShape)
-                                        )
-                                        Box(
-                                            modifier = Modifier
-                                                .size(9.dp)
-                                                .clip(CircleShape)
-                                                .background(entry.palette.titleBarActive)
-                                        )
-                                        Box(
-                                            modifier = Modifier
-                                                .size(9.dp)
-                                                .clip(CircleShape)
-                                                .background(entry.palette.neonGreen)
-                                        )
-                                        Text(
-                                            text = "${entry.conceptNumber}. ${entry.name}",
-                                            color = cardTextColor,
-                                            fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 8.sp,
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                                if (pair.size == 1) {
-                                    Spacer(Modifier.weight(1f))
-                                }
-                            }
+                                },
+                                modifier = Modifier.weight(1f),
+                                fontSize = 7.5.sp
+                            )
+                            UltraAmpButton(
+                                label = "CLEAR ART",
+                                active = false,
+                                onClick = {
+                                    CustomPaintThemeStore.clearPaintBitmap(context)
+                                },
+                                modifier = Modifier.weight(0.75f),
+                                fontSize = 7.5.sp
+                            )
                         }
                     }
                 }

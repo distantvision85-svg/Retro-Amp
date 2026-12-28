@@ -1,5 +1,6 @@
 package com.retroamp.player.ui
 
+import com.retroamp.player.data.CustomPaintThemeStore
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -329,6 +330,13 @@ fun UltraAmpScreen(
     val view = LocalView.current
     var isDraggingSeek by remember { mutableStateOf(false) }
     var showVisCustomizer by remember { mutableStateOf(false) }
+    var showThemePaintEditor by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val paintRev = CustomPaintThemeStore.revision
+    val paintCfg = remember(paintRev) { CustomPaintThemeStore.loadConfig(context) }
+    val paintedSkinBmp = remember(paintRev) {
+        if (paintCfg.showPaintOverlay) CustomPaintThemeStore.loadPaintBitmap(context)?.asImageBitmap() else null
+    }
     var dragFraction by remember { mutableFloatStateOf(0f) }
     var showPlaylistFilter by remember { mutableStateOf(false) }
     var filterQuery by remember { mutableStateOf("") }
@@ -389,6 +397,15 @@ fun UltraAmpScreen(
             .fillMaxSize()
             .ultraAmpLiveChassisBackground(outer = true)
     ) {
+        if (paintedSkinBmp != null && paintCfg.showPaintOverlay && paintCfg.paintOverlayAlpha > 0.01f) {
+            Image(
+                bitmap = paintedSkinBmp,
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                alpha = paintCfg.paintOverlayAlpha,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     if (activeRemotePack != null) {
         RemotePlayerDeckPlayer(
             pack = activeRemotePack,
@@ -1443,6 +1460,14 @@ fun UltraAmpScreen(
             onDismiss = { showVisCustomizer = false }
         )
     }
+    if (showThemePaintEditor) {
+        ThemePaintEditorDialog(
+            onApplyCustomTheme = {
+                onSelectSkin(UltraAmpColors.SKIN_PAINT_CUSTOM)
+            },
+            onDismiss = { showThemePaintEditor = false }
+        )
+    }
 
     if (showUrlDialog) {
         OnlineBrowserDialog(
@@ -1600,6 +1625,7 @@ fun UltraAmpScreen(
             onSelectVisPreset = onSelectVisPreset,
             onUpdateVisCustomConfig = onUpdateVisCustomConfig,
             onOpenVisCustomizer = { showVisCustomizer = true },
+            onOpenThemePaintEditor = { showThemePaintEditor = true },
             onToggleCopyLocalFiles = onToggleCopyLocalFiles,
             onVerifyLibrary = onVerifyLibrary,
             onResetEq = onResetEq,
