@@ -69,8 +69,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.retroamp.player.data.InstalledRemotePack
 import com.retroamp.player.data.RemotePlayerPackManager
 import androidx.compose.ui.platform.LocalContext
+import com.retroamp.player.data.CustomDeckLayoutConfig
 import com.retroamp.player.data.CustomSpriteProfile
 import com.retroamp.player.data.CustomSpriteStore
+import com.retroamp.player.data.DeckElementSlot
 import com.retroamp.player.data.RemoteSkinLayout
 import com.retroamp.player.data.SkinRect
 import com.retroamp.player.data.Track
@@ -203,6 +205,9 @@ fun RemotePlayerDeckPlayer(
     var customMascotProfile by remember(spec.slug) {
         mutableStateOf(CustomSpriteStore.loadProfile(context, spec.slug, "mascot"))
     }
+    var customDeckConfig by remember(spec.slug) {
+        mutableStateOf(CustomSpriteStore.loadDeckConfig(context, spec.slug))
+    }
 
     @Suppress("DEPRECATION")
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -261,6 +266,7 @@ fun RemotePlayerDeckPlayer(
                 activeLyric = if (showLyricsOverlay) activeLyric else null,
                 readyUpdateTag = readyUpdateTag,
                 customMascotProfile = customMascotProfile,
+                customDeckConfig = customDeckConfig,
                 showToolsDock = showToolsDock,
                 showChat = showChat,
                 playlistListState = playlistListState,
@@ -718,7 +724,7 @@ fun RemotePlayerDeckPlayer(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     DockChip("🎛 PRO EQ", eqEnabled, primary) { showProEqModal = true }
-                    DockChip("🎨 SPRITE", customMascotProfile != null, secondary) {
+                    DockChip("🎨 STUDIO", customMascotProfile != null || customDeckConfig.elements.isNotEmpty(), secondary) {
                         showToolsDock = false
                         showSpriteCreator = true
                     }
@@ -746,21 +752,26 @@ fun RemotePlayerDeckPlayer(
             }
         }
 
-        // SPRITE CREATOR & FRAME ASSEMBLER MODAL (Local Private Catalog, 1:1 Live Engine)
+        // DECK & SPRITE STUDIO MODAL (Tap-to-Edit Player, Hold-Drag Reposition, State 1/2 Buttons & 1:1 Sprites)
         if (showSpriteCreator) {
             SpriteCreatorDialog(
                 deckSlug = spec.slug,
                 deckTitle = spec.name,
+                chassisBmp = chassisBmp,
+                layout = spec.layout ?: RemoteSkinLayout.defaultLayout(),
                 primary = primary,
                 secondary = secondary,
                 initialProfile = customMascotProfile,
+                initialDeckConfig = customDeckConfig,
                 onDismiss = { showSpriteCreator = false },
-                onSaved = { saved ->
-                    customMascotProfile = saved
+                onSaved = { savedSprite, savedDeck ->
+                    customMascotProfile = savedSprite
+                    customDeckConfig = savedDeck
                     showSpriteCreator = false
                 },
                 onResetDeck = {
                     customMascotProfile = null
+                    customDeckConfig = CustomDeckLayoutConfig(deckSlug = spec.slug)
                     showSpriteCreator = false
                 }
             )
@@ -941,6 +952,7 @@ private fun Skin1to1PlayerDeck(
     activeLyric: String?,
     readyUpdateTag: String?,
     customMascotProfile: CustomSpriteProfile? = null,
+    customDeckConfig: CustomDeckLayoutConfig = CustomDeckLayoutConfig(deckSlug = ""),
     showToolsDock: Boolean,
     showChat: Boolean,
     playlistListState: LazyListState,
@@ -1230,8 +1242,26 @@ private fun Skin1to1PlayerDeck(
             }
         }
 
-        // LIVE INTERACTIVE ANIMATED MASCOT (User Custom 1:1 Sprite OR Built-in Animated Mascot!)
-        if (layout.mascot != null && (customMascotProfile != null || layout.mascotStyle != "NONE")) {
+        // OPTIONAL CUSTOM LOGO BADGE OVERLAY (If customized or repositioned in Studio)
+        val logoOv = customDeckConfig.elements[DeckElementSlot.LOGO_BADGE.id]
+        if (logoOv != null && (logoOv.state1Path != null || logoOv.buttonStyle.name != "ORIGINAL")) {
+            val logoRect = logoOv.customRect ?: CustomSpriteStore.defaultElementRect(layout, DeckElementSlot.LOGO_BADGE)
+            InteractiveDeckButton(
+                slot = DeckElementSlot.LOGO_BADGE,
+                override = logoOv,
+                primary = primary,
+                secondary = secondary,
+                isActive = false,
+                isPlaying = isPlaying,
+                bassEnergy = bassEnergy,
+                modifier = Modifier.placeRect(logoRect),
+                onClick = {}
+            )
+        }
+
+        // LIVE INTERACTIVE ANIMATED MASCOT (User Custom 1:1 Sprite OR Built-in Animated Mascot, honors dragged position!)
+        val mascotRect = customDeckConfig.elements[DeckElementSlot.MASCOT.id]?.customRect ?: layout.mascot
+        if (mascotRect != null && (customMascotProfile != null || layout.mascotStyle != "NONE")) {
             val activeCustom = customMascotProfile?.takeIf { it.frames.any { f -> f.enabled } }
             if (activeCustom != null) {
                 CustomSpriteLiveOverlay(
@@ -1242,12 +1272,12 @@ private fun Skin1to1PlayerDeck(
                     bassEnergy = bassEnergy,
                     animPhase = animPhase,
                     happyTicks = mascotHappyTicks,
-                    modifier = Modifier.placeRect(layout.mascot),
+                    modifier = Modifier.placeRect(mascotRect),
                     onTap = { mascotTapBurst += 1 }
                 )
             } else if (layout.mascotStyle != "NONE") {
                 AnimatedKittyMascotOverlay(
-                    modifier = Modifier.placeRect(layout.mascot),
+                    modifier = Modifier.placeRect(mascotRect),
                     style = layout.mascotStyle,
                     primary = primary,
                     secondary = secondary,
@@ -1286,90 +1316,27 @@ private fun Skin1to1PlayerDeck(
             }
         }
 
-        // SCULPTED TRANSPORT HIT-ZONES WITH BEAT-REACTIVE PLAY HALO
-        if (layout.controlStyle == "GAMEBOY") {
-            Row(
-                modifier = Modifier.placeRect(layout.transport),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(modifier = Modifier.weight(0.18f).fillMaxHeight().clickable { onPrev() })
-                Box(modifier = Modifier.weight(0.18f).fillMaxHeight().clickable { onNext() })
-                Box(
-                    modifier = Modifier.weight(0.14f).fillMaxHeight().clickable { onToggleShuffle() },
-                    contentAlignment = Alignment.BottomCenter
-                ) {
-                    if (shuffleEnabled) {
-                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(primary))
-                    }
-                }
-                Box(
-                    modifier = Modifier.weight(0.14f).fillMaxHeight().clickable { onToggleRepeat() },
-                    contentAlignment = Alignment.BottomCenter
-                ) {
-                    if (repeatOneEnabled) {
-                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(secondary))
-                    }
-                }
-                Box(
-                    modifier = Modifier.weight(0.20f).fillMaxHeight().clickable { onPlayPause() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isPlaying) {
-                        Box(
-                            modifier = Modifier
-                                .size((24f + bassEnergy * 5f).dp)
-                                .clip(CircleShape)
-                                .background(Color(0x66000000))
-                                .border(1.5.dp, primary, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("⏸", color = Color.White, fontSize = 11.sp)
-                        }
-                    }
-                }
-                Box(modifier = Modifier.weight(0.16f).fillMaxHeight().clickable { onNext() })
-            }
-        } else {
-            Row(
-                modifier = Modifier.placeRect(layout.transport),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier.weight(0.18f).fillMaxHeight().clickable { onToggleShuffle() },
-                    contentAlignment = Alignment.TopEnd
-                ) {
-                    if (shuffleEnabled) {
-                        Box(modifier = Modifier.padding(4.dp).size(8.dp).clip(CircleShape).background(primary).border(1.dp, Color.White, CircleShape))
-                    }
-                }
-                Box(modifier = Modifier.weight(0.19f).fillMaxHeight().clickable { onPrev() })
-                Box(
-                    modifier = Modifier.weight(0.26f).fillMaxHeight().clickable { onPlayPause() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isPlaying) {
-                        Box(
-                            modifier = Modifier
-                                .size((30f + bassEnergy * 7f).dp)
-                                .clip(CircleShape)
-                                .background(primary.copy(alpha = 0.25f + bassEnergy * 0.25f))
-                                .border(1.8.dp, primary, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("⏸", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-                        }
-                    }
-                }
-                Box(modifier = Modifier.weight(0.19f).fillMaxHeight().clickable { onNext() })
-                Box(
-                    modifier = Modifier.weight(0.18f).fillMaxHeight().clickable { onToggleRepeat() },
-                    contentAlignment = Alignment.TopEnd
-                ) {
-                    if (repeatOneEnabled) {
-                        Box(modifier = Modifier.padding(4.dp).size(8.dp).clip(CircleShape).background(secondary).border(1.dp, Color.White, CircleShape))
-                    }
-                }
-            }
+        // INTERACTIVE TOUCH-REACTIVE TRANSPORT BUTTONS (State 1 <-> State 2 on Press + Custom Styles & Dragged Positions!)
+        listOf(
+            Triple(DeckElementSlot.SHUFFLE_BTN, shuffleEnabled, onToggleShuffle),
+            Triple(DeckElementSlot.PREV_BTN, false, onPrev),
+            Triple(DeckElementSlot.PLAY_BTN, isPlaying, onPlayPause),
+            Triple(DeckElementSlot.NEXT_BTN, false, onNext),
+            Triple(DeckElementSlot.REPEAT_BTN, repeatOneEnabled, onToggleRepeat)
+        ).forEach { (slot, isActiveFlag, action) ->
+            val elemOv = customDeckConfig.elements[slot.id]
+            val btnRect = elemOv?.customRect ?: CustomSpriteStore.defaultElementRect(layout, slot)
+            InteractiveDeckButton(
+                slot = slot,
+                override = elemOv,
+                primary = primary,
+                secondary = secondary,
+                isActive = isActiveFlag,
+                isPlaying = isPlaying,
+                bassEnergy = bassEnergy,
+                modifier = Modifier.placeRect(btnRect),
+                onClick = action
+            )
         }
 
         // OPTIONAL VOLUME SLIDER OVERLAY

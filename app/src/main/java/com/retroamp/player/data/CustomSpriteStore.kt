@@ -13,7 +13,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.ArrayDeque
 import java.util.UUID
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.sqrt
 
@@ -41,6 +40,42 @@ enum class SpritePlayMode(val label: String) {
     companion object {
         fun fromRaw(raw: String?): SpritePlayMode =
             entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: LOOP
+    }
+}
+
+enum class DeckElementSlot(
+    val id: String,
+    val label: String,
+    val isButton: Boolean,
+    val defaultGlyph: String
+) {
+    MASCOT("mascot", "MASCOT", false, "✨"),
+    PLAY_BTN("play_btn", "PLAY", true, "▶"),
+    PREV_BTN("prev_btn", "PREV", true, "⏮"),
+    NEXT_BTN("next_btn", "NEXT", true, "⏭"),
+    SHUFFLE_BTN("shuffle_btn", "SHUFFLE", true, "🔀"),
+    REPEAT_BTN("repeat_btn", "REPEAT", true, "🔁"),
+    LOGO_BADGE("logo_badge", "LOGO", false, "★");
+
+    companion object {
+        fun fromId(id: String?): DeckElementSlot =
+            entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: MASCOT
+    }
+}
+
+enum class ButtonStylePreset(val label: String) {
+    ORIGINAL("ORIGINAL"),
+    GLOSSY_PILL("GLOSSY"),
+    NEON_RING("NEON"),
+    KAWAII_BOW("KAWAII"),
+    PIXEL_RETRO("8-BIT"),
+    CHROME_GEM("CHROME"),
+    HEART_BADGE("HEART"),
+    CUSTOM_IMAGE("CUSTOM");
+
+    companion object {
+        fun fromRaw(raw: String?): ButtonStylePreset =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: ORIGINAL
     }
 }
 
@@ -76,13 +111,36 @@ data class CustomSpriteProfile(
     val updatedAtMs: Long = System.currentTimeMillis()
 )
 
+data class CustomElementOverride(
+    val slotId: String,
+    val buttonStyle: ButtonStylePreset = ButtonStylePreset.ORIGINAL,
+    val state1Path: String? = null,
+    val state2Path: String? = null,
+    val bgRemoveEnabled: Boolean = false,
+    val bgTolerance: Float = 0.18f,
+    val bgFeather: Float = 0.08f,
+    val scale: Float = 1.0f,
+    val rotationDeg: Float = 0f,
+    val flipH: Boolean = false,
+    val pressScale: Float = 0.90f,
+    val pressGlow: Boolean = true,
+    val customRect: SkinRect? = null
+)
+
+data class CustomDeckLayoutConfig(
+    val deckSlug: String,
+    val elements: Map<String, CustomElementOverride> = emptyMap(),
+    val updatedAtMs: Long = System.currentTimeMillis()
+)
+
 /**
- * Strictly local, on-device store for user-uploaded custom player sprites and per-deck overrides.
- * Files live exclusively in app-private storage (filesDir/custom_sprites) and never leave the device.
+ * Strictly local, on-device store for user-uploaded custom player sprites, button state images,
+ * and per-deck element layouts. Files live exclusively in app-private storage (filesDir/custom_sprites).
  */
 object CustomSpriteStore {
     private const val ROOT_DIR_NAME = "custom_sprites"
     private const val OVERRIDES_FILE = "deck_overrides.json"
+    private const val ELEMENTS_FILE = "deck_elements.json"
     private const val CATALOG_FILE = "user_player_catalog.json"
 
     private fun rootDir(context: Context): File =
@@ -93,40 +151,54 @@ object CustomSpriteStore {
         return File(rootDir(context), safe).apply { mkdirs() }
     }
 
-    private fun overridesFile(context: Context): File =
-        File(rootDir(context), OVERRIDES_FILE)
+    private fun overridesFile(context: Context): File = File(rootDir(context), OVERRIDES_FILE)
+    private fun elementsFile(context: Context): File = File(rootDir(context), ELEMENTS_FILE)
+    private fun catalogFile(context: Context): File = File(rootDir(context), CATALOG_FILE)
 
-    private fun catalogFile(context: Context): File =
-        File(rootDir(context), CATALOG_FILE)
+    private fun overrideKey(deckSlug: String, elementSlot: String): String = "$deckSlug::$elementSlot"
 
-    private fun overrideKey(deckSlug: String, elementSlot: String): String =
-        "$deckSlug::$elementSlot"
-
-    private fun readOverridesJson(context: Context): JSONObject {
-        val f = overridesFile(context)
-        if (!f.exists()) return JSONObject()
-        return runCatching { JSONObject(f.readText()) }.getOrElse { JSONObject() }
+    private fun readJsonFile(file: File): JSONObject {
+        if (!file.exists()) return JSONObject()
+        return runCatching { JSONObject(file.readText()) }.getOrElse { JSONObject() }
     }
 
-    private fun writeOverridesJson(context: Context, root: JSONObject) {
-        runCatching { overridesFile(context).writeText(root.toString(2)) }
+    private fun writeJsonFile(file: File, root: JSONObject) {
+        runCatching { file.writeText(root.toString(2)) }
+    }
+
+    fun defaultElementRect(layout: RemoteSkinLayout, slot: DeckElementSlot): SkinRect {
+        val t = layout.transport
+        if (layout.controlStyle == "GAMEBOY") {
+            return when (slot) {
+                DeckElementSlot.MASCOT -> layout.mascot ?: SkinRect(0.68f, 0.14f, 0.22f, 0.12f)
+                DeckElementSlot.PREV_BTN -> SkinRect(t.x, t.y, t.w * 0.18f, t.h)
+                DeckElementSlot.NEXT_BTN -> SkinRect(t.x + t.w * 0.18f, t.y, t.w * 0.18f, t.h)
+                DeckElementSlot.SHUFFLE_BTN -> SkinRect(t.x + t.w * 0.36f, t.y, t.w * 0.14f, t.h)
+                DeckElementSlot.REPEAT_BTN -> SkinRect(t.x + t.w * 0.50f, t.y, t.w * 0.14f, t.h)
+                DeckElementSlot.PLAY_BTN -> SkinRect(t.x + t.w * 0.64f, t.y, t.w * 0.20f, t.h)
+                DeckElementSlot.LOGO_BADGE -> SkinRect(0.20f, 0.03f, 0.60f, 0.08f)
+            }
+        }
+        return when (slot) {
+            DeckElementSlot.MASCOT -> layout.mascot ?: SkinRect(0.74f, 0.22f, 0.20f, 0.13f)
+            DeckElementSlot.SHUFFLE_BTN -> SkinRect(t.x, t.y, t.w * 0.18f, t.h)
+            DeckElementSlot.PREV_BTN -> SkinRect(t.x + t.w * 0.18f, t.y, t.w * 0.19f, t.h)
+            DeckElementSlot.PLAY_BTN -> SkinRect(t.x + t.w * 0.37f, t.y, t.w * 0.26f, t.h)
+            DeckElementSlot.NEXT_BTN -> SkinRect(t.x + t.w * 0.63f, t.y, t.w * 0.19f, t.h)
+            DeckElementSlot.REPEAT_BTN -> SkinRect(t.x + t.w * 0.82f, t.y, t.w * 0.18f, t.h)
+            DeckElementSlot.LOGO_BADGE -> SkinRect(0.22f, 0.03f, 0.56f, 0.085f)
+        }
     }
 
     private fun updateCatalogIndex(context: Context, profile: CustomSpriteProfile, remove: Boolean = false) {
         val f = catalogFile(context)
-        val root = if (f.exists()) {
-            runCatching { JSONObject(f.readText()) }.getOrElse { JSONObject() }
-        } else {
-            JSONObject()
-        }
+        val root = readJsonFile(f)
         val items = root.optJSONArray("entries") ?: JSONArray()
         val key = overrideKey(profile.deckSlug, profile.elementSlot)
         val filtered = JSONArray()
         for (i in 0 until items.length()) {
             val obj = items.optJSONObject(i) ?: continue
-            if (obj.optString("key") != key) {
-                filtered.put(obj)
-            }
+            if (obj.optString("key") != key) filtered.put(obj)
         }
         if (!remove) {
             filtered.put(
@@ -141,66 +213,77 @@ object CustomSpriteStore {
                 }
             )
         }
-        root.put("schemaVersion", 1)
+        root.put("schemaVersion", 2)
         root.put("entries", filtered)
-        runCatching { f.writeText(root.toString(2)) }
+        writeJsonFile(f, root)
     }
 
     fun loadProfile(context: Context, deckSlug: String, elementSlot: String = "mascot"): CustomSpriteProfile? {
-        val root = readOverridesJson(context)
+        val root = readJsonFile(overridesFile(context))
         val obj = root.optJSONObject(overrideKey(deckSlug, elementSlot)) ?: return null
-        return fromJson(obj)
-    }
-
-    fun listAllProfiles(context: Context): List<CustomSpriteProfile> {
-        val root = readOverridesJson(context)
-        val out = mutableListOf<CustomSpriteProfile>()
-        val keys = root.keys()
-        while (keys.hasNext()) {
-            val k = keys.next()
-            root.optJSONObject(k)?.let { fromJson(it)?.let(out::add) }
-        }
-        return out.sortedByDescending { it.updatedAtMs }
+        return profileFromJson(obj)
     }
 
     fun saveProfile(context: Context, profile: CustomSpriteProfile) {
         val updated = profile.copy(updatedAtMs = System.currentTimeMillis())
-        val root = readOverridesJson(context)
-        root.put(overrideKey(updated.deckSlug, updated.elementSlot), toJson(updated))
-        writeOverridesJson(context, root)
+        val root = readJsonFile(overridesFile(context))
+        root.put(overrideKey(updated.deckSlug, updated.elementSlot), profileToJson(updated))
+        writeJsonFile(overridesFile(context), root)
         updateCatalogIndex(context, updated, remove = false)
     }
 
     fun deleteProfile(context: Context, deckSlug: String, elementSlot: String = "mascot") {
-        val root = readOverridesJson(context)
+        val root = readJsonFile(overridesFile(context))
         val key = overrideKey(deckSlug, elementSlot)
-        val existing = root.optJSONObject(key)?.let { fromJson(it) }
+        val existing = root.optJSONObject(key)?.let { profileFromJson(it) }
         root.remove(key)
-        writeOverridesJson(context, root)
+        writeJsonFile(overridesFile(context), root)
         if (existing != null) {
             updateCatalogIndex(context, existing, remove = true)
-            existing.frames.forEach { frame ->
-                runCatching {
-                    val f = File(frame.filePath)
-                    if (f.exists() && f.canonicalPath.startsWith(rootDir(context).canonicalPath)) {
-                        f.delete()
-                    }
-                }
+            existing.frames.forEach { frame -> safeDeleteLocalFile(context, frame.filePath) }
+        }
+    }
+
+    fun loadDeckConfig(context: Context, deckSlug: String): CustomDeckLayoutConfig {
+        val root = readJsonFile(elementsFile(context))
+        val obj = root.optJSONObject(deckSlug) ?: return CustomDeckLayoutConfig(deckSlug = deckSlug)
+        return deckConfigFromJson(deckSlug, obj)
+    }
+
+    fun saveDeckConfig(context: Context, config: CustomDeckLayoutConfig) {
+        val updated = config.copy(updatedAtMs = System.currentTimeMillis())
+        val root = readJsonFile(elementsFile(context))
+        root.put(updated.deckSlug, deckConfigToJson(updated))
+        writeJsonFile(elementsFile(context), root)
+    }
+
+    fun deleteDeckConfig(context: Context, deckSlug: String) {
+        val root = readJsonFile(elementsFile(context))
+        val existing = root.optJSONObject(deckSlug)?.let { deckConfigFromJson(deckSlug, it) }
+        root.remove(deckSlug)
+        writeJsonFile(elementsFile(context), root)
+        existing?.elements?.values?.forEach { elem ->
+            elem.state1Path?.let { safeDeleteLocalFile(context, it) }
+            elem.state2Path?.let { safeDeleteLocalFile(context, it) }
+        }
+    }
+
+    private fun safeDeleteLocalFile(context: Context, path: String) {
+        runCatching {
+            val f = File(path)
+            if (f.exists() && f.canonicalPath.startsWith(rootDir(context).canonicalPath)) {
+                f.delete()
             }
         }
     }
 
-    /**
-     * Copies a user-selected image URI into app-private storage as a capped high-fidelity PNG
-     * (preserving transparency) so the frame remains available permanently offline.
-     */
-    suspend fun importFrameFromUri(
+    suspend fun importSingleImageFromUri(
         context: Context,
         deckSlug: String,
+        prefix: String,
         uri: Uri,
-        defaultStateTag: SpriteStateTag = SpriteStateTag.AUTO,
-        defaultDurationMs: Int = 180
-    ): CustomSpriteFrame? = withContext(Dispatchers.IO) {
+        maxSide: Int = 512
+    ): String? = withContext(Dispatchers.IO) {
         runCatching {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             context.contentResolver.openInputStream(uri)?.use { stream ->
@@ -208,7 +291,6 @@ object CustomSpriteStore {
             }
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
 
-            val maxSide = 640
             var sample = 1
             while (max(bounds.outWidth / sample, bounds.outHeight / sample) > maxSide * 2) {
                 sample *= 2
@@ -233,26 +315,33 @@ object CustomSpriteStore {
             }
 
             val id = UUID.randomUUID().toString().take(8)
-            val outFile = File(deckDir(context, deckSlug), "frame_${System.currentTimeMillis()}_$id.png")
+            val safePrefix = prefix.replace(Regex("[^a-zA-Z0-9_-]"), "_")
+            val outFile = File(deckDir(context, deckSlug), "${safePrefix}_${System.currentTimeMillis()}_$id.png")
             FileOutputStream(outFile).use { fos ->
                 scaled.compress(Bitmap.CompressFormat.PNG, 100, fos)
             }
             scaled.recycle()
-
-            CustomSpriteFrame(
-                id = id,
-                filePath = outFile.absolutePath,
-                stateTag = defaultStateTag,
-                durationMs = defaultDurationMs,
-                enabled = true
-            )
+            outFile.absolutePath
         }.getOrNull()
     }
 
-    /**
-     * Loads a frame bitmap and optionally runs an offline border-seeded chroma/luminance
-     * flood-fill cutout with soft alpha feathering to preserve clean 1:1 edges.
-     */
+    suspend fun importFrameFromUri(
+        context: Context,
+        deckSlug: String,
+        uri: Uri,
+        defaultStateTag: SpriteStateTag = SpriteStateTag.AUTO,
+        defaultDurationMs: Int = 180
+    ): CustomSpriteFrame? {
+        val path = importSingleImageFromUri(context, deckSlug, "frame", uri, maxSide = 640) ?: return null
+        return CustomSpriteFrame(
+            id = UUID.randomUUID().toString().take(8),
+            filePath = path,
+            stateTag = defaultStateTag,
+            durationMs = defaultDurationMs,
+            enabled = true
+        )
+    }
+
     suspend fun decodeProcessedFrame(
         filePath: String,
         bgRemoveEnabled: Boolean,
@@ -301,14 +390,10 @@ object CustomSpriteStore {
         val pixels = IntArray(w * h)
         mutable.getPixels(pixels, 0, w, 0, 0, w, h)
 
-        // Skip cutout if corners are already transparent PNG background
         val cornerIndices = intArrayOf(0, w - 1, (h - 1) * w, h * w - 1)
         val transparentCorners = cornerIndices.count { AndroidColor.alpha(pixels[it]) < 40 }
-        if (transparentCorners >= 3) {
-            return mutable
-        }
+        if (transparentCorners >= 3) return mutable
 
-        // Compute average corner background color
         var sumR = 0f
         var sumG = 0f
         var sumB = 0f
@@ -322,7 +407,7 @@ object CustomSpriteStore {
         val bgG = sumG / 4f
         val bgB = sumB / 4f
 
-        val maxDist = 441.67f // sqrt(255^2 * 3)
+        val maxDist = 441.67f
         val hardThreshold = tolerance * maxDist
         val softThreshold = (tolerance + feather) * maxDist
 
@@ -372,14 +457,13 @@ object CustomSpriteStore {
             }
         }
 
-        // Gentle inner-edge polish for bright halo pixels
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         out.setPixels(pixels, 0, w, 0, 0, w, h)
         if (mutable !== out) mutable.recycle()
         return out
     }
 
-    private fun toJson(p: CustomSpriteProfile): JSONObject {
+    private fun profileToJson(p: CustomSpriteProfile): JSONObject {
         val framesArr = JSONArray()
         p.frames.forEach { f ->
             framesArr.put(
@@ -417,7 +501,7 @@ object CustomSpriteStore {
         }
     }
 
-    private fun fromJson(obj: JSONObject): CustomSpriteProfile? {
+    private fun profileFromJson(obj: JSONObject): CustomSpriteProfile? {
         val deckSlug = obj.optString("deckSlug").takeIf { it.isNotBlank() } ?: return null
         val arr = obj.optJSONArray("frames") ?: JSONArray()
         val frames = mutableListOf<CustomSpriteFrame>()
@@ -460,9 +544,86 @@ object CustomSpriteStore {
         )
     }
 
-    /**
-     * Resolves which frame index should display given playback state, time phase, and tap burst.
-     */
+    private fun deckConfigToJson(cfg: CustomDeckLayoutConfig): JSONObject {
+        val elemsObj = JSONObject()
+        cfg.elements.forEach { (slotId, elem) ->
+            elemsObj.put(
+                slotId,
+                JSONObject().apply {
+                    put("slotId", elem.slotId)
+                    put("buttonStyle", elem.buttonStyle.name)
+                    if (!elem.state1Path.isNullOrBlank()) put("state1Path", elem.state1Path)
+                    if (!elem.state2Path.isNullOrBlank()) put("state2Path", elem.state2Path)
+                    put("bgRemoveEnabled", elem.bgRemoveEnabled)
+                    put("bgTolerance", elem.bgTolerance.toDouble())
+                    put("bgFeather", elem.bgFeather.toDouble())
+                    put("scale", elem.scale.toDouble())
+                    put("rotationDeg", elem.rotationDeg.toDouble())
+                    put("flipH", elem.flipH)
+                    put("pressScale", elem.pressScale.toDouble())
+                    put("pressGlow", elem.pressGlow)
+                    elem.customRect?.let { r ->
+                        put(
+                            "customRect",
+                            JSONObject().apply {
+                                put("x", r.x.toDouble())
+                                put("y", r.y.toDouble())
+                                put("w", r.w.toDouble())
+                                put("h", r.h.toDouble())
+                            }
+                        )
+                    }
+                }
+            )
+        }
+        return JSONObject().apply {
+            put("deckSlug", cfg.deckSlug)
+            put("elements", elemsObj)
+            put("updatedAtMs", cfg.updatedAtMs)
+        }
+    }
+
+    private fun deckConfigFromJson(deckSlug: String, obj: JSONObject): CustomDeckLayoutConfig {
+        val elemsObj = obj.optJSONObject("elements") ?: JSONObject()
+        val map = mutableMapOf<String, CustomElementOverride>()
+        val keys = elemsObj.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            val eo = elemsObj.optJSONObject(k) ?: continue
+            val s1 = eo.optString("state1Path").takeIf { it.isNotBlank() && File(it).exists() }
+            val s2 = eo.optString("state2Path").takeIf { it.isNotBlank() && File(it).exists() }
+            val rectObj = eo.optJSONObject("customRect")
+            val rect = if (rectObj != null) {
+                SkinRect(
+                    x = rectObj.optDouble("x", 0.0).toFloat().coerceIn(0f, 0.96f),
+                    y = rectObj.optDouble("y", 0.0).toFloat().coerceIn(0f, 0.96f),
+                    w = rectObj.optDouble("w", 0.16f).toFloat().coerceIn(0.04f, 0.95f),
+                    h = rectObj.optDouble("h", 0.08f).toFloat().coerceIn(0.03f, 0.95f)
+                )
+            } else null
+            map[k] = CustomElementOverride(
+                slotId = eo.optString("slotId", k),
+                buttonStyle = ButtonStylePreset.fromRaw(eo.optString("buttonStyle")),
+                state1Path = s1,
+                state2Path = s2,
+                bgRemoveEnabled = eo.optBoolean("bgRemoveEnabled", false),
+                bgTolerance = eo.optDouble("bgTolerance", 0.18).toFloat().coerceIn(0.04f, 0.58f),
+                bgFeather = eo.optDouble("bgFeather", 0.08).toFloat().coerceIn(0f, 0.28f),
+                scale = eo.optDouble("scale", 1.0).toFloat().coerceIn(0.4f, 2.2f),
+                rotationDeg = eo.optDouble("rotationDeg", 0.0).toFloat().coerceIn(-45f, 45f),
+                flipH = eo.optBoolean("flipH", false),
+                pressScale = eo.optDouble("pressScale", 0.90).toFloat().coerceIn(0.70f, 1.18f),
+                pressGlow = eo.optBoolean("pressGlow", true),
+                customRect = rect
+            )
+        }
+        return CustomDeckLayoutConfig(
+            deckSlug = deckSlug,
+            elements = map,
+            updatedAtMs = obj.optLong("updatedAtMs", System.currentTimeMillis())
+        )
+    }
+
     fun resolveActiveFrameIndex(
         enabledFrames: List<CustomSpriteFrame>,
         playMode: SpritePlayMode,
@@ -470,16 +631,18 @@ object CustomSpriteStore {
         isPlaying: Boolean,
         bassEnergy: Float,
         happyTicks: Int,
-        fps: Int
+        fps: Int,
+        isTouched: Boolean = false
     ): Int {
         if (enabledFrames.isEmpty()) return -1
         if (enabledFrames.size == 1) return 0
 
+        if (isTouched || happyTicks > 0) {
+            val tapIdx = enabledFrames.indexOfFirst { it.stateTag == SpriteStateTag.TAP || it.stateTag == SpriteStateTag.HAPPY }
+            if (tapIdx >= 0) return tapIdx
+        }
+
         if (playMode == SpritePlayMode.STATE_DRIVEN) {
-            if (happyTicks > 0) {
-                val tapIdx = enabledFrames.indexOfFirst { it.stateTag == SpriteStateTag.TAP || it.stateTag == SpriteStateTag.HAPPY }
-                if (tapIdx >= 0) return tapIdx
-            }
             if (!isPlaying) {
                 val pausedIdx = enabledFrames.indexOfFirst { it.stateTag == SpriteStateTag.PAUSED || it.stateTag == SpriteStateTag.IDLE }
                 if (pausedIdx >= 0) return pausedIdx
@@ -488,7 +651,6 @@ object CustomSpriteStore {
                 val beatIdx = enabledFrames.indexOfFirst { it.stateTag == SpriteStateTag.BEAT || it.stateTag == SpriteStateTag.HAPPY }
                 if (beatIdx >= 0) return beatIdx
             }
-            // Gentle periodic blink every ~4.2 seconds
             val cycleMs = elapsedMs % 4200L
             if (cycleMs in 3950L..4160L) {
                 val blinkIdx = enabledFrames.indexOfFirst { it.stateTag == SpriteStateTag.BLINK }
@@ -504,7 +666,6 @@ object CustomSpriteStore {
             return ((elapsedMs / stepMs) % enabledFrames.size).toInt()
         }
 
-        // Compute duration-weighted loop or ping-pong
         val totalDuration = enabledFrames.sumOf { it.durationMs.coerceAtLeast(40) }.toLong().coerceAtLeast(40L)
         if (playMode == SpritePlayMode.PING_PONG && enabledFrames.size >= 3) {
             val cycle = totalDuration * 2L
