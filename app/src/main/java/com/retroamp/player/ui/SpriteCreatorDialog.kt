@@ -277,6 +277,7 @@ fun InteractiveDeckButton(
     bassEnergy: Float,
     modifier: Modifier = Modifier,
     nativeButtonBmp: ImageBitmap? = null,
+    nativePressedBmp: ImageBitmap? = null,
     onPressChanged: ((Boolean) -> Unit)? = null,
     onClick: () -> Unit
 ) {
@@ -363,7 +364,8 @@ fun InteractiveDeckButton(
         }
 
         val userImg = if (isPressed) (state2Bmp ?: state1Bmp) else state1Bmp
-        val activeImg = userImg ?: if (style == ButtonStylePreset.ORIGINAL) nativeButtonBmp else null
+        val nativeImg = if (isPressed) (nativePressedBmp ?: nativeButtonBmp) else nativeButtonBmp
+        val activeImg = userImg ?: if (style == ButtonStylePreset.ORIGINAL) nativeImg else null
         if (activeImg != null && (style == ButtonStylePreset.CUSTOM_IMAGE || style == ButtonStylePreset.ORIGINAL)) {
             if (slot == DeckElementSlot.PLAY_BTN && isPlaying && userImg == null) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
@@ -390,7 +392,7 @@ fun InteractiveDeckButton(
                         scaleY = effectiveScale
                         rotationZ = rot
                         translationY = if (isPressed) 2.5f else 0f
-                        alpha = if (isPressed && state2Bmp == null) 0.86f else 1f
+                        alpha = if (isPressed && state2Bmp == null && nativePressedBmp == null) 0.86f else 1f
                     }
             )
             if (isActive && (slot == DeckElementSlot.SHUFFLE_BTN || slot == DeckElementSlot.REPEAT_BTN)) {

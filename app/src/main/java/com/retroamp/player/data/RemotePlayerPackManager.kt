@@ -67,7 +67,12 @@ data class RemoteSkinLayout(
     val vuStyle: String = "NONE",
     val fxStyle: String = "SPARKLES",
     val visStyle: String = "WAVEFORM",
-    val controlStyle: String = "STANDARD"
+    val controlStyle: String = "STANDARD",
+    val btnShuffle: SkinRect? = null,
+    val btnPrev: SkinRect? = null,
+    val btnPlay: SkinRect? = null,
+    val btnNext: SkinRect? = null,
+    val btnRepeat: SkinRect? = null
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("lcd", lcd.toJson())
@@ -85,6 +90,11 @@ data class RemoteSkinLayout(
         put("fxStyle", fxStyle)
         put("visStyle", visStyle)
         put("controlStyle", controlStyle)
+        btnShuffle?.let { put("btnShuffle", it.toJson()) }
+        btnPrev?.let { put("btnPrev", it.toJson()) }
+        btnPlay?.let { put("btnPlay", it.toJson()) }
+        btnNext?.let { put("btnNext", it.toJson()) }
+        btnRepeat?.let { put("btnRepeat", it.toJson()) }
     }
 
     companion object {
@@ -124,7 +134,12 @@ data class RemoteSkinLayout(
                 vuStyle = obj.optString("vuStyle", "NONE").trim().uppercase().ifBlank { "NONE" },
                 fxStyle = obj.optString("fxStyle", "SPARKLES").trim().uppercase().ifBlank { "SPARKLES" },
                 visStyle = obj.optString("visStyle", "WAVEFORM").trim().uppercase().ifBlank { "WAVEFORM" },
-                controlStyle = obj.optString("controlStyle", "STANDARD").trim().uppercase().ifBlank { "STANDARD" }
+                controlStyle = obj.optString("controlStyle", "STANDARD").trim().uppercase().ifBlank { "STANDARD" },
+                btnShuffle = SkinRect.optFromJson(obj.optJSONObject("btnShuffle")),
+                btnPrev = SkinRect.optFromJson(obj.optJSONObject("btnPrev")),
+                btnPlay = SkinRect.optFromJson(obj.optJSONObject("btnPlay")),
+                btnNext = SkinRect.optFromJson(obj.optJSONObject("btnNext")),
+                btnRepeat = SkinRect.optFromJson(obj.optJSONObject("btnRepeat"))
             )
         }
     }

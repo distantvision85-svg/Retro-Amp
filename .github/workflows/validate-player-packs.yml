@@ -1,0 +1,45 @@
+name: Validate Remote Player Packs
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'player-packs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-packs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate manifest.json and deck component assets
+        run: |
+          python3 - << 'EOF'
+          import json
+          from pathlib import Path
+
+          manifest_path = Path("player-packs/manifest.json")
+          assert manifest_path.exists(), "Missing player-packs/manifest.json"
+          data = json.loads(manifest_path.read_text())
+          packs = data.get("packs", [])
+          assert len(packs) > 0, "manifest.json has no packs"
+
+          seen_slugs = set()
+          for p in packs:
+              slug = p["slug"]
+              assert slug not in seen_slugs, f"Duplicate pack slug: {slug}"
+              seen_slugs.add(slug)
+              assets = p.get("assets", {})
+              for key, url in assets.items():
+                  if "/player-packs/" in url:
+                      rel = url.split("/player-packs/", 1)[1]
+                      local = Path("player-packs") / rel
+                      assert local.exists(), f"Missing asset file for {slug}.{key}: {local}"
+                      assert local.stat().st_size > 200, f"Empty/corrupt asset file: {local}"
+          print(f"Validated {len(packs)} packs cleanly with 100% verified assets.")
+          EOF

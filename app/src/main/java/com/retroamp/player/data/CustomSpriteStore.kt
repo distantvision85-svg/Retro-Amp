@@ -167,6 +167,14 @@ object CustomSpriteStore {
     }
 
     fun defaultElementRect(layout: RemoteSkinLayout, slot: DeckElementSlot): SkinRect {
+        when (slot) {
+            DeckElementSlot.SHUFFLE_BTN -> layout.btnShuffle?.let { return it }
+            DeckElementSlot.PREV_BTN -> layout.btnPrev?.let { return it }
+            DeckElementSlot.PLAY_BTN -> layout.btnPlay?.let { return it }
+            DeckElementSlot.NEXT_BTN -> layout.btnNext?.let { return it }
+            DeckElementSlot.REPEAT_BTN -> layout.btnRepeat?.let { return it }
+            else -> {}
+        }
         val t = layout.transport
         if (layout.controlStyle == "GAMEBOY") {
             return when (slot) {

@@ -192,7 +192,11 @@ fun RemotePlayerDeckPlayer(
         medallionBmp = RemotePlayerPackManager.decodePackBitmap(pack.localAssets["play_medallion"])
         leftBmp = RemotePlayerPackManager.decodePackBitmap(pack.localAssets["accent_left"])
         rightBmp = RemotePlayerPackManager.decodePackBitmap(pack.localAssets["accent_right"])
-        val componentKeys = listOf("btn_shuffle", "btn_prev", "btn_play", "btn_next", "btn_repeat", "eq_thumb", "seek_thumb", "vol_thumb")
+        val componentKeys = listOf(
+            "btn_shuffle", "btn_prev", "btn_play", "btn_next", "btn_repeat",
+            "btn_shuffle_pressed", "btn_prev_pressed", "btn_play_pressed", "btn_next_pressed", "btn_repeat_pressed",
+            "eq_thumb", "seek_thumb", "vol_thumb"
+        )
         val loaded = mutableMapOf<String, ImageBitmap>()
         componentKeys.forEach { k ->
             RemotePlayerPackManager.decodePackBitmap(pack.localAssets[k])?.let { loaded[k] = it }
@@ -1366,6 +1370,7 @@ private fun Skin1to1PlayerDeck(
                 bassEnergy = bassEnergy,
                 modifier = Modifier.placeRect(btnRect),
                 nativeButtonBmp = nativeAssets[nativeKey],
+                nativePressedBmp = nativeAssets["${nativeKey}_pressed"],
                 onClick = action
             )
         }

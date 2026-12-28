@@ -3,6 +3,10 @@ name: Build Signed Android APK & Play AAB
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'player-packs/**'
+      - 'tools/**'
+      - 'README.md'
   workflow_dispatch:
 
 permissions:
