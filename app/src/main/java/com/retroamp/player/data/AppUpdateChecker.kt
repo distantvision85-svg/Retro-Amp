@@ -154,7 +154,6 @@ object AppUpdateChecker {
                 )
             } finally {
                 conn.disconnect()
-                if (partFile.exists()) partFile.delete()
             }
         }
     }
@@ -231,6 +230,7 @@ object AppUpdateChecker {
                 onProgress(100)
             } finally {
                 conn.disconnect()
+                if (partFile.exists()) partFile.delete()
             }
             ReadyUpdateApk(info.versionName, info.tagName, targetFile)
         }
