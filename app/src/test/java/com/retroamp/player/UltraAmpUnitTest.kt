@@ -5,6 +5,7 @@ import com.retroamp.player.data.Track
 import com.retroamp.player.data.AppUpdateChecker
 import com.retroamp.player.data.ChatMessage
 import com.retroamp.player.data.CustomPaintThemeConfig
+import com.retroamp.player.data.CustomPaintThemeStore
 import com.retroamp.player.data.DeckBlueprintSpec
 import com.retroamp.player.data.DeckElementSlot
 import com.retroamp.player.data.RemotePlayerPackSpec
@@ -372,5 +373,42 @@ class UltraAmpUnitTest {
         assertFalse(AppUpdateChecker.isTrustedUpdateUrl(URL("http://github.com/distantvision85-svg/Ultra-Amp/releases/download/v2.22.0/Ultra-Amp.apk")))
         assertFalse(AppUpdateChecker.isTrustedUpdateUrl(URL("https://evil.example.com/Ultra-Amp.apk")))
         assertFalse(AppUpdateChecker.isTrustedUpdateUrl(URL("https://github.com.evil.com/Ultra-Amp.apk")))
+    }
+
+    @Test
+    fun paintStudioDerivedAccentsFloodFillAndSlotsWorkCleanly() {
+        // Light active row background -> dark readable text; dark active row -> white text
+        val lightRow = CustomPaintThemeConfig(playlistActiveBgHex = 0xFFFFFF00L).withDerivedAccents()
+        assertEquals(0xFF111318L, lightRow.playlistActiveTextHex)
+        val darkRow = CustomPaintThemeConfig(playlistActiveBgHex = 0xFF101830L).withDerivedAccents()
+        assertEquals(0xFFFFFFFFL, darkRow.playlistActiveTextHex)
+
+        // Slot 0 retains legacy filenames; slots 1..3 use indexed filenames
+        assertEquals("theme_config.json", CustomPaintThemeStore.configFileName(0))
+        assertEquals("painted_skin.png", CustomPaintThemeStore.paintFileName(0))
+        assertEquals("theme_config_slot2.json", CustomPaintThemeStore.configFileName(2))
+        assertEquals("painted_skin_slot2.png", CustomPaintThemeStore.paintFileName(2))
+
+        // Scanline flood fill stays strictly inside a 5x5 walled border
+        val w = 5
+        val h = 5
+        val wall = 0xFF000000.toInt()
+        val empty = 0x00000000
+        val fill = 0xFFFF006E.toInt()
+        val pixels = IntArray(w * h) { empty }
+        for (x in 0 until w) {
+            pixels[0 * w + x] = wall
+            pixels[4 * w + x] = wall
+        }
+        for (y in 0 until h) {
+            pixels[y * w + 0] = wall
+            pixels[y * w + 4] = wall
+        }
+        assertTrue(CustomPaintThemeStore.floodFillPixels(pixels, w, h, 2, 2, fill))
+        assertEquals(fill, pixels[1 * w + 1])
+        assertEquals(fill, pixels[2 * w + 2])
+        assertEquals(fill, pixels[3 * w + 3])
+        assertEquals(wall, pixels[0 * w + 0])
+        assertEquals(wall, pixels[4 * w + 4])
     }
 }

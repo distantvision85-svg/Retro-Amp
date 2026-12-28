@@ -33,6 +33,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -770,8 +771,22 @@ fun PrefsDialog(
 
                 // FULL FEATURE THEME CUSTOMIZER & PAINT EDITOR (Replaces Theme Library)
                 val paintRev = CustomPaintThemeStore.revision
-                val paintCfg = remember(paintRev) { CustomPaintThemeStore.loadConfig(context) }
-                val hasPaintedArt = remember(paintRev) { CustomPaintThemeStore.paintFile(context).exists() }
+                var paintCfg by remember { mutableStateOf(CustomPaintThemeStore.cachedConfig) }
+                var activePaintSlot by remember { mutableIntStateOf(CustomPaintThemeStore.activeSlotIndex) }
+                var hasPaintedArt by remember { mutableStateOf(false) }
+                var confirmClearArt by remember { mutableStateOf(false) }
+                LaunchedEffect(paintRev) {
+                    val (slot, cfg, hasArt) = withContext(Dispatchers.IO) {
+                        val s = CustomPaintThemeStore.getActiveSlot(context)
+                        val c = CustomPaintThemeStore.loadConfig(context, s)
+                        val a = CustomPaintThemeStore.hasSlotArt(context, s)
+                        Triple(s, c, a)
+                    }
+                    activePaintSlot = slot
+                    paintCfg = cfg
+                    hasPaintedArt = hasArt
+                    confirmClearArt = false
+                }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -781,14 +796,14 @@ fun PrefsDialog(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "THEME CUSTOMIZER & PAINT STUDIO",
+                        text = "THEME CUSTOMIZER & PAINT STUDIO • SLOT ${activePaintSlot + 1}",
                         color = UltraAmpColors.TitleBarGold,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         fontSize = 9.sp
                     )
                     Text(
-                        text = "Draw directly on your own copy of Ultra-Amp using pencil, brush, spray paint, eraser, fill, stickers, text stamps & custom colors.",
+                        text = "4 local theme slots. Smooth brush, spray, flood-fill, eyedropper, stickers, text stamps & auto-harmonized custom palettes.",
                         color = Color(0xFFB7BED6),
                         fontFamily = FontFamily.Monospace,
                         fontSize = 7.5.sp
@@ -798,7 +813,7 @@ fun PrefsDialog(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         UltraAmpButton(
-                            label = "OPEN PAINT EDITOR",
+                            label = "OPEN PAINT STUDIO",
                             active = true,
                             onClick = onOpenThemePaintEditor,
                             modifier = Modifier.weight(1.3f),
@@ -821,21 +836,30 @@ fun PrefsDialog(
                                 label = if (paintCfg.showPaintOverlay) "PAINT ART: ON" else "PAINT ART: OFF",
                                 active = paintCfg.showPaintOverlay,
                                 onClick = {
-                                    CustomPaintThemeStore.saveConfig(
-                                        context,
-                                        paintCfg.copy(showPaintOverlay = !paintCfg.showPaintOverlay)
-                                    )
+                                    val toggled = paintCfg.copy(showPaintOverlay = !paintCfg.showPaintOverlay)
+                                    paintCfg = toggled
+                                    confirmClearArt = false
+                                    scope.launch(Dispatchers.IO) {
+                                        CustomPaintThemeStore.saveConfig(context, toggled, activePaintSlot)
+                                    }
                                 },
                                 modifier = Modifier.weight(1f),
                                 fontSize = 7.5.sp
                             )
                             UltraAmpButton(
-                                label = "CLEAR ART",
-                                active = false,
+                                label = if (confirmClearArt) "CONFIRM CLEAR?" else "CLEAR ART",
+                                active = confirmClearArt,
                                 onClick = {
-                                    CustomPaintThemeStore.clearPaintBitmap(context)
+                                    if (!confirmClearArt) {
+                                        confirmClearArt = true
+                                    } else {
+                                        confirmClearArt = false
+                                        scope.launch(Dispatchers.IO) {
+                                            CustomPaintThemeStore.clearPaintBitmap(context, activePaintSlot)
+                                        }
+                                    }
                                 },
-                                modifier = Modifier.weight(0.75f),
+                                modifier = Modifier.weight(0.85f),
                                 fontSize = 7.5.sp
                             )
                         }
