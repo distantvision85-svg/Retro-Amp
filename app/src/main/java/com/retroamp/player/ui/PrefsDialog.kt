@@ -1458,7 +1458,7 @@ fun PrefsDialog(
                             context.startActivity(
                                 Intent(
                                     Intent.ACTION_VIEW,
-                                    Uri.parse("https://github.com/distantvision85-svg/Retro-Amp/blob/main/PRIVACY_POLICY.md")
+                                    Uri.parse("https://github.com/distantvision85-svg/Ultra-Amp/blob/main/PRIVACY_POLICY.md")
                                 )
                             )
                         } catch (_: Exception) {}

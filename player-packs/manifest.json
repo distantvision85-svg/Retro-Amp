@@ -1,7 +1,400 @@
 {
-  "schemaVersion": 2,
-  "updatedAt": "2026-12-28T08:55:00Z",
+  "schemaVersion": 3,
+  "updatedAt": "2026-12-28T09:20:00Z",
   "packs": [
+    {
+      "slug": "classic-bow-kitty-hd",
+      "name": "Classic Bow-Kitty 1:1 HD",
+      "shortLabel": "BOW 1:1",
+      "category": "1:1 HD DECK",
+      "version": 1,
+      "minAppVersion": "2.10.7",
+      "featured": true,
+      "assetSizeKb": 57,
+      "tags": ["1to1", "hd", "kawaii", "bow", "kitty", "verified"],
+      "author": "Ultra-Amp Studio",
+      "description": "1:1 HD porcelain-white & pastel-pink cat-ear shell with red bow medallion, plum CRT, and paw EQ.",
+      "archetype": "SKIN_1TO1",
+      "palette": {
+        "shellTop": "#FFF4F8",
+        "shellMid": "#FFE3EE",
+        "shellBottom": "#FCD2E2",
+        "borderAccent": "#F06292",
+        "primaryAccent": "#EC407A",
+        "secondaryAccent": "#FF80AB",
+        "screenBg": "#2A1120",
+        "textPrimary": "#6A1B3A",
+        "textSecondary": "#AD426B",
+        "lightMode": true
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/classic-bow-kitty-hd/chassis.webp"
+      },
+      "layout": {
+        "lcd": { "x": 0.31, "y": 0.125, "w": 0.38, "h": 0.068 },
+        "vis": { "x": 0.11, "y": 0.245, "w": 0.78, "h": 0.215 },
+        "seek": { "x": 0.12, "y": 0.480, "w": 0.76, "h": 0.045 },
+        "transport": { "x": 0.09, "y": 0.545, "w": 0.82, "h": 0.095 },
+        "volume": { "x": 0.28, "y": 0.640, "w": 0.44, "h": 0.032 },
+        "eq": { "x": 0.09, "y": 0.720, "w": 0.82, "h": 0.095 },
+        "queue": { "x": 0.08, "y": 0.865, "w": 0.84, "h": 0.115 },
+        "visStyle": "WAVEFORM",
+        "controlStyle": "STANDARD"
+      }
+    },
+    {
+      "slug": "kawaii-os-cyber",
+      "name": "Kawaii OS Cyber-Amp 1:1",
+      "shortLabel": "KAWAII OS",
+      "category": "1:1 HD DECK",
+      "version": 1,
+      "minAppVersion": "2.10.7",
+      "featured": true,
+      "assetSizeKb": 73,
+      "tags": ["1to1", "hd", "cyber", "neon", "kawaii"],
+      "author": "Ultra-Amp Studio",
+      "description": "1:1 HD matte dark cyber-chassis with neon pink cat ears, tactical HUD oscilloscope, and cyan/pink harmonic EQ.",
+      "archetype": "SKIN_1TO1",
+      "palette": {
+        "shellTop": "#1C1E26",
+        "shellMid": "#14161D",
+        "shellBottom": "#0E1015",
+        "borderAccent": "#FF3DA5",
+        "primaryAccent": "#FF4DB8",
+        "secondaryAccent": "#00E5FF",
+        "screenBg": "#0B1018",
+        "textPrimary": "#FFFFFF",
+        "textSecondary": "#7CEBFF",
+        "lightMode": false
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/kawaii-os-cyber/chassis.webp"
+      },
+      "layout": {
+        "lcd": { "x": 0.10, "y": 0.405, "w": 0.62, "h": 0.050 },
+        "vis": { "x": 0.09, "y": 0.260, "w": 0.82, "h": 0.148 },
+        "seek": { "x": 0.10, "y": 0.452, "w": 0.80, "h": 0.028 },
+        "eq": { "x": 0.09, "y": 0.530, "w": 0.82, "h": 0.105 },
+        "transport": { "x": 0.08, "y": 0.660, "w": 0.84, "h": 0.100 },
+        "queue": { "x": 0.08, "y": 0.810, "w": 0.84, "h": 0.125 },
+        "visStyle": "WAVEFORM",
+        "controlStyle": "STANDARD"
+      }
+    },
+    {
+      "slug": "pink-circuit-2003",
+      "name": "Pink Circuit 2003 1:1",
+      "shortLabel": "CIRCUIT 03",
+      "category": "1:1 HD DECK",
+      "version": 1,
+      "minAppVersion": "2.10.7",
+      "featured": true,
+      "assetSizeKb": 82,
+      "tags": ["1to1", "hd", "y2k", "translucent", "pcb", "pink"],
+      "author": "Ultra-Amp Studio",
+      "description": "1:1 HD clear translucent 2003 baby-pink polycarbonate shell with exposed PCB traces and CRT Cat-EQ spectrum.",
+      "archetype": "SKIN_1TO1",
+      "palette": {
+        "shellTop": "#FCE8F0",
+        "shellMid": "#F7D3E3",
+        "shellBottom": "#ECC0D4",
+        "borderAccent": "#D882A5",
+        "primaryAccent": "#E94E8A",
+        "secondaryAccent": "#FF9BC2",
+        "screenBg": "#2A1520",
+        "textPrimary": "#4A182D",
+        "textSecondary": "#8F3D5E",
+        "lightMode": true
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pink-circuit-2003/chassis.webp"
+      },
+      "layout": {
+        "lcd": { "x": 0.21, "y": 0.115, "w": 0.58, "h": 0.095 },
+        "vis": { "x": 0.10, "y": 0.260, "w": 0.80, "h": 0.180 },
+        "seek": { "x": 0.10, "y": 0.465, "w": 0.80, "h": 0.032 },
+        "transport": { "x": 0.08, "y": 0.515, "w": 0.84, "h": 0.100 },
+        "eq": { "x": 0.24, "y": 0.640, "w": 0.52, "h": 0.105 },
+        "queue": { "x": 0.08, "y": 0.800, "w": 0.84, "h": 0.175 },
+        "visStyle": "BARS",
+        "controlStyle": "STANDARD"
+      }
+    },
+    {
+      "slug": "strawberry-milkway-lofi",
+      "name": "Strawberry Milkway Lo-Fi 1:1",
+      "shortLabel": "MILKWAY",
+      "category": "1:1 HD DECK",
+      "version": 1,
+      "minAppVersion": "2.10.7",
+      "featured": true,
+      "assetSizeKb": 66,
+      "tags": ["1to1", "hd", "lofi", "cafe", "cream", "rose-gold"],
+      "author": "Ultra-Amp Studio",
+      "description": "1:1 HD warm cream & dusty-rose vintage kawaii amplifier with rose-gold cat-ear screen and ribbon-bow EQ.",
+      "archetype": "SKIN_1TO1",
+      "palette": {
+        "shellTop": "#FFF6EE",
+        "shellMid": "#FCE9DF",
+        "shellBottom": "#F7DBD2",
+        "borderAccent": "#D49B8C",
+        "primaryAccent": "#E87A90",
+        "secondaryAccent": "#F3B678",
+        "screenBg": "#352122",
+        "textPrimary": "#5C2C2A",
+        "textSecondary": "#9A5F5A",
+        "lightMode": true
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-milkway-lofi/chassis.webp"
+      },
+      "layout": {
+        "lcd": { "x": 0.19, "y": 0.135, "w": 0.62, "h": 0.088 },
+        "vis": { "x": 0.07, "y": 0.265, "w": 0.86, "h": 0.165 },
+        "seek": { "x": 0.09, "y": 0.435, "w": 0.82, "h": 0.036 },
+        "eq": { "x": 0.17, "y": 0.525, "w": 0.65, "h": 0.115 },
+        "transport": { "x": 0.05, "y": 0.675, "w": 0.90, "h": 0.095 },
+        "volume": { "x": 0.61, "y": 0.775, "w": 0.33, "h": 0.032 },
+        "queue": { "x": 0.07, "y": 0.850, "w": 0.86, "h": 0.135 },
+        "visStyle": "WAVEFORM",
+        "controlStyle": "STANDARD"
+      }
+    },
+    {
+      "slug": "gothic-punk-kitty-hd",
+      "name": "Gothic Punk-Kitty 1:1 HD",
+      "shortLabel": "GOTH 1:1",
+      "category": "1:1 HD DECK",
+      "version": 1,
+      "minAppVersion": "2.10.7",
+      "featured": true,
+      "assetSizeKb": 64,
+      "tags": ["1to1", "hd", "goth", "punk", "rivets", "verified"],
+      "author": "Ultra-Amp Studio",
+      "description": "1:1 HD carbon-black riveted chassis with pierced cat ears, studded hot-pink bow, and neon magenta-violet HUD.",
+      "archetype": "SKIN_1TO1",
+      "palette": {
+        "shellTop": "#1B1526",
+        "shellMid": "#140F1D",
+        "shellBottom": "#0C0913",
+        "borderAccent": "#B65CFF",
+        "primaryAccent": "#FF3B9A",
+        "secondaryAccent": "#A855F7",
+        "screenBg": "#100B19",
+        "textPrimary": "#FFEAF5",
+        "textSecondary": "#D09CE8",
+        "lightMode": false
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/gothic-punk-kitty-hd/chassis.webp"
+      },
+      "layout": {
+        "lcd": { "x": 0.15, "y": 0.230, "w": 0.70, "h": 0.070 },
+        "vis": { "x": 0.12, "y": 0.300, "w": 0.76, "h": 0.145 },
+        "seek": { "x": 0.13, "y": 0.448, "w": 0.74, "h": 0.036 },
+        "transport": { "x": 0.10, "y": 0.530, "w": 0.80, "h": 0.105 },
+        "eq": { "x": 0.14, "y": 0.680, "w": 0.72, "h": 0.095 },
+        "queue": { "x": 0.10, "y": 0.840, "w": 0.80, "h": 0.100 },
+        "visStyle": "WAVEFORM",
+        "controlStyle": "STANDARD"
+      }
+    },
+    {
+      "slug": "astral-drift-cloud",
+      "name": "Astral Drift Cloud-Amp 1:1",
+      "shortLabel": "ASTRAL",
+      "category": "1:1 HD DECK",
+      "version": 1,
+      "minAppVersion": "2.10.7",
+      "featured": true,
+      "assetSizeKb": 65,
+      "tags": ["1to1", "hd", "cloud", "pastel", "starry", "dreamy"],
+      "author": "Ultra-Amp Studio",
+      "description": "1:1 HD pastel sky-blue & lavender cloud deck with starry oval oscilloscope, ringed-planet PLAY orb, and star EQ.",
+      "archetype": "SKIN_1TO1",
+      "palette": {
+        "shellTop": "#EBF4FF",
+        "shellMid": "#DCEBFF",
+        "shellBottom": "#D5DEFF",
+        "borderAccent": "#8FB8FF",
+        "primaryAccent": "#6E9BFF",
+        "secondaryAccent": "#FF8CD2",
+        "screenBg": "#1F1D3A",
+        "textPrimary": "#24355E",
+        "textSecondary": "#5970A6",
+        "lightMode": true
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/astral-drift-cloud/chassis.webp"
+      },
+      "layout": {
+        "lcd": { "x": 0.21, "y": 0.145, "w": 0.58, "h": 0.080 },
+        "vis": { "x": 0.16, "y": 0.280, "w": 0.74, "h": 0.165 },
+        "seek": { "x": 0.14, "y": 0.460, "w": 0.72, "h": 0.035 },
+        "transport": { "x": 0.05, "y": 0.535, "w": 0.90, "h": 0.085 },
+        "eq": { "x": 0.05, "y": 0.655, "w": 0.90, "h": 0.105 },
+        "queue": { "x": 0.04, "y": 0.830, "w": 0.92, "h": 0.155 },
+        "visStyle": "WAVEFORM",
+        "controlStyle": "STANDARD"
+      }
+    },
+    {
+      "slug": "pocket-kitty-8bit",
+      "name": "8-Bit Pocket Kitty 1:1",
+      "shortLabel": "8-BIT",
+      "category": "1:1 HD DECK",
+      "version": 1,
+      "minAppVersion": "2.10.7",
+      "featured": true,
+      "assetSizeKb": 50,
+      "tags": ["1to1", "hd", "8bit", "chiptune", "handheld", "retro"],
+      "author": "Ultra-Amp Studio",
+      "description": "1:1 HD pastel-pink handheld console with peeking pixel kitty, dot-matrix LCD spectrum, and interactive D-Pad/A/B controls.",
+      "archetype": "SKIN_1TO1",
+      "palette": {
+        "shellTop": "#FFE9F0",
+        "shellMid": "#FDD7E4",
+        "shellBottom": "#F9C6D8",
+        "borderAccent": "#E9789F",
+        "primaryAccent": "#E94D84",
+        "secondaryAccent": "#FF8FB6",
+        "screenBg": "#FFEFF5",
+        "textPrimary": "#63223A",
+        "textSecondary": "#9C4665",
+        "lightMode": true
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/pocket-kitty-8bit/chassis.webp"
+      },
+      "layout": {
+        "lcd": { "x": 0.16, "y": 0.175, "w": 0.68, "h": 0.085 },
+        "vis": { "x": 0.16, "y": 0.260, "w": 0.68, "h": 0.115 },
+        "seek": { "x": 0.16, "y": 0.378, "w": 0.68, "h": 0.025 },
+        "transport": { "x": 0.05, "y": 0.455, "w": 0.90, "h": 0.155 },
+        "eq": { "x": 0.22, "y": 0.655, "w": 0.56, "h": 0.075 },
+        "queue": { "x": 0.04, "y": 0.790, "w": 0.92, "h": 0.145 },
+        "visStyle": "BARS",
+        "controlStyle": "GAMEBOY"
+      }
+    },
+    {
+      "slug": "rose-quartz-luxury",
+      "name": "Rose Quartz Luxury 1:1",
+      "shortLabel": "QUARTZ",
+      "category": "1:1 HD DECK",
+      "version": 1,
+      "minAppVersion": "2.10.7",
+      "featured": true,
+      "assetSizeKb": 61,
+      "tags": ["1to1", "hd", "luxury", "rose-gold", "diamond", "ivory"],
+      "author": "Ultra-Amp Studio",
+      "description": "1:1 HD champagne-ivory & brushed rose-gold jewelry chassis with diamond-bow PLAY medallion and obsidian silk waves.",
+      "archetype": "SKIN_1TO1",
+      "palette": {
+        "shellTop": "#FFF9F4",
+        "shellMid": "#F8ECE3",
+        "shellBottom": "#EFE0D5",
+        "borderAccent": "#D49B87",
+        "primaryAccent": "#D98276",
+        "secondaryAccent": "#E8B788",
+        "screenBg": "#1F1616",
+        "textPrimary": "#54342D",
+        "textSecondary": "#8F655B",
+        "lightMode": true
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/rose-quartz-luxury/chassis.webp"
+      },
+      "layout": {
+        "lcd": { "x": 0.16, "y": 0.105, "w": 0.68, "h": 0.068 },
+        "vis": { "x": 0.08, "y": 0.245, "w": 0.84, "h": 0.195 },
+        "seek": { "x": 0.08, "y": 0.445, "w": 0.84, "h": 0.036 },
+        "transport": { "x": 0.05, "y": 0.525, "w": 0.90, "h": 0.095 },
+        "eq": { "x": 0.08, "y": 0.660, "w": 0.84, "h": 0.105 },
+        "volume": { "x": 0.08, "y": 0.790, "w": 0.44, "h": 0.032 },
+        "queue": { "x": 0.04, "y": 0.865, "w": 0.92, "h": 0.125 },
+        "visStyle": "WAVEFORM",
+        "controlStyle": "STANDARD"
+      }
+    },
+    {
+      "slug": "strawberry-soda-hop-hd",
+      "name": "Strawberry Soda Hop 1:1 HD",
+      "shortLabel": "SODA 1:1",
+      "category": "1:1 HD DECK",
+      "version": 1,
+      "minAppVersion": "2.10.7",
+      "featured": true,
+      "assetSizeKb": 85,
+      "tags": ["1to1", "hd", "diner", "jukebox", "50s", "verified"],
+      "author": "Ultra-Amp Studio",
+      "description": "1:1 HD cherry-red 50s diner jukebox with twin milkshakes, heart-needle analog VU meters, and gingham Soda Hop Queue.",
+      "archetype": "SKIN_1TO1",
+      "palette": {
+        "shellTop": "#FFF4EE",
+        "shellMid": "#FBE5DE",
+        "shellBottom": "#B91C2E",
+        "borderAccent": "#D93848",
+        "primaryAccent": "#E11D48",
+        "secondaryAccent": "#FB7185",
+        "screenBg": "#2A0C12",
+        "textPrimary": "#5E1220",
+        "textSecondary": "#9A3446",
+        "lightMode": true
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/strawberry-soda-hop-hd/chassis.webp"
+      },
+      "layout": {
+        "lcd": { "x": 0.19, "y": 0.115, "w": 0.62, "h": 0.048 },
+        "seek": { "x": 0.19, "y": 0.162, "w": 0.62, "h": 0.025 },
+        "vis": { "x": 0.10, "y": 0.390, "w": 0.80, "h": 0.155 },
+        "transport": { "x": 0.08, "y": 0.580, "w": 0.84, "h": 0.065 },
+        "eq": { "x": 0.09, "y": 0.675, "w": 0.82, "h": 0.075 },
+        "queue": { "x": 0.09, "y": 0.825, "w": 0.82, "h": 0.125 },
+        "visStyle": "BARS",
+        "controlStyle": "STANDARD"
+      }
+    },
+    {
+      "slug": "holo-chrome-kitty-hd",
+      "name": "Holo Chrome Kitty 1:1 HD",
+      "shortLabel": "HOLO 1:1",
+      "category": "1:1 HD DECK",
+      "version": 1,
+      "minAppVersion": "2.10.7",
+      "featured": true,
+      "assetSizeKb": 95,
+      "tags": ["1to1", "hd", "holo", "chrome", "y2k", "verified"],
+      "author": "Ultra-Amp Studio",
+      "description": "1:1 HD iridescent chrome molded chassis with sculpted cat-head glass dome, pearl-gem EQ, and paw-print PLAY medallion.",
+      "archetype": "SKIN_1TO1",
+      "palette": {
+        "shellTop": "#DCE4F2",
+        "shellMid": "#CBD6EA",
+        "shellBottom": "#1A1E2B",
+        "borderAccent": "#8CCBFF",
+        "primaryAccent": "#6EE7FF",
+        "secondaryAccent": "#FF7CE5",
+        "screenBg": "#121724",
+        "textPrimary": "#F5FAFF",
+        "textSecondary": "#9DD5FF",
+        "lightMode": false
+      },
+      "assets": {
+        "chassis": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/holo-chrome-kitty-hd/chassis.webp"
+      },
+      "layout": {
+        "lcd": { "x": 0.20, "y": 0.145, "w": 0.60, "h": 0.068 },
+        "vis": { "x": 0.13, "y": 0.315, "w": 0.74, "h": 0.175 },
+        "seek": { "x": 0.15, "y": 0.470, "w": 0.70, "h": 0.025 },
+        "eq": { "x": 0.10, "y": 0.570, "w": 0.80, "h": 0.115 },
+        "transport": { "x": 0.08, "y": 0.705, "w": 0.84, "h": 0.095 },
+        "queue": { "x": 0.08, "y": 0.825, "w": 0.84, "h": 0.145 },
+        "visStyle": "WAVEFORM",
+        "controlStyle": "STANDARD"
+      }
+    },
     {
       "slug": "gold-tube-hifi",
       "name": "Gold Tube Hi-Fi",
@@ -9,14 +402,9 @@
       "category": "AUDIOPHILE",
       "version": 2,
       "minAppVersion": "2.10.6",
-      "featured": true,
+      "featured": false,
       "assetSizeKb": 23,
-      "tags": [
-        "audiophile",
-        "tube",
-        "gold",
-        "vu"
-      ],
+      "tags": ["audiophile", "tube", "gold", "vu"],
       "author": "Ultra-Amp Studio",
       "description": "Warm brushed-brass & obsidian vacuum-tube rack with twin analog VU meters.",
       "archetype": "ANALOG_VU",
@@ -33,7 +421,7 @@
         "lightMode": false
       },
       "assets": {
-        "crest": "https://raw.githubusercontent.com/distantvision85-svg/Retro-Amp/main/player-packs/assets/gold_tube_crest.webp"
+        "crest": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/assets/gold_tube_crest.webp"
       }
     },
     {
@@ -43,14 +431,9 @@
       "category": "MECHA CYBER",
       "version": 1,
       "minAppVersion": "2.10.6",
-      "featured": true,
+      "featured": false,
       "assetSizeKb": 18,
-      "tags": [
-        "mecha",
-        "crimson",
-        "titanium",
-        "hud"
-      ],
+      "tags": ["mecha", "crimson", "titanium", "hud"],
       "author": "Ultra-Amp Studio",
       "description": "Brushed titanium & crimson reactor deck with glowing cyber-core PLAY medallion.",
       "archetype": "NEON_HUD",
@@ -67,7 +450,7 @@
         "lightMode": false
       },
       "assets": {
-        "play_medallion": "https://raw.githubusercontent.com/distantvision85-svg/Retro-Amp/main/player-packs/assets/mecha_crimson_medallion.webp"
+        "play_medallion": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/assets/mecha_crimson_medallion.webp"
       }
     },
     {
@@ -77,14 +460,9 @@
       "category": "FROG POND",
       "version": 1,
       "minAppVersion": "2.10.6",
-      "featured": true,
+      "featured": false,
       "assetSizeKb": 38,
-      "tags": [
-        "frog",
-        "emerald",
-        "neon",
-        "dj"
-      ],
+      "tags": ["frog", "emerald", "neon", "dj"],
       "author": "Ultra-Amp Studio",
       "description": "Bioluminescent lily-pad synth deck with HD neon tree-frog DJ mascot.",
       "archetype": "RADIAL_MASCOT",
@@ -101,7 +479,7 @@
         "lightMode": false
       },
       "assets": {
-        "mascot": "https://raw.githubusercontent.com/distantvision85-svg/Retro-Amp/main/player-packs/assets/frog_dj_mascot.webp"
+        "mascot": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/assets/frog_dj_mascot.webp"
       }
     },
     {
@@ -113,12 +491,7 @@
       "minAppVersion": "2.10.6",
       "featured": false,
       "assetSizeKb": 18,
-      "tags": [
-        "y2k",
-        "mint",
-        "chrome",
-        "neko"
-      ],
+      "tags": ["y2k", "mint", "chrome", "neko"],
       "author": "Ultra-Amp Studio",
       "description": "Iridescent mint-chrome shell with cyan-lavender dome oscilloscope and paw medallion.",
       "archetype": "CHROME_DOME",
@@ -135,7 +508,7 @@
         "lightMode": true
       },
       "assets": {
-        "play_medallion": "https://raw.githubusercontent.com/distantvision85-svg/Retro-Amp/main/app/src/main/res/drawable-nodpi/player_holo_paw_medallion.webp"
+        "play_medallion": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/app/src/main/res/drawable-nodpi/player_holo_paw_medallion.webp"
       }
     },
     {
@@ -147,12 +520,7 @@
       "minAppVersion": "2.10.6",
       "featured": false,
       "assetSizeKb": 22,
-      "tags": [
-        "goth",
-        "punk",
-        "velvet",
-        "jester"
-      ],
+      "tags": ["goth", "punk", "velvet", "jester"],
       "author": "Ultra-Amp Studio",
       "description": "Deep crimson-violet punk deck with radial mascot ring and glowing neon bars.",
       "archetype": "RADIAL_MASCOT",
@@ -169,7 +537,7 @@
         "lightMode": false
       },
       "assets": {
-        "mascot": "https://raw.githubusercontent.com/distantvision85-svg/Retro-Amp/main/app/src/main/res/drawable-nodpi/player_harlequin_mascot.webp"
+        "mascot": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/app/src/main/res/drawable-nodpi/player_harlequin_mascot.webp"
       }
     },
     {
@@ -181,12 +549,7 @@
       "minAppVersion": "2.10.6",
       "featured": false,
       "assetSizeKb": 12,
-      "tags": [
-        "sakura",
-        "pastel",
-        "lofi",
-        "kawaii"
-      ],
+      "tags": ["sakura", "pastel", "lofi", "kawaii"],
       "author": "Ultra-Amp Studio",
       "description": "Soft cherry-blossom pastel deck with warm plum CRT screen and DJ-Kitty mascot.",
       "archetype": "PASTEL_CRT",
@@ -203,7 +566,7 @@
         "lightMode": true
       },
       "assets": {
-        "mascot": "https://raw.githubusercontent.com/distantvision85-svg/Retro-Amp/main/app/src/main/res/drawable-nodpi/player_bow_dj_kitty.webp"
+        "mascot": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/app/src/main/res/drawable-nodpi/player_bow_dj_kitty.webp"
       }
     }
   ]

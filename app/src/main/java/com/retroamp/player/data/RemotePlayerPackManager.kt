@@ -16,6 +16,87 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
+data class SkinRect(
+    val x: Float,
+    val y: Float,
+    val w: Float,
+    val h: Float
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("x", x.toDouble())
+        put("y", y.toDouble())
+        put("w", w.toDouble())
+        put("h", h.toDouble())
+    }
+
+    companion object {
+        fun fromJson(obj: JSONObject?, fallback: SkinRect): SkinRect {
+            if (obj == null) return fallback
+            return SkinRect(
+                x = obj.optDouble("x", fallback.x.toDouble()).toFloat().coerceIn(0f, 1f),
+                y = obj.optDouble("y", fallback.y.toDouble()).toFloat().coerceIn(0f, 1f),
+                w = obj.optDouble("w", fallback.w.toDouble()).toFloat().coerceIn(0.02f, 1f),
+                h = obj.optDouble("h", fallback.h.toDouble()).toFloat().coerceIn(0.02f, 1f)
+            )
+        }
+    }
+}
+
+data class RemoteSkinLayout(
+    val lcd: SkinRect,
+    val vis: SkinRect,
+    val seek: SkinRect,
+    val transport: SkinRect,
+    val eq: SkinRect,
+    val queue: SkinRect,
+    val volume: SkinRect? = null,
+    val visStyle: String = "WAVEFORM",
+    val controlStyle: String = "STANDARD"
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("lcd", lcd.toJson())
+        put("vis", vis.toJson())
+        put("seek", seek.toJson())
+        put("transport", transport.toJson())
+        put("eq", eq.toJson())
+        put("queue", queue.toJson())
+        volume?.let { put("volume", it.toJson()) }
+        put("visStyle", visStyle)
+        put("controlStyle", controlStyle)
+    }
+
+    companion object {
+        fun defaultLayout() = RemoteSkinLayout(
+            lcd = SkinRect(0.16f, 0.13f, 0.68f, 0.07f),
+            vis = SkinRect(0.10f, 0.25f, 0.80f, 0.19f),
+            seek = SkinRect(0.10f, 0.46f, 0.80f, 0.035f),
+            transport = SkinRect(0.08f, 0.53f, 0.84f, 0.095f),
+            eq = SkinRect(0.09f, 0.67f, 0.82f, 0.10f),
+            queue = SkinRect(0.08f, 0.82f, 0.84f, 0.14f),
+            volume = null,
+            visStyle = "WAVEFORM",
+            controlStyle = "STANDARD"
+        )
+
+        fun fromJson(obj: JSONObject?): RemoteSkinLayout? {
+            if (obj == null) return null
+            val def = defaultLayout()
+            val volObj = obj.optJSONObject("volume")
+            return RemoteSkinLayout(
+                lcd = SkinRect.fromJson(obj.optJSONObject("lcd"), def.lcd),
+                vis = SkinRect.fromJson(obj.optJSONObject("vis"), def.vis),
+                seek = SkinRect.fromJson(obj.optJSONObject("seek"), def.seek),
+                transport = SkinRect.fromJson(obj.optJSONObject("transport"), def.transport),
+                eq = SkinRect.fromJson(obj.optJSONObject("eq"), def.eq),
+                queue = SkinRect.fromJson(obj.optJSONObject("queue"), def.queue),
+                volume = if (volObj != null) SkinRect.fromJson(volObj, SkinRect(0.25f, 0.64f, 0.50f, 0.032f)) else null,
+                visStyle = obj.optString("visStyle", "WAVEFORM").trim().uppercase().ifBlank { "WAVEFORM" },
+                controlStyle = obj.optString("controlStyle", "STANDARD").trim().uppercase().ifBlank { "STANDARD" }
+            )
+        }
+    }
+}
+
 data class RemotePackPalette(
     val shellTop: Long,
     val shellMid: Long,
@@ -94,7 +175,8 @@ data class RemotePlayerPackSpec(
     val description: String,
     val archetype: String,
     val palette: RemotePackPalette,
-    val assets: Map<String, String>
+    val assets: Map<String, String>,
+    val layout: RemoteSkinLayout? = null
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("slug", slug)
@@ -109,6 +191,7 @@ data class RemotePlayerPackSpec(
         val assetsObj = JSONObject()
         assets.forEach { (k, v) -> assetsObj.put(k, v) }
         put("assets", assetsObj)
+        layout?.let { put("layout", it.toJson()) }
     }
 
     companion object {
@@ -137,6 +220,7 @@ data class RemotePlayerPackSpec(
                     }
                 }
             }
+            val layout = RemoteSkinLayout.fromJson(obj.optJSONObject("layout"))
             return RemotePlayerPackSpec(
                 slug = slug,
                 name = name,
@@ -147,7 +231,8 @@ data class RemotePlayerPackSpec(
                 description = description,
                 archetype = archetype,
                 palette = palette,
-                assets = assetsMap
+                assets = assetsMap,
+                layout = layout
             )
         }
     }
@@ -160,12 +245,12 @@ data class InstalledRemotePack(
 
 /**
  * Downloads, caches, verifies, and loads on-demand HD Remote Player Packs
- * so Ultra-Amp can roll out dozens of new players without APK rebuilds.
+ * (including 1:1 Skin Backdrop + Interactive Hit-Zone Decks) without APK rebuilds.
  */
 object RemotePlayerPackManager {
 
     const val DEFAULT_MANIFEST_URL =
-        "https://raw.githubusercontent.com/distantvision85-svg/Retro-Amp/main/player-packs/manifest.json"
+        "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/manifest.json"
 
     private const val PACKS_ROOT_DIR = "player_packs"
     private const val MANIFEST_CACHE_FILE = "manifest_cache.json"
@@ -190,6 +275,7 @@ object RemotePlayerPackManager {
             }
             val conn = (parsedUrl.openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
+                instanceFollowRedirects = true
                 connectTimeout = 10_000
                 readTimeout = 12_000
                 setRequestProperty("Accept", "application/json")

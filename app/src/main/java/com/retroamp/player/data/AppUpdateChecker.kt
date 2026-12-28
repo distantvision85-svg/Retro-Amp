@@ -41,7 +41,7 @@ data class ReadyUpdateApk(
 object AppUpdateChecker {
 
     private const val LATEST_RELEASE_API =
-        "https://api.github.com/repos/distantvision85-svg/Retro-Amp/releases/latest"
+        "https://api.github.com/repos/distantvision85-svg/Ultra-Amp/releases/latest"
     private const val UPDATE_CHANNEL_ID = "retro_amp_updates_channel"
     private const val UPDATE_NOTIF_ID = 2042
 
