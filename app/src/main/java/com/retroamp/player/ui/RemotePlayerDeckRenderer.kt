@@ -68,6 +68,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.retroamp.player.data.InstalledRemotePack
 import com.retroamp.player.data.RemotePlayerPackManager
+import androidx.compose.ui.platform.LocalContext
+import com.retroamp.player.data.CustomSpriteProfile
+import com.retroamp.player.data.CustomSpriteStore
 import com.retroamp.player.data.RemoteSkinLayout
 import com.retroamp.player.data.SkinRect
 import com.retroamp.player.data.Track
@@ -191,10 +194,15 @@ fun RemotePlayerDeckPlayer(
     var vuRight by remember { mutableFloatStateOf(0.12f) }
     var animPhase by remember { mutableFloatStateOf(0f) }
 
-    // Ultra-Amp Full-Feature Dock + Pro EQ Modal + Lyrics state
+    // Ultra-Amp Full-Feature Dock + Pro EQ Modal + Lyrics + Sprite Creator state
+    val context = LocalContext.current
     var showToolsDock by remember { mutableStateOf(false) }
     var showProEqModal by remember { mutableStateOf(false) }
     var showLyricsOverlay by remember { mutableStateOf(true) }
+    var showSpriteCreator by remember { mutableStateOf(false) }
+    var customMascotProfile by remember(spec.slug) {
+        mutableStateOf(CustomSpriteStore.loadProfile(context, spec.slug, "mascot"))
+    }
 
     @Suppress("DEPRECATION")
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -252,6 +260,7 @@ fun RemotePlayerDeckPlayer(
                 animPhase = animPhase,
                 activeLyric = if (showLyricsOverlay) activeLyric else null,
                 readyUpdateTag = readyUpdateTag,
+                customMascotProfile = customMascotProfile,
                 showToolsDock = showToolsDock,
                 showChat = showChat,
                 playlistListState = playlistListState,
@@ -709,6 +718,10 @@ fun RemotePlayerDeckPlayer(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     DockChip("🎛 PRO EQ", eqEnabled, primary) { showProEqModal = true }
+                    DockChip("🎨 SPRITE", customMascotProfile != null, secondary) {
+                        showToolsDock = false
+                        showSpriteCreator = true
+                    }
                     DockChip("🎬 VIDEO", false, secondary) { onOpenFullscreenVideo() }
                     DockChip("✨ VIS", false, primary) { onCycleVisPreset() }
                     DockChip("🎤 LYRICS", showLyricsOverlay, secondary) { showLyricsOverlay = !showLyricsOverlay }
@@ -731,6 +744,26 @@ fun RemotePlayerDeckPlayer(
                     DockChip("✕", false, Color(0xFFFF6B8B)) { showToolsDock = false }
                 }
             }
+        }
+
+        // SPRITE CREATOR & FRAME ASSEMBLER MODAL (Local Private Catalog, 1:1 Live Engine)
+        if (showSpriteCreator) {
+            SpriteCreatorDialog(
+                deckSlug = spec.slug,
+                deckTitle = spec.name,
+                primary = primary,
+                secondary = secondary,
+                initialProfile = customMascotProfile,
+                onDismiss = { showSpriteCreator = false },
+                onSaved = { saved ->
+                    customMascotProfile = saved
+                    showSpriteCreator = false
+                },
+                onResetDeck = {
+                    customMascotProfile = null
+                    showSpriteCreator = false
+                }
+            )
         }
 
         // PRO 10-BAND EQ + PREAMP + STEREO BALANCE OVERLAY MODAL
@@ -907,6 +940,7 @@ private fun Skin1to1PlayerDeck(
     animPhase: Float,
     activeLyric: String?,
     readyUpdateTag: String?,
+    customMascotProfile: CustomSpriteProfile? = null,
     showToolsDock: Boolean,
     showChat: Boolean,
     playlistListState: LazyListState,
@@ -1196,19 +1230,34 @@ private fun Skin1to1PlayerDeck(
             }
         }
 
-        // LIVE INTERACTIVE ANIMATED MASCOT (Smiles, Blinks, Bounces to Bass, Tap-to-Wink & Pop Hearts!)
-        if (layout.mascot != null && layout.mascotStyle != "NONE") {
-            AnimatedKittyMascotOverlay(
-                modifier = Modifier.placeRect(layout.mascot),
-                style = layout.mascotStyle,
-                primary = primary,
-                secondary = secondary,
-                isPlaying = isPlaying,
-                bassEnergy = bassEnergy,
-                animPhase = animPhase,
-                happyTicks = mascotHappyTicks,
-                onTap = { mascotTapBurst += 1 }
-            )
+        // LIVE INTERACTIVE ANIMATED MASCOT (User Custom 1:1 Sprite OR Built-in Animated Mascot!)
+        if (layout.mascot != null && (customMascotProfile != null || layout.mascotStyle != "NONE")) {
+            val activeCustom = customMascotProfile?.takeIf { it.frames.any { f -> f.enabled } }
+            if (activeCustom != null) {
+                CustomSpriteLiveOverlay(
+                    profile = activeCustom,
+                    primary = primary,
+                    secondary = secondary,
+                    isPlaying = isPlaying,
+                    bassEnergy = bassEnergy,
+                    animPhase = animPhase,
+                    happyTicks = mascotHappyTicks,
+                    modifier = Modifier.placeRect(layout.mascot),
+                    onTap = { mascotTapBurst += 1 }
+                )
+            } else if (layout.mascotStyle != "NONE") {
+                AnimatedKittyMascotOverlay(
+                    modifier = Modifier.placeRect(layout.mascot),
+                    style = layout.mascotStyle,
+                    primary = primary,
+                    secondary = secondary,
+                    isPlaying = isPlaying,
+                    bassEnergy = bassEnergy,
+                    animPhase = animPhase,
+                    happyTicks = mascotHappyTicks,
+                    onTap = { mascotTapBurst += 1 }
+                )
+            }
         }
 
         // INTERACTIVE SEEKBAR OVERLAY
