@@ -147,7 +147,7 @@ jobs:
         continue-on-error: true
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: com.retroamp.player
+          packageName: com.ultraamp.player
           releaseFiles: Ultra-Amp-v*.aab
           track: internal
           status: completed

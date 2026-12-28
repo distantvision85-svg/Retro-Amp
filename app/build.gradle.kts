@@ -9,11 +9,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.retroamp.player"
+        applicationId = "com.ultraamp.player"
         minSdk = 26
         targetSdk = 36
-        versionCode = 98
-        versionName = "2.13.1"
+        versionCode = 99
+        versionName = "2.14.0"
     }
 
     flavorDimensions += "distribution"

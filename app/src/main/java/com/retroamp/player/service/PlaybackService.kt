@@ -262,7 +262,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     companion object {
-        const val ACTION_SHUTDOWN_APP = "com.retroamp.player.ACTION_SHUTDOWN_APP"
+        const val ACTION_SHUTDOWN_APP = "com.ultraamp.player.ACTION_SHUTDOWN_APP"
         private const val CHANNEL_ID = "retro_amp_playback_channel"
         private const val NOTIF_ID = 1001
 
