@@ -167,7 +167,6 @@ fun PrefsDialog(
     var installedRemotePacks by remember { mutableStateOf<List<InstalledRemotePack>>(emptyList()) }
     var downloadingPackSlug by remember { mutableStateOf<String?>(null) }
     var downloadingPackPct by remember { mutableStateOf(0) }
-    }
     val cachedReadyUpdate = remember { AppUpdateChecker.findReadyCachedUpdate(context) }
     var updateStatus by remember {
         mutableStateOf(
