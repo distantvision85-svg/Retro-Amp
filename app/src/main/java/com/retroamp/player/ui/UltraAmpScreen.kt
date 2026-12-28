@@ -421,9 +421,10 @@ fun UltraAmpScreen(
             .fillMaxSize()
             .ultraAmpLiveChassisBackground(outer = true)
     ) {
-        if (paintedSkinBmp != null && paintCfg.showPaintOverlay && paintCfg.paintOverlayAlpha > 0.01f) {
+        val activePaintedBmp = paintedSkinBmp
+        if (activePaintedBmp != null && paintCfg.showPaintOverlay && paintCfg.paintOverlayAlpha > 0.01f) {
             Image(
-                bitmap = paintedSkinBmp,
+                bitmap = activePaintedBmp,
                 contentDescription = null,
                 contentScale = ContentScale.FillBounds,
                 alpha = paintCfg.paintOverlayAlpha,
