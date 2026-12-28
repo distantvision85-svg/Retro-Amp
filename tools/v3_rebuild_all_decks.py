@@ -1,3 +1,4 @@
+import os
 #!/usr/bin/env python3
 """
 Ultra-Amp Studio v3 Universal Deck Analyzer, Component Extractor & Clean Static-Removal Pipeline.
@@ -25,10 +26,10 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-REPO = Path("/working_dir/c_d2ad81578e1c4a67/retro-amp")
+REPO = Path(__file__).resolve().parent.parent
 MANIFEST_PATH = REPO / "player-packs" / "manifest.json"
 DECKS_DIR = REPO / "player-packs" / "decks"
-TG = Path("/working_dir/c_d2ad81578e1c4a67/user_uploaded_files/ttl=63d/tool_generated")
+TG = Path(os.environ.get("ULTRA_AMP_ASSETS_DIR", str(REPO / "player-packs")))
 RAW_BASE = "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks"
 
 sys.path.insert(0, str(REPO / "tools"))

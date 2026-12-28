@@ -776,6 +776,7 @@ private fun BpHorizontalSlider(
     textSecondary: Color,
     onValueChange: (Float) -> Unit
 ) {
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
@@ -783,13 +784,13 @@ private fun BpHorizontalSlider(
                 .height(26.dp)
                 .pointerInput(Unit) {
                     detectTapGestures { pos ->
-                        onValueChange((pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
+                        latestOnValueChange((pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
                     }
                 }
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures { change, _ ->
                         change.consume()
-                        onValueChange((change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
+                        latestOnValueChange((change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
                     }
                 }
         ) {
@@ -1041,6 +1042,9 @@ private fun BpEqBankSection(
                 modifier = Modifier.clickable { onToggleEqEnabled() }
             )
         }
+        val latestEqEnabled by rememberUpdatedState(eqEnabled)
+        val latestOnToggleEq by rememberUpdatedState(onToggleEqEnabled)
+        val latestOnEqBandChange by rememberUpdatedState(onEqBandChange)
         Row(
             modifier = Modifier.fillMaxWidth().height(92.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
@@ -1058,16 +1062,19 @@ private fun BpEqBankSection(
                             .pointerInput(bandIdx) {
                                 detectTapGestures { pos ->
                                     val frac = 1f - (pos.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                    if (!eqEnabled) onToggleEqEnabled()
-                                    onEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
+                                    if (!latestEqEnabled) latestOnToggleEq()
+                                    latestOnEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
                                 }
                             }
                             .pointerInput(bandIdx) {
-                                detectVerticalDragGestures { change, _ ->
+                                detectVerticalDragGestures(
+                                    onDragStart = {
+                                        if (!latestEqEnabled) latestOnToggleEq()
+                                    }
+                                ) { change, _ ->
                                     change.consume()
                                     val frac = 1f - (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                    if (!eqEnabled) onToggleEqEnabled()
-                                    onEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
+                                    latestOnEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
                                 }
                             }
                     ) {

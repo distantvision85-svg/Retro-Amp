@@ -40,6 +40,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -877,6 +878,11 @@ fun RemotePlayerDeckPlayer(
                     }
 
                     // 10-band vertical faders
+                    val latestEqEnabled by rememberUpdatedState(eqEnabled)
+                    val latestOnToggleEq by rememberUpdatedState(onToggleEqEnabled)
+                    val latestOnEqBandChange by rememberUpdatedState(onEqBandChange)
+                    val latestOnEqPreampChange by rememberUpdatedState(onEqPreampChange)
+                    val latestOnStereoBalanceChange by rememberUpdatedState(onStereoBalanceChange)
                     Row(modifier = Modifier.fillMaxWidth().height(130.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                         for (i in 0 until 10) {
                             val lvl = eqBandLevels.getOrElse(i) { 0f }
@@ -889,16 +895,19 @@ fun RemotePlayerDeckPlayer(
                                         .pointerInput(i) {
                                             detectTapGestures { pos ->
                                                 val frac = 1f - (pos.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                                if (!eqEnabled) onToggleEqEnabled()
-                                                onEqBandChange(i, (frac * 2f - 1f).coerceIn(-1f, 1f))
+                                                if (!latestEqEnabled) latestOnToggleEq()
+                                                latestOnEqBandChange(i, (frac * 2f - 1f).coerceIn(-1f, 1f))
                                             }
                                         }
                                         .pointerInput(i) {
-                                            detectVerticalDragGestures { change, _ ->
+                                            detectVerticalDragGestures(
+                                                onDragStart = {
+                                                    if (!latestEqEnabled) latestOnToggleEq()
+                                                }
+                                            ) { change, _ ->
                                                 change.consume()
                                                 val frac = 1f - (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                                if (!eqEnabled) onToggleEqEnabled()
-                                                onEqBandChange(i, (frac * 2f - 1f).coerceIn(-1f, 1f))
+                                                latestOnEqBandChange(i, (frac * 2f - 1f).coerceIn(-1f, 1f))
                                             }
                                         }
                                 ) {
@@ -930,14 +939,14 @@ fun RemotePlayerDeckPlayer(
                                     .pointerInput(Unit) {
                                         detectTapGestures { pos ->
                                             val frac = (pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                            onEqPreampChange((frac * 2f - 1f).coerceIn(-1f, 1f))
+                                            latestOnEqPreampChange((frac * 2f - 1f).coerceIn(-1f, 1f))
                                         }
                                     }
                                     .pointerInput(Unit) {
                                         detectHorizontalDragGestures { change, _ ->
                                             change.consume()
                                             val frac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                            onEqPreampChange((frac * 2f - 1f).coerceIn(-1f, 1f))
+                                            latestOnEqPreampChange((frac * 2f - 1f).coerceIn(-1f, 1f))
                                         }
                                     }
                             ) {
@@ -964,14 +973,14 @@ fun RemotePlayerDeckPlayer(
                                     .pointerInput(Unit) {
                                         detectTapGestures { pos ->
                                             val frac = (pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                            onStereoBalanceChange((frac * 2f - 1f).coerceIn(-1f, 1f))
+                                            latestOnStereoBalanceChange((frac * 2f - 1f).coerceIn(-1f, 1f))
                                         }
                                     }
                                     .pointerInput(Unit) {
                                         detectHorizontalDragGestures { change, _ ->
                                             change.consume()
                                             val frac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                            onStereoBalanceChange((frac * 2f - 1f).coerceIn(-1f, 1f))
+                                            latestOnStereoBalanceChange((frac * 2f - 1f).coerceIn(-1f, 1f))
                                         }
                                     }
                             ) {
@@ -1566,6 +1575,9 @@ private fun Skin1to1PlayerDeck(
                 10 -> listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
                 else -> listOf(0, 2, 4, 6, 9)
             }
+            val latestSkinEqEnabled by rememberUpdatedState(eqEnabled)
+            val latestSkinOnToggleEq by rememberUpdatedState(onToggleEqEnabled)
+            val latestSkinOnEqBandChange by rememberUpdatedState(onEqBandChange)
             Row(
                 modifier = Modifier.placeRect(eqRect),
                 horizontalArrangement = Arrangement.SpaceEvenly
@@ -1579,16 +1591,19 @@ private fun Skin1to1PlayerDeck(
                             .pointerInput(bandIdx) {
                                 detectTapGestures { pos ->
                                     val frac = 1f - (pos.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                    if (!eqEnabled) onToggleEqEnabled()
-                                    onEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
+                                    if (!latestSkinEqEnabled) latestSkinOnToggleEq()
+                                    latestSkinOnEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
                                 }
                             }
                             .pointerInput(bandIdx) {
-                                detectVerticalDragGestures { change, _ ->
+                                detectVerticalDragGestures(
+                                    onDragStart = {
+                                        if (!latestSkinEqEnabled) latestSkinOnToggleEq()
+                                    }
+                                ) { change, _ ->
                                     change.consume()
                                     val frac = 1f - (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                    if (!eqEnabled) onToggleEqEnabled()
-                                    onEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
+                                    latestSkinOnEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
                                 }
                             }
                     ) {

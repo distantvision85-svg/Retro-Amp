@@ -4,6 +4,13 @@ import com.retroamp.player.data.AlbumArtLoader
 import com.retroamp.player.data.Track
 import com.retroamp.player.data.AppUpdateChecker
 import com.retroamp.player.data.ChatMessage
+import com.retroamp.player.data.CustomPaintThemeConfig
+import com.retroamp.player.data.DeckBlueprintSpec
+import com.retroamp.player.data.DeckElementSlot
+import com.retroamp.player.data.RemotePlayerPackSpec
+import com.retroamp.player.data.SpritePlayMode
+import com.retroamp.player.data.SpriteStateTag
+import org.json.JSONObject
 import com.retroamp.player.data.ChessColor
 import com.retroamp.player.data.ChessStatus
 import com.retroamp.player.data.UltraChessEngine
@@ -270,5 +277,62 @@ class UltraAmpUnitTest {
         assertEquals("Bob", snap.blackHandle)
         assertEquals(ChessColor.WHITE, snap.state.turn)
         assertEquals(2, snap.state.moveHistory.size)
+    }
+
+    @Test
+    fun deckBlueprintAndRemotePackJsonRoundTripCleanly() {
+        val bp = DeckBlueprintSpec(
+            surfaceFinish = "BRUSHED_METAL",
+            cornerRadiusDp = 16f,
+            topAccent = "RACK_EARS",
+            ledStripCount = 8,
+            ledStyle = "BARS"
+        )
+        val bpDecoded = DeckBlueprintSpec.fromJson(bp.toJson())
+        assertNotNull(bpDecoded)
+        assertEquals("BRUSHED_METAL", bpDecoded!!.surfaceFinish)
+        assertEquals("RACK_EARS", bpDecoded.topAccent)
+        assertEquals(8, bpDecoded.ledStripCount)
+        assertEquals(bp.sections.size, bpDecoded.sections.size)
+
+        val packJson = JSONObject("""
+            {
+              "slug": "studio-test-deck",
+              "name": "Studio Test Deck",
+              "archetype": "BLUEPRINT_V1",
+              "version": 2,
+              "assets": { "chassis": "https://example.com/chassis.webp", "bad": "http://insecure.example/x.webp" }
+            }
+        """.trimIndent()).put("blueprint", bp.toJson())
+        val parsed = RemotePlayerPackSpec.fromJson(packJson)
+        assertNotNull(parsed)
+        assertEquals("studio-test-deck", parsed!!.slug)
+        assertEquals(1, parsed.assets.size)
+        assertTrue(parsed.assets.containsKey("chassis"))
+        assertNotNull(parsed.blueprint)
+
+        // Invalid slug is rejected
+        val invalid = RemotePlayerPackSpec.fromJson(JSONObject("""{"slug": "../bad"}"""))
+        assertEquals(null, invalid)
+    }
+
+    @Test
+    fun customPaintThemeConfigAndSpriteEnumsRoundTripCleanly() {
+        val cfg = CustomPaintThemeConfig(
+            enabled = true,
+            showPaintOverlay = false,
+            paintOverlayAlpha = 0.65f,
+            neonGreenHex = 0xFFFF00AAL
+        )
+        val decoded = CustomPaintThemeConfig.fromJson(cfg.toJson())
+        assertTrue(decoded.enabled)
+        assertFalse(decoded.showPaintOverlay)
+        assertEquals(0.65f, decoded.paintOverlayAlpha, 0.001f)
+        assertEquals(0xFFFF00AAL, decoded.neonGreenHex)
+
+        assertEquals(SpriteStateTag.BEAT, SpriteStateTag.fromRaw("beat"))
+        assertEquals(SpriteStateTag.AUTO, SpriteStateTag.fromRaw("unknown"))
+        assertEquals(SpritePlayMode.PING_PONG, SpritePlayMode.fromRaw("ping_pong"))
+        assertEquals(DeckElementSlot.PLAY_BTN, DeckElementSlot.fromId("play_btn"))
     }
 }

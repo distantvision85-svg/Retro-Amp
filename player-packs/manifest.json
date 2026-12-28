@@ -1,4 +1,5 @@
 {
+  "version": 2,
   "schemaVersion": 3,
   "updatedAt": "2026-12-28T10:30:00Z",
   "packs": [
@@ -1671,7 +1672,7 @@
         "lightMode": true
       },
       "assets": {
-        "play_medallion": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/app/src/main/res/drawable-nodpi/player_holo_paw_medallion.webp"
+        "play_medallion": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/cyber-mint-neko/play_medallion.webp"
       }
     },
     {
@@ -1705,7 +1706,7 @@
         "lightMode": false
       },
       "assets": {
-        "mascot": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/app/src/main/res/drawable-nodpi/player_harlequin_mascot.webp"
+        "mascot": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/velvet-jester-neon/mascot.webp"
       }
     },
     {
@@ -1739,7 +1740,7 @@
         "lightMode": true
       },
       "assets": {
-        "mascot": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/app/src/main/res/drawable-nodpi/player_bow_dj_kitty.webp"
+        "mascot": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/sakura-lofi-deck/mascot.webp"
       }
     },
     {

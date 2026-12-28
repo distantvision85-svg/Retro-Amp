@@ -414,6 +414,11 @@ object UltraAmpColors {
      * Visualizer HUD, Playlist Dialogs) to match the active parent deck's exact palette
      * while guaranteeing high contrast on both light pastel and dark decks.
      */
+    fun applyBuiltInDeckMetadata(name: String, category: String) {
+        activeDeckName = name
+        activeDeckCategory = category
+    }
+
     fun applyRemoteDeckPalette(spec: RemotePlayerPackSpec) {
         val pal = spec.palette
         val sTop = pal.shellTop.toComposeColor()

@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-REPO = Path("/working_dir/c_d2ad81578e1c4a67/retro-amp")
+REPO = Path(__file__).resolve().parent.parent
 MANIFEST_PATH = REPO / "player-packs" / "manifest.json"
 DECKS_DIR = REPO / "player-packs" / "decks"
 

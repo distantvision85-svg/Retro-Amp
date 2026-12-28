@@ -321,7 +321,7 @@ def build_qa_sheet(qa_rows, out_path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--repo", default="/working_dir/c_d2ad81578e1c4a67/retro-amp")
+    parser.add_argument("--repo", default=str(Path(__file__).resolve().parent.parent))
     parser.add_argument("--source-git-ref", default="13841a1", help="Git ref holding pristine pre-inpaint chassis plates")
     parser.add_argument("--qa-out", default="/tmp/qa_studio_v216.png")
     parser.add_argument("--qa-limit", type=int, default=4)

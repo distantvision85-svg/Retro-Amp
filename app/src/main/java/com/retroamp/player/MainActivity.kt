@@ -54,6 +54,7 @@ import com.retroamp.player.data.PlayUpdateHelper
 import com.retroamp.player.data.ReadyUpdateApk
 import com.retroamp.player.data.InstalledRemotePack
 import com.retroamp.player.data.RemotePlayerPackManager
+import com.retroamp.player.data.CustomPaintThemeStore
 import com.retroamp.player.data.UltraAmpPrefs
 import com.retroamp.player.data.ChatDmThread
 import com.retroamp.player.data.ChatMessage
@@ -273,6 +274,7 @@ class MainActivity : ComponentActivity() {
         UltraAmpHaptics.enabled = hapticTouchEnabled
         copyLocalFiles = UltraAmpPrefs.getCopyLocalFiles(this)
         playlistSortMode = UltraAmpPrefs.getPlaylistSortMode(this)
+        CustomPaintThemeStore.loadConfig(this)
         UltraAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
         playbackSpeed = UltraAmpPrefs.getPlaybackSpeed(this)
         shuffleEnabled = UltraAmpPrefs.getShuffleEnabled(this)

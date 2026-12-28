@@ -2,4 +2,7 @@
 <full-backup-content>
     <exclude domain="sharedpref" path="retro_amp_prefs.xml" />
     <exclude domain="file" path="media" />
+    <exclude domain="file" path="player_packs" />
+    <exclude domain="file" path="custom_sprites" />
+    <exclude domain="file" path="custom_paint_theme" />
 </full-backup-content>

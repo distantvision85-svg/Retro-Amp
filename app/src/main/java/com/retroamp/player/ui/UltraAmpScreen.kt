@@ -333,9 +333,20 @@ fun UltraAmpScreen(
     var showThemePaintEditor by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val paintRev = CustomPaintThemeStore.revision
-    val paintCfg = remember(paintRev) { CustomPaintThemeStore.loadConfig(context) }
-    val paintedSkinBmp = remember(paintRev) {
-        if (paintCfg.showPaintOverlay) CustomPaintThemeStore.loadPaintBitmap(context)?.asImageBitmap() else null
+    var paintCfg by remember { mutableStateOf(CustomPaintThemeStore.cachedConfig) }
+    var paintedSkinBmp by remember { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(paintRev) {
+        val (loadedCfg, loadedBmp) = withContext(Dispatchers.IO) {
+            val cfg = CustomPaintThemeStore.loadConfig(context)
+            val bmp = if (cfg.showPaintOverlay) {
+                CustomPaintThemeStore.loadPaintBitmap(context)?.asImageBitmap()
+            } else {
+                null
+            }
+            cfg to bmp
+        }
+        paintCfg = loadedCfg
+        paintedSkinBmp = loadedBmp
     }
     var dragFraction by remember { mutableFloatStateOf(0f) }
     var showPlaylistFilter by remember { mutableStateOf(false) }
@@ -391,11 +402,15 @@ fun UltraAmpScreen(
     }
 
     val fullSkinMode = remember(playerStyleId) { FullSkinMode.fromStyleId(playerStyleId) }
-    LaunchedEffect(activeRemotePack?.spec?.slug, skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect) {
+    LaunchedEffect(activeRemotePack?.spec?.slug, playerStyleId, skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect, paintRev) {
         if (activeRemotePack != null) {
             UltraAmpColors.applyRemoteDeckPalette(activeRemotePack.spec)
         } else {
             UltraAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
+            if (playerStyleId != 0) {
+                val deckSpec = PlayerDeckCatalog.findById(playerStyleId)
+                UltraAmpColors.applyBuiltInDeckMetadata(deckSpec.displayName, deckSpec.category)
+            }
         }
     }
 

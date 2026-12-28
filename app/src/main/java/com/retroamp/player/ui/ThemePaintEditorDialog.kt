@@ -34,13 +34,19 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -116,27 +122,58 @@ fun ThemePaintEditorDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val initialConfig = remember { CustomPaintThemeStore.loadConfig(context) }
+    val scope = rememberCoroutineScope()
 
     var activeTab by remember { mutableIntStateOf(0) } // 0 = PAINT, 1 = COLORS
-    var config by remember { mutableStateOf(initialConfig) }
+    var config by remember { mutableStateOf(CustomPaintThemeStore.cachedConfig) }
+    var isSaving by remember { mutableStateOf(false) }
 
     // Canvas bitmap state (720 x 1280 ARGB_8888, lightweight & crisp on phones)
     val canvasW = 720
     val canvasH = 1280
     val workBitmap = remember {
-        val loaded = CustomPaintThemeStore.loadPaintBitmap(context)
-        if (loaded != null && loaded.width == canvasW && loaded.height == canvasH) {
-            loaded.copy(Bitmap.Config.ARGB_8888, true)
-        } else if (loaded != null) {
-            Bitmap.createScaledBitmap(loaded, canvasW, canvasH, true).copy(Bitmap.Config.ARGB_8888, true)
-        } else {
-            Bitmap.createBitmap(canvasW, canvasH, Bitmap.Config.ARGB_8888)
-        }
+        Bitmap.createBitmap(canvasW, canvasH, Bitmap.Config.ARGB_8888)
     }
     val undoStack = remember { mutableStateListOf<Bitmap>() }
     val redoStack = remember { mutableStateListOf<Bitmap>() }
     var drawTick by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(Unit) {
+        val (loadedCfg, loadedBmp) = withContext(Dispatchers.IO) {
+            val cfg = CustomPaintThemeStore.loadConfig(context)
+            val raw = CustomPaintThemeStore.loadPaintBitmap(context)
+            val normalized = when {
+                raw == null -> null
+                raw.width == canvasW && raw.height == canvasH -> raw
+                else -> {
+                    val scaled = Bitmap.createScaledBitmap(raw, canvasW, canvasH, true)
+                    if (scaled !== raw) raw.recycle()
+                    scaled
+                }
+            }
+            cfg to normalized
+        }
+        config = loadedCfg
+        if (loadedBmp != null) {
+            if (!workBitmap.isRecycled) {
+                val c = AndroidCanvas(workBitmap)
+                c.drawColor(android.graphics.Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
+                c.drawBitmap(loadedBmp, 0f, 0f, null)
+                drawTick += 1
+            }
+            loadedBmp.recycle()
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            undoStack.forEach { if (!it.isRecycled) it.recycle() }
+            undoStack.clear()
+            redoStack.forEach { if (!it.isRecycled) it.recycle() }
+            redoStack.clear()
+            if (!workBitmap.isRecycled) workBitmap.recycle()
+        }
+    }
 
     // Paint tool state
     var tool by remember { mutableStateOf(PaintTool.BRUSH) }
@@ -292,14 +329,25 @@ fun ThemePaintEditorDialog(
                         fontSize = 8.5.sp
                     )
                     UltraAmpButton(
-                        label = "SAVE & APPLY",
+                        label = if (isSaving) "SAVING..." else "SAVE & APPLY",
                         active = true,
                         onClick = {
+                            if (isSaving || workBitmap.isRecycled) return@UltraAmpButton
+                            isSaving = true
                             val updated = config.copy(enabled = true)
-                            CustomPaintThemeStore.savePaintBitmap(context, workBitmap)
-                            CustomPaintThemeStore.saveConfig(context, updated)
-                            onApplyCustomTheme(updated)
-                            onDismiss()
+                            val snapshot = workBitmap.copy(Bitmap.Config.ARGB_8888, false)
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    try {
+                                        CustomPaintThemeStore.savePaintBitmap(context, snapshot)
+                                        CustomPaintThemeStore.saveConfig(context, updated)
+                                    } finally {
+                                        if (!snapshot.isRecycled) snapshot.recycle()
+                                    }
+                                }
+                                onApplyCustomTheme(updated)
+                                onDismiss()
+                            }
                         },
                         fontSize = 8.5.sp
                     )
@@ -350,6 +398,9 @@ fun ThemePaintEditorDialog(
                             if (undoStack.isNotEmpty()) {
                                 val prev = undoStack.removeAt(undoStack.lastIndex)
                                 redoStack.add(workBitmap.copy(Bitmap.Config.ARGB_8888, false))
+                                if (redoStack.size > 12) {
+                                    redoStack.removeAt(0).recycle()
+                                }
                                 applyBitmapCopy(prev)
                                 prev.recycle()
                             }
