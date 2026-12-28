@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -34,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +53,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -83,8 +87,10 @@ private fun formatRemoteTime(ms: Long): String {
 
 /**
  * Universal Archetype-Driven + 1:1 HD Skin Backdrop Remote Player Deck Renderer.
- * Renders any downloaded RemotePlayerPackSpec + cached WebP assets with live audio reactivity
- * gated on Lifecycle.State.STARTED to prevent background ANRs.
+ * Includes full Ultra-Amp feature parity (Pro 10-Band EQ/Preamp/Balance, Lyrics, Video,
+ * Speed, Sleep Timer, Output Route/Auto-EQ, Vis Presets, Favorites, Stop, Mute, Sort, Update)
+ * plus a 60fps Live Animation Engine (smiling/blinking/bouncing mascots, stereo VU meters,
+ * floating sparkles/notes/hearts, and beat-reactive play halos).
  */
 @Composable
 fun RemotePlayerDeckPlayer(
@@ -100,21 +106,45 @@ fun RemotePlayerDeckPlayer(
     repeatOneEnabled: Boolean,
     volume: Float,
     eqEnabled: Boolean,
+    eqPresetName: String = "FLAT",
+    eqBandLabels: List<String> = listOf("31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"),
     eqBandLevels: List<Float>,
+    eqPreamp: Float = 0f,
+    stereoBalance: Float = 0f,
+    playbackSpeed: Float = 1f,
+    sleepTimerMinutesRemaining: Int = 0,
+    activeOutputRouteLabel: String = "SPK",
+    autoOutputEqEnabled: Boolean = true,
+    activeLyric: String? = null,
+    readyUpdateTag: String? = null,
     showChat: Boolean,
     playlistListState: LazyListState,
     onSelectTrack: (Int) -> Unit,
     onPlayTrack: (Int) -> Unit,
     onPrev: () -> Unit,
     onPlayPause: () -> Unit,
+    onStop: () -> Unit = {},
     onNext: () -> Unit,
     onSeek: (Long) -> Unit,
     onVolumeChange: (Float) -> Unit,
+    onToggleMute: () -> Unit = {},
     onToggleShuffle: () -> Unit,
     onToggleRepeat: () -> Unit,
     onToggleEqEnabled: () -> Unit,
+    onCycleEqPreset: () -> Unit = {},
+    onResetEq: () -> Unit = {},
     onEqBandChange: (Int, Float) -> Unit,
+    onEqPreampChange: (Float) -> Unit = {},
+    onStereoBalanceChange: (Float) -> Unit = {},
+    onSelectSpeed: (Float) -> Unit = {},
+    onSetSleepTimer: (Int) -> Unit = {},
+    onToggleAutoOutputEq: () -> Unit = {},
+    onCycleVisPreset: () -> Unit = {},
     onOpenFullscreenVis: () -> Unit,
+    onOpenFullscreenVideo: () -> Unit = {},
+    onCyclePlaylistSort: () -> Unit = {},
+    onToggleFavorite: (Track) -> Unit = {},
+    onInstallReadyUpdate: () -> Unit = {},
     onOpenPrefs: () -> Unit,
     onToggleChat: () -> Unit,
     onAddFiles: () -> Unit,
@@ -161,6 +191,11 @@ fun RemotePlayerDeckPlayer(
     var vuRight by remember { mutableFloatStateOf(0.12f) }
     var animPhase by remember { mutableFloatStateOf(0f) }
 
+    // Ultra-Amp Full-Feature Dock + Pro EQ Modal + Lyrics state
+    var showToolsDock by remember { mutableStateOf(false) }
+    var showProEqModal by remember { mutableStateOf(false) }
+    var showLyricsOverlay by remember { mutableStateOf(true) }
+
     @Suppress("DEPRECATION")
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner, isPlaying) {
@@ -190,419 +225,652 @@ fun RemotePlayerDeckPlayer(
         }
     }
 
-    // 1:1 HD SKIN BACKDROP + INTERACTIVE OVERLAY MODE
-    val loadedChassis = chassisBmp
-    if (spec.archetype == "SKIN_1TO1" && loadedChassis != null) {
-        Skin1to1PlayerDeck(
-            pack = pack,
-            chassisBmp = loadedChassis,
-            layout = spec.layout ?: RemoteSkinLayout.defaultLayout(),
-            activeTrack = activeTrack,
-            indexedTracks = indexedTracks,
-            currentIndex = currentIndex,
-            selectedIndex = selectedIndex,
-            isPlaying = isPlaying,
-            positionMs = positionMs,
-            durationMs = durationMs,
-            progress = progress,
-            shuffleEnabled = shuffleEnabled,
-            repeatOneEnabled = repeatOneEnabled,
-            volume = volume,
-            eqEnabled = eqEnabled,
-            eqBandLevels = eqBandLevels,
-            liveBands = liveBands,
-            animPhase = animPhase,
-            showChat = showChat,
-            playlistListState = playlistListState,
-            onSelectTrack = onSelectTrack,
-            onPlayTrack = onPlayTrack,
-            onPrev = onPrev,
-            onPlayPause = onPlayPause,
-            onNext = onNext,
-            onSeek = onSeek,
-            onVolumeChange = onVolumeChange,
-            onToggleShuffle = onToggleShuffle,
-            onToggleRepeat = onToggleRepeat,
-            onToggleEqEnabled = onToggleEqEnabled,
-            onEqBandChange = onEqBandChange,
-            onOpenFullscreenVis = onOpenFullscreenVis,
-            onOpenPrefs = onOpenPrefs,
-            onToggleChat = onToggleChat,
-            onAddFiles = onAddFiles,
-            onOpenDeviceScanner = onOpenDeviceScanner,
-            onOpenUrlDialog = onOpenUrlDialog,
-            onOpenPlaylistDialog = onOpenPlaylistDialog,
-            onCloseApp = onCloseApp
-        )
-        return
-    }
-
-    val panelCardBg = if (pal.lightMode) Color(0xCCFFFFFF) else Color(0x33FFFFFF).copy(alpha = 0.07f)
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(shellBottom)
-            .systemBarsPadding()
-            .padding(6.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(RoundedCornerShape(24.dp))
-                .background(Brush.verticalGradient(listOf(shellTop, shellMid, shellBottom)))
-                .border(2.dp, Brush.linearGradient(listOf(borderColor, primary, secondary)), RoundedCornerShape(24.dp))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            // HEADER WITH OPTIONAL REMOTE CREST / LEFT-RIGHT ACCENTS
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                RemotePillButton("☰", false, primary, textPrimary, panelCardBg, onOpenPrefs)
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    leftBmp?.let { bmp ->
-                        Image(bmp, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(30.dp))
-                        Spacer(Modifier.width(4.dp))
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        crestBmp?.let { bmp ->
-                            Image(bmp, contentDescription = spec.name, contentScale = ContentScale.Fit, modifier = Modifier.height(34.dp))
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(screenBg.copy(alpha = 0.88f))
-                                .border(1.5.dp, borderColor, RoundedCornerShape(12.dp))
-                                .padding(horizontal = 14.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = "ULTRA-AMP • ${spec.shortLabel}",
-                                color = primary,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 11.sp,
-                                letterSpacing = 1.4.sp,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                    rightBmp?.let { bmp ->
-                        Spacer(Modifier.width(4.dp))
-                        Image(bmp, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(30.dp))
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    RemotePillButton("💬", showChat, primary, textPrimary, panelCardBg, onToggleChat)
-                    RemotePillButton("✕", false, primary, textPrimary, panelCardBg, onCloseApp)
-                }
-            }
-
-            // ARCHETYPE VISUALIZER WINDOW
+    Box(modifier = Modifier.fillMaxSize()) {
+        // 1:1 HD SKIN BACKDROP + INTERACTIVE & ANIMATED OVERLAY MODE
+        val loadedChassis = chassisBmp
+        if (spec.archetype == "SKIN_1TO1" && loadedChassis != null) {
+            Skin1to1PlayerDeck(
+                pack = pack,
+                chassisBmp = loadedChassis,
+                layout = spec.layout ?: RemoteSkinLayout.defaultLayout(),
+                activeTrack = activeTrack,
+                indexedTracks = indexedTracks,
+                currentIndex = currentIndex,
+                selectedIndex = selectedIndex,
+                isPlaying = isPlaying,
+                positionMs = positionMs,
+                durationMs = durationMs,
+                progress = progress,
+                shuffleEnabled = shuffleEnabled,
+                repeatOneEnabled = repeatOneEnabled,
+                volume = volume,
+                eqEnabled = eqEnabled,
+                eqBandLevels = eqBandLevels,
+                liveBands = liveBands,
+                vuLeft = vuLeft,
+                vuRight = vuRight,
+                animPhase = animPhase,
+                activeLyric = if (showLyricsOverlay) activeLyric else null,
+                readyUpdateTag = readyUpdateTag,
+                showToolsDock = showToolsDock,
+                showChat = showChat,
+                playlistListState = playlistListState,
+                onToggleToolsDock = { showToolsDock = !showToolsDock },
+                onInstallReadyUpdate = onInstallReadyUpdate,
+                onSelectTrack = onSelectTrack,
+                onPlayTrack = onPlayTrack,
+                onToggleFavorite = onToggleFavorite,
+                onPrev = onPrev,
+                onPlayPause = onPlayPause,
+                onNext = onNext,
+                onSeek = onSeek,
+                onVolumeChange = onVolumeChange,
+                onToggleShuffle = onToggleShuffle,
+                onToggleRepeat = onToggleRepeat,
+                onToggleEqEnabled = onToggleEqEnabled,
+                onEqBandChange = onEqBandChange,
+                onOpenFullscreenVis = onOpenFullscreenVis,
+                onOpenPrefs = onOpenPrefs,
+                onToggleChat = onToggleChat,
+                onAddFiles = onAddFiles,
+                onOpenDeviceScanner = onOpenDeviceScanner,
+                onOpenUrlDialog = onOpenUrlDialog,
+                onOpenPlaylistDialog = onOpenPlaylistDialog,
+                onCloseApp = onCloseApp
+            )
+        } else {
+            // ARCHETYPE DECK FALLBACK / WAVE 1-2 REMOTE PACKS
+            val panelCardBg = if (pal.lightMode) Color(0xCCFFFFFF) else Color(0x33FFFFFF).copy(alpha = 0.07f)
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(166.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(screenBg)
-                    .border(1.8.dp, Brush.linearGradient(listOf(primary, secondary)), RoundedCornerShape(18.dp))
-                    .clickable { onOpenFullscreenVis() }
+                    .fillMaxSize()
+                    .background(shellBottom)
+                    .systemBarsPadding()
+                    .padding(6.dp)
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    when (spec.archetype) {
-                        "ANALOG_VU" -> {
-                            val halfW = size.width / 2f
-                            val gaugeY = size.height * 0.56f
-                            val gaugeR = minOf(halfW * 0.42f, size.height * 0.44f)
-                            listOf(halfW * 0.5f to vuLeft, halfW * 1.5f to vuRight).forEach { (cx, level) ->
-                                drawArc(
-                                    color = borderColor.copy(alpha = 0.4f),
-                                    startAngle = 200f,
-                                    sweepAngle = 140f,
-                                    useCenter = false,
-                                    topLeft = Offset(cx - gaugeR, gaugeY - gaugeR),
-                                    size = Size(gaugeR * 2f, gaugeR * 2f),
-                                    style = Stroke(4f, cap = StrokeCap.Round)
-                                )
-                                val deg = 200f + level.coerceIn(0f, 1f) * 140f
-                                val rad = deg * (PI.toFloat() / 180f)
-                                drawLine(
-                                    color = primary,
-                                    start = Offset(cx, gaugeY),
-                                    end = Offset(cx + cos(rad) * (gaugeR * 0.9f), gaugeY + sin(rad) * (gaugeR * 0.9f)),
-                                    strokeWidth = 3.5f,
-                                    cap = StrokeCap.Round
-                                )
-                                drawCircle(secondary, 5f, Offset(cx, gaugeY))
-                            }
-                            val barCount = 24
-                            val bw = size.width / barCount
-                            for (i in 0 until barCount) {
-                                val h = (liveBands[i % liveBands.size] * size.height * 0.28f).coerceAtLeast(4f)
-                                drawRoundRect(
-                                    brush = Brush.verticalGradient(listOf(primary, secondary)),
-                                    topLeft = Offset(i * bw + 2f, size.height - h - 4f),
-                                    size = Size((bw - 4f).coerceAtLeast(2f), h),
-                                    cornerRadius = CornerRadius(3f, 3f)
-                                )
-                            }
-                        }
-                        "RADIAL_MASCOT" -> {
-                            val cx = size.width / 2f
-                            val cy = size.height * 0.46f
-                            val baseR = size.minDimension * 0.28f
-                            val rays = 40
-                            for (i in 0 until rays) {
-                                val ang = (i.toFloat() / rays) * (2f * PI.toFloat()) + animPhase * 0.08f
-                                val len = 8f + liveBands[i % liveBands.size] * (baseR * 0.72f)
-                                val c = if (i % 2 == 0) primary else secondary
-                                drawLine(
-                                    c,
-                                    Offset(cx + cos(ang) * baseR, cy + sin(ang) * baseR),
-                                    Offset(cx + cos(ang) * (baseR + len), cy + sin(ang) * (baseR + len)),
-                                    strokeWidth = 3f,
-                                    cap = StrokeCap.Round
-                                )
-                            }
-                            drawCircle(primary.copy(alpha = 0.7f), baseR, Offset(cx, cy), style = Stroke(2f))
-                        }
-                        else -> {
-                            val midY = size.height * 0.5f
-                            val path1 = Path()
-                            val path2 = Path()
-                            val steps = 48
-                            for (i in 0..steps) {
-                                val t = i.toFloat() / steps
-                                val x = t * size.width
-                                val b = liveBands[(t * 15).toInt().coerceIn(0, 15)]
-                                val env = sin(t * PI.toFloat())
-                                val y1 = midY + sin(t * 14f + animPhase) * (size.height * 0.36f * b * env)
-                                val y2 = midY + cos(t * 11f - animPhase * 0.8f) * (size.height * 0.30f * b * env)
-                                if (i == 0) {
-                                    path1.moveTo(x, y1)
-                                    path2.moveTo(x, y2)
-                                } else {
-                                    path1.lineTo(x, y1)
-                                    path2.lineTo(x, y2)
-                                }
-                            }
-                            drawPath(path1, primary.copy(alpha = 0.35f), style = Stroke(8f, cap = StrokeCap.Round))
-                            drawPath(path1, primary, style = Stroke(3f, cap = StrokeCap.Round))
-                            drawPath(path2, secondary, style = Stroke(2.5f, cap = StrokeCap.Round))
-                        }
-                    }
-                }
-                mascotBmp?.let { bmp ->
-                    Image(
-                        bitmap = bmp,
-                        contentDescription = spec.name,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .size(96.dp)
-                    )
-                }
                 Column(
                     modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, screenBg.copy(alpha = 0.92f))))
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Brush.verticalGradient(listOf(shellTop, shellMid, shellBottom)))
+                        .border(2.dp, Brush.linearGradient(listOf(borderColor, primary, secondary)), RoundedCornerShape(24.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = (activeTrack?.title ?: spec.name).uppercase(),
-                        color = Color.White,
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        modifier = Modifier.basicMarquee()
-                    )
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(
-                            text = activeTrack?.artist?.ifBlank { spec.category } ?: spec.description,
-                            color = secondary,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 8.5.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        val tStr = if (activeTrack?.isStream == true) "LIVE" else "${formatRemoteTime(positionMs)} / ${formatRemoteTime(durationMs)}"
-                        Text(tStr, color = primary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 8.5.sp)
-                    }
-                }
-            }
-
-            // SEEKBAR
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(20.dp)
-                    .pointerInput(durationMs) {
-                        detectTapGestures { pos -> onSeek(((pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f) * safeDuration).toLong()) }
-                    }
-                    .pointerInput(durationMs) {
-                        detectHorizontalDragGestures { change, _ ->
-                            change.consume()
-                            onSeek(((change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f) * safeDuration).toLong())
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            RemotePillButton("☰", false, primary, textPrimary, panelCardBg, onOpenPrefs)
+                            RemotePillButton("⚡", showToolsDock, primary, textPrimary, panelCardBg) { showToolsDock = !showToolsDock }
                         }
-                    }
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val cy = size.height / 2f
-                    val tx = (size.width * progress).coerceIn(10f, size.width - 10f)
-                    drawLine(borderColor.copy(alpha = 0.3f), Offset(6f, cy), Offset(size.width - 6f, cy), strokeWidth = 5.5f, cap = StrokeCap.Round)
-                    drawLine(Brush.horizontalGradient(listOf(secondary, primary)), Offset(6f, cy), Offset(tx, cy), strokeWidth = 5.5f, cap = StrokeCap.Round)
-                    drawCircle(primary, 7.5f, Offset(tx, cy))
-                    drawCircle(Color.White, 3.5f, Offset(tx, cy))
-                }
-            }
-
-            // TRANSPORT BAR
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                RemotePillButton("🔀", shuffleEnabled, primary, textPrimary, panelCardBg, onToggleShuffle)
-                RemotePillButton("⏮", false, primary, textPrimary, panelCardBg, onPrev)
-                Box(
-                    modifier = Modifier
-                        .size(62.dp)
-                        .clip(CircleShape)
-                        .background(if (medallionBmp == null) Brush.radialGradient(listOf(primary, secondary)) else Brush.radialGradient(listOf(Color.Transparent, Color.Transparent)))
-                        .border(if (medallionBmp == null) 2.dp else 0.dp, Color.White, CircleShape)
-                        .clickable { onPlayPause() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    val med = medallionBmp
-                    if (med != null) {
-                        Image(med, contentDescription = if (isPlaying) "Pause" else "Play", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                        if (isPlaying) {
-                            Box(
-                                modifier = Modifier.size(28.dp).clip(CircleShape).background(Color(0x88101422)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text("⏸", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            leftBmp?.let { bmp ->
+                                Image(bmp, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(30.dp))
+                                Spacer(Modifier.width(4.dp))
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                crestBmp?.let { bmp ->
+                                    Image(bmp, contentDescription = spec.name, contentScale = ContentScale.Fit, modifier = Modifier.height(34.dp))
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(screenBg.copy(alpha = 0.88f))
+                                        .border(1.5.dp, borderColor, RoundedCornerShape(12.dp))
+                                        .padding(horizontal = 14.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "ULTRA-AMP • ${spec.shortLabel}",
+                                        color = primary,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 11.sp,
+                                        letterSpacing = 1.4.sp,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                            rightBmp?.let { bmp ->
+                                Spacer(Modifier.width(4.dp))
+                                Image(bmp, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(30.dp))
                             }
                         }
-                    } else {
-                        Text(if (isPlaying) "⏸" else "▶", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            RemotePillButton("💬", showChat, primary, textPrimary, panelCardBg, onToggleChat)
+                            RemotePillButton("✕", false, primary, textPrimary, panelCardBg, onCloseApp)
+                        }
                     }
-                }
-                RemotePillButton("⏭", false, primary, textPrimary, panelCardBg, onNext)
-                RemotePillButton("🔁", repeatOneEnabled, primary, textPrimary, panelCardBg, onToggleRepeat)
-            }
 
-            // 5-BAND EQUALIZER
-            val eqIndices = listOf(0, 2, 4, 6, 9)
-            val eqLabels = listOf("60Hz", "250Hz", "1kHz", "4kHz", "16kHz")
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(panelCardBg)
-                    .border(1.dp, borderColor.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("${spec.shortLabel} 5-BAND EQ", color = textSecondary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 8.5.sp)
-                    Text(
-                        text = if (eqEnabled) "EQ: ON" else "EQ: BYPASS",
-                        color = if (eqEnabled) primary else textSecondary,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 8.5.sp,
-                        modifier = Modifier.clickable { onToggleEqEnabled() }
-                    )
-                }
-                Row(modifier = Modifier.fillMaxWidth().height(68.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    eqIndices.forEachIndexed { i, bandIdx ->
-                        val lvl = eqBandLevels.getOrElse(bandIdx) { 0f }
-                        Column(modifier = Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth()
-                                    .pointerInput(bandIdx) {
-                                        detectTapGestures { pos ->
-                                            val frac = 1f - (pos.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                            onEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
+                    // ARCHETYPE VISUALIZER WINDOW
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(166.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(screenBg)
+                            .border(1.8.dp, Brush.linearGradient(listOf(primary, secondary)), RoundedCornerShape(18.dp))
+                            .clickable { onOpenFullscreenVis() }
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            when (spec.archetype) {
+                                "ANALOG_VU" -> {
+                                    val halfW = size.width / 2f
+                                    val gaugeY = size.height * 0.56f
+                                    val gaugeR = minOf(halfW * 0.42f, size.height * 0.44f)
+                                    listOf(halfW * 0.5f to vuLeft, halfW * 1.5f to vuRight).forEach { (cx, level) ->
+                                        drawArc(
+                                            color = borderColor.copy(alpha = 0.4f),
+                                            startAngle = 200f,
+                                            sweepAngle = 140f,
+                                            useCenter = false,
+                                            topLeft = Offset(cx - gaugeR, gaugeY - gaugeR),
+                                            size = Size(gaugeR * 2f, gaugeR * 2f),
+                                            style = Stroke(4f, cap = StrokeCap.Round)
+                                        )
+                                        val deg = 200f + level.coerceIn(0f, 1f) * 140f
+                                        val rad = deg * (PI.toFloat() / 180f)
+                                        drawLine(
+                                            color = primary,
+                                            start = Offset(cx, gaugeY),
+                                            end = Offset(cx + cos(rad) * (gaugeR * 0.9f), gaugeY + sin(rad) * (gaugeR * 0.9f)),
+                                            strokeWidth = 3.5f,
+                                            cap = StrokeCap.Round
+                                        )
+                                        drawCircle(secondary, 5f, Offset(cx, gaugeY))
+                                    }
+                                    val barCount = 24
+                                    val bw = size.width / barCount
+                                    for (i in 0 until barCount) {
+                                        val h = (liveBands[i % liveBands.size] * size.height * 0.28f).coerceAtLeast(4f)
+                                        drawRoundRect(
+                                            brush = Brush.verticalGradient(listOf(primary, secondary)),
+                                            topLeft = Offset(i * bw + 2f, size.height - h - 4f),
+                                            size = Size((bw - 4f).coerceAtLeast(2f), h),
+                                            cornerRadius = CornerRadius(3f, 3f)
+                                        )
+                                    }
+                                }
+                                "RADIAL_MASCOT" -> {
+                                    val cx = size.width / 2f
+                                    val cy = size.height * 0.46f
+                                    val baseR = size.minDimension * 0.28f
+                                    val rays = 40
+                                    for (i in 0 until rays) {
+                                        val ang = (i.toFloat() / rays) * (2f * PI.toFloat()) + animPhase * 0.08f
+                                        val len = 8f + liveBands[i % liveBands.size] * (baseR * 0.72f)
+                                        val c = if (i % 2 == 0) primary else secondary
+                                        drawLine(
+                                            c,
+                                            Offset(cx + cos(ang) * baseR, cy + sin(ang) * baseR),
+                                            Offset(cx + cos(ang) * (baseR + len), cy + sin(ang) * (baseR + len)),
+                                            strokeWidth = 3f,
+                                            cap = StrokeCap.Round
+                                        )
+                                    }
+                                    drawCircle(primary.copy(alpha = 0.7f), baseR, Offset(cx, cy), style = Stroke(2f))
+                                }
+                                else -> {
+                                    val midY = size.height * 0.5f
+                                    val path1 = Path()
+                                    val path2 = Path()
+                                    val steps = 48
+                                    for (i in 0..steps) {
+                                        val t = i.toFloat() / steps
+                                        val x = t * size.width
+                                        val b = liveBands[(t * 15).toInt().coerceIn(0, 15)]
+                                        val env = sin(t * PI.toFloat())
+                                        val y1 = midY + sin(t * 14f + animPhase) * (size.height * 0.36f * b * env)
+                                        val y2 = midY + cos(t * 11f - animPhase * 0.8f) * (size.height * 0.30f * b * env)
+                                        if (i == 0) {
+                                            path1.moveTo(x, y1)
+                                            path2.moveTo(x, y2)
+                                        } else {
+                                            path1.lineTo(x, y1)
+                                            path2.lineTo(x, y2)
                                         }
                                     }
-                                    .pointerInput(bandIdx) {
-                                        detectVerticalDragGestures { change, _ ->
+                                    drawPath(path1, primary.copy(alpha = 0.35f), style = Stroke(8f, cap = StrokeCap.Round))
+                                    drawPath(path1, primary, style = Stroke(3f, cap = StrokeCap.Round))
+                                    drawPath(path2, secondary, style = Stroke(2.5f, cap = StrokeCap.Round))
+                                }
+                            }
+                        }
+                        mascotBmp?.let { bmp ->
+                            val bassBob = if (isPlaying) -((liveBands[0] + liveBands[1]) * 5f) else 0f
+                            val tilt = if (isPlaying) sin(animPhase * 0.7f) * 4.5f else 0f
+                            Image(
+                                bitmap = bmp,
+                                contentDescription = spec.name,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .size(96.dp)
+                                    .graphicsLayer {
+                                        translationY = bassBob
+                                        rotationZ = tilt
+                                    }
+                            )
+                        }
+                        if (showLyricsOverlay && !activeLyric.isNullOrBlank()) {
+                            Text(
+                                text = activeLyric,
+                                color = Color.White,
+                                fontFamily = FontFamily.SansSerif,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.sp,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = 4.dp, start = 8.dp, end = 8.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0x99000000))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .fillMaxWidth()
+                                .background(Brush.verticalGradient(listOf(Color.Transparent, screenBg.copy(alpha = 0.92f))))
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = (activeTrack?.title ?: spec.name).uppercase(),
+                                color = Color.White,
+                                fontFamily = FontFamily.SansSerif,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                modifier = Modifier.basicMarquee()
+                            )
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(
+                                    text = activeTrack?.artist?.ifBlank { spec.category } ?: spec.description,
+                                    color = secondary,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 8.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                val tStr = if (activeTrack?.isStream == true) "LIVE" else "${formatRemoteTime(positionMs)} / ${formatRemoteTime(durationMs)}"
+                                Text(tStr, color = primary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 8.5.sp)
+                            }
+                        }
+                    }
+
+                    // SEEKBAR
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(20.dp)
+                            .pointerInput(durationMs) {
+                                detectTapGestures { pos -> onSeek(((pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f) * safeDuration).toLong()) }
+                            }
+                            .pointerInput(durationMs) {
+                                detectHorizontalDragGestures { change, _ ->
+                                    change.consume()
+                                    onSeek(((change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f) * safeDuration).toLong())
+                                }
+                            }
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val cy = size.height / 2f
+                            val tx = (size.width * progress).coerceIn(10f, size.width - 10f)
+                            drawLine(borderColor.copy(alpha = 0.3f), Offset(6f, cy), Offset(size.width - 6f, cy), strokeWidth = 5.5f, cap = StrokeCap.Round)
+                            drawLine(Brush.horizontalGradient(listOf(secondary, primary)), Offset(6f, cy), Offset(tx, cy), strokeWidth = 5.5f, cap = StrokeCap.Round)
+                            drawCircle(primary, 7.5f, Offset(tx, cy))
+                            drawCircle(Color.White, 3.5f, Offset(tx, cy))
+                        }
+                    }
+
+                    // TRANSPORT BAR
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        RemotePillButton("🔀", shuffleEnabled, primary, textPrimary, panelCardBg, onToggleShuffle)
+                        RemotePillButton("⏮", false, primary, textPrimary, panelCardBg, onPrev)
+                        Box(
+                            modifier = Modifier
+                                .size(62.dp)
+                                .clip(CircleShape)
+                                .background(if (medallionBmp == null) Brush.radialGradient(listOf(primary, secondary)) else Brush.radialGradient(listOf(Color.Transparent, Color.Transparent)))
+                                .border(if (medallionBmp == null) 2.dp else 0.dp, Color.White, CircleShape)
+                                .clickable { onPlayPause() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val med = medallionBmp
+                            if (med != null) {
+                                Image(med, contentDescription = if (isPlaying) "Pause" else "Play", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                if (isPlaying) {
+                                    Box(
+                                        modifier = Modifier.size(28.dp).clip(CircleShape).background(Color(0x88101422)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("⏸", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                                    }
+                                }
+                            } else {
+                                Text(if (isPlaying) "⏸" else "▶", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
+                        RemotePillButton("⏭", false, primary, textPrimary, panelCardBg, onNext)
+                        RemotePillButton("🔁", repeatOneEnabled, primary, textPrimary, panelCardBg, onToggleRepeat)
+                    }
+
+                    // 5-BAND EQUALIZER
+                    val eqIndices = listOf(0, 2, 4, 6, 9)
+                    val eqLabels = listOf("60Hz", "250Hz", "1kHz", "4kHz", "16kHz")
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(panelCardBg)
+                            .border(1.dp, borderColor.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("${spec.shortLabel} 5-BAND EQ", color = textSecondary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 8.5.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("10-BAND PRO", color = secondary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 8.5.sp, modifier = Modifier.clickable { showProEqModal = true })
+                                Text(
+                                    text = if (eqEnabled) "EQ: ON" else "EQ: BYPASS",
+                                    color = if (eqEnabled) primary else textSecondary,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 8.5.sp,
+                                    modifier = Modifier.clickable { onToggleEqEnabled() }
+                                )
+                            }
+                        }
+                        Row(modifier = Modifier.fillMaxWidth().height(68.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            eqIndices.forEachIndexed { i, bandIdx ->
+                                val lvl = eqBandLevels.getOrElse(bandIdx) { 0f }
+                                Column(modifier = Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth()
+                                            .pointerInput(bandIdx) {
+                                                detectTapGestures { pos ->
+                                                    val frac = 1f - (pos.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                                    onEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
+                                                }
+                                            }
+                                            .pointerInput(bandIdx) {
+                                                detectVerticalDragGestures { change, _ ->
+                                                    change.consume()
+                                                    val frac = 1f - (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                                    onEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
+                                                }
+                                            }
+                                    ) {
+                                        Canvas(modifier = Modifier.fillMaxSize()) {
+                                            val cx = size.width / 2f
+                                            val pad = 7f
+                                            val h = (size.height - pad * 2f).coerceAtLeast(10f)
+                                            val norm = ((lvl + 1f) / 2f).coerceIn(0f, 1f)
+                                            val ty = pad + (1f - norm) * h
+                                            drawLine(borderColor.copy(alpha = 0.25f), Offset(cx, pad), Offset(cx, pad + h), strokeWidth = 4.5f, cap = StrokeCap.Round)
+                                            drawLine(Brush.verticalGradient(listOf(primary, secondary)), Offset(cx, ty), Offset(cx, pad + h), strokeWidth = 4.5f, cap = StrokeCap.Round)
+                                            drawCircle(primary, 6.5f, Offset(cx, ty))
+                                            drawCircle(Color.White, 2.5f, Offset(cx, ty))
+                                        }
+                                    }
+                                    Text(eqLabels[i], color = textSecondary, fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, textAlign = TextAlign.Center)
+                                }
+                            }
+                        }
+                    }
+
+                    // QUEUE
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(panelCardBg)
+                            .border(1.dp, borderColor.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                            .padding(horizontal = 8.dp, vertical = 5.dp)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("QUEUE (${indexedTracks.size})", color = textSecondary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 8.5.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("+FILES", color = primary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 8.5.sp, modifier = Modifier.clickable { onAddFiles() })
+                                Text("SCAN", color = textSecondary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 8.5.sp, modifier = Modifier.clickable { onOpenDeviceScanner() })
+                                Text("URL", color = textSecondary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 8.5.sp, modifier = Modifier.clickable { onOpenUrlDialog() })
+                                Text("LISTS", color = textSecondary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 8.5.sp, modifier = Modifier.clickable { onOpenPlaylistDialog() })
+                            }
+                        }
+                        Spacer(Modifier.height(3.dp))
+                        LazyColumn(state = playlistListState, modifier = Modifier.fillMaxWidth().weight(1f)) {
+                            items(indexedTracks, key = { it.second.sha256 + "_" + it.first }) { (idx, tr) ->
+                                val isCur = idx == currentIndex
+                                val isSel = idx == selectedIndex
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(if (isCur) primary.copy(alpha = 0.22f) else if (isSel) borderColor.copy(alpha = 0.14f) else Color.Transparent)
+                                        .clickable {
+                                            onSelectTrack(idx)
+                                            onPlayTrack(idx)
+                                        }
+                                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("%02d.".format(idx + 1), color = if (isCur) primary else textSecondary, fontFamily = FontFamily.Monospace, fontSize = 9.sp, modifier = Modifier.width(24.dp))
+                                    Text(tr.title, color = textPrimary, fontWeight = if (isCur) FontWeight.Bold else FontWeight.Normal, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                    Text(
+                                        text = if (tr.isFavorite) "♥" else "♡",
+                                        color = if (tr.isFavorite) primary else textSecondary.copy(alpha = 0.6f),
+                                        fontSize = 10.sp,
+                                        modifier = Modifier.padding(horizontal = 4.dp).clickable { onToggleFavorite(tr) }
+                                    )
+                                    Text(if (tr.isStream) "LIVE" else formatRemoteTime(tr.durationMs), color = if (isCur) primary else textSecondary, fontFamily = FontFamily.Monospace, fontSize = 8.5.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ULTRA-AMP FULL-FEATURE QUICK TOOLS DOCK (Available on EVERY 1:1 HD and Remote Deck)
+        if (showToolsDock) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .systemBarsPadding()
+                    .padding(top = 42.dp, start = 8.dp, end = 8.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xEE10121C))
+                    .border(1.5.dp, Brush.horizontalGradient(listOf(primary, secondary)), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    DockChip("🎛 PRO EQ", eqEnabled, primary) { showProEqModal = true }
+                    DockChip("🎬 VIDEO", false, secondary) { onOpenFullscreenVideo() }
+                    DockChip("✨ VIS", false, primary) { onCycleVisPreset() }
+                    DockChip("🎤 LYRICS", showLyricsOverlay, secondary) { showLyricsOverlay = !showLyricsOverlay }
+                    val speedSteps = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+                    DockChip("⚡ ${"%.2g".format(playbackSpeed)}x", playbackSpeed != 1f, primary) {
+                        val nextIdx = (speedSteps.indexOfFirst { kotlin.math.abs(it - playbackSpeed) < 0.05f } + 1) % speedSteps.size
+                        onSelectSpeed(speedSteps[nextIdx])
+                    }
+                    val sleepSteps = listOf(0, 15, 30, 45, 60)
+                    val sleepLbl = if (sleepTimerMinutesRemaining > 0) "🌙 ${sleepTimerMinutesRemaining}m" else "🌙 SLEEP"
+                    DockChip(sleepLbl, sleepTimerMinutesRemaining > 0, secondary) {
+                        val cur = sleepSteps.indexOfFirst { it >= sleepTimerMinutesRemaining }
+                        val next = sleepSteps[(cur + 1) % sleepSteps.size]
+                        onSetSleepTimer(next)
+                    }
+                    DockChip("🎧 $activeOutputRouteLabel", autoOutputEqEnabled, primary) { onToggleAutoOutputEq() }
+                    DockChip("⏹ STOP", false, secondary) { onStop() }
+                    DockChip("🔇 MUTE", volume <= 0.01f, primary) { onToggleMute() }
+                    DockChip("⇅ SORT", false, secondary) { onCyclePlaylistSort() }
+                    DockChip("✕", false, Color(0xFFFF6B8B)) { showToolsDock = false }
+                }
+            }
+        }
+
+        // PRO 10-BAND EQ + PREAMP + STEREO BALANCE OVERLAY MODAL
+        if (showProEqModal) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xCC07080F))
+                    .systemBarsPadding()
+                    .clickable { showProEqModal = false }
+                    .padding(14.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color(0xFF141624))
+                        .border(1.5.dp, Brush.linearGradient(listOf(primary, secondary)), RoundedCornerShape(18.dp))
+                        .clickable(enabled = false) {}
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("ULTRA-AMP 10-BAND PRO EQ", color = primary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            DockChip(if (eqEnabled) "ON" else "BYPASS", eqEnabled, primary) { onToggleEqEnabled() }
+                            DockChip("PRESET: $eqPresetName", true, secondary) { onCycleEqPreset() }
+                            DockChip("RESET", false, Color.LightGray) { onResetEq() }
+                            DockChip("✕", false, Color(0xFFFF6B8B)) { showProEqModal = false }
+                        }
+                    }
+
+                    // 10-band vertical faders
+                    Row(modifier = Modifier.fillMaxWidth().height(130.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        for (i in 0 until 10) {
+                            val lvl = eqBandLevels.getOrElse(i) { 0f }
+                            val lbl = eqBandLabels.getOrElse(i) { "${i + 1}" }
+                            Column(modifier = Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                        .pointerInput(i) {
+                                            detectTapGestures { pos ->
+                                                val frac = 1f - (pos.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                                if (!eqEnabled) onToggleEqEnabled()
+                                                onEqBandChange(i, (frac * 2f - 1f).coerceIn(-1f, 1f))
+                                            }
+                                        }
+                                        .pointerInput(i) {
+                                            detectVerticalDragGestures { change, _ ->
+                                                change.consume()
+                                                val frac = 1f - (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                                if (!eqEnabled) onToggleEqEnabled()
+                                                onEqBandChange(i, (frac * 2f - 1f).coerceIn(-1f, 1f))
+                                            }
+                                        }
+                                ) {
+                                    Canvas(modifier = Modifier.fillMaxSize()) {
+                                        val cx = size.width / 2f
+                                        val pad = 8f
+                                        val h = (size.height - pad * 2f).coerceAtLeast(10f)
+                                        val norm = ((lvl + 1f) / 2f).coerceIn(0f, 1f)
+                                        val ty = pad + (1f - norm) * h
+                                        drawLine(Color(0x33FFFFFF), Offset(cx, pad), Offset(cx, pad + h), strokeWidth = 4f, cap = StrokeCap.Round)
+                                        drawLine(Brush.verticalGradient(listOf(primary, secondary)), Offset(cx, ty), Offset(cx, pad + h), strokeWidth = 4f, cap = StrokeCap.Round)
+                                        drawCircle(primary, 6f, Offset(cx, ty))
+                                        drawCircle(Color.White, 2.5f, Offset(cx, ty))
+                                    }
+                                }
+                                Text(lbl, color = Color(0xFFB8C0D9), fontFamily = FontFamily.Monospace, fontSize = 7.sp, maxLines = 1)
+                            }
+                        }
+                    }
+
+                    // Preamp & Stereo Balance sliders
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("PREAMP: ${"%+.0f".format(eqPreamp * 12f)} dB", color = secondary, fontFamily = FontFamily.Monospace, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(22.dp)
+                                    .pointerInput(Unit) {
+                                        detectTapGestures { pos ->
+                                            val frac = (pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                            onEqPreampChange((frac * 2f - 1f).coerceIn(-1f, 1f))
+                                        }
+                                    }
+                                    .pointerInput(Unit) {
+                                        detectHorizontalDragGestures { change, _ ->
                                             change.consume()
-                                            val frac = 1f - (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                            onEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
+                                            val frac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                            onEqPreampChange((frac * 2f - 1f).coerceIn(-1f, 1f))
                                         }
                                     }
                             ) {
                                 Canvas(modifier = Modifier.fillMaxSize()) {
-                                    val cx = size.width / 2f
-                                    val pad = 7f
-                                    val h = (size.height - pad * 2f).coerceAtLeast(10f)
-                                    val norm = ((lvl + 1f) / 2f).coerceIn(0f, 1f)
-                                    val ty = pad + (1f - norm) * h
-                                    drawLine(borderColor.copy(alpha = 0.25f), Offset(cx, pad), Offset(cx, pad + h), strokeWidth = 4.5f, cap = StrokeCap.Round)
-                                    drawLine(Brush.verticalGradient(listOf(primary, secondary)), Offset(cx, ty), Offset(cx, pad + h), strokeWidth = 4.5f, cap = StrokeCap.Round)
-                                    drawCircle(primary, 6.5f, Offset(cx, ty))
-                                    drawCircle(Color.White, 2.5f, Offset(cx, ty))
+                                    val cy = size.height / 2f
+                                    val tx = size.width * ((eqPreamp + 1f) / 2f).coerceIn(0f, 1f)
+                                    drawLine(Color(0x33FFFFFF), Offset(4f, cy), Offset(size.width - 4f, cy), strokeWidth = 4f, cap = StrokeCap.Round)
+                                    drawLine(primary, Offset(4f, cy), Offset(tx, cy), strokeWidth = 4f, cap = StrokeCap.Round)
+                                    drawCircle(Color.White, 6f, Offset(tx, cy))
                                 }
                             }
-                            Text(eqLabels[i], color = textSecondary, fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, textAlign = TextAlign.Center)
                         }
-                    }
-                }
-            }
-
-            // QUEUE
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(panelCardBg)
-                    .border(1.dp, borderColor.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 8.dp, vertical = 5.dp)
-            ) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("QUEUE (${indexedTracks.size})", color = textSecondary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 8.5.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("+FILES", color = primary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 8.5.sp, modifier = Modifier.clickable { onAddFiles() })
-                        Text("SCAN", color = textSecondary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 8.5.sp, modifier = Modifier.clickable { onOpenDeviceScanner() })
-                        Text("URL", color = textSecondary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 8.5.sp, modifier = Modifier.clickable { onOpenUrlDialog() })
-                        Text("LISTS", color = textSecondary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 8.5.sp, modifier = Modifier.clickable { onOpenPlaylistDialog() })
-                    }
-                }
-                Spacer(Modifier.height(3.dp))
-                LazyColumn(state = playlistListState, modifier = Modifier.fillMaxWidth().weight(1f)) {
-                    items(indexedTracks, key = { it.second.sha256 + "_" + it.first }) { (idx, tr) ->
-                        val isCur = idx == currentIndex
-                        val isSel = idx == selectedIndex
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(if (isCur) primary.copy(alpha = 0.22f) else if (isSel) borderColor.copy(alpha = 0.14f) else Color.Transparent)
-                                .clickable {
-                                    onSelectTrack(idx)
-                                    onPlayTrack(idx)
+                        Column(modifier = Modifier.weight(1f)) {
+                            val balStr = when {
+                                stereoBalance < -0.05f -> "L ${(-stereoBalance * 100).toInt()}%"
+                                stereoBalance > 0.05f -> "R ${(stereoBalance * 100).toInt()}%"
+                                else -> "CENTER"
+                            }
+                            Text("BALANCE: $balStr", color = secondary, fontFamily = FontFamily.Monospace, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(22.dp)
+                                    .pointerInput(Unit) {
+                                        detectTapGestures { pos ->
+                                            val frac = (pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                            onStereoBalanceChange((frac * 2f - 1f).coerceIn(-1f, 1f))
+                                        }
+                                    }
+                                    .pointerInput(Unit) {
+                                        detectHorizontalDragGestures { change, _ ->
+                                            change.consume()
+                                            val frac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                            onStereoBalanceChange((frac * 2f - 1f).coerceIn(-1f, 1f))
+                                        }
+                                    }
+                            ) {
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    val cy = size.height / 2f
+                                    val tx = size.width * ((stereoBalance + 1f) / 2f).coerceIn(0f, 1f)
+                                    drawLine(Color(0x33FFFFFF), Offset(4f, cy), Offset(size.width - 4f, cy), strokeWidth = 4f, cap = StrokeCap.Round)
+                                    drawLine(secondary, Offset(size.width / 2f, cy), Offset(tx, cy), strokeWidth = 4f, cap = StrokeCap.Round)
+                                    drawCircle(Color.White, 6f, Offset(tx, cy))
                                 }
-                                .padding(horizontal = 6.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("%02d.".format(idx + 1), color = if (isCur) primary else textSecondary, fontFamily = FontFamily.Monospace, fontSize = 9.sp, modifier = Modifier.width(24.dp))
-                            Text(tr.title, color = textPrimary, fontWeight = if (isCur) FontWeight.Bold else FontWeight.Normal, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            Text(if (tr.isStream) "LIVE" else formatRemoteTime(tr.durationMs), color = if (isCur) primary else textSecondary, fontFamily = FontFamily.Monospace, fontSize = 8.5.sp)
+                            }
                         }
                     }
                 }
@@ -612,10 +880,8 @@ fun RemotePlayerDeckPlayer(
 }
 
 /**
- * 1:1 Photorealistic HD Skin Renderer:
- * Displays the cropped full-bleed HD chassis WebP and maps pixel-exact interactive overlays
- * (live track LCD, 60fps audio visualizer, scrubbable seekbar, sculpted transport hit-zones,
- * live 5-band EQ sliders, optional volume slider, and real scrollable playlist queue).
+ * 1:1 Photorealistic HD Skin Renderer with Live Animated Mascots, Stereo VU Meters,
+ * Floating FX Particles, Beat-Reactive Play Halo, and Full Ultra-Amp Controls.
  */
 @Composable
 private fun Skin1to1PlayerDeck(
@@ -636,11 +902,19 @@ private fun Skin1to1PlayerDeck(
     eqEnabled: Boolean,
     eqBandLevels: List<Float>,
     liveBands: List<Float>,
+    vuLeft: Float,
+    vuRight: Float,
     animPhase: Float,
+    activeLyric: String?,
+    readyUpdateTag: String?,
+    showToolsDock: Boolean,
     showChat: Boolean,
     playlistListState: LazyListState,
+    onToggleToolsDock: () -> Unit,
+    onInstallReadyUpdate: () -> Unit,
     onSelectTrack: (Int) -> Unit,
     onPlayTrack: (Int) -> Unit,
+    onToggleFavorite: (Track) -> Unit,
     onPrev: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
@@ -673,6 +947,21 @@ private fun Skin1to1PlayerDeck(
     val lcdBg = if (pal.lightMode) pal.shellTop.toComposeColor().copy(alpha = 0.94f) else screenBg.copy(alpha = 0.92f)
     val queueBg = if (pal.lightMode) pal.shellTop.toComposeColor().copy(alpha = 0.95f) else screenBg.copy(alpha = 0.93f)
 
+    // Interactive mascot happy-burst counter (tapping mascot makes it wink, jump, and pop hearts/notes!)
+    var mascotTapBurst by remember { mutableIntStateOf(0) }
+    var mascotHappyTicks by remember { mutableIntStateOf(0) }
+    LaunchedEffect(mascotTapBurst) {
+        if (mascotTapBurst > 0) {
+            mascotHappyTicks = 22
+            while (mascotHappyTicks > 0) {
+                delay(45L)
+                mascotHappyTicks -= 1
+            }
+        }
+    }
+
+    val bassEnergy = ((liveBands.getOrElse(0) { 0.08f } + liveBands.getOrElse(1) { 0.08f }) * 0.5f).coerceIn(0f, 1f)
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -695,7 +984,7 @@ private fun Skin1to1PlayerDeck(
             modifier = Modifier.fillMaxSize()
         )
 
-        // SUBTLE CORNER SYSTEM CONTROLS (Prefs / Chat / Close)
+        // TOP CORNER SYSTEM CONTROLS (Prefs / Ultra-Amp Tools Dock / Update Ready / Chat / Close)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -703,24 +992,49 @@ private fun Skin1to1PlayerDeck(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .background(screenBg.copy(alpha = 0.52f))
-                    .border(1.dp, borderColor.copy(alpha = 0.55f), CircleShape)
-                    .clickable { onOpenPrefs() },
-                contentAlignment = Alignment.Center
-            ) {
-                Text("☰", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(screenBg.copy(alpha = 0.58f))
+                        .border(1.dp, borderColor.copy(alpha = 0.65f), CircleShape)
+                        .clickable { onOpenPrefs() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("☰", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(if (showToolsDock) primary.copy(alpha = 0.85f) else screenBg.copy(alpha = 0.58f))
+                        .border(1.dp, if (showToolsDock) Color.White else borderColor.copy(alpha = 0.65f), CircleShape)
+                        .clickable { onToggleToolsDock() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("⚡", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                if (!readyUpdateTag.isNullOrBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(primary.copy(alpha = 0.92f))
+                            .border(1.dp, Color.White, RoundedCornerShape(10.dp))
+                            .clickable { onInstallReadyUpdate() }
+                            .padding(horizontal = 6.dp, vertical = 3.dp)
+                    ) {
+                        Text("↑ $readyUpdateTag", color = Color.White, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold, fontSize = 8.sp)
+                    }
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(
                     modifier = Modifier
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(if (showChat) primary.copy(alpha = 0.72f) else screenBg.copy(alpha = 0.52f))
-                        .border(1.dp, borderColor.copy(alpha = 0.55f), CircleShape)
+                        .background(if (showChat) primary.copy(alpha = 0.72f) else screenBg.copy(alpha = 0.58f))
+                        .border(1.dp, borderColor.copy(alpha = 0.65f), CircleShape)
                         .clickable { onToggleChat() },
                     contentAlignment = Alignment.Center
                 ) {
@@ -730,13 +1044,37 @@ private fun Skin1to1PlayerDeck(
                     modifier = Modifier
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(screenBg.copy(alpha = 0.52f))
-                        .border(1.dp, borderColor.copy(alpha = 0.55f), CircleShape)
+                        .background(screenBg.copy(alpha = 0.58f))
+                        .border(1.dp, borderColor.copy(alpha = 0.65f), CircleShape)
                         .clickable { onCloseApp() },
                     contentAlignment = Alignment.Center
                 ) {
                     Text("✕", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
+            }
+        }
+
+        // LIVE STEREO VU METERS OVERLAY (Analog Needles OR LED Bars!)
+        if (layout.vuStyle != "NONE") {
+            layout.vuLeft?.let { r ->
+                LiveVuMeterOverlay(
+                    modifier = Modifier.placeRect(r),
+                    level = vuLeft,
+                    style = layout.vuStyle,
+                    primary = primary,
+                    secondary = secondary,
+                    isPlaying = isPlaying
+                )
+            }
+            layout.vuRight?.let { r ->
+                LiveVuMeterOverlay(
+                    modifier = Modifier.placeRect(r),
+                    level = vuRight,
+                    style = layout.vuStyle,
+                    primary = secondary,
+                    secondary = primary,
+                    isPlaying = isPlaying
+                )
             }
         }
 
@@ -773,7 +1111,7 @@ private fun Skin1to1PlayerDeck(
             )
         }
 
-        // LIVE 60FPS AUDIO VISUALIZER WINDOW (Tapping opens fullscreen GL visualizer)
+        // LIVE 60FPS AUDIO VISUALIZER WINDOW + FLOATING SPARKLES/HEARTS/NOTES + LIVE LYRICS
         Box(
             modifier = Modifier
                 .placeRect(layout.vis)
@@ -820,7 +1158,57 @@ private fun Skin1to1PlayerDeck(
                     drawPath(path1, primary, style = Stroke(3f, cap = StrokeCap.Round))
                     drawPath(path2, secondary, style = Stroke(2.2f, cap = StrokeCap.Round))
                 }
+
+                // Floating beat-reactive sparkles / stars / hearts inside screen
+                if (isPlaying && layout.fxStyle != "NONE") {
+                    val pCount = 7
+                    for (i in 0 until pCount) {
+                        val seed = i * 1.73f
+                        val fx = ((i + 0.5f) / pCount + sin(animPhase * 0.35f + seed) * 0.06f).coerceIn(0.05f, 0.95f) * size.width
+                        val fy = (1f - ((animPhase * 0.08f + i * 0.19f) % 1f)) * size.height
+                        val alpha = (0.35f + bassEnergy * 0.55f).coerceIn(0.2f, 0.95f)
+                        val r = (2.5f + (i % 3) * 1.4f) * (0.8f + bassEnergy * 0.6f)
+                        val col = if (i % 2 == 0) primary.copy(alpha = alpha) else secondary.copy(alpha = alpha)
+                        drawLine(col, Offset(fx - r * 1.6f, fy), Offset(fx + r * 1.6f, fy), strokeWidth = 1.6f, cap = StrokeCap.Round)
+                        drawLine(col, Offset(fx, fy - r * 1.6f), Offset(fx, fy + r * 1.6f), strokeWidth = 1.6f, cap = StrokeCap.Round)
+                        drawCircle(Color.White.copy(alpha = alpha), r * 0.45f, Offset(fx, fy))
+                    }
+                }
             }
+
+            if (!activeLyric.isNullOrBlank()) {
+                Text(
+                    text = activeLyric,
+                    color = Color.White,
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 9.5.sp,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 3.dp, start = 6.dp, end = 6.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xA6000000))
+                        .padding(horizontal = 7.dp, vertical = 1.5.dp)
+                )
+            }
+        }
+
+        // LIVE INTERACTIVE ANIMATED MASCOT (Smiles, Blinks, Bounces to Bass, Tap-to-Wink & Pop Hearts!)
+        if (layout.mascot != null && layout.mascotStyle != "NONE") {
+            AnimatedKittyMascotOverlay(
+                modifier = Modifier.placeRect(layout.mascot),
+                style = layout.mascotStyle,
+                primary = primary,
+                secondary = secondary,
+                isPlaying = isPlaying,
+                bassEnergy = bassEnergy,
+                animPhase = animPhase,
+                happyTicks = mascotHappyTicks,
+                onTap = { mascotTapBurst += 1 }
+            )
         }
 
         // INTERACTIVE SEEKBAR OVERLAY
@@ -849,9 +1237,8 @@ private fun Skin1to1PlayerDeck(
             }
         }
 
-        // SCULPTED TRANSPORT HIT-ZONES
+        // SCULPTED TRANSPORT HIT-ZONES WITH BEAT-REACTIVE PLAY HALO
         if (layout.controlStyle == "GAMEBOY") {
-            // Left D-Pad = Prev / Next, Center Select/Start = Shuffle / Repeat, Right A = Play/Pause, B = Next
             Row(
                 modifier = Modifier.placeRect(layout.transport),
                 verticalAlignment = Alignment.CenterVertically
@@ -859,10 +1246,7 @@ private fun Skin1to1PlayerDeck(
                 Box(modifier = Modifier.weight(0.18f).fillMaxHeight().clickable { onPrev() })
                 Box(modifier = Modifier.weight(0.18f).fillMaxHeight().clickable { onNext() })
                 Box(
-                    modifier = Modifier
-                        .weight(0.14f)
-                        .fillMaxHeight()
-                        .clickable { onToggleShuffle() },
+                    modifier = Modifier.weight(0.14f).fillMaxHeight().clickable { onToggleShuffle() },
                     contentAlignment = Alignment.BottomCenter
                 ) {
                     if (shuffleEnabled) {
@@ -870,10 +1254,7 @@ private fun Skin1to1PlayerDeck(
                     }
                 }
                 Box(
-                    modifier = Modifier
-                        .weight(0.14f)
-                        .fillMaxHeight()
-                        .clickable { onToggleRepeat() },
+                    modifier = Modifier.weight(0.14f).fillMaxHeight().clickable { onToggleRepeat() },
                     contentAlignment = Alignment.BottomCenter
                 ) {
                     if (repeatOneEnabled) {
@@ -881,19 +1262,16 @@ private fun Skin1to1PlayerDeck(
                     }
                 }
                 Box(
-                    modifier = Modifier
-                        .weight(0.20f)
-                        .fillMaxHeight()
-                        .clickable { onPlayPause() },
+                    modifier = Modifier.weight(0.20f).fillMaxHeight().clickable { onPlayPause() },
                     contentAlignment = Alignment.Center
                 ) {
                     if (isPlaying) {
                         Box(
                             modifier = Modifier
-                                .size(24.dp)
+                                .size((24f + bassEnergy * 5f).dp)
                                 .clip(CircleShape)
                                 .background(Color(0x66000000))
-                                .border(1.5.dp, Color.White, CircleShape),
+                                .border(1.5.dp, primary, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Text("⏸", color = Color.White, fontSize = 11.sp)
@@ -903,16 +1281,12 @@ private fun Skin1to1PlayerDeck(
                 Box(modifier = Modifier.weight(0.16f).fillMaxHeight().clickable { onNext() })
             }
         } else {
-            // Standard 5-zone horizontal transport: Shuffle | Prev | PLAY/PAUSE | Next | Repeat
             Row(
                 modifier = Modifier.placeRect(layout.transport),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    modifier = Modifier
-                        .weight(0.18f)
-                        .fillMaxHeight()
-                        .clickable { onToggleShuffle() },
+                    modifier = Modifier.weight(0.18f).fillMaxHeight().clickable { onToggleShuffle() },
                     contentAlignment = Alignment.TopEnd
                 ) {
                     if (shuffleEnabled) {
@@ -921,19 +1295,16 @@ private fun Skin1to1PlayerDeck(
                 }
                 Box(modifier = Modifier.weight(0.19f).fillMaxHeight().clickable { onPrev() })
                 Box(
-                    modifier = Modifier
-                        .weight(0.26f)
-                        .fillMaxHeight()
-                        .clickable { onPlayPause() },
+                    modifier = Modifier.weight(0.26f).fillMaxHeight().clickable { onPlayPause() },
                     contentAlignment = Alignment.Center
                 ) {
                     if (isPlaying) {
                         Box(
                             modifier = Modifier
-                                .size(30.dp)
+                                .size((30f + bassEnergy * 7f).dp)
                                 .clip(CircleShape)
-                                .background(Color(0x77000000))
-                                .border(1.5.dp, primary, CircleShape),
+                                .background(primary.copy(alpha = 0.25f + bassEnergy * 0.25f))
+                                .border(1.8.dp, primary, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Text("⏸", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
@@ -942,10 +1313,7 @@ private fun Skin1to1PlayerDeck(
                 }
                 Box(modifier = Modifier.weight(0.19f).fillMaxHeight().clickable { onNext() })
                 Box(
-                    modifier = Modifier
-                        .weight(0.18f)
-                        .fillMaxHeight()
-                        .clickable { onToggleRepeat() },
+                    modifier = Modifier.weight(0.18f).fillMaxHeight().clickable { onToggleRepeat() },
                     contentAlignment = Alignment.TopEnd
                 ) {
                     if (repeatOneEnabled) {
@@ -1078,11 +1446,278 @@ private fun Skin1to1PlayerDeck(
                     ) {
                         Text("%02d.".format(idx + 1), color = if (isCur) primary else textSecondary, fontFamily = FontFamily.Monospace, fontSize = 8.5.sp, modifier = Modifier.width(22.dp))
                         Text(tr.title, color = textPrimary, fontWeight = if (isCur) FontWeight.Bold else FontWeight.Normal, fontSize = 9.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text(
+                            text = if (tr.isFavorite) "♥" else "♡",
+                            color = if (tr.isFavorite) primary else textSecondary.copy(alpha = 0.6f),
+                            fontSize = 9.5.sp,
+                            modifier = Modifier.padding(horizontal = 4.dp).clickable { onToggleFavorite(tr) }
+                        )
                         Text(if (tr.isStream) "LIVE" else formatRemoteTime(tr.durationMs), color = if (isCur) primary else textSecondary, fontFamily = FontFamily.Monospace, fontSize = 8.sp)
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * Live 60fps Audio-Reactive Animated Kitty / Character Companion Overlay:
+ * - Bounces and gently tilts to the bass beat when playing
+ * - Blinks naturally, smiles wide with glowing blush cheeks when playing, rests when paused
+ * - Tap the mascot to make it jump, wink, and burst floating musical notes & hearts!
+ */
+@Composable
+private fun AnimatedKittyMascotOverlay(
+    modifier: Modifier,
+    style: String,
+    primary: Color,
+    secondary: Color,
+    isPlaying: Boolean,
+    bassEnergy: Float,
+    animPhase: Float,
+    happyTicks: Int,
+    onTap: () -> Unit
+) {
+    val isHappyBurst = happyTicks > 0
+    val blinkCycle = (animPhase % 14f)
+    val isBlinking = !isHappyBurst && (blinkCycle > 13.4f)
+    val bobY = if (isHappyBurst) {
+        -sin((happyTicks / 22f) * PI.toFloat()) * 10f
+    } else if (isPlaying) {
+        -(bassEnergy * 6f + sin(animPhase * 1.4f) * 2f)
+    } else {
+        sin(animPhase * 0.4f) * 1.2f
+    }
+    val tiltDeg = if (isHappyBurst) sin(happyTicks * 0.8f) * 10f else if (isPlaying) sin(animPhase * 0.85f) * 5.5f else 0f
+
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                translationY = bobY
+                rotationZ = tiltDeg
+            }
+            .clickable { onTap() },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val cx = w * 0.5f
+            val cy = h * 0.56f
+            val r = minOf(w, h) * 0.34f
+
+            // Subtle audio-reactive aura halo
+            if (isPlaying || isHappyBurst) {
+                drawCircle(
+                    color = primary.copy(alpha = (0.18f + bassEnergy * 0.25f).coerceIn(0.15f, 0.48f)),
+                    radius = r * (1.28f + bassEnergy * 0.22f),
+                    center = Offset(cx, cy)
+                )
+            }
+
+            val faceFill = when (style) {
+                "CYBER_CAT" -> Color(0xFF1A1D2E)
+                "BUNNY" -> Color(0xFFFFF8FF)
+                else -> Color(0xFFFFFBFD)
+            }
+            val outline = if (style == "CYBER_CAT") secondary else primary
+
+            // Cat / Bunny ears
+            val earPathL = Path().apply {
+                if (style == "BUNNY") {
+                    moveTo(cx - r * 0.55f, cy - r * 0.6f)
+                    lineTo(cx - r * 0.65f, cy - r * 1.55f)
+                    lineTo(cx - r * 0.15f, cy - r * 0.82f)
+                } else {
+                    moveTo(cx - r * 0.82f, cy - r * 0.35f)
+                    lineTo(cx - r * 0.72f, cy - r * 1.18f)
+                    lineTo(cx - r * 0.12f, cy - r * 0.78f)
+                }
+                close()
+            }
+            val earPathR = Path().apply {
+                if (style == "BUNNY") {
+                    moveTo(cx + r * 0.55f, cy - r * 0.6f)
+                    lineTo(cx + r * 0.65f, cy - r * 1.55f)
+                    lineTo(cx + r * 0.15f, cy - r * 0.82f)
+                } else {
+                    moveTo(cx + r * 0.82f, cy - r * 0.35f)
+                    lineTo(cx + r * 0.72f, cy - r * 1.18f)
+                    lineTo(cx + r * 0.12f, cy - r * 0.78f)
+                }
+                close()
+            }
+            drawPath(earPathL, faceFill)
+            drawPath(earPathR, faceFill)
+            drawPath(earPathL, outline, style = Stroke(2.2f))
+            drawPath(earPathR, outline, style = Stroke(2.2f))
+
+            // Head oval
+            drawOval(
+                color = faceFill,
+                topLeft = Offset(cx - r * 1.05f, cy - r * 0.84f),
+                size = Size(r * 2.1f, r * 1.68f)
+            )
+            drawOval(
+                color = outline,
+                topLeft = Offset(cx - r * 1.05f, cy - r * 0.84f),
+                size = Size(r * 2.1f, r * 1.68f),
+                style = Stroke(2.2f)
+            )
+
+            // Cute ribbon bow on right ear
+            drawCircle(primary, r * 0.22f, Offset(cx + r * 0.45f, cy - r * 0.72f))
+            drawCircle(primary, r * 0.22f, Offset(cx + r * 0.78f, cy - r * 0.58f))
+            drawCircle(Color.White, r * 0.11f, Offset(cx + r * 0.61f, cy - r * 0.65f))
+
+            // Rosy blushing cheeks (glow brighter on beat & happy burst)
+            val cheekAlpha = if (isHappyBurst) 0.78f else if (isPlaying) (0.38f + bassEnergy * 0.35f) else 0.25f
+            drawOval(primary.copy(alpha = cheekAlpha), Offset(cx - r * 0.76f, cy + r * 0.05f), Size(r * 0.36f, r * 0.22f))
+            drawOval(primary.copy(alpha = cheekAlpha), Offset(cx + r * 0.40f, cy + r * 0.05f), Size(r * 0.36f, r * 0.22f))
+
+            // Animated Eyes (Happy arcs / Wink / Blink / Sleepy / Bright)
+            val eyeColor = if (style == "CYBER_CAT") secondary else Color(0xFF3A1C2E)
+            val eyeY = cy - r * 0.10f
+            val eyeXOff = r * 0.44f
+            if (!isPlaying && !isHappyBurst) {
+                // Sleepy resting curved eyes
+                drawArc(eyeColor, 10f, 160f, false, Offset(cx - eyeXOff - r * 0.16f, eyeY - r * 0.08f), Size(r * 0.32f, r * 0.22f), style = Stroke(2.2f, cap = StrokeCap.Round))
+                drawArc(eyeColor, 10f, 160f, false, Offset(cx + eyeXOff - r * 0.16f, eyeY - r * 0.08f), Size(r * 0.32f, r * 0.22f), style = Stroke(2.2f, cap = StrokeCap.Round))
+            } else if (isHappyBurst) {
+                // Joyful smiling "^ ^" eyes!
+                drawArc(eyeColor, 195f, 150f, false, Offset(cx - eyeXOff - r * 0.18f, eyeY - r * 0.10f), Size(r * 0.36f, r * 0.26f), style = Stroke(2.6f, cap = StrokeCap.Round))
+                drawArc(eyeColor, 195f, 150f, false, Offset(cx + eyeXOff - r * 0.18f, eyeY - r * 0.10f), Size(r * 0.36f, r * 0.26f), style = Stroke(2.6f, cap = StrokeCap.Round))
+            } else if (isBlinking) {
+                drawLine(eyeColor, Offset(cx - eyeXOff - r * 0.14f, eyeY), Offset(cx - eyeXOff + r * 0.14f, eyeY), strokeWidth = 2.4f, cap = StrokeCap.Round)
+                drawLine(eyeColor, Offset(cx + eyeXOff - r * 0.14f, eyeY), Offset(cx + eyeXOff + r * 0.14f, eyeY), strokeWidth = 2.4f, cap = StrokeCap.Round)
+            } else {
+                drawCircle(eyeColor, r * 0.13f, Offset(cx - eyeXOff, eyeY))
+                drawCircle(Color.White, r * 0.05f, Offset(cx - eyeXOff - r * 0.04f, eyeY - r * 0.04f))
+                drawCircle(eyeColor, r * 0.13f, Offset(cx + eyeXOff, eyeY))
+                drawCircle(Color.White, r * 0.05f, Offset(cx + eyeXOff - r * 0.04f, eyeY - r * 0.04f))
+            }
+
+            // Cute animated smiling mouth ("w" smile that opens wider on bass / tap!)
+            val mouthY = cy + r * 0.20f
+            val smileH = if (isHappyBurst) r * 0.28f else if (isPlaying) r * (0.14f + bassEnergy * 0.14f) else r * 0.09f
+            drawArc(
+                color = eyeColor,
+                startAngle = 15f,
+                sweepAngle = 150f,
+                useCenter = false,
+                topLeft = Offset(cx - r * 0.22f, mouthY - smileH * 0.4f),
+                size = Size(r * 0.44f, smileH),
+                style = Stroke(2.2f, cap = StrokeCap.Round)
+            )
+            // Tiny nose
+            drawOval(primary, Offset(cx - r * 0.09f, cy + r * 0.04f), Size(r * 0.18f, r * 0.11f))
+
+            // Whiskers
+            val wCol = outline.copy(alpha = 0.7f)
+            drawLine(wCol, Offset(cx - r * 1.18f, cy + r * 0.02f), Offset(cx - r * 0.86f, cy + r * 0.06f), 1.6f)
+            drawLine(wCol, Offset(cx - r * 1.15f, cy + r * 0.22f), Offset(cx - r * 0.84f, cy + r * 0.18f), 1.6f)
+            drawLine(wCol, Offset(cx + r * 0.86f, cy + r * 0.06f), Offset(cx + r * 1.18f, cy + r * 0.02f), 1.6f)
+            drawLine(wCol, Offset(cx + r * 0.84f, cy + r * 0.18f), Offset(cx + r * 1.15f, cy + r * 0.22f), 1.6f)
+        }
+
+        // Floating musical note / heart pop on tap!
+        if (isHappyBurst) {
+            val lift = ((22 - happyTicks) / 22f) * 18f
+            Text(
+                text = if (happyTicks % 2 == 0) "♥ ♪" else "★ ♫",
+                color = primary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .graphicsLayer {
+                        translationY = -lift
+                        alpha = (happyTicks / 22f).coerceIn(0f, 1f)
+                    }
+            )
+        }
+    }
+}
+
+/**
+ * Live Audio-Reactive Stereo VU Meter Overlay (Analog Swinging Needle OR Segmented LED Bars).
+ */
+@Composable
+private fun LiveVuMeterOverlay(
+    modifier: Modifier,
+    level: Float,
+    style: String,
+    primary: Color,
+    secondary: Color,
+    isPlaying: Boolean
+) {
+    Canvas(modifier = modifier) {
+        val clamped = if (isPlaying) level.coerceIn(0.05f, 1f) else 0.04f
+        if (style == "ANALOG") {
+            val cx = size.width * 0.5f
+            val cy = size.height * 0.82f
+            val needleR = minOf(size.width * 0.42f, size.height * 0.68f)
+            val deg = 205f + clamped * 130f
+            val rad = deg * (PI.toFloat() / 180f)
+            drawLine(
+                color = primary,
+                start = Offset(cx, cy),
+                end = Offset(cx + cos(rad) * needleR, cy + sin(rad) * needleR),
+                strokeWidth = 3.2f,
+                cap = StrokeCap.Round
+            )
+            drawCircle(primary, 5f, Offset(cx, cy))
+            drawCircle(Color.White, 2.2f, Offset(cx, cy))
+        } else {
+            // Segmented vertical LED bar meter
+            val segs = 10
+            val gap = 2.5f
+            val segH = ((size.height - gap * (segs + 1)) / segs).coerceAtLeast(2f)
+            val lit = (clamped * segs).toInt().coerceIn(0, segs)
+            for (i in 0 until segs) {
+                val y = size.height - gap - (i + 1) * segH - i * gap
+                val isLit = i < lit
+                val col = when {
+                    !isLit -> Color(0x22000000)
+                    i >= 8 -> Color(0xFFFF3B6B)
+                    i >= 5 -> secondary
+                    else -> primary
+                }
+                drawRoundRect(
+                    color = col,
+                    topLeft = Offset(2f, y),
+                    size = Size((size.width - 4f).coerceAtLeast(2f), segH),
+                    cornerRadius = CornerRadius(2f, 2f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DockChip(
+    label: String,
+    active: Boolean,
+    accent: Color,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (active) accent.copy(alpha = 0.28f) else Color(0x22FFFFFF))
+            .border(1.dp, if (active) accent else Color(0x44FFFFFF), RoundedCornerShape(10.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = if (active) Color.White else Color(0xFFDCE2F2),
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 8.5.sp,
+            maxLines = 1
+        )
     }
 }
 

@@ -39,6 +39,16 @@ data class SkinRect(
                 h = obj.optDouble("h", fallback.h.toDouble()).toFloat().coerceIn(0.02f, 1f)
             )
         }
+
+        fun optFromJson(obj: JSONObject?): SkinRect? {
+            if (obj == null) return null
+            return SkinRect(
+                x = obj.optDouble("x", 0.0).toFloat().coerceIn(0f, 1f),
+                y = obj.optDouble("y", 0.0).toFloat().coerceIn(0f, 1f),
+                w = obj.optDouble("w", 0.12).toFloat().coerceIn(0.02f, 1f),
+                h = obj.optDouble("h", 0.08).toFloat().coerceIn(0.02f, 1f)
+            )
+        }
     }
 }
 
@@ -50,6 +60,12 @@ data class RemoteSkinLayout(
     val eq: SkinRect,
     val queue: SkinRect,
     val volume: SkinRect? = null,
+    val mascot: SkinRect? = null,
+    val mascotStyle: String = "NONE",
+    val vuLeft: SkinRect? = null,
+    val vuRight: SkinRect? = null,
+    val vuStyle: String = "NONE",
+    val fxStyle: String = "SPARKLES",
     val visStyle: String = "WAVEFORM",
     val controlStyle: String = "STANDARD"
 ) {
@@ -61,6 +77,12 @@ data class RemoteSkinLayout(
         put("eq", eq.toJson())
         put("queue", queue.toJson())
         volume?.let { put("volume", it.toJson()) }
+        mascot?.let { put("mascot", it.toJson()) }
+        put("mascotStyle", mascotStyle)
+        vuLeft?.let { put("vuLeft", it.toJson()) }
+        vuRight?.let { put("vuRight", it.toJson()) }
+        put("vuStyle", vuStyle)
+        put("fxStyle", fxStyle)
         put("visStyle", visStyle)
         put("controlStyle", controlStyle)
     }
@@ -74,6 +96,12 @@ data class RemoteSkinLayout(
             eq = SkinRect(0.09f, 0.67f, 0.82f, 0.10f),
             queue = SkinRect(0.08f, 0.82f, 0.84f, 0.14f),
             volume = null,
+            mascot = null,
+            mascotStyle = "NONE",
+            vuLeft = null,
+            vuRight = null,
+            vuStyle = "NONE",
+            fxStyle = "SPARKLES",
             visStyle = "WAVEFORM",
             controlStyle = "STANDARD"
         )
@@ -81,7 +109,6 @@ data class RemoteSkinLayout(
         fun fromJson(obj: JSONObject?): RemoteSkinLayout? {
             if (obj == null) return null
             val def = defaultLayout()
-            val volObj = obj.optJSONObject("volume")
             return RemoteSkinLayout(
                 lcd = SkinRect.fromJson(obj.optJSONObject("lcd"), def.lcd),
                 vis = SkinRect.fromJson(obj.optJSONObject("vis"), def.vis),
@@ -89,7 +116,13 @@ data class RemoteSkinLayout(
                 transport = SkinRect.fromJson(obj.optJSONObject("transport"), def.transport),
                 eq = SkinRect.fromJson(obj.optJSONObject("eq"), def.eq),
                 queue = SkinRect.fromJson(obj.optJSONObject("queue"), def.queue),
-                volume = if (volObj != null) SkinRect.fromJson(volObj, SkinRect(0.25f, 0.64f, 0.50f, 0.032f)) else null,
+                volume = SkinRect.optFromJson(obj.optJSONObject("volume")),
+                mascot = SkinRect.optFromJson(obj.optJSONObject("mascot")),
+                mascotStyle = obj.optString("mascotStyle", "NONE").trim().uppercase().ifBlank { "NONE" },
+                vuLeft = SkinRect.optFromJson(obj.optJSONObject("vuLeft")),
+                vuRight = SkinRect.optFromJson(obj.optJSONObject("vuRight")),
+                vuStyle = obj.optString("vuStyle", "NONE").trim().uppercase().ifBlank { "NONE" },
+                fxStyle = obj.optString("fxStyle", "SPARKLES").trim().uppercase().ifBlank { "SPARKLES" },
                 visStyle = obj.optString("visStyle", "WAVEFORM").trim().uppercase().ifBlank { "WAVEFORM" },
                 controlStyle = obj.optString("controlStyle", "STANDARD").trim().uppercase().ifBlank { "STANDARD" }
             )
@@ -245,7 +278,7 @@ data class InstalledRemotePack(
 
 /**
  * Downloads, caches, verifies, and loads on-demand HD Remote Player Packs
- * (including 1:1 Skin Backdrop + Interactive Hit-Zone Decks) without APK rebuilds.
+ * (including 1:1 Skin Backdrop + Interactive Hit-Zone & Live Animation Decks).
  */
 object RemotePlayerPackManager {
 
