@@ -333,6 +333,7 @@ fun UltraAmpScreen(
     var showVisCustomizer by remember { mutableStateOf(false) }
     var showThemePaintEditor by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val communityEnabled = remember(showPrefsDialog) { UltraAmpPrefs.getCommunityEnabled(context) }
     val paintRev = CustomPaintThemeStore.revision
     var paintCfg by remember { mutableStateOf(CustomPaintThemeStore.cachedConfig) }
     var paintedSkinBmp by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -490,7 +491,7 @@ fun UltraAmpScreen(
             onOpenPlaylistDialog = onOpenPlaylistDialog,
             onCloseApp = onCloseApp
         )
-        if (showChat) {
+        if (showChat && communityEnabled) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -570,7 +571,7 @@ fun UltraAmpScreen(
             onOpenPlaylistDialog = onOpenPlaylistDialog,
             onCloseApp = onCloseApp
         )
-        if (showChat) {
+        if (showChat && communityEnabled) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -934,7 +935,9 @@ fun UltraAmpScreen(
                 UltraAmpButton("EQ", onToggleEqWindow, Modifier.weight(1f), active = showEq, fontSize = 10.sp, contentDescriptionText = if (showEq) "Hide equalizer" else "Show equalizer")
                 UltraAmpButton("VIS", onToggleVisWindow, Modifier.weight(1f), active = showVis, fontSize = 10.sp, contentDescriptionText = if (showVis) "Hide visualizer" else "Show visualizer")
                 UltraAmpButton("VID", onToggleVideo, Modifier.weight(1f), active = showVideo, fontSize = 10.sp, contentDescriptionText = if (showVideo) "Hide video player" else "Show video player")
-                UltraAmpButton("CHAT", onToggleChat, Modifier.weight(1f), active = showChat, fontSize = 10.sp, contentDescriptionText = if (showChat) "Hide chat panel" else "Show chat panel")
+                if (communityEnabled) {
+                    UltraAmpButton("CHAT", onToggleChat, Modifier.weight(1f), active = showChat, fontSize = 10.sp, contentDescriptionText = if (showChat) "Hide chat panel" else "Show chat panel")
+                }
             }
         }
 
@@ -1192,7 +1195,7 @@ fun UltraAmpScreen(
         // ============================================================
         // COLLAPSIBLE ONLINE CHAT ROOM & DIRECT MESSENGER DECK
         // ============================================================
-        if (showChat) {
+        if (showChat && communityEnabled) {
             Spacer(Modifier.height(6.dp))
             UltraAmpChatPanel(
                 myClientId = chatClientId,
@@ -1743,6 +1746,7 @@ private fun UltraAmpVolumeBar(
     val view = LocalView.current
     var lastHapticStep by remember { mutableIntStateOf(-1) }
     val clamped = volume.coerceIn(0f, 1f)
+    val latestOnVolumeChange by rememberUpdatedState(onVolumeChange)
     Box(
         modifier = modifier
             .background(UltraAmpColors.LcdBlack)
@@ -1751,7 +1755,7 @@ private fun UltraAmpVolumeBar(
                 detectTapGestures { offset ->
                     val frac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
                     UltraAmpHaptics.tap(view)
-                    onVolumeChange(frac)
+                    latestOnVolumeChange(frac)
                 }
             }
             .pointerInput(Unit) {
@@ -1763,7 +1767,7 @@ private fun UltraAmpVolumeBar(
                         lastHapticStep = step
                         UltraAmpHaptics.tick(view)
                     }
-                    onVolumeChange(frac)
+                    latestOnVolumeChange(frac)
                 }
             }
     ) {

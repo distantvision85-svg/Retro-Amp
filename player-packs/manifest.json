@@ -1429,7 +1429,7 @@
         "primaryAccent": "#6EE7FF",
         "secondaryAccent": "#FF7CE5",
         "screenBg": "#121724",
-        "textPrimary": "#F5FAFF",
+        "textPrimary": "#FF1C1030",
         "textSecondary": "#9DD5FF",
         "lightMode": false
       },
@@ -1556,7 +1556,7 @@
       ],
       "author": "Ultra-Amp Studio",
       "description": "Warm brushed-brass & obsidian vacuum-tube rack with twin analog VU meters.",
-      "archetype": "ANALOG_VU",
+      "archetype": "BLUEPRINT_V2",
       "palette": {
         "shellTop": "#241B14",
         "shellMid": "#1A130E",
@@ -1571,6 +1571,64 @@
       },
       "assets": {
         "crest": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/assets/gold_tube_crest.webp"
+      },
+      "blueprint": {
+        "surfaceFinish": "BRUSHED_METAL",
+        "cornerRadiusDp": 14.0,
+        "bevelDepth": 0.85,
+        "topAccent": "VINTAGE_VENT",
+        "ledStripCount": 6,
+        "ledStyle": "DOTS",
+        "screenStyle": "STUDIO_GLASS",
+        "visStyle": "DUAL_WAVE",
+        "buttonMaterial": "BRUSHED_ALUM",
+        "playBadge": "HALO",
+        "seekThumb": "DIAMOND",
+        "volThumb": "KNOB",
+        "eqThumb": "ROUND_KNOB",
+        "textureOverlay": "WOOD_GRAIN",
+        "glowIntensity": 0.72,
+        "accentAssetKey": "crest",
+        "sections": [
+          {
+            "type": "HEADER_CREST",
+            "title": "GOLD TUBE HI-FI"
+          },
+          {
+            "type": "DUAL_VU",
+            "title": "TUBE VU METERS"
+          },
+          {
+            "type": "SCREEN",
+            "weight": 1.15,
+            "showInlineSeek": true,
+            "showFavButton": true
+          },
+          {
+            "type": "TRANSPORT",
+            "buttons": [
+              "SHUFFLE",
+              "PREV",
+              "PLAY",
+              "STOP",
+              "NEXT",
+              "REPEAT"
+            ]
+          },
+          {
+            "type": "VOLUME_BAR"
+          },
+          {
+            "type": "EQ_BANK",
+            "title": "5-BAND TUBE EQ",
+            "bandCount": 5
+          },
+          {
+            "type": "QUEUE",
+            "title": "PLAYLIST QUEUE",
+            "weight": 0.9
+          }
+        ]
       }
     },
     {
@@ -1590,7 +1648,7 @@
       ],
       "author": "Ultra-Amp Studio",
       "description": "Brushed titanium & crimson reactor deck with glowing cyber-core PLAY medallion.",
-      "archetype": "NEON_HUD",
+      "archetype": "BLUEPRINT_V2",
       "palette": {
         "shellTop": "#231418",
         "shellMid": "#170D11",
@@ -1605,6 +1663,59 @@
       },
       "assets": {
         "play_medallion": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/assets/mecha_crimson_medallion.webp"
+      },
+      "blueprint": {
+        "surfaceFinish": "BRUSHED_METAL",
+        "cornerRadiusDp": 10.0,
+        "bevelDepth": 0.9,
+        "topAccent": "RACK_EARS",
+        "ledStripCount": 8,
+        "ledStyle": "BARS",
+        "screenStyle": "OLED_FLAT",
+        "visStyle": "BARS",
+        "buttonMaterial": "NEON_GLASS",
+        "playBadge": "HALO",
+        "seekThumb": "DIAMOND",
+        "volThumb": "DIAMOND",
+        "eqThumb": "GLOW_BAR",
+        "textureOverlay": "CARBON_WEAVE",
+        "glowIntensity": 0.85,
+        "accentAssetKey": "play_medallion",
+        "sections": [
+          {
+            "type": "HEADER_CREST",
+            "title": "MECHA CRIMSON-01"
+          },
+          {
+            "type": "SCREEN",
+            "weight": 1.35,
+            "showInlineSeek": true,
+            "showFavButton": true
+          },
+          {
+            "type": "TRANSPORT",
+            "buttons": [
+              "SHUFFLE",
+              "PREV",
+              "PLAY",
+              "NEXT",
+              "REPEAT"
+            ]
+          },
+          {
+            "type": "VOLUME_BAR"
+          },
+          {
+            "type": "EQ_BANK",
+            "title": "TACTICAL 5-BAND EQ",
+            "bandCount": 5
+          },
+          {
+            "type": "QUEUE",
+            "title": "MISSION QUEUE",
+            "weight": 0.95
+          }
+        ]
       }
     },
     {
@@ -1624,7 +1735,7 @@
       ],
       "author": "Ultra-Amp Studio",
       "description": "Bioluminescent lily-pad synth deck with HD neon tree-frog DJ mascot.",
-      "archetype": "RADIAL_MASCOT",
+      "archetype": "BLUEPRINT_V2",
       "palette": {
         "shellTop": "#0C2117",
         "shellMid": "#081710",
@@ -1639,6 +1750,59 @@
       },
       "assets": {
         "mascot": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/assets/frog_dj_mascot.webp"
+      },
+      "blueprint": {
+        "surfaceFinish": "MATTE",
+        "cornerRadiusDp": 20.0,
+        "bevelDepth": 0.55,
+        "topAccent": "NONE",
+        "ledStripCount": 6,
+        "ledStyle": "DOTS",
+        "screenStyle": "CRT_GLASS",
+        "visStyle": "WAVEFORM",
+        "buttonMaterial": "TACTILE_KEY",
+        "playBadge": "NONE",
+        "seekThumb": "PILL",
+        "volThumb": "PILL",
+        "eqThumb": "ROUND_KNOB",
+        "textureOverlay": "NONE",
+        "glowIntensity": 0.6,
+        "accentAssetKey": "mascot",
+        "sections": [
+          {
+            "type": "HEADER_CREST",
+            "title": "EMERALD FROG POND"
+          },
+          {
+            "type": "SCREEN",
+            "weight": 1.35,
+            "showInlineSeek": true,
+            "showFavButton": true
+          },
+          {
+            "type": "TRANSPORT",
+            "buttons": [
+              "SHUFFLE",
+              "PREV",
+              "PLAY",
+              "NEXT",
+              "REPEAT"
+            ]
+          },
+          {
+            "type": "VOLUME_BAR"
+          },
+          {
+            "type": "EQ_BANK",
+            "title": "5-BAND EQUALIZER",
+            "bandCount": 5
+          },
+          {
+            "type": "QUEUE",
+            "title": "POND QUEUE",
+            "weight": 0.95
+          }
+        ]
       }
     },
     {
@@ -1658,7 +1822,7 @@
       ],
       "author": "Ultra-Amp Studio",
       "description": "Iridescent mint-chrome shell with cyan-lavender dome oscilloscope and paw medallion.",
-      "archetype": "CHROME_DOME",
+      "archetype": "BLUEPRINT_V2",
       "palette": {
         "shellTop": "#C8F7EE",
         "shellMid": "#DFF3FF",
@@ -1673,6 +1837,59 @@
       },
       "assets": {
         "play_medallion": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/cyber-mint-neko/play_medallion.webp"
+      },
+      "blueprint": {
+        "surfaceFinish": "GLOSSY_ACRYLIC",
+        "cornerRadiusDp": 22.0,
+        "bevelDepth": 0.75,
+        "topAccent": "KITTY_EARS_BOW",
+        "ledStripCount": 8,
+        "ledStyle": "HEARTS",
+        "screenStyle": "OLED_FLAT",
+        "visStyle": "DUAL_WAVE",
+        "buttonMaterial": "NEON_GLASS",
+        "playBadge": "HALO",
+        "seekThumb": "PAW",
+        "volThumb": "DIAMOND",
+        "eqThumb": "PAW",
+        "textureOverlay": "ACRYLIC_GLOSS",
+        "glowIntensity": 0.8,
+        "accentAssetKey": "play_medallion",
+        "sections": [
+          {
+            "type": "HEADER_CREST",
+            "title": "CYBER MINT NEKO"
+          },
+          {
+            "type": "SCREEN",
+            "weight": 1.35,
+            "showInlineSeek": true,
+            "showFavButton": true
+          },
+          {
+            "type": "TRANSPORT",
+            "buttons": [
+              "SHUFFLE",
+              "PREV",
+              "PLAY",
+              "NEXT",
+              "REPEAT"
+            ]
+          },
+          {
+            "type": "VOLUME_BAR"
+          },
+          {
+            "type": "EQ_BANK",
+            "title": "5-BAND NEKO EQ",
+            "bandCount": 5
+          },
+          {
+            "type": "QUEUE",
+            "title": "PLAYLIST QUEUE",
+            "weight": 0.95
+          }
+        ]
       }
     },
     {
@@ -1692,7 +1909,7 @@
       ],
       "author": "Ultra-Amp Studio",
       "description": "Deep crimson-violet punk deck with radial mascot ring and glowing neon bars.",
-      "archetype": "RADIAL_MASCOT",
+      "archetype": "BLUEPRINT_V2",
       "palette": {
         "shellTop": "#240B1A",
         "shellMid": "#160814",
@@ -1707,6 +1924,59 @@
       },
       "assets": {
         "mascot": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/velvet-jester-neon/mascot.webp"
+      },
+      "blueprint": {
+        "surfaceFinish": "CRT_PLASTIC",
+        "cornerRadiusDp": 16.0,
+        "bevelDepth": 0.8,
+        "topAccent": "NONE",
+        "ledStripCount": 8,
+        "ledStyle": "BARS",
+        "screenStyle": "CRT_GLASS",
+        "visStyle": "BARS",
+        "buttonMaterial": "NEON_GLASS",
+        "playBadge": "HALO",
+        "seekThumb": "DIAMOND",
+        "volThumb": "DIAMOND",
+        "eqThumb": "GLOW_BAR",
+        "textureOverlay": "CRT_SCANLINES",
+        "glowIntensity": 0.85,
+        "accentAssetKey": "mascot",
+        "sections": [
+          {
+            "type": "HEADER_CREST",
+            "title": "VELVET JESTER NEON"
+          },
+          {
+            "type": "SCREEN",
+            "weight": 1.35,
+            "showInlineSeek": true,
+            "showFavButton": true
+          },
+          {
+            "type": "TRANSPORT",
+            "buttons": [
+              "SHUFFLE",
+              "PREV",
+              "PLAY",
+              "NEXT",
+              "REPEAT"
+            ]
+          },
+          {
+            "type": "VOLUME_BAR"
+          },
+          {
+            "type": "EQ_BANK",
+            "title": "5-BAND EQUALIZER",
+            "bandCount": 5
+          },
+          {
+            "type": "QUEUE",
+            "title": "PLAYLIST QUEUE",
+            "weight": 0.95
+          }
+        ]
       }
     },
     {
@@ -1726,7 +1996,7 @@
       ],
       "author": "Ultra-Amp Studio",
       "description": "Soft cherry-blossom pastel deck with warm plum CRT screen and DJ-Kitty mascot.",
-      "archetype": "PASTEL_CRT",
+      "archetype": "BLUEPRINT_V2",
       "palette": {
         "shellTop": "#FFF0F5",
         "shellMid": "#FFE0EC",
@@ -1741,6 +2011,59 @@
       },
       "assets": {
         "mascot": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/sakura-lofi-deck/mascot.webp"
+      },
+      "blueprint": {
+        "surfaceFinish": "GLOSSY_ACRYLIC",
+        "cornerRadiusDp": 22.0,
+        "bevelDepth": 0.6,
+        "topAccent": "KITTY_EARS_BOW",
+        "ledStripCount": 6,
+        "ledStyle": "HEARTS",
+        "screenStyle": "CRT_GLASS",
+        "visStyle": "WAVEFORM",
+        "buttonMaterial": "KAWAII_GLOSS",
+        "playBadge": "BOW",
+        "seekThumb": "HEART",
+        "volThumb": "BOW",
+        "eqThumb": "PAW",
+        "textureOverlay": "ACRYLIC_GLOSS",
+        "glowIntensity": 0.65,
+        "accentAssetKey": "mascot",
+        "sections": [
+          {
+            "type": "HEADER_CREST",
+            "title": "SAKURA LO-FI DECK"
+          },
+          {
+            "type": "SCREEN",
+            "weight": 1.35,
+            "showInlineSeek": true,
+            "showFavButton": true
+          },
+          {
+            "type": "TRANSPORT",
+            "buttons": [
+              "SHUFFLE",
+              "PREV",
+              "PLAY",
+              "NEXT",
+              "REPEAT"
+            ]
+          },
+          {
+            "type": "VOLUME_BAR"
+          },
+          {
+            "type": "EQ_BANK",
+            "title": "5-BAND LO-FI EQ",
+            "bandCount": 5
+          },
+          {
+            "type": "QUEUE",
+            "title": "PLAYLIST QUEUE",
+            "weight": 0.95
+          }
+        ]
       }
     },
     {
@@ -2734,7 +3057,7 @@
         "shellMid": 4292668408,
         "shellBottom": 4291814133,
         "borderAccent": 4287413478,
-        "primaryAccent": 4286362344,
+        "primaryAccent": 4285211048,
         "secondaryAccent": 4294289608,
         "screenBg": 4293457151,
         "textPrimary": 4282277502,
@@ -3875,7 +4198,7 @@
         "shellMid": 4293587194,
         "shellBottom": 4293061623,
         "borderAccent": 4288333311,
-        "primaryAccent": 4285376767,
+        "primaryAccent": 4284162486,
         "secondaryAccent": 4293240053,
         "screenBg": 4294967295,
         "textPrimary": 4280231744,

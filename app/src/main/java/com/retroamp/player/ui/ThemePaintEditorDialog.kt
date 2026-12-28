@@ -332,21 +332,22 @@ fun ThemePaintEditorDialog(
                         label = if (isSaving) "SAVING..." else "SAVE & APPLY",
                         active = true,
                         onClick = {
-                            if (isSaving || workBitmap.isRecycled) return@UltraAmpButton
-                            isSaving = true
-                            val updated = config.copy(enabled = true)
-                            val snapshot = workBitmap.copy(Bitmap.Config.ARGB_8888, false)
-                            scope.launch {
-                                withContext(Dispatchers.IO) {
-                                    try {
-                                        CustomPaintThemeStore.savePaintBitmap(context, snapshot)
-                                        CustomPaintThemeStore.saveConfig(context, updated)
-                                    } finally {
-                                        if (!snapshot.isRecycled) snapshot.recycle()
+                            if (!isSaving && !workBitmap.isRecycled) {
+                                isSaving = true
+                                val updated = config.copy(enabled = true)
+                                val snapshot = workBitmap.copy(Bitmap.Config.ARGB_8888, false)
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        try {
+                                            CustomPaintThemeStore.savePaintBitmap(context, snapshot)
+                                            CustomPaintThemeStore.saveConfig(context, updated)
+                                        } finally {
+                                            if (!snapshot.isRecycled) snapshot.recycle()
+                                        }
                                     }
+                                    onApplyCustomTheme(updated)
+                                    onDismiss()
                                 }
-                                onApplyCustomTheme(updated)
-                                onDismiss()
                             }
                         },
                         fontSize = 8.5.sp

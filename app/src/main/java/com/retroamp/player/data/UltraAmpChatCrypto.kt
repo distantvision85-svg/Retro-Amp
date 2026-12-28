@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import android.util.Log
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.KeyStore
@@ -91,10 +92,11 @@ object UltraAmpChatCrypto {
                 System.arraycopy(iv, 0, combined, 1, iv.size)
                 System.arraycopy(ct, 0, combined, 1 + iv.size, ct.size)
                 return KS_PREFIX + Base64.encodeToString(combined, Base64.NO_WRAP)
-            } catch (_: Throwable) {
-                // Retry once before falling back
+            } catch (t: Throwable) {
+                Log.w("UltraAmpChatCrypto", "KeyStore wrap attempt failed: ${t.message}")
             }
         }
+        Log.w("UltraAmpChatCrypto", "KeyStore unavailable; storing secret unwrapped for lazy re-wrap")
         return plaintext
     }
 

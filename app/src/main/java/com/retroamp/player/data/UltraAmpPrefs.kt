@@ -76,6 +76,13 @@ object UltraAmpPrefs {
         prefs(context).edit().putBoolean("resume_last_track", value).apply()
     }
 
+    fun getCommunityEnabled(context: Context): Boolean =
+        prefs(context).getBoolean("community_enabled", true)
+
+    fun setCommunityEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean("community_enabled", enabled).apply()
+    }
+
     fun getAutoUpdateEnabled(context: Context): Boolean =
         prefs(context).getBoolean("auto_update_enabled", true)
 

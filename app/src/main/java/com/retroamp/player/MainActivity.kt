@@ -1981,16 +1981,13 @@ class MainActivity : ComponentActivity() {
             return
         }
         try {
-            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                 data = Uri.parse("package:$packageName")
             }
             startActivity(intent)
+            Toast.makeText(this, "Tap Battery > Unrestricted for uninterrupted playback", Toast.LENGTH_LONG).show()
         } catch (_: Exception) {
-            try {
-                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-            } catch (_: Exception) {
-                Toast.makeText(this, "Open Settings > Apps > Ultra-Amp > Battery > Unrestricted", Toast.LENGTH_LONG).show()
-            }
+            Toast.makeText(this, "Open Settings > Apps > Ultra-Amp > Battery > Unrestricted", Toast.LENGTH_LONG).show()
         }
     }
 

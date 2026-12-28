@@ -10,7 +10,10 @@ import com.retroamp.player.data.DeckElementSlot
 import com.retroamp.player.data.RemotePlayerPackSpec
 import com.retroamp.player.data.SpritePlayMode
 import com.retroamp.player.data.SpriteStateTag
+import com.retroamp.player.ui.DeckThemeUiState
+import com.retroamp.player.ui.PlaybackUiState
 import org.json.JSONObject
+import java.net.URL
 import com.retroamp.player.data.ChessColor
 import com.retroamp.player.data.ChessStatus
 import com.retroamp.player.data.UltraChessEngine
@@ -334,5 +337,40 @@ class UltraAmpUnitTest {
         assertEquals(SpriteStateTag.AUTO, SpriteStateTag.fromRaw("unknown"))
         assertEquals(SpritePlayMode.PING_PONG, SpritePlayMode.fromRaw("ping_pong"))
         assertEquals(DeckElementSlot.PLAY_BTN, DeckElementSlot.fromId("play_btn"))
+    }
+
+    @Test
+    fun blueprintV2FieldsAndStructuredUiStateWorkCleanly() {
+        val bpV2 = DeckBlueprintSpec(
+            surfaceFinish = "GLOSSY_ACRYLIC",
+            textureOverlay = "CARBON_WEAVE",
+            glowIntensity = 0.82f,
+            accentAssetKey = "mascot"
+        )
+        val decoded = DeckBlueprintSpec.fromJson(bpV2.toJson())!!
+        assertEquals("CARBON_WEAVE", decoded.textureOverlay)
+        assertEquals(0.82f, decoded.glowIntensity, 0.001f)
+        assertEquals("mascot", decoded.accentAssetKey)
+
+        // V1 JSON without V2 keys falls back cleanly
+        val v1Decoded = DeckBlueprintSpec.fromJson(JSONObject("""{"surfaceFinish": "MATTE"}"""))!!
+        assertEquals("NONE", v1Decoded.textureOverlay)
+        assertEquals(0.65f, v1Decoded.glowIntensity, 0.001f)
+        assertEquals("", v1Decoded.accentAssetKey)
+
+        val pb = PlaybackUiState(positionMs = 30_000L, durationMs = 120_000L)
+        assertEquals(0.25f, pb.progressFraction, 0.001f)
+        assertTrue(DeckThemeUiState().isClassicDeck)
+        assertEquals("CLASSIC", DeckThemeUiState().activeDeckKindLabel)
+        assertEquals("BUILT-IN CONCEPT", DeckThemeUiState(playerStyleId = 2).activeDeckKindLabel)
+    }
+
+    @Test
+    fun trustedUpdateUrlEnforcesHttpsAndGithubHosts() {
+        assertTrue(AppUpdateChecker.isTrustedUpdateUrl(URL("https://github.com/distantvision85-svg/Ultra-Amp/releases/download/v2.22.0/Ultra-Amp.apk")))
+        assertTrue(AppUpdateChecker.isTrustedUpdateUrl(URL("https://objects.githubusercontent.com/github-production-release-asset/foo.apk")))
+        assertFalse(AppUpdateChecker.isTrustedUpdateUrl(URL("http://github.com/distantvision85-svg/Ultra-Amp/releases/download/v2.22.0/Ultra-Amp.apk")))
+        assertFalse(AppUpdateChecker.isTrustedUpdateUrl(URL("https://evil.example.com/Ultra-Amp.apk")))
+        assertFalse(AppUpdateChecker.isTrustedUpdateUrl(URL("https://github.com.evil.com/Ultra-Amp.apk")))
     }
 }

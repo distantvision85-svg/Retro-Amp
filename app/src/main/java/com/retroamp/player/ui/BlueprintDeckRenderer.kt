@@ -43,7 +43,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -81,6 +84,7 @@ private fun formatBpTime(ms: Long): String {
 fun BlueprintV1PlayerDeck(
     pack: InstalledRemotePack,
     blueprint: DeckBlueprintSpec,
+    accentBitmap: ImageBitmap? = null,
     activeTrack: Track?,
     indexedTracks: List<Pair<Int, Track>>,
     currentIndex: Int,
@@ -151,17 +155,26 @@ fun BlueprintV1PlayerDeck(
             .systemBarsPadding()
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
-        // Optional subtle brushed-metal / acrylic sheen across background
-        if (blueprint.surfaceFinish == "BRUSHED_METAL") {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val step = 5f
-                var y = 0f
-                while (y < size.height) {
-                    val a = if (((y / step).toInt() % 2) == 0) 0.035f else 0.012f
-                    drawLine(Color.White.copy(alpha = a), Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
-                    y += step
-                }
-            }
+        // Procedural surface finish / BLUEPRINT_V2 texture overlay
+        val resolvedTexture = when {
+            blueprint.textureOverlay != "NONE" -> blueprint.textureOverlay
+            blueprint.surfaceFinish == "BRUSHED_METAL" -> "BRUSHED_METAL"
+            blueprint.surfaceFinish == "GLOSSY_ACRYLIC" -> "ACRYLIC_GLOSS"
+            blueprint.surfaceFinish == "CRT_PLASTIC" -> "CRT_SCANLINES"
+            else -> "NONE"
+        }
+        DeckSurfaceTextureOverlay(textureOverlay = resolvedTexture, isLight = isLight)
+        if (accentBitmap != null) {
+            Image(
+                bitmap = accentBitmap,
+                contentDescription = pack.spec.name,
+                contentScale = ContentScale.Fit,
+                alpha = (0.14f + 0.12f * blueprint.glowIntensity).coerceIn(0.10f, 0.30f),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 34.dp, end = 10.dp)
+                    .size(72.dp)
+            )
         }
 
         Column(
@@ -776,23 +789,12 @@ private fun BpHorizontalSlider(
     textSecondary: Color,
     onValueChange: (Float) -> Unit
 ) {
-    val latestOnValueChange by rememberUpdatedState(onValueChange)
     Column(modifier = Modifier.fillMaxWidth()) {
-        Box(
+        DeckHorizontalSliderBox(
+            onValueFractionChange = onValueChange,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(26.dp)
-                .pointerInput(Unit) {
-                    detectTapGestures { pos ->
-                        latestOnValueChange((pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
-                    }
-                }
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures { change, _ ->
-                        change.consume()
-                        latestOnValueChange((change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
-                    }
-                }
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cy = size.height / 2f
@@ -1042,9 +1044,6 @@ private fun BpEqBankSection(
                 modifier = Modifier.clickable { onToggleEqEnabled() }
             )
         }
-        val latestEqEnabled by rememberUpdatedState(eqEnabled)
-        val latestOnToggleEq by rememberUpdatedState(onToggleEqEnabled)
-        val latestOnEqBandChange by rememberUpdatedState(onEqBandChange)
         Row(
             modifier = Modifier.fillMaxWidth().height(92.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
@@ -1055,28 +1054,14 @@ private fun BpEqBankSection(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(
+                    DeckVerticalEqFaderBox(
+                        bandIndex = bandIdx,
+                        eqEnabled = eqEnabled,
+                        onToggleEqEnabled = onToggleEqEnabled,
+                        onEqBandChange = onEqBandChange,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .pointerInput(bandIdx) {
-                                detectTapGestures { pos ->
-                                    val frac = 1f - (pos.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                    if (!latestEqEnabled) latestOnToggleEq()
-                                    latestOnEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
-                                }
-                            }
-                            .pointerInput(bandIdx) {
-                                detectVerticalDragGestures(
-                                    onDragStart = {
-                                        if (!latestEqEnabled) latestOnToggleEq()
-                                    }
-                                ) { change, _ ->
-                                    change.consume()
-                                    val frac = 1f - (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                    latestOnEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
-                                }
-                            }
                     ) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             val cx = size.width / 2f

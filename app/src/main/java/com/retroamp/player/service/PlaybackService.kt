@@ -196,7 +196,6 @@ class PlaybackService : MediaSessionService() {
         try {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             nm.cancel(NOTIF_ID)
-            nm.cancelAll()
         } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
         stopSelf()
     }
@@ -291,8 +290,7 @@ class PlaybackService : MediaSessionService() {
             try {
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 nm.cancel(NOTIF_ID)
-                nm.cancelAll()
-            } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
+                } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }
             try {
                 context.stopService(Intent(context, PlaybackService::class.java))
             } catch (e: Exception) { Log.w("PlaybackService", "Ignored non-fatal error: ${e.message}") }

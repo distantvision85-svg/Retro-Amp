@@ -247,7 +247,20 @@ fun PrefsDialog(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (activeRemotePackSlug.isNotBlank() || playerStyleId != 0) {
+                        UltraAmpButton(
+                            label = "CLASSIC",
+                            onClick = {
+                                onSelectRemotePack("")
+                                onSelectPlayerStyle(0)
+                            },
+                            fontSize = 8.sp
+                        )
+                    }
                     Box(Modifier.size(12.dp).clip(CircleShape).background(UltraAmpColors.TitleBarActive).border(1.dp, UltraAmpColors.BevelLight, CircleShape))
                     Box(Modifier.size(12.dp).clip(CircleShape).background(UltraAmpColors.NeonGreen).border(1.dp, UltraAmpColors.BevelLight, CircleShape))
                     Box(Modifier.size(12.dp).clip(CircleShape).background(UltraAmpColors.AmberPeak).border(1.dp, UltraAmpColors.BevelLight, CircleShape))
@@ -1359,6 +1372,19 @@ fun PrefsDialog(
                         fontSize = 9.sp
                     )
                 }
+                // SECTION 4B: OPTIONAL COMMUNITY FEATURES
+                var communityEnabled by remember { mutableStateOf(UltraAmpPrefs.getCommunityEnabled(context)) }
+                PrefsSectionLabel("COMMUNITY & ONLINE")
+                UltraAmpButton(
+                    label = if (communityEnabled) "COMMUNITY CHAT & CHESS: ENABLED" else "COMMUNITY CHAT & CHESS: OFF (OFFLINE MODE)",
+                    active = communityEnabled,
+                    onClick = {
+                        communityEnabled = !communityEnabled
+                        UltraAmpPrefs.setCommunityEnabled(context, communityEnabled)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 9.sp
+                )
                 // SECTION 5: IN-APP GITHUB RELEASE UPDATER
                 PrefsSectionLabel("APP UPDATES")
                 UltraAmpButton(

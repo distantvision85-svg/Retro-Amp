@@ -317,7 +317,16 @@ object RemotePlayerPackManager {
     private const val MANIFEST_CACHE_FILE = "manifest_cache.json"
     private const val MAX_ASSET_BYTES = 2L * 1024L * 1024L // 2 MB cap per asset
 
-    private val bitmapCache = LruCache<String, ImageBitmap>(24)
+    private val bitmapCacheKb = ((Runtime.getRuntime().maxMemory() / 1024L) / 12L)
+        .toInt()
+        .coerceIn(8 * 1024, 32 * 1024)
+    private val bitmapCache = object : LruCache<String, ImageBitmap>(bitmapCacheKb) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int {
+            return ((value.width.toLong() * value.height.toLong() * 4L) / 1024L)
+                .toInt()
+                .coerceAtLeast(1)
+        }
+    }
 
     private fun packsDir(context: Context): File =
         File(context.filesDir, PACKS_ROOT_DIR).apply { mkdirs() }

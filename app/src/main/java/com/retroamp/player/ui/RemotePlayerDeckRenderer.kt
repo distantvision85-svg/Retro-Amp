@@ -255,12 +255,22 @@ fun RemotePlayerDeckPlayer(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // BLUEPRINT_V1 NATIVE DECLARATIVE VECTOR DECK ENGINE (ZERO RASTER CUTTING)
+        // BLUEPRINT_V1 / BLUEPRINT_V2 NATIVE DECLARATIVE VECTOR DECK ENGINE (ZERO RASTER CUTTING)
         val loadedChassis = chassisBmp
-        if (spec.archetype == "BLUEPRINT_V1") {
+        if (spec.archetype == "BLUEPRINT_V1" || spec.archetype == "BLUEPRINT_V2") {
+            val bpSpec = spec.blueprint ?: DeckBlueprintSpec()
+            val accentBmp = when (bpSpec.accentAssetKey) {
+                "mascot" -> mascotBmp
+                "crest" -> crestBmp
+                "play_medallion" -> medallionBmp
+                "accent_left" -> leftBmp
+                "accent_right" -> rightBmp
+                else -> mascotBmp ?: crestBmp ?: medallionBmp
+            }
             BlueprintV1PlayerDeck(
                 pack = pack,
-                blueprint = spec.blueprint ?: DeckBlueprintSpec(),
+                blueprint = bpSpec,
+                accentBitmap = accentBmp,
                 activeTrack = activeTrack,
                 indexedTracks = indexedTracks,
                 currentIndex = currentIndex,
@@ -878,38 +888,19 @@ fun RemotePlayerDeckPlayer(
                     }
 
                     // 10-band vertical faders
-                    val latestEqEnabled by rememberUpdatedState(eqEnabled)
-                    val latestOnToggleEq by rememberUpdatedState(onToggleEqEnabled)
-                    val latestOnEqBandChange by rememberUpdatedState(onEqBandChange)
-                    val latestOnEqPreampChange by rememberUpdatedState(onEqPreampChange)
-                    val latestOnStereoBalanceChange by rememberUpdatedState(onStereoBalanceChange)
                     Row(modifier = Modifier.fillMaxWidth().height(130.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                         for (i in 0 until 10) {
                             val lvl = eqBandLevels.getOrElse(i) { 0f }
                             val lbl = eqBandLabels.getOrElse(i) { "${i + 1}" }
                             Column(modifier = Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(
+                                DeckVerticalEqFaderBox(
+                                    bandIndex = i,
+                                    eqEnabled = eqEnabled,
+                                    onToggleEqEnabled = onToggleEqEnabled,
+                                    onEqBandChange = onEqBandChange,
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxWidth()
-                                        .pointerInput(i) {
-                                            detectTapGestures { pos ->
-                                                val frac = 1f - (pos.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                                if (!latestEqEnabled) latestOnToggleEq()
-                                                latestOnEqBandChange(i, (frac * 2f - 1f).coerceIn(-1f, 1f))
-                                            }
-                                        }
-                                        .pointerInput(i) {
-                                            detectVerticalDragGestures(
-                                                onDragStart = {
-                                                    if (!latestEqEnabled) latestOnToggleEq()
-                                                }
-                                            ) { change, _ ->
-                                                change.consume()
-                                                val frac = 1f - (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                                latestOnEqBandChange(i, (frac * 2f - 1f).coerceIn(-1f, 1f))
-                                            }
-                                        }
                                 ) {
                                     Canvas(modifier = Modifier.fillMaxSize()) {
                                         val cx = size.width / 2f
@@ -932,23 +923,11 @@ fun RemotePlayerDeckPlayer(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("PREAMP: ${"%+.0f".format(eqPreamp * 12f)} dB", color = secondary, fontFamily = FontFamily.Monospace, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                            Box(
+                            DeckHorizontalSliderBox(
+                                onValueFractionChange = { frac -> onEqPreampChange((frac * 2f - 1f).coerceIn(-1f, 1f)) },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(22.dp)
-                                    .pointerInput(Unit) {
-                                        detectTapGestures { pos ->
-                                            val frac = (pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                            latestOnEqPreampChange((frac * 2f - 1f).coerceIn(-1f, 1f))
-                                        }
-                                    }
-                                    .pointerInput(Unit) {
-                                        detectHorizontalDragGestures { change, _ ->
-                                            change.consume()
-                                            val frac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                            latestOnEqPreampChange((frac * 2f - 1f).coerceIn(-1f, 1f))
-                                        }
-                                    }
                             ) {
                                 Canvas(modifier = Modifier.fillMaxSize()) {
                                     val cy = size.height / 2f
@@ -966,23 +945,11 @@ fun RemotePlayerDeckPlayer(
                                 else -> "CENTER"
                             }
                             Text("BALANCE: $balStr", color = secondary, fontFamily = FontFamily.Monospace, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                            Box(
+                            DeckHorizontalSliderBox(
+                                onValueFractionChange = { frac -> onStereoBalanceChange((frac * 2f - 1f).coerceIn(-1f, 1f)) },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(22.dp)
-                                    .pointerInput(Unit) {
-                                        detectTapGestures { pos ->
-                                            val frac = (pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                            latestOnStereoBalanceChange((frac * 2f - 1f).coerceIn(-1f, 1f))
-                                        }
-                                    }
-                                    .pointerInput(Unit) {
-                                        detectHorizontalDragGestures { change, _ ->
-                                            change.consume()
-                                            val frac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                            latestOnStereoBalanceChange((frac * 2f - 1f).coerceIn(-1f, 1f))
-                                        }
-                                    }
                             ) {
                                 Canvas(modifier = Modifier.fillMaxSize()) {
                                     val cy = size.height / 2f
@@ -1502,20 +1469,9 @@ private fun Skin1to1PlayerDeck(
 
         // OPTIONAL VOLUME SLIDER (Clean recessed groove + 1:1 native aspect-preserved thumb)
         layout.volume?.let { volRect ->
-            Box(
-                modifier = Modifier
-                    .placeRect(volRect)
-                    .pointerInput(Unit) {
-                        detectTapGestures { pos ->
-                            onVolumeChange((pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
-                        }
-                    }
-                    .pointerInput(Unit) {
-                        detectHorizontalDragGestures { change, _ ->
-                            change.consume()
-                            onVolumeChange((change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
-                        }
-                    }
+            DeckHorizontalSliderBox(
+                onValueFractionChange = onVolumeChange,
+                modifier = Modifier.placeRect(volRect)
             ) {
                 val volThumb = nativeAssets["vol_thumb"]
                 Canvas(modifier = Modifier.fillMaxSize()) {
@@ -1575,37 +1531,20 @@ private fun Skin1to1PlayerDeck(
                 10 -> listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
                 else -> listOf(0, 2, 4, 6, 9)
             }
-            val latestSkinEqEnabled by rememberUpdatedState(eqEnabled)
-            val latestSkinOnToggleEq by rememberUpdatedState(onToggleEqEnabled)
-            val latestSkinOnEqBandChange by rememberUpdatedState(onEqBandChange)
             Row(
                 modifier = Modifier.placeRect(eqRect),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 eqIndices.forEach { bandIdx ->
                     val lvl = eqBandLevels.getOrElse(bandIdx) { 0f }
-                    Box(
+                    DeckVerticalEqFaderBox(
+                        bandIndex = bandIdx,
+                        eqEnabled = eqEnabled,
+                        onToggleEqEnabled = onToggleEqEnabled,
+                        onEqBandChange = onEqBandChange,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .pointerInput(bandIdx) {
-                                detectTapGestures { pos ->
-                                    val frac = 1f - (pos.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                    if (!latestSkinEqEnabled) latestSkinOnToggleEq()
-                                    latestSkinOnEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
-                                }
-                            }
-                            .pointerInput(bandIdx) {
-                                detectVerticalDragGestures(
-                                    onDragStart = {
-                                        if (!latestSkinEqEnabled) latestSkinOnToggleEq()
-                                    }
-                                ) { change, _ ->
-                                    change.consume()
-                                    val frac = 1f - (change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                    latestSkinOnEqBandChange(bandIdx, (frac * 2f - 1f).coerceIn(-1f, 1f))
-                                }
-                            }
                     ) {
                         val eqThumb = nativeAssets["eq_thumb"]
                         Canvas(modifier = Modifier.fillMaxSize()) {

@@ -64,6 +64,9 @@ data class DeckBlueprintSpec(
     val seekThumb: String = "PILL",               // HEART, DIAMOND, PILL, PAW
     val volThumb: String = "KNOB",                // BOW, KNOB, PILL, DIAMOND
     val eqThumb: String = "FADER_CAP",            // PAW, FADER_CAP, GLOW_BAR, ROUND_KNOB
+    val textureOverlay: String = "NONE",          // NONE, BRUSHED_METAL, CARBON_WEAVE, WOOD_GRAIN, ACRYLIC_GLOSS, CRT_SCANLINES
+    val glowIntensity: Float = 0.65f,             // 0.0..1.0 accent glow multiplier
+    val accentAssetKey: String = "",              // Optional transparent WebP mascot/crest key from pack assets
     val sections: List<BlueprintSectionSpec> = defaultSections()
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
@@ -80,6 +83,9 @@ data class DeckBlueprintSpec(
         put("seekThumb", seekThumb)
         put("volThumb", volThumb)
         put("eqThumb", eqThumb)
+        put("textureOverlay", textureOverlay)
+        put("glowIntensity", glowIntensity.toDouble())
+        if (accentAssetKey.isNotBlank()) put("accentAssetKey", accentAssetKey)
         val arr = JSONArray()
         sections.forEach { arr.put(it.toJson()) }
         put("sections", arr)
@@ -118,6 +124,9 @@ data class DeckBlueprintSpec(
                 seekThumb = obj.optString("seekThumb", "PILL").trim().uppercase(),
                 volThumb = obj.optString("volThumb", "KNOB").trim().uppercase(),
                 eqThumb = obj.optString("eqThumb", "FADER_CAP").trim().uppercase(),
+                textureOverlay = obj.optString("textureOverlay", "NONE").trim().uppercase().ifBlank { "NONE" },
+                glowIntensity = obj.optDouble("glowIntensity", 0.65).toFloat().coerceIn(0f, 1f),
+                accentAssetKey = obj.optString("accentAssetKey", "").trim().lowercase(),
                 sections = if (secList.isNotEmpty()) secList else defaultSections()
             )
         }

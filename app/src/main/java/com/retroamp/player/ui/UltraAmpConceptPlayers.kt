@@ -806,21 +806,11 @@ internal fun ClassicBowKittyPlayer(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("🔈", fontSize = 11.sp)
-                Box(
+                DeckHorizontalSliderBox(
+                    onValueFractionChange = onVolumeChange,
                     modifier = Modifier
                         .weight(1f)
                         .height(22.dp)
-                        .pointerInput(Unit) {
-                            detectTapGestures { pos ->
-                                onVolumeChange((pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
-                            }
-                        }
-                        .pointerInput(Unit) {
-                            detectHorizontalDragGestures { change, _ ->
-                                change.consume()
-                                onVolumeChange((change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
-                            }
-                        }
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val cy = size.height / 2f

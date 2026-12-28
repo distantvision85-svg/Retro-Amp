@@ -11,6 +11,7 @@ import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.ln
@@ -53,6 +54,9 @@ object AudioVisAnalyzer {
 
     @Volatile
     private var activeRecorder: AudioRecord? = null
+
+    @Volatile
+    private var activeMicCancel: AtomicBoolean? = null
 
     private val dspLock = Any()
 
@@ -97,6 +101,8 @@ object AudioVisAnalyzer {
             return false
         }
 
+        val cancelToken = AtomicBoolean(false)
+        activeMicCancel = cancelToken
         activeRecorder = recorder
         micModeActive = true
         val worker = Thread({
@@ -104,7 +110,7 @@ object AudioVisAnalyzer {
             val byteBuf = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
             try {
                 recorder.startRecording()
-                while (micModeActive && !Thread.currentThread().isInterrupted) {
+                while (!cancelToken.get() && micModeActive && !Thread.currentThread().isInterrupted) {
                     val readBytes = recorder.read(raw, 0, raw.size)
                     if (readBytes > 0) {
                         val now = SystemClock.elapsedRealtime()
@@ -121,7 +127,11 @@ object AudioVisAnalyzer {
             } catch (_: Throwable) {
                 // Clean exit on stop or audio focus interruption
             } finally {
-                micModeActive = false
+                if (micThread === Thread.currentThread()) {
+                    micModeActive = false
+                    micThread = null
+                }
+                if (activeMicCancel === cancelToken) activeMicCancel = null
                 if (activeRecorder === recorder) activeRecorder = null
                 runCatching { recorder.stop() }
                 runCatching { recorder.release() }
@@ -137,6 +147,8 @@ object AudioVisAnalyzer {
     @Synchronized
     fun stopMicCapture() {
         micModeActive = false
+        activeMicCancel?.set(true)
+        activeMicCancel = null
         val rec = activeRecorder
         activeRecorder = null
         runCatching { rec?.stop() }

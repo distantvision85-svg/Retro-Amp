@@ -154,6 +154,7 @@ object AppUpdateChecker {
                 )
             } finally {
                 conn.disconnect()
+                if (partFile.exists()) partFile.delete()
             }
         }
     }
@@ -186,7 +187,11 @@ object AppUpdateChecker {
             val partFile = File(updatesDir, "${targetFile.name}.part")
             if (partFile.exists()) partFile.delete()
 
-            val conn = (URL(info.downloadUrl).openConnection() as HttpURLConnection).apply {
+            val parsedUrl = URL(info.downloadUrl)
+            require(isTrustedUpdateUrl(parsedUrl)) {
+                "Blocked untrusted APK download URL"
+            }
+            val conn = (parsedUrl.openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = true
                 connectTimeout = 15_000
                 readTimeout = 30_000
@@ -242,6 +247,15 @@ object AppUpdateChecker {
             val latest = checkLatestRelease(currentVersion).getOrThrow() ?: return@runCatching null
             downloadApkSilently(context, latest).getOrThrow()
         }
+    }
+
+    internal fun isTrustedUpdateUrl(url: URL): Boolean {
+        if (!url.protocol.equals("https", ignoreCase = true)) return false
+        val host = url.host.lowercase()
+        return host == "github.com" ||
+            host.endsWith(".github.com") ||
+            host == "githubusercontent.com" ||
+            host.endsWith(".githubusercontent.com")
     }
 
     fun buildInstallIntent(context: Context, apkFile: File): Intent {
