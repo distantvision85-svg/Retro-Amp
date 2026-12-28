@@ -80,6 +80,7 @@ import com.retroamp.player.data.DeckElementSlot
 import com.retroamp.player.data.RemoteSkinLayout
 import com.retroamp.player.data.SkinRect
 import com.retroamp.player.data.Track
+import com.retroamp.player.data.UltraAmpPrefs
 import com.retroamp.player.data.toComposeColor
 import com.retroamp.player.service.AudioVisAnalyzer
 import kotlinx.coroutines.delay
@@ -292,6 +293,46 @@ fun RemotePlayerDeckPlayer(
                 readyUpdateTag = readyUpdateTag,
                 showToolsDock = showToolsDock,
                 showChat = showChat,
+                communityEnabled = UltraAmpPrefs.getCommunityEnabled(context),
+                inlineToolsDock = {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xDD10121C))
+                            .border(1.dp, Brush.horizontalGradient(listOf(primary, secondary)), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        DockChip("🎛 PRO EQ", eqEnabled, primary) { showProEqModal = true }
+                        DockChip("🎨 STUDIO", customMascotProfile != null || customDeckConfig.elements.isNotEmpty(), secondary) {
+                            showToolsDock = false
+                            showSpriteCreator = true
+                        }
+                        DockChip("🎬 VIDEO", false, secondary) { onOpenFullscreenVideo() }
+                        DockChip("✨ VIS", false, primary) { onCycleVisPreset() }
+                        DockChip("🎤 LYRICS", showLyricsOverlay, secondary) { showLyricsOverlay = !showLyricsOverlay }
+                        val speedSteps = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+                        DockChip("⚡ ${"%.2g".format(playbackSpeed)}x", playbackSpeed != 1f, primary) {
+                            val nextIdx = (speedSteps.indexOfFirst { kotlin.math.abs(it - playbackSpeed) < 0.05f } + 1) % speedSteps.size
+                            onSelectSpeed(speedSteps[nextIdx])
+                        }
+                        val sleepSteps = listOf(0, 15, 30, 45, 60)
+                        val sleepLbl = if (sleepTimerMinutesRemaining > 0) "🌙 ${sleepTimerMinutesRemaining}m" else "🌙 SLEEP"
+                        DockChip(sleepLbl, sleepTimerMinutesRemaining > 0, secondary) {
+                            val cur = sleepSteps.indexOfFirst { it >= sleepTimerMinutesRemaining }
+                            val next = sleepSteps[(cur + 1) % sleepSteps.size]
+                            onSetSleepTimer(next)
+                        }
+                        DockChip("🎧 $activeOutputRouteLabel", autoOutputEqEnabled, primary) { onToggleAutoOutputEq() }
+                        DockChip("⏹ STOP", false, secondary) { onStop() }
+                        DockChip("🔇 MUTE", volume <= 0.01f, primary) { onToggleMute() }
+                        DockChip("⇅ SORT", false, secondary) { onCyclePlaylistSort() }
+                        DockChip("✕", false, Color(0xFFFF6B8B)) { showToolsDock = false }
+                    }
+                },
                 playlistListState = playlistListState,
                 onToggleToolsDock = { showToolsDock = !showToolsDock },
                 onInstallReadyUpdate = onInstallReadyUpdate,
@@ -782,8 +823,8 @@ fun RemotePlayerDeckPlayer(
             }
         }
 
-        // ULTRA-AMP FULL-FEATURE QUICK TOOLS DOCK (Available on EVERY 1:1 HD and Remote Deck)
-        if (showToolsDock) {
+        // ULTRA-AMP FULL-FEATURE QUICK TOOLS DOCK (Floating fallback for non-Blueprint decks only)
+        if (showToolsDock && spec.archetype != "BLUEPRINT_V1" && spec.archetype != "BLUEPRINT_V2") {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)

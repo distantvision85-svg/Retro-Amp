@@ -106,6 +106,8 @@ fun BlueprintV1PlayerDeck(
     readyUpdateTag: String?,
     showToolsDock: Boolean,
     showChat: Boolean,
+    communityEnabled: Boolean = true,
+    inlineToolsDock: (@Composable () -> Unit)? = null,
     playlistListState: LazyListState,
     onToggleToolsDock: () -> Unit,
     onInstallReadyUpdate: () -> Unit,
@@ -208,9 +210,14 @@ fun BlueprintV1PlayerDeck(
                     maxLines = 1
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    BpSystemPill("💬", if (showChat) primary else screenBg, borderCol, Color.White, onToggleChat)
+                    if (communityEnabled) {
+                        BpSystemPill("💬", if (showChat) primary else screenBg, borderCol, Color.White, onToggleChat)
+                    }
                     BpSystemPill("✕", screenBg, borderCol, Color.White, onCloseApp)
                 }
+            }
+            if (showToolsDock && inlineToolsDock != null) {
+                inlineToolsDock()
             }
 
             // Declarative Sections rendered dynamically from blueprint.sections
@@ -1035,14 +1042,26 @@ private fun BpEqBankSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(title, color = textPrimary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp)
-            Text(
-                text = if (eqEnabled) "EQ: ON" else "EQ: OFF",
-                color = if (eqEnabled) primary else textSecondary,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                fontSize = 8.5.sp,
-                modifier = Modifier.clickable { onToggleEqEnabled() }
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "FLAT",
+                    color = textSecondary,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 8.sp,
+                    modifier = Modifier.clickable {
+                        indices.forEach { bIdx -> onEqBandChange(bIdx, 0f) }
+                    }
+                )
+                Text(
+                    text = if (eqEnabled) "EQ: ON" else "EQ: OFF",
+                    color = if (eqEnabled) primary else textSecondary,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 8.5.sp,
+                    modifier = Modifier.clickable { onToggleEqEnabled() }
+                )
+            }
         }
         Row(
             modifier = Modifier.fillMaxWidth().height(92.dp),
@@ -1071,7 +1090,9 @@ private fun BpEqBankSection(
                             val ty = pad + (1f - norm) * h
                             val tw = (size.width * 0.14f).coerceIn(5f, 11f)
 
-                            // Recessed empty vertical slot
+                            // Recessed empty vertical slot + 0dB center reference tick
+                            val midY = pad + h * 0.5f
+                            drawLine(borderCol.copy(alpha = 0.45f), Offset(cx - tw * 1.45f, midY), Offset(cx + tw * 1.45f, midY), strokeWidth = 1.6f)
                             drawLine(if (isLight) borderCol.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.65f), Offset(cx, pad), Offset(cx, pad + h), strokeWidth = tw + 3f, cap = StrokeCap.Round)
                             drawLine(borderCol.copy(alpha = 0.38f), Offset(cx, pad), Offset(cx, pad + h), strokeWidth = tw, cap = StrokeCap.Round)
                             // Active level fill

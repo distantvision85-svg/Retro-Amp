@@ -69,7 +69,7 @@ jobs:
               assert slug not in seen_slugs, f"Duplicate pack slug: {slug}"
               seen_slugs.add(slug)
               arch = p.get("archetype", "")
-              assert arch in {"SKIN_1TO1", "BLUEPRINT_V1", "BLUEPRINT_V2"}, f"Unsupported archetype for {slug}: {arch}"
+              assert arch in {"BLUEPRINT_V1", "BLUEPRINT_V2"}, f"Unsupported/legacy overlay archetype for {slug}: {arch}"
 
               # Validate assets & WebP integrity
               for key, url in p.get("assets", {}).items():
