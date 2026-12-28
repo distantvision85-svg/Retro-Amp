@@ -61,7 +61,7 @@ object AlbumArtLoader {
         uriString: String?,
         maxSizePx: Int = DEFAULT_MAX_SIZE_PX
     ): Bitmap? {
-        if (!isLocalArtCandidate(uriString)) return null
+        if (uriString == null || !isLocalArtCandidate(uriString)) return null
         val key = "$uriString@$maxSizePx"
         cache.get(key)?.let { return it }
 
