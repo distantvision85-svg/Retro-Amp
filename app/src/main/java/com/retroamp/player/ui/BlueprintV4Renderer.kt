@@ -316,6 +316,12 @@ fun BlueprintV4PlayerDeck(
     val screenBg = pal.screenBg.toComposeColor()
     val textPrimary = pal.textPrimary.toComposeColor()
     val textSecondary = pal.textSecondary.toComposeColor()
+    // Dark-well luminous contrast colors when a light porcelain shell frames a dark recessed display
+    val screenTextPrimary = if (isLight) Color(0xFFE8FFF1) else textPrimary
+    val screenTextSecondary = if (isLight) Color(0xFFA7E8C2) else textSecondary
+    val screenPrimary = if (isLight) Color(0xFF5EE896) else primary
+    val screenSecondary = if (isLight) Color(0xFFFF6B8B) else secondary
+    val screenBottom = if (isLight) screenBg.copy(alpha = 0.94f) else shellBottom
 
     var activeDrawer by remember(pack.spec.slug) { mutableStateOf(blueprintV4.defaultDrawer) }
     val safeDuration = durationMs.coerceAtLeast(1L)
@@ -482,9 +488,9 @@ fun BlueprintV4PlayerDeck(
                     lighting = blueprintV4.lighting,
                     isLight = isLight,
                     surfaceTop = screenBg,
-                    surfaceBottom = shellBottom,
-                    accent = primary,
-                    secondary = secondary,
+                    surfaceBottom = screenBottom,
+                    accent = screenPrimary,
+                    secondary = screenSecondary,
                     border = borderCol,
                     energy = bassEnergy,
                     animPhase = animPhase,
@@ -519,14 +525,14 @@ fun BlueprintV4PlayerDeck(
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Text(
                                                 text = tk.replace("_", " "),
-                                                color = textSecondary,
+                                                color = screenTextSecondary,
                                                 fontFamily = FontFamily.Monospace,
                                                 fontSize = 7.sp,
                                                 maxLines = 1
                                             )
                                             Text(
                                                 text = telemetryValues[tk] ?: "--",
-                                                color = primary,
+                                                color = screenPrimary,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 fontSize = 11.sp,
                                                 maxLines = 1
@@ -542,8 +548,8 @@ fun BlueprintV4PlayerDeck(
                                 animPhase = animPhase,
                                 bassEnergy = bassEnergy,
                                 avgEnergy = avgEnergy,
-                                primary = primary,
-                                secondary = secondary,
+                                primary = screenPrimary,
+                                secondary = screenSecondary,
                                 borderCol = borderCol,
                                 cutoutBitmap = cutoutAssets[node.cutoutAssetKey],
                                 beatReactive = node.beatReactive,
@@ -561,9 +567,9 @@ fun BlueprintV4PlayerDeck(
                     lighting = blueprintV4.lighting,
                     isLight = isLight,
                     surfaceTop = screenBg,
-                    surfaceBottom = shellBottom,
-                    accent = primary,
-                    secondary = secondary,
+                    surfaceBottom = screenBottom,
+                    accent = screenPrimary,
+                    secondary = screenSecondary,
                     border = borderCol,
                     energy = bassEnergy,
                     animPhase = animPhase,
@@ -576,14 +582,14 @@ fun BlueprintV4PlayerDeck(
                         animPhase = animPhase,
                         bassEnergy = bassEnergy,
                         avgEnergy = avgEnergy,
-                        primary = primary,
-                        secondary = secondary,
+                        primary = screenPrimary,
+                        secondary = screenSecondary,
                         borderCol = borderCol,
                         cutoutBitmap = cutoutAssets[node.cutoutAssetKey],
                         beatReactive = node.beatReactive,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(8.dp)
+                            .padding(6.dp)
                             .clickable { onOpenFullscreenVis() }
                     )
                 }
@@ -592,10 +598,10 @@ fun BlueprintV4PlayerDeck(
                 V4RotaryKnobLeaf(
                     title = node.title.ifBlank { "GAIN" },
                     value = volume,
-                    primary = primary,
-                    secondary = secondary,
+                    primary = screenPrimary,
+                    secondary = screenSecondary,
                     borderCol = borderCol,
-                    textSecondary = textSecondary,
+                    textSecondary = screenTextSecondary,
                     onValueChange = onVolumeChange,
                     modifier = modifier
                 )
@@ -605,10 +611,11 @@ fun BlueprintV4PlayerDeck(
                     vuLeft = vuLeft,
                     vuRight = vuRight,
                     screenBg = screenBg,
-                    primary = primary,
-                    secondary = secondary,
+                    primary = screenPrimary,
+                    secondary = screenSecondary,
                     borderCol = borderCol,
-                    textSecondary = textSecondary,
+                    textSecondary = screenTextSecondary,
+                    stacked = node.variant == "STACKED",
                     modifier = modifier
                 )
             }
@@ -644,15 +651,15 @@ fun BlueprintV4PlayerDeck(
                                 modifier = Modifier.clickable { activeDrawer = "" }
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                V4ActionChip(if (showToolsDock) "DOCK" else "SYS", showToolsDock, primary) { onToggleToolsDock() }
+                                V4ActionChip(if (showToolsDock) "DOCK" else "SYS", showToolsDock, primary, isLight, shellTop) { onToggleToolsDock() }
                                 if (!readyUpdateTag.isNullOrBlank()) {
-                                    V4ActionChip("UPD", true, secondary) { onInstallReadyUpdate() }
+                                    V4ActionChip("UPD", true, secondary, isLight, shellTop) { onInstallReadyUpdate() }
                                 }
                                 if (communityEnabled) {
-                                    V4ActionChip("COM", showChat, primary) { onToggleChat() }
+                                    V4ActionChip("COM", showChat, primary, isLight, shellTop) { onToggleChat() }
                                 }
-                                V4ActionChip("CFG", false, secondary) { onOpenPrefs() }
-                                V4ActionChip("✕", false, Color(0xFFFF6B6B)) { onCloseApp() }
+                                V4ActionChip("CFG", false, secondary, isLight, shellTop) { onOpenPrefs() }
+                                V4ActionChip("✕", false, Color(0xFFFF6B6B), isLight, shellTop) { onCloseApp() }
                             }
                         }
                         if (node.subtitle.isNotBlank() || node.telemetryKeys.isNotEmpty()) {
@@ -688,14 +695,29 @@ fun BlueprintV4PlayerDeck(
                 }
             }
             "TELEMETRY_CLUSTER" -> {
-                Row(
-                    modifier = modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    node.telemetryKeys.forEach { tk ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(tk.replace("_", " "), color = textSecondary, fontFamily = FontFamily.Monospace, fontSize = 7.5.sp)
-                            Text(telemetryValues[tk] ?: "--", color = primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                if (node.variant == "STACKED") {
+                    Column(
+                        modifier = modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        node.telemetryKeys.forEach { tk ->
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(tk.replace("_", " "), color = screenTextSecondary, fontFamily = FontFamily.Monospace, fontSize = 6.8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(telemetryValues[tk] ?: "--", color = screenPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        node.telemetryKeys.forEach { tk ->
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(tk.replace("_", " "), color = screenTextSecondary, fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, maxLines = 1)
+                                Text(telemetryValues[tk] ?: "--", color = screenPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
+                            }
                         }
                     }
                 }
@@ -705,9 +727,9 @@ fun BlueprintV4PlayerDeck(
                     lighting = blueprintV4.lighting,
                     isLight = isLight,
                     surfaceTop = screenBg,
-                    surfaceBottom = shellMid,
-                    accent = primary,
-                    secondary = secondary,
+                    surfaceBottom = screenBottom,
+                    accent = screenPrimary,
+                    secondary = screenSecondary,
                     border = borderCol,
                     energy = bassEnergy,
                     animPhase = animPhase,
@@ -720,7 +742,7 @@ fun BlueprintV4PlayerDeck(
                     ) {
                         Text(
                             text = activeTrack?.title?.uppercase() ?: pack.spec.name.uppercase(),
-                            color = primary,
+                            color = screenPrimary,
                             fontWeight = FontWeight.Black,
                             fontSize = 14.sp,
                             maxLines = 1,
@@ -731,7 +753,7 @@ fun BlueprintV4PlayerDeck(
                             text = activeLyric?.uppercase()
                                 ?: activeTrack?.artist?.takeIf { it.isNotBlank() }?.uppercase()
                                 ?: "READY // LOAD TRACKS",
-                            color = secondary,
+                            color = screenSecondary,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.5.sp,
@@ -753,22 +775,22 @@ fun BlueprintV4PlayerDeck(
                                 val thumbX = (size.width * progress.coerceIn(0f, 1f)).coerceIn(4f, size.width - 4f)
                                 drawRoundRect(Color(0xFF07101A), Offset(0f, topY), Size(size.width, barH), CornerRadius(4f, 4f))
                                 drawRoundRect(
-                                    brush = Brush.horizontalGradient(listOf(primary, secondary)),
+                                    brush = Brush.horizontalGradient(listOf(screenPrimary, screenSecondary)),
                                     topLeft = Offset(0f, topY),
                                     size = Size(thumbX, barH),
                                     cornerRadius = CornerRadius(4f, 4f)
                                 )
-                                drawRoundRect(secondary, Offset(thumbX - 2.dp.toPx(), topY - 3.dp.toPx()), Size(4.dp.toPx(), barH + 6.dp.toPx()), CornerRadius(2f, 2f))
+                                drawRoundRect(screenSecondary, Offset(thumbX - 2.dp.toPx(), topY - 3.dp.toPx()), Size(4.dp.toPx(), barH + 6.dp.toPx()), CornerRadius(2f, 2f))
                             }
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(formatV4Time(positionMs), color = textSecondary, fontFamily = FontFamily.Monospace, fontSize = 8.5.sp)
+                            Text(formatV4Time(positionMs), color = screenTextSecondary, fontFamily = FontFamily.Monospace, fontSize = 8.5.sp)
                             Text(
                                 text = "PLAYBACK SPEED: ${telemetryValues["WARP_SPEED"] ?: "WARP 1.0"}",
-                                color = textSecondary,
+                                color = screenTextSecondary,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 8.5.sp,
@@ -776,7 +798,7 @@ fun BlueprintV4PlayerDeck(
                             )
                             Text(
                                 text = if (activeTrack?.isStream == true) "LIVE" else formatV4Time(safeDuration),
-                                color = textSecondary,
+                                color = screenTextSecondary,
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 8.5.sp
                             )
@@ -839,10 +861,10 @@ fun BlueprintV4PlayerDeck(
                     lighting = blueprintV4.lighting,
                     isLight = isLight,
                     surfaceTop = screenBg,
-                    surfaceBottom = shellBottom,
-                    accent = primary,
-                    secondary = secondary,
-                    border = primary,
+                    surfaceBottom = screenBottom,
+                    accent = screenPrimary,
+                    secondary = screenSecondary,
+                    border = screenPrimary,
                     energy = bassEnergy,
                     animPhase = animPhase,
                     modifier = modifier
@@ -858,23 +880,23 @@ fun BlueprintV4PlayerDeck(
                         ) {
                             Text(
                                 text = node.title.ifBlank { "AUDIO COIL // EQ MATRIX" },
-                                color = primary,
+                                color = screenPrimary,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 9.5.sp
                             )
-                            V4ActionChip("CLOSE ✕", true, primary) { activeDrawer = "" }
+                            V4ActionChip("CLOSE ✕", true, screenPrimary) { activeDrawer = "" }
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("OUTPUT: ${(volume * 100).toInt()}%", color = textSecondary, fontFamily = FontFamily.Monospace, fontSize = 8.5.sp)
+                            Text("OUTPUT: ${(volume * 100).toInt()}%", color = screenTextSecondary, fontFamily = FontFamily.Monospace, fontSize = 8.5.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                V4ActionChip(if (volume <= 0.01f) "UNMUTE" else "MUTE", volume <= 0.01f, secondary) { onToggleMute() }
-                                V4ActionChip(if (eqEnabled) "EQ: ON" else "EQ: OFF", eqEnabled, primary) { onToggleEqEnabled() }
-                                V4ActionChip(eqPresetName.take(6).uppercase(), false, secondary) { onCycleEqPreset() }
+                                V4ActionChip(if (volume <= 0.01f) "UNMUTE" else "MUTE", volume <= 0.01f, screenSecondary) { onToggleMute() }
+                                V4ActionChip(if (eqEnabled) "EQ: ON" else "EQ: OFF", eqEnabled, screenPrimary) { onToggleEqEnabled() }
+                                V4ActionChip(eqPresetName.take(6).uppercase(), false, screenSecondary) { onCycleEqPreset() }
                             }
                         }
                         DeckHorizontalSliderBox(
@@ -898,7 +920,7 @@ fun BlueprintV4PlayerDeck(
                                     modifier = Modifier.weight(1f).fillMaxHeight(),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text("%+.0f".format(lvl * 12f), color = primary, fontFamily = FontFamily.Monospace, fontSize = 8.sp)
+                                    Text("%+.0f".format(lvl * 12f), color = screenPrimary, fontFamily = FontFamily.Monospace, fontSize = 8.sp)
                                     DeckVerticalEqFaderBox(
                                         bandIndex = i,
                                         eqEnabled = eqEnabled,
@@ -917,7 +939,7 @@ fun BlueprintV4PlayerDeck(
                                             drawRoundRect(secondary, Offset(cx - 9.dp.toPx(), thumbY - 4.dp.toPx()), Size(18.dp.toPx(), 8.dp.toPx()), CornerRadius(3f, 3f))
                                         }
                                     }
-                                    Text(eqBandLabels.getOrElse(i) { "${i + 1}" }, color = textSecondary, fontFamily = FontFamily.Monospace, fontSize = 8.sp)
+                                    Text(eqBandLabels.getOrElse(i) { "${i + 1}" }, color = screenTextSecondary, fontFamily = FontFamily.Monospace, fontSize = 8.sp)
                                 }
                             }
                         }
@@ -929,9 +951,9 @@ fun BlueprintV4PlayerDeck(
                     lighting = blueprintV4.lighting,
                     isLight = isLight,
                     surfaceTop = screenBg,
-                    surfaceBottom = shellBottom,
-                    accent = secondary,
-                    secondary = primary,
+                    surfaceBottom = screenBottom,
+                    accent = screenSecondary,
+                    secondary = screenPrimary,
                     border = borderCol,
                     energy = bassEnergy,
                     animPhase = animPhase,
@@ -946,14 +968,14 @@ fun BlueprintV4PlayerDeck(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("${node.title.ifBlank { "QUEUE" }} (${indexedTracks.size})", color = primary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp)
-                            V4ActionChip("CLOSE ✕", true, primary) { activeDrawer = "" }
+                            Text("${node.title.ifBlank { "QUEUE" }} (${indexedTracks.size})", color = screenPrimary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp)
+                            V4ActionChip("CLOSE ✕", true, screenPrimary) { activeDrawer = "" }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            V4ActionChip("+FILES", false, primary) { onAddFiles() }
-                            V4ActionChip("SCAN", false, primary) { onOpenDeviceScanner() }
-                            V4ActionChip("URL", false, secondary) { onOpenUrlDialog() }
-                            V4ActionChip("LISTS", false, secondary) { onOpenPlaylistDialog() }
+                            V4ActionChip("+FILES", false, screenPrimary) { onAddFiles() }
+                            V4ActionChip("SCAN", false, screenPrimary) { onOpenDeviceScanner() }
+                            V4ActionChip("URL", false, screenSecondary) { onOpenUrlDialog() }
+                            V4ActionChip("LISTS", false, screenSecondary) { onOpenPlaylistDialog() }
                         }
                         LazyColumn(
                             state = playlistListState,
@@ -966,8 +988,8 @@ fun BlueprintV4PlayerDeck(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(if (isCur) primary.copy(alpha = 0.22f) else shellMid.copy(alpha = 0.65f))
-                                        .border(1.dp, if (isCur) primary else borderCol.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                                        .background(if (isCur) screenPrimary.copy(alpha = 0.22f) else screenBg.copy(alpha = 0.78f))
+                                        .border(1.dp, if (isCur) screenPrimary else borderCol.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
                                         .clickable {
                                             onSelectTrack(idx)
                                             onPlayTrack(idx)
@@ -976,16 +998,16 @@ fun BlueprintV4PlayerDeck(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Text("%02d".format(idx + 1), color = secondary, fontFamily = FontFamily.Monospace, fontSize = 9.sp)
+                                    Text("%02d".format(idx + 1), color = screenSecondary, fontFamily = FontFamily.Monospace, fontSize = 9.sp)
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(track.title, color = textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(track.title, color = screenTextPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         if (track.artist.isNotBlank()) {
-                                            Text(track.artist, color = textSecondary, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(track.artist, color = screenTextSecondary, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
                                     Text(
                                         text = if (track.isFavorite) "★" else "☆",
-                                        color = if (track.isFavorite) secondary else textSecondary,
+                                        color = if (track.isFavorite) screenSecondary else screenTextSecondary,
                                         fontSize = 12.sp,
                                         modifier = Modifier.clickable { onToggleFavorite(track) }
                                     )
@@ -1358,6 +1380,67 @@ private fun V4RotaryKnobLeaf(
 }
 
 @Composable
+private fun V4AnalogVuMeterCard(
+    label: String,
+    level: Float,
+    screenBg: Color,
+    primary: Color,
+    secondary: Color,
+    borderCol: Color,
+    textSecondary: Color,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(screenBg)
+            .border(1.dp, borderCol.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
+            .padding(4.dp)
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val cx = size.width * 0.5f
+            val pivotY = size.height * 0.94f
+            val r = minOf(size.width * 0.44f, size.height * 0.78f)
+            drawArc(
+                color = primary.copy(alpha = 0.6f),
+                startAngle = 205f,
+                sweepAngle = 95f,
+                useCenter = false,
+                topLeft = Offset(cx - r, pivotY - r),
+                size = Size(r * 2f, r * 2f),
+                style = Stroke(2.dp.toPx())
+            )
+            drawArc(
+                color = Color(0xFFFF4D4D),
+                startAngle = 300f,
+                sweepAngle = 35f,
+                useCenter = false,
+                topLeft = Offset(cx - r, pivotY - r),
+                size = Size(r * 2f, r * 2f),
+                style = Stroke(2.4.dp.toPx())
+            )
+            val needleDeg = 205.0 + 130.0 * level.coerceIn(0f, 1f)
+            val rad = needleDeg * (PI / 180.0)
+            drawLine(
+                color = secondary,
+                start = Offset(cx, pivotY),
+                end = Offset(cx + (cos(rad) * r * 0.92f).toFloat(), pivotY + (sin(rad) * r * 0.92f).toFloat()),
+                strokeWidth = 2.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+            drawCircle(secondary, 3.dp.toPx(), Offset(cx, pivotY))
+        }
+        Text(
+            text = label,
+            color = textSecondary,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 7.sp,
+            modifier = Modifier.align(Alignment.TopStart).padding(2.dp)
+        )
+    }
+}
+
+@Composable
 private fun V4AnalogVuLeaf(
     vuLeft: Float,
     vuRight: Float,
@@ -1366,63 +1449,24 @@ private fun V4AnalogVuLeaf(
     secondary: Color,
     borderCol: Color,
     textSecondary: Color,
+    stacked: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth().height(56.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        listOf("VU L" to vuLeft, "VU R" to vuRight).forEach { (lbl, lvl) ->
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(screenBg)
-                    .border(1.dp, borderCol.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
-                    .padding(4.dp)
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val cx = size.width * 0.5f
-                    val pivotY = size.height * 0.94f
-                    val r = minOf(size.width * 0.44f, size.height * 0.78f)
-                    drawArc(
-                        color = primary.copy(alpha = 0.6f),
-                        startAngle = 205f,
-                        sweepAngle = 95f,
-                        useCenter = false,
-                        topLeft = Offset(cx - r, pivotY - r),
-                        size = Size(r * 2f, r * 2f),
-                        style = Stroke(2.dp.toPx())
-                    )
-                    drawArc(
-                        color = Color(0xFFFF4D4D),
-                        startAngle = 300f,
-                        sweepAngle = 35f,
-                        useCenter = false,
-                        topLeft = Offset(cx - r, pivotY - r),
-                        size = Size(r * 2f, r * 2f),
-                        style = Stroke(2.4.dp.toPx())
-                    )
-                    val needleDeg = 205.0 + 130.0 * lvl.coerceIn(0f, 1f)
-                    val rad = needleDeg * (PI / 180.0)
-                    drawLine(
-                        color = secondary,
-                        start = Offset(cx, pivotY),
-                        end = Offset(cx + (cos(rad) * r * 0.92f).toFloat(), pivotY + (sin(rad) * r * 0.92f).toFloat()),
-                        strokeWidth = 2.dp.toPx(),
-                        cap = StrokeCap.Round
-                    )
-                    drawCircle(secondary, 3.dp.toPx(), Offset(cx, pivotY))
-                }
-                Text(
-                    text = lbl,
-                    color = textSecondary,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 7.sp,
-                    modifier = Modifier.align(Alignment.TopStart).padding(2.dp)
-                )
-            }
+    if (stacked) {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            V4AnalogVuMeterCard("VU L", vuLeft, screenBg, primary, secondary, borderCol, textSecondary, Modifier.fillMaxWidth().weight(1f))
+            V4AnalogVuMeterCard("VU R", vuRight, screenBg, primary, secondary, borderCol, textSecondary, Modifier.fillMaxWidth().weight(1f))
+        }
+    } else {
+        Row(
+            modifier = modifier.fillMaxWidth().height(56.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            V4AnalogVuMeterCard("VU L", vuLeft, screenBg, primary, secondary, borderCol, textSecondary, Modifier.weight(1f).fillMaxHeight())
+            V4AnalogVuMeterCard("VU R", vuRight, screenBg, primary, secondary, borderCol, textSecondary, Modifier.weight(1f).fillMaxHeight())
         }
     }
 }
@@ -1551,6 +1595,23 @@ private fun V4MaterialSurface(
                     drawRoundRect(border.copy(alpha = 0.6f), Offset(3.dp.toPx(), h * 0.5f - slotH * 0.5f), Size(slotW, slotH), CornerRadius(1.5f, 1.5f))
                     drawRoundRect(border.copy(alpha = 0.6f), Offset(w - 6.dp.toPx(), h * 0.5f - slotH * 0.5f), Size(slotW, slotH), CornerRadius(1.5f, 1.5f))
                 }
+                "ROUNDED_PORCELAIN" -> {
+                    val inset = 3.dp.toPx()
+                    drawLine(
+                        color = Color.White.copy(alpha = if (isLight) 0.68f else 0.24f),
+                        start = Offset(inset + 14.dp.toPx(), inset),
+                        end = Offset(w - inset - 14.dp.toPx(), inset),
+                        strokeWidth = 2.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                    drawLine(
+                        color = secondary.copy(alpha = 0.42f),
+                        start = Offset(inset + 22.dp.toPx(), h - inset),
+                        end = Offset(w - inset - 22.dp.toPx(), h - inset),
+                        strokeWidth = 1.6.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                }
             }
         }
         content()
@@ -1562,20 +1623,32 @@ private fun V4ActionChip(
     label: String,
     active: Boolean,
     accent: Color,
+    isLight: Boolean = false,
+    lightSurface: Color = Color(0xFFEEFBE8),
     onClick: () -> Unit
 ) {
+    val bg = when {
+        active && isLight -> accent
+        active -> accent.copy(alpha = 0.28f)
+        isLight -> lightSurface
+        else -> Color(0xFF0A1420)
+    }
+    val fg = when {
+        active -> Color.White
+        else -> accent
+    }
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(4.dp))
-            .background(if (active) accent.copy(alpha = 0.28f) else Color(0xFF0A1420))
-            .border(0.9.dp, if (active) accent else accent.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
+            .background(bg)
+            .border(0.9.dp, if (active) accent else accent.copy(alpha = 0.65f), RoundedCornerShape(4.dp))
             .clickable { onClick() }
             .padding(horizontal = 5.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            color = if (active) Color.White else accent,
+            color = fg,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 7.2.sp,

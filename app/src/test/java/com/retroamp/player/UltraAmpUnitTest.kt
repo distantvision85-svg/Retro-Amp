@@ -598,4 +598,98 @@ class UltraAmpUnitTest {
         assertTrue(crowdedErrors.any { it.contains("Duplicate control id") })
         assertTrue(crowdedErrors.any { it.contains("Orphan unreferenced drawer 'ORPHAN'") })
     }
+    @Test
+    fun rebuiltFirstTwoDecksPassBlueprintV41Contract() {
+        val deck1Keroppi = com.retroamp.player.data.BlueprintV4Spec(
+            chassisStyle = "DECLARATIVE_V4",
+            lighting = com.retroamp.player.data.BlueprintV4LightingRig(
+                material = "PORCELAIN_GLOSS",
+                bezelProfile = "ROUNDED_PORCELAIN",
+                keyLightDeg = 315f,
+                specularStrength = 0.86f,
+                recessDepth = 0.78f,
+                ambientBloom = 0.82f
+            ),
+            root = com.retroamp.player.data.BlueprintV4LayoutNode(
+                type = "COLUMN",
+                id = "keroppi_pond_root",
+                children = listOf(
+                    com.retroamp.player.data.BlueprintV4LayoutNode(type = "BULKHEAD_HEADER", id = "keroppi_hdr", title = "KEROPPI • AMP", telemetryKeys = listOf("BITRATE")),
+                    com.retroamp.player.data.BlueprintV4LayoutNode(
+                        type = "SPLIT_STAGE",
+                        id = "keroppi_split_stage",
+                        variant = "RADIAL_RING",
+                        weight = 1f,
+                        children = listOf(
+                            com.retroamp.player.data.BlueprintV4LayoutNode(type = "ROTARY_KNOB", id = "keroppi_vol_knob", title = "POND VOL", weight = 0.85f),
+                            com.retroamp.player.data.BlueprintV4LayoutNode(type = "VISUALIZER_WELL", id = "keroppi_center_vis", variant = "RADIAL_RING", beatReactive = true, weight = 1.45f),
+                            com.retroamp.player.data.BlueprintV4LayoutNode(type = "ANALOG_VU", id = "keroppi_analog_vu", variant = "STACKED", weight = 0.85f)
+                        )
+                    ),
+                    com.retroamp.player.data.BlueprintV4LayoutNode(
+                        type = "TRANSPORT_DECK",
+                        id = "keroppi_primary_transport",
+                        controls = listOf(
+                            com.retroamp.player.data.BlueprintV4ControlBinding("kp_prev", "PREV", "01-PREV", "PREV"),
+                            com.retroamp.player.data.BlueprintV4ControlBinding("kp_play", "PLAY / PAUSE", "02-PLAY", "PLAY_PAUSE", "HERO"),
+                            com.retroamp.player.data.BlueprintV4ControlBinding("kp_next", "NEXT", "03-NEXT", "NEXT"),
+                            com.retroamp.player.data.BlueprintV4ControlBinding("kp_eq", "POND EQ", "5-BAND", "TOGGLE_DRAWER:POND_EQ"),
+                            com.retroamp.player.data.BlueprintV4ControlBinding("kp_q", "QUEUE", "TRACKS", "TOGGLE_DRAWER:POND_QUEUE")
+                        )
+                    )
+                )
+            ),
+            drawers = linkedMapOf(
+                "POND_EQ" to com.retroamp.player.data.BlueprintV4LayoutNode(type = "AUDIO_COIL_MATRIX", id = "keroppi_eq_drawer", title = "POND 5-BAND EQUALIZER"),
+                "POND_QUEUE" to com.retroamp.player.data.BlueprintV4LayoutNode(type = "QUEUE_DRAWER", id = "keroppi_queue_drawer", title = "POND QUEUE")
+            )
+        )
+        val deck2Warp = com.retroamp.player.data.BlueprintV4Spec(
+            chassisStyle = "DECLARATIVE_V4",
+            lighting = com.retroamp.player.data.BlueprintV4LightingRig(
+                material = "OBSIDIAN_STEEL",
+                bezelProfile = "LCARS_ELBOW",
+                keyLightDeg = 315f,
+                specularStrength = 0.85f,
+                recessDepth = 0.88f,
+                ambientBloom = 0.90f
+            ),
+            root = com.retroamp.player.data.BlueprintV4LayoutNode(
+                type = "COLUMN",
+                id = "uss_resonance_root",
+                children = listOf(
+                    com.retroamp.player.data.BlueprintV4LayoutNode(type = "BULKHEAD_HEADER", id = "uss_resonance_hdr", title = "CYBER-AMP", telemetryKeys = listOf("BITRATE")),
+                    com.retroamp.player.data.BlueprintV4LayoutNode(
+                        type = "SPLIT_STAGE",
+                        id = "warp_3wing_stage",
+                        variant = "WARP_PLASMA",
+                        weight = 1f,
+                        children = listOf(
+                            com.retroamp.player.data.BlueprintV4LayoutNode(type = "VISUALIZER_WELL", id = "warp_left_leds", variant = "MIRROR_LED_10", weight = 0.92f),
+                            com.retroamp.player.data.BlueprintV4LayoutNode(type = "VISUALIZER_WELL", id = "warp_center_core", variant = "WARP_PLASMA", beatReactive = true, weight = 1.35f),
+                            com.retroamp.player.data.BlueprintV4LayoutNode(type = "VISUALIZER_WELL", id = "warp_right_leds", variant = "MIRROR_LED_10", weight = 0.92f)
+                        )
+                    ),
+                    com.retroamp.player.data.BlueprintV4LayoutNode(
+                        type = "TRANSPORT_DECK",
+                        id = "warp_primary_transport",
+                        controls = listOf(
+                            com.retroamp.player.data.BlueprintV4ControlBinding("prev", "PREV", "01-PREV", "PREV"),
+                            com.retroamp.player.data.BlueprintV4ControlBinding("play", "PLAY / PAUSE", "02-PLAY", "PLAY_PAUSE", "HERO"),
+                            com.retroamp.player.data.BlueprintV4ControlBinding("next", "NEXT", "03-NEXT", "NEXT"),
+                            com.retroamp.player.data.BlueprintV4ControlBinding("audio_coil", "AUDIO COIL", "MATRIX", "TOGGLE_DRAWER:AUDIO_COIL"),
+                            com.retroamp.player.data.BlueprintV4ControlBinding("queue", "QUEUE", "SUB-SPACE", "TOGGLE_DRAWER:QUEUE")
+                        )
+                    )
+                )
+            )
+        )
+        val kDecoded = com.retroamp.player.data.BlueprintV4Spec.fromJson(deck1Keroppi.toJson())!!
+        val wDecoded = com.retroamp.player.data.BlueprintV4Spec.fromJson(deck2Warp.toJson())!!
+        assertEquals("DECLARATIVE_V4", kDecoded.chassisStyle)
+        assertEquals("DECLARATIVE_V4", wDecoded.chassisStyle)
+        assertTrue(com.retroamp.player.data.BlueprintV4Contract.validate(kDecoded).isEmpty())
+        assertTrue(com.retroamp.player.data.BlueprintV4Contract.validate(wDecoded).isEmpty())
+    }
 }
+

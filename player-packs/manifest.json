@@ -1,15 +1,15 @@
 {
   "version": 2,
   "schemaVersion": 4,
-  "updatedAt": "2026-12-29T13:35:00Z",
+  "updatedAt": "2026-12-29T13:52:00Z",
   "packs": [
     {
       "slug": "keroppi-pond-studio",
       "name": "Hello Kitty Keroppi Pond",
       "shortLabel": "KEROPPI",
       "category": "NATIVE DECK",
-      "version": 10,
-      "minAppVersion": "2.29.0",
+      "version": 11,
+      "minAppVersion": "2.33.0",
       "featured": true,
       "assetSizeKb": 0,
       "tags": [
@@ -21,8 +21,8 @@
         "native"
       ],
       "author": "Ultra-Amp Studio",
-      "description": "Deck #1 high-craft Hello Kitty Keroppi Pond deck with sunlit lily-pad porcelain shell, deep twilight pond visualizer, beat-reactive vector Keroppi mascot, cherry bow-tie scrub bar, glossy pill transport, 5-band EQ, Pond Queue drawer, and WCAG-verified full-app menu theming.",
-      "archetype": "BLUEPRINT_V2",
+      "description": "Deck #1 rebuilt on BLUEPRINT_V4.1: sunlit lily-pad porcelain 3-pass shader chassis, rounded porcelain bezels, 3-wing Split Stage with Pond Volume rotary knob, beat-reactive radial pond visualizer, stacked twin analog VU meters, recessed twilight Now Playing glass, glossy pill transport, Pond 5-Band EQ drawer, and Pond Queue drawer.",
+      "archetype": "BLUEPRINT_V4",
       "palette": {
         "shellTop": "#EEFBE8",
         "shellMid": "#D9F5CE",
@@ -90,6 +90,195 @@
             "weight": 0.9
           }
         ]
+      },
+      "blueprintV4": {
+        "schemaVersion": 4,
+        "chassisStyle": "DECLARATIVE_V4",
+        "lighting": {
+          "material": "PORCELAIN_GLOSS",
+          "bezelProfile": "ROUNDED_PORCELAIN",
+          "keyLightDeg": 315.0,
+          "specularStrength": 0.86,
+          "recessDepth": 0.78,
+          "ambientBloom": 0.82,
+          "audioReactiveGlow": true
+        },
+        "root": {
+          "type": "COLUMN",
+          "id": "keroppi_pond_root",
+          "children": [
+            {
+              "type": "BULKHEAD_HEADER",
+              "id": "keroppi_hdr",
+              "title": "KEROPPI \u2022 AMP",
+              "subtitle": "DONUT POND // HI-FI DECK",
+              "telemetryKeys": [
+                "BITRATE"
+              ]
+            },
+            {
+              "type": "OVERLAY_HOST",
+              "id": "keroppi_stage_host",
+              "weight": 1.0,
+              "children": [
+                {
+                  "type": "SPLIT_STAGE",
+                  "id": "keroppi_split_stage",
+                  "variant": "RADIAL_RING",
+                  "children": [
+                    {
+                      "type": "COLUMN",
+                      "id": "keroppi_left_wing",
+                      "weight": 0.85,
+                      "children": [
+                        {
+                          "type": "TELEMETRY_CLUSTER",
+                          "id": "keroppi_left_tel",
+                          "variant": "STACKED",
+                          "telemetryKeys": [
+                            "RESONANCE"
+                          ]
+                        },
+                        {
+                          "type": "ROTARY_KNOB",
+                          "id": "keroppi_vol_knob",
+                          "title": "POND VOL",
+                          "weight": 1.0
+                        }
+                      ]
+                    },
+                    {
+                      "type": "VISUALIZER_WELL",
+                      "id": "keroppi_center_vis",
+                      "variant": "RADIAL_RING",
+                      "beatReactive": true,
+                      "weight": 1.45
+                    },
+                    {
+                      "type": "COLUMN",
+                      "id": "keroppi_right_wing",
+                      "weight": 0.85,
+                      "children": [
+                        {
+                          "type": "TELEMETRY_CLUSTER",
+                          "id": "keroppi_right_tel",
+                          "variant": "STACKED",
+                          "telemetryKeys": [
+                            "AUDIO_FLUX"
+                          ]
+                        },
+                        {
+                          "type": "ANALOG_VU",
+                          "id": "keroppi_analog_vu",
+                          "variant": "STACKED",
+                          "weight": 1.0
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "NOW_PLAYING_CONSOLE",
+              "id": "keroppi_now_playing",
+              "telemetryKeys": [
+                "WARP_SPEED"
+              ]
+            },
+            {
+              "type": "TRANSPORT_DECK",
+              "id": "keroppi_primary_transport",
+              "variant": "PRIMARY_PILLS",
+              "controls": [
+                {
+                  "id": "kp_prev",
+                  "label": "PREV",
+                  "subLabel": "01-PREV",
+                  "action": "PREV",
+                  "accentRole": "SECONDARY",
+                  "weight": 0.92
+                },
+                {
+                  "id": "kp_play",
+                  "label": "PLAY / PAUSE",
+                  "subLabel": "02-PLAY",
+                  "action": "PLAY_PAUSE",
+                  "accentRole": "HERO",
+                  "weight": 1.38
+                },
+                {
+                  "id": "kp_next",
+                  "label": "NEXT",
+                  "subLabel": "03-NEXT",
+                  "action": "NEXT",
+                  "accentRole": "SECONDARY",
+                  "weight": 0.92
+                }
+              ]
+            },
+            {
+              "type": "TRANSPORT_DECK",
+              "id": "keroppi_secondary_transport",
+              "variant": "SECONDARY_PILLS",
+              "controls": [
+                {
+                  "id": "kp_shuffle",
+                  "label": "SHUFFLE",
+                  "subLabel": "RND",
+                  "action": "SHUFFLE",
+                  "accentRole": "SECONDARY"
+                },
+                {
+                  "id": "kp_repeat",
+                  "label": "REPEAT",
+                  "subLabel": "LOOP",
+                  "action": "REPEAT",
+                  "accentRole": "SECONDARY"
+                },
+                {
+                  "id": "kp_eq_preset",
+                  "label": "EQ PRESET",
+                  "subLabel": "EQ",
+                  "action": "CYCLE_EQ_PRESET",
+                  "accentRole": "SECONDARY"
+                },
+                {
+                  "id": "kp_pond_eq",
+                  "label": "POND EQ",
+                  "subLabel": "5-BAND",
+                  "action": "TOGGLE_DRAWER:POND_EQ",
+                  "accentRole": "SECONDARY"
+                },
+                {
+                  "id": "kp_pond_queue",
+                  "label": "QUEUE",
+                  "subLabel": "TRACKS",
+                  "action": "TOGGLE_DRAWER:POND_QUEUE",
+                  "accentRole": "SECONDARY"
+                }
+              ]
+            },
+            {
+              "type": "ENGINEERING_BEZEL",
+              "id": "keroppi_footer_bezel",
+              "title": "DONUT POND INTERFACE // HI-FI HARMONICS",
+              "drawerId": "POND_QUEUE"
+            }
+          ]
+        },
+        "drawers": {
+          "POND_EQ": {
+            "type": "AUDIO_COIL_MATRIX",
+            "id": "keroppi_eq_drawer",
+            "title": "POND 5-BAND EQUALIZER"
+          },
+          "POND_QUEUE": {
+            "type": "QUEUE_DRAWER",
+            "id": "keroppi_queue_drawer",
+            "title": "POND QUEUE"
+          }
+        }
       }
     },
     {
@@ -97,8 +286,8 @@
       "name": "USS Resonance Warp Core",
       "shortLabel": "WARP CORE",
       "category": "NATIVE DECK",
-      "version": 2,
-      "minAppVersion": "2.31.0",
+      "version": 3,
+      "minAppVersion": "2.33.0",
       "featured": true,
       "assetSizeKb": 0,
       "tags": [
@@ -110,7 +299,7 @@
         "native"
       ],
       "author": "Ultra-Amp Studio",
-      "description": "Deck #2 high-craft Starfleet Main Engineering console with obsidian hull, gold-and-steel LCARS containment frame, animated 3D plasma Warp Core with live lightning & magnetic constriction rings, twin mirrored 10-band segmented LED frequency analyzers, interactive Warp speed scrub bar, glowing transport pills, Audio Coil gain/EQ matrix, and Sub-Space Queue drawer.",
+      "description": "Deck #2 rebuilt on BLUEPRINT_V4.1: obsidian steel 3-pass shader hull with sculpted LCARS elbow bezels, true 3-wing Split Stage featuring twin mirrored 10-band LED wings and beat-reactive central Warp Plasma core, live engineering telemetry, Warp speed scrub console, glowing transport pills, Audio Coil matrix, and Sub-Space Queue drawer.",
       "archetype": "BLUEPRINT_V4",
       "palette": {
         "shellTop": "#14263B",
@@ -179,12 +368,12 @@
       },
       "blueprintV4": {
         "schemaVersion": 4,
-        "chassisStyle": "WARP_CORE_ENGINEERING",
+        "chassisStyle": "DECLARATIVE_V4",
         "lighting": {
           "material": "OBSIDIAN_STEEL",
           "bezelProfile": "LCARS_ELBOW",
           "keyLightDeg": 315.0,
-          "specularStrength": 0.82,
+          "specularStrength": 0.85,
           "recessDepth": 0.88,
           "ambientBloom": 0.9,
           "audioReactiveGlow": true
@@ -195,6 +384,7 @@
           "children": [
             {
               "type": "BULKHEAD_HEADER",
+              "id": "uss_resonance_hdr",
               "title": "CYBER-AMP",
               "subtitle": "MAIN ENGINEERING // DECK 15 // USS RESONANCE",
               "telemetryKeys": [
@@ -208,24 +398,74 @@
               "children": [
                 {
                   "type": "SPLIT_STAGE",
+                  "id": "warp_3wing_stage",
                   "variant": "WARP_PLASMA",
-                  "telemetryKeys": [
-                    "CORE_STABILITY",
-                    "RESONANCE",
-                    "AUDIO_FLUX",
-                    "DB_GAIN"
+                  "children": [
+                    {
+                      "type": "COLUMN",
+                      "id": "warp_left_wing",
+                      "weight": 0.92,
+                      "children": [
+                        {
+                          "type": "TELEMETRY_CLUSTER",
+                          "id": "warp_left_tel",
+                          "variant": "STACKED",
+                          "telemetryKeys": [
+                            "CORE_STABILITY",
+                            "RESONANCE"
+                          ]
+                        },
+                        {
+                          "type": "VISUALIZER_WELL",
+                          "id": "warp_left_leds",
+                          "variant": "MIRROR_LED_10",
+                          "weight": 1.0
+                        }
+                      ]
+                    },
+                    {
+                      "type": "VISUALIZER_WELL",
+                      "id": "warp_center_core",
+                      "variant": "WARP_PLASMA",
+                      "beatReactive": true,
+                      "weight": 1.35
+                    },
+                    {
+                      "type": "COLUMN",
+                      "id": "warp_right_wing",
+                      "weight": 0.92,
+                      "children": [
+                        {
+                          "type": "TELEMETRY_CLUSTER",
+                          "id": "warp_right_tel",
+                          "variant": "STACKED",
+                          "telemetryKeys": [
+                            "AUDIO_FLUX",
+                            "DB_GAIN"
+                          ]
+                        },
+                        {
+                          "type": "VISUALIZER_WELL",
+                          "id": "warp_right_leds",
+                          "variant": "MIRROR_LED_10",
+                          "weight": 1.0
+                        }
+                      ]
+                    }
                   ]
                 }
               ]
             },
             {
               "type": "NOW_PLAYING_CONSOLE",
+              "id": "warp_now_playing",
               "telemetryKeys": [
                 "WARP_SPEED"
               ]
             },
             {
               "type": "TRANSPORT_DECK",
+              "id": "warp_primary_transport",
               "variant": "PRIMARY_PILLS",
               "controls": [
                 {
@@ -256,6 +496,7 @@
             },
             {
               "type": "TRANSPORT_DECK",
+              "id": "warp_secondary_transport",
               "variant": "SECONDARY_PILLS",
               "controls": [
                 {
@@ -297,6 +538,7 @@
             },
             {
               "type": "ENGINEERING_BEZEL",
+              "id": "warp_footer_bezel",
               "title": "ENGINEERING SOUND INTERFACE // SUB-SPACE HARMONICS",
               "drawerId": "QUEUE"
             }
