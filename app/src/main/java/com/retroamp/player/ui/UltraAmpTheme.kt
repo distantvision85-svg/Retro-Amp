@@ -517,6 +517,33 @@ object UltraAmpColors {
                     ledOff = Color(0xFF311F40)
                 )
             }
+            FullSkinMode.WARP_CORE_ENGINEERING -> {
+                isLiveSkin = false
+                activeDeckName = "USS Resonance Warp Core"
+                activeDeckCategory = "SCI-FI"
+                val chassisDark = Color(0xFF08101B)
+                val titleBg = Color(0xFF14263B)
+                val activeBg = Color(0xFF134B6E)
+                currentPalette = UltraAmpSkinPalette(
+                    bgOuter = Color(0xFF04070D),
+                    chassisDark = chassisDark,
+                    chassisMid = Color(0xFF112134),
+                    buttonFace = Color(0xFF182D45),
+                    bevelLight = Color(0xFF4AD2FF),
+                    bevelDark = Color(0xFF050A12),
+                    titleBarActive = titleBg,
+                    titleBarGold = ensureContrast(Color(0xFFFFBC52), titleBg, 7.0f),
+                    lcdBlack = Color(0xFF0B1624),
+                    neonGreen = ensureContrast(Color(0xFF4AD2FF), chassisDark, 7.0f),
+                    dimGreen = ensureContrast(Color(0xFF96B5CE), chassisDark, 4.8f),
+                    playlistText = ensureContrast(Color(0xFFE6FAFF), Color(0xFF0B1624), 7.0f),
+                    playlistActiveBg = activeBg,
+                    playlistActiveText = bestOnColor(activeBg),
+                    amberPeak = Color(0xFFE89E2C),
+                    redPeak = Color(0xFFFF6B6B),
+                    ledOff = Color(0xFF162A40)
+                )
+            }
             else -> Unit
         }
     }

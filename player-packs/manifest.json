@@ -1,7 +1,7 @@
 {
   "version": 2,
   "schemaVersion": 3,
-  "updatedAt": "2026-12-29T11:09:00Z",
+  "updatedAt": "2026-12-29T13:20:00Z",
   "packs": [
     {
       "slug": "keroppi-pond-studio",
@@ -87,6 +87,92 @@
           {
             "type": "QUEUE",
             "title": "POND QUEUE",
+            "weight": 0.9
+          }
+        ]
+      }
+    },
+    {
+      "slug": "warp-core-engineering",
+      "name": "USS Resonance Warp Core",
+      "shortLabel": "WARP CORE",
+      "category": "NATIVE DECK",
+      "version": 1,
+      "minAppVersion": "2.30.0",
+      "featured": true,
+      "assetSizeKb": 0,
+      "tags": [
+        "star-trek",
+        "warp-core",
+        "lcars",
+        "sci-fi",
+        "engineering",
+        "native"
+      ],
+      "author": "Ultra-Amp Studio",
+      "description": "Deck #2 high-craft Starfleet Main Engineering console with obsidian hull, gold-and-steel LCARS containment frame, animated 3D plasma Warp Core with live lightning & magnetic constriction rings, twin mirrored 10-band segmented LED frequency analyzers, interactive Warp speed scrub bar, glowing transport pills, Audio Coil gain/EQ matrix, and Sub-Space Queue drawer.",
+      "archetype": "BLUEPRINT_V2",
+      "palette": {
+        "shellTop": "#14263B",
+        "shellMid": "#08101B",
+        "shellBottom": "#04070D",
+        "borderAccent": "#E89E2C",
+        "primaryAccent": "#4AD2FF",
+        "secondaryAccent": "#FFBC52",
+        "screenBg": "#0B1624",
+        "textPrimary": "#E6FAFF",
+        "textSecondary": "#96B5CE",
+        "lightMode": false
+      },
+      "assets": {},
+      "blueprint": {
+        "surfaceFinish": "BRUSHED_METAL",
+        "chassisStyle": "WARP_CORE_ENGINEERING",
+        "subtitle": "MAIN ENGINEERING // DECK 15 // USS RESONANCE",
+        "cornerRadiusDp": 12.0,
+        "bevelDepth": 0.9,
+        "topAccent": "RACK_EARS",
+        "ledStripCount": 10,
+        "ledStyle": "BARS",
+        "screenStyle": "STUDIO_GLASS",
+        "visStyle": "BARS",
+        "buttonMaterial": "NEON_GLASS",
+        "playBadge": "HALO",
+        "seekThumb": "PILL",
+        "volThumb": "PILL",
+        "volumeStyle": "SLIDER",
+        "eqThumb": "NEON_CAP",
+        "textureOverlay": "BRUSHED_METAL",
+        "glowIntensity": 0.92,
+        "sections": [
+          {
+            "type": "HEADER_CREST",
+            "title": "CYBER-AMP"
+          },
+          {
+            "type": "SCREEN",
+            "weight": 1.6,
+            "showInlineSeek": true,
+            "showFavButton": true
+          },
+          {
+            "type": "TRANSPORT",
+            "buttons": [
+              "PREV",
+              "PLAY",
+              "NEXT",
+              "SHUFFLE",
+              "REPEAT"
+            ]
+          },
+          {
+            "type": "EQ_BANK",
+            "title": "AUDIO COIL // FREQUENCY MATRIX",
+            "bandCount": 5
+          },
+          {
+            "type": "QUEUE",
+            "title": "SUB-SPACE QUEUE",
             "weight": 0.9
           }
         ]

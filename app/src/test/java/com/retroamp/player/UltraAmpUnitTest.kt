@@ -487,4 +487,24 @@ class UltraAmpUnitTest {
         val safeFg = com.retroamp.player.ui.UltraAmpColors.ensureContrast(brightLime, lightBg, 4.5f)
         assertTrue(com.retroamp.player.ui.UltraAmpColors.contrastRatio(safeFg, lightBg) >= 4.5f)
     }
+
+    @Test
+    fun warpCoreEngineeringDeckAndWcagContrastGuard() {
+        val bp = DeckBlueprintSpec(
+            surfaceFinish = "BRUSHED_METAL",
+            chassisStyle = "WARP_CORE_ENGINEERING",
+            subtitle = "MAIN ENGINEERING // DECK 15 // USS RESONANCE"
+        )
+        val decoded = DeckBlueprintSpec.fromJson(bp.toJson())!!
+        assertEquals("WARP_CORE_ENGINEERING", decoded.chassisStyle)
+
+        val spec = com.retroamp.player.ui.PlayerDeckCatalog.findById(8)
+        assertEquals(com.retroamp.player.ui.FullSkinMode.WARP_CORE_ENGINEERING, spec.mode)
+        assertEquals("warp-core-engineering", spec.remotePackSlug)
+
+        // Verify Warp Cyan on Obsidian Hull exceeds WCAG AAA (>= 7.0:1)
+        val hullDark = androidx.compose.ui.graphics.Color(0xFF08101B)
+        val warpCyan = androidx.compose.ui.graphics.Color(0xFF4AD2FF)
+        assertTrue(com.retroamp.player.ui.UltraAmpColors.contrastRatio(warpCyan, hullDark) >= 7.0f)
+    }
 }

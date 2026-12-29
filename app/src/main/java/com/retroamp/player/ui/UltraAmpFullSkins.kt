@@ -80,7 +80,8 @@ enum class FullSkinMode(val styleId: Int, val displayName: String, val shortLabe
     CLASSIC_BOW_KITTY(4, "Classic Bow-Kitty", "BOW KITTY"),
     GOTHIC_PUNK_KITTY(5, "Gothic Punk-Kitty", "GOTH KITTY"),
     HELLO_KITTY_STUDIO(6, "Hello Kitty Studio", "H.KITTY"),
-    KEROPPI_POND(7, "Keroppi Pond", "KEROPPI");
+    KEROPPI_POND(7, "Keroppi Pond", "KEROPPI"),
+    WARP_CORE_ENGINEERING(8, "USS Resonance Warp Core", "WARP CORE");
 
     companion object {
         val allPlayerStyles: List<FullSkinMode> = listOf(
@@ -91,7 +92,8 @@ enum class FullSkinMode(val styleId: Int, val displayName: String, val shortLabe
             CLASSIC_BOW_KITTY,
             GOTHIC_PUNK_KITTY,
             HELLO_KITTY_STUDIO,
-            KEROPPI_POND
+            KEROPPI_POND,
+            WARP_CORE_ENGINEERING
         )
 
         fun fromStyleId(styleId: Int): FullSkinMode =
@@ -145,7 +147,10 @@ fun UltraAmpFullSkinPlayer(
     onOpenDeviceScanner: () -> Unit,
     onOpenUrlDialog: () -> Unit,
     onOpenPlaylistDialog: () -> Unit,
-    onCloseApp: () -> Unit
+    onCloseApp: () -> Unit,
+    playbackSpeed: Float = 1.0f,
+    onSelectSpeed: ((Float) -> Unit)? = null,
+    onStop: (() -> Unit)? = null
 ) {
     val activeTrack = tracks.getOrNull(currentIndex)
     val safeDuration = durationMs.coerceAtLeast(1L)
@@ -455,6 +460,50 @@ fun UltraAmpFullSkinPlayer(
             onToggleEqEnabled = onToggleEqEnabled,
             onCycleEqPreset = onCycleEqPreset,
             onEqBandChange = onEqBandChange,
+            onOpenFullscreenVis = onOpenFullscreenVis,
+            onOpenPrefs = onOpenPrefs,
+            onToggleChat = onToggleChat,
+            onAddFiles = onAddFiles,
+            onOpenDeviceScanner = onOpenDeviceScanner,
+            onOpenUrlDialog = onOpenUrlDialog,
+            onOpenPlaylistDialog = onOpenPlaylistDialog,
+            onCloseApp = onCloseApp
+        )
+        FullSkinMode.WARP_CORE_ENGINEERING -> WarpCoreEngineeringDeck(
+            activeTrack = activeTrack,
+            indexedTracks = indexedTracks,
+            currentIndex = currentIndex,
+            selectedIndex = selectedIndex,
+            isPlaying = isPlaying,
+            positionMs = positionMs,
+            durationMs = durationMs,
+            progress = progress,
+            shuffleEnabled = shuffleEnabled,
+            repeatOneEnabled = repeatOneEnabled,
+            volume = volume,
+            eqEnabled = eqEnabled,
+            eqPresetName = eqPresetName,
+            eqBandLabels = eqBandLabels,
+            eqBandLevels = eqBandLevels,
+            liveBands = liveBands,
+            animPhase = animPhase,
+            playbackSpeed = playbackSpeed,
+            showChat = showChat,
+            playlistListState = playlistListState,
+            onSelectTrack = onSelectTrack,
+            onPlayTrack = onPlayTrack,
+            onPrev = onPrev,
+            onPlayPause = onPlayPause,
+            onStop = onStop,
+            onNext = onNext,
+            onSeekMs = onSeek,
+            onVolumeChange = onVolumeChange,
+            onToggleShuffle = onToggleShuffle,
+            onToggleRepeat = onToggleRepeat,
+            onToggleEqEnabled = onToggleEqEnabled,
+            onCycleEqPreset = onCycleEqPreset,
+            onEqBandChange = onEqBandChange,
+            onSelectSpeed = onSelectSpeed,
             onOpenFullscreenVis = onOpenFullscreenVis,
             onOpenPrefs = onOpenPrefs,
             onToggleChat = onToggleChat,

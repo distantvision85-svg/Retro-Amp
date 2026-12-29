@@ -148,6 +148,17 @@ object PlayerDeckCatalog {
             visStyle = PlayerVisStyle.RADIAL_MASCOT_RING,
             eqThumbStyle = PlayerEqThumbStyle.NEON_BAR,
             remotePackSlug = "keroppi-pond-studio"
+        ),
+        PlayerDeckSpec(
+            mode = FullSkinMode.WARP_CORE_ENGINEERING,
+            id = 8,
+            displayName = "USS Resonance Warp Core",
+            shortLabel = "WARP CORE",
+            category = "SCI-FI",
+            chassisStyle = PlayerChassisStyle.RIVETED_CYBER_GOTH,
+            visStyle = PlayerVisStyle.RIVETED_HUD_WAVE,
+            eqThumbStyle = PlayerEqThumbStyle.NEON_BAR,
+            remotePackSlug = "warp-core-engineering"
         )
     )
 

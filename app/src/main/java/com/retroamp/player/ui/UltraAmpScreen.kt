@@ -571,7 +571,10 @@ fun UltraAmpScreen(
             onOpenDeviceScanner = onOpenDeviceScanner,
             onOpenUrlDialog = onOpenUrlDialog,
             onOpenPlaylistDialog = onOpenPlaylistDialog,
-            onCloseApp = onCloseApp
+            onCloseApp = onCloseApp,
+            playbackSpeed = playbackSpeed,
+            onSelectSpeed = onSelectSpeed,
+            onStop = onStop
         )
         if (showChat && communityEnabled) {
             Box(
