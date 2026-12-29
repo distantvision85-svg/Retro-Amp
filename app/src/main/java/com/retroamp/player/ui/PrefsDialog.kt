@@ -561,49 +561,29 @@ fun PrefsDialog(
                     }
                 }
 
-                val quickDeckModes = setOf(
-                    FullSkinMode.NONE,
-                    FullSkinMode.KEROPPI_POND,
-                    FullSkinMode.WARP_CORE_ENGINEERING
-                )
-                val quickDeckSpecs = PlayerDeckCatalog.specs.filter { it.mode in quickDeckModes }
+                val activeDeckLabel = if (activeRemotePackSlug.isNotEmpty()) {
+                    installedRemotePacks.firstOrNull { it.spec.slug == activeRemotePackSlug }?.spec?.name
+                        ?: remoteCatalog.firstOrNull { it.slug == activeRemotePackSlug }?.name
+                        ?: activeRemotePackSlug.uppercase()
+                } else {
+                    PlayerDeckCatalog.findById(playerStyleId).displayName
+                }
 
                 Text(
-                    text = "PLAYERS",
+                    text = "PLAYER DECK",
                     color = UltraAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.sp
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    quickDeckSpecs.forEach { spec ->
-                        UltraAmpButton(
-                            label = spec.shortLabel,
-                            active = activeRemotePackSlug.isEmpty() && playerStyleId == spec.id,
-                            onClick = { onSelectPlayerStyle(spec.id) },
-                            modifier = Modifier.weight(1f),
-                            fontSize = 8.sp
-                        )
-                    }
-                }
-
                 UltraAmpButton(
-                    label = if (activeRemotePackSlug.isNotEmpty()) {
-                        "REMOTE PLAYER PACKS • ACTIVE: ${activeRemotePackSlug.uppercase()}"
-                    } else if (remotePacksExpanded) {
-                        "HIDE REMOTE PLAYER PACKS"
-                    } else {
-                        "REMOTE PLAYER PACKS (ON-DEMAND HD)"
-                    },
-                    active = remotePacksExpanded || activeRemotePackSlug.isNotEmpty(),
+                    label = "${activeDeckLabel.uppercase()}  ${if (remotePacksExpanded) "▲" else "▼"}",
+                    active = remotePacksExpanded || activeRemotePackSlug.isNotEmpty() || playerStyleId != FullSkinMode.NONE.styleId,
                     onClick = {
                         remotePacksExpanded = !remotePacksExpanded
                         if (remotePacksExpanded && remoteCatalog.isEmpty() && !remotePacksLoading) {
                             remotePacksLoading = true
-                            remotePacksStatus = "Loading remote pack catalog..."
+                            remotePacksStatus = "Syncing remote packs..."
                             scope.launch {
                                 val installed = withContext(Dispatchers.IO) { RemotePlayerPackManager.listInstalledPacks(context) }
                                 installedRemotePacks = installed
@@ -613,7 +593,7 @@ fun PrefsDialog(
                                 remotePacksLoading = false
                                 res.onSuccess { list ->
                                     remoteCatalog = list
-                                    remotePacksStatus = "${list.size} remote pack(s) available • ${installed.size} installed"
+                                    remotePacksStatus = "${list.size} remote pack(s) • ${installed.size} installed"
                                 }.onFailure { err ->
                                     remotePacksStatus = if (cached.isNotEmpty()) {
                                         "Offline cache (${cached.size} packs)"
@@ -637,13 +617,60 @@ fun PrefsDialog(
                             .padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        PlayerDeckCatalog.specs.forEach { spec ->
+                            val isActive = activeRemotePackSlug.isEmpty() && playerStyleId == spec.id
+                            val swatchColor = when (spec.mode) {
+                                FullSkinMode.KEROPPI_POND -> Color(0xFF4ADE80)
+                                FullSkinMode.WARP_CORE_ENGINEERING -> Color(0xFF38BDF8)
+                                else -> UltraAmpColors.TitleBarGold
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(if (isActive) Color(0xFF25324A) else Color(0xFF141824))
+                                    .padding(horizontal = 6.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .background(swatchColor)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = spec.displayName,
+                                        color = Color.White,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 8.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${spec.category} • BUILT-IN",
+                                        color = Color(0xFF9FB0CC),
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 7.5.sp,
+                                        maxLines = 1
+                                    )
+                                }
+                                UltraAmpButton(
+                                    label = if (isActive) "ACTIVE" else "USE",
+                                    active = isActive,
+                                    onClick = { onSelectPlayerStyle(spec.id) },
+                                    fontSize = 7.5.sp
+                                )
+                            }
+                        }
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = remotePacksStatus ?: "Tap REFRESH to load packs",
+                                text = remotePacksStatus ?: "REMOTE PACKS",
                                 color = UltraAmpColors.NeonGreen,
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 8.sp,
@@ -665,7 +692,7 @@ fun PrefsDialog(
                                             remotePacksLoading = false
                                             res.onSuccess { list ->
                                                 remoteCatalog = list
-                                                remotePacksStatus = "${list.size} pack(s) synced"
+                                                remotePacksStatus = "${list.size} remote pack(s) synced"
                                             }.onFailure { err ->
                                                 remotePacksStatus = "Sync failed: ${err.message ?: "network"}"
                                             }
@@ -714,7 +741,7 @@ fun PrefsDialog(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = "${rSpec.category} • ${rSpec.archetype}",
+                                            text = "${rSpec.category} • REMOTE PACK",
                                             color = Color(0xFF9FB0CC),
                                             fontFamily = FontFamily.Monospace,
                                             fontSize = 7.5.sp,
@@ -771,7 +798,6 @@ fun PrefsDialog(
                                 }
                             }
                         }
-
                     }
                 }
 

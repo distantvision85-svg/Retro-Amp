@@ -444,30 +444,6 @@ class UltraAmpUnitTest {
     }
 
     @Test
-    fun helloKittyStudioDeckBlueprintAndCatalogRegistered() {
-        val bp = DeckBlueprintSpec(
-            surfaceFinish = "GLOSSY_ACRYLIC",
-            chassisStyle = "HELLO_KITTY_STUDIO",
-            subtitle = "HELLO KITTY STUDIO // HI-FI DECK",
-            topAccent = "KITTY_EARS_BOW",
-            screenStyle = "STUDIO_GLASS",
-            visStyle = "BARS",
-            buttonMaterial = "KAWAII_GLOSS",
-            playBadge = "BOW",
-            seekThumb = "HEART",
-            volThumb = "BOW",
-            eqThumb = "NEON_CAP"
-        )
-        val decoded = DeckBlueprintSpec.fromJson(bp.toJson())!!
-        assertEquals("HELLO_KITTY_STUDIO", decoded.chassisStyle)
-        assertEquals("KITTY_EARS_BOW", decoded.topAccent)
-
-        val spec = com.retroamp.player.ui.PlayerDeckCatalog.findById(6)
-        assertEquals(com.retroamp.player.ui.FullSkinMode.HELLO_KITTY_STUDIO, spec.mode)
-        assertEquals("hello-kitty-studio", spec.remotePackSlug)
-    }
-
-    @Test
     fun keroppiPondDeckAndWcagContrastGuard() {
         val bp = DeckBlueprintSpec(
             surfaceFinish = "GLOSSY_ACRYLIC",

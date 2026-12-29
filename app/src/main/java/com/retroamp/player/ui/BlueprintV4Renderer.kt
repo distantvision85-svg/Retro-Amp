@@ -249,59 +249,6 @@ fun BlueprintV4PlayerDeck(
             )
             return
         }
-        "HELLO_KITTY_STUDIO" -> {
-            HelloKittyStudioDeck(
-                activeTrack = activeTrack,
-                indexedTracks = indexedTracks,
-                currentIndex = currentIndex,
-                selectedIndex = selectedIndex,
-                isPlaying = isPlaying,
-                positionMs = positionMs,
-                durationMs = durationMs,
-                progress = progress,
-                shuffleEnabled = shuffleEnabled,
-                repeatOneEnabled = repeatOneEnabled,
-                volume = volume,
-                eqEnabled = eqEnabled,
-                eqPresetName = eqPresetName,
-                eqBandLabels = eqBandLabels,
-                eqBandLevels = eqBandLevels,
-                liveBands = liveBands,
-                animPhase = animPhase,
-                activeLyric = activeLyric,
-                readyUpdateTag = readyUpdateTag,
-                showToolsDock = showToolsDock,
-                showChat = showChat,
-                communityEnabled = communityEnabled,
-                inlineToolsDock = inlineToolsDock,
-                playlistListState = playlistListState,
-                onToggleToolsDock = onToggleToolsDock,
-                onInstallReadyUpdate = onInstallReadyUpdate,
-                onSelectTrack = onSelectTrack,
-                onPlayTrack = onPlayTrack,
-                onToggleFavorite = onToggleFavorite,
-                onPrev = onPrev,
-                onPlayPause = onPlayPause,
-                onNext = onNext,
-                onSeekMs = onSeek,
-                onVolumeChange = onVolumeChange,
-                onToggleMute = onToggleMute,
-                onToggleShuffle = onToggleShuffle,
-                onToggleRepeat = onToggleRepeat,
-                onToggleEqEnabled = onToggleEqEnabled,
-                onCycleEqPreset = onCycleEqPreset,
-                onEqBandChange = onEqBandChange,
-                onOpenFullscreenVis = onOpenFullscreenVis,
-                onOpenPrefs = onOpenPrefs,
-                onToggleChat = onToggleChat,
-                onAddFiles = onAddFiles,
-                onOpenDeviceScanner = onOpenDeviceScanner,
-                onOpenUrlDialog = onOpenUrlDialog,
-                onOpenPlaylistDialog = onOpenPlaylistDialog,
-                onCloseApp = onCloseApp
-            )
-            return
-        }
     }
 
     // Declarative BLUEPRINT_V4.1 Recursive Engine

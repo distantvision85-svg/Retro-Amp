@@ -490,33 +490,6 @@ object UltraAmpColors {
                     ledOff = Color(0xFFB3DFB6)
                 )
             }
-            FullSkinMode.HELLO_KITTY_STUDIO -> {
-                isLiveSkin = false
-                activeDeckName = "Hello Kitty Studio"
-                activeDeckCategory = "KAWAII"
-                val chassisDark = Color(0xFF160D1E)
-                val titleBg = Color(0xFF3E1838)
-                val activeBg = Color(0xFFD91F57)
-                currentPalette = UltraAmpSkinPalette(
-                    bgOuter = Color(0xFF0C0712),
-                    chassisDark = chassisDark,
-                    chassisMid = Color(0xFF21142B),
-                    buttonFace = Color(0xFF2F1D3D),
-                    bevelLight = Color(0xFFFF66B2),
-                    bevelDark = Color(0xFF0B0510),
-                    titleBarActive = titleBg,
-                    titleBarGold = ensureContrast(Color(0xFFFFD6EC), titleBg, 7.0f),
-                    lcdBlack = Color(0xFF140B1C),
-                    neonGreen = ensureContrast(Color(0xFFFF66B2), chassisDark, 4.8f),
-                    dimGreen = ensureContrast(Color(0xFFC4A0C9), chassisDark, 4.6f),
-                    playlistText = ensureContrast(Color(0xFFFFF8FA), Color(0xFF140B1C), 7.0f),
-                    playlistActiveBg = activeBg,
-                    playlistActiveText = bestOnColor(activeBg),
-                    amberPeak = Color(0xFFC084FC),
-                    redPeak = Color(0xFFFF295C),
-                    ledOff = Color(0xFF311F40)
-                )
-            }
             FullSkinMode.WARP_CORE_ENGINEERING -> {
                 isLiveSkin = false
                 activeDeckName = "USS Resonance Warp Core"
