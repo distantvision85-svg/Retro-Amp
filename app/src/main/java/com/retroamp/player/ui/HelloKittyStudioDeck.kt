@@ -1306,7 +1306,7 @@ private fun HkQueueOverlayCard(
                     .weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                items(indexedTracks, key = { (idx, tr) -> "${idx}_${tr.id}_${tr.title}" }) { (idx, track) ->
+                items(indexedTracks, key = { (idx, tr) -> "${idx}_${tr.sha256}_${tr.title}" }) { (idx, track) ->
                     val isCurrent = idx == currentIndex
                     val isSelected = idx == selectedIndex
                     Row(
