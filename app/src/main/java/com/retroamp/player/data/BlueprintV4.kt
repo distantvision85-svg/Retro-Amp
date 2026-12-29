@@ -89,6 +89,10 @@ data class BlueprintV4LayoutNode(
     val cutoutAssetKey: String = "",                  // optional clean transparent WebP mascot/emblem slot inside VISUALIZER_WELL
     val beatReactive: Boolean = false,                // pulses cutoutAssetKey or accent glow with live bass energy
     val telemetryKeys: List<String> = emptyList(),    // CORE_STABILITY, RESONANCE, AUDIO_FLUX, DB_GAIN, BITRATE, WARP_SPEED
+    val emitterId: String = "",
+    val shaderId: String = "",
+    val actorId: String = "",
+    val motion: List<BlueprintV5KineticBinding> = emptyList(),
     val controls: List<BlueprintV4ControlBinding> = emptyList(),
     val children: List<BlueprintV4LayoutNode> = emptyList()
 ) {
@@ -102,6 +106,14 @@ data class BlueprintV4LayoutNode(
         if (drawerId.isNotBlank()) put("drawerId", drawerId)
         if (cutoutAssetKey.isNotBlank()) put("cutoutAssetKey", cutoutAssetKey)
         if (beatReactive) put("beatReactive", true)
+        if (emitterId.isNotBlank()) put("emitterId", emitterId)
+        if (shaderId.isNotBlank()) put("shaderId", shaderId)
+        if (actorId.isNotBlank()) put("actorId", actorId)
+        if (motion.isNotEmpty()) {
+            val arr = JSONArray()
+            motion.forEach { arr.put(it.toJson()) }
+            put("motion", arr)
+        }
         if (telemetryKeys.isNotEmpty()) put("telemetryKeys", JSONArray(telemetryKeys))
         if (controls.isNotEmpty()) {
             val arr = JSONArray()
@@ -130,6 +142,12 @@ data class BlueprintV4LayoutNode(
                     arr.optJSONObject(i)?.let { ctrls.add(BlueprintV4ControlBinding.fromJson(it)) }
                 }
             }
+            val motionBindings = mutableListOf<BlueprintV5KineticBinding>()
+            obj.optJSONArray("motion")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    BlueprintV5KineticBinding.fromJson(arr.optJSONObject(i))?.let { motionBindings.add(it) }
+                }
+            }
             val kids = mutableListOf<BlueprintV4LayoutNode>()
             obj.optJSONArray("children")?.let { arr ->
                 for (i in 0 until arr.length()) {
@@ -146,6 +164,10 @@ data class BlueprintV4LayoutNode(
                 drawerId = obj.optString("drawerId", "").trim().uppercase(),
                 cutoutAssetKey = obj.optString("cutoutAssetKey", "").trim().lowercase(),
                 beatReactive = obj.optBoolean("beatReactive", false),
+                emitterId = obj.optString("emitterId", "").trim(),
+                shaderId = obj.optString("shaderId", "").trim(),
+                actorId = obj.optString("actorId", "").trim(),
+                motion = motionBindings,
                 telemetryKeys = tKeys,
                 controls = ctrls,
                 children = kids
@@ -158,6 +180,7 @@ data class BlueprintV4Spec(
     val schemaVersion: Int = 4,
     val chassisStyle: String = "DECLARATIVE_V4",      // DECLARATIVE_V4 or flagship native override (WARP_CORE_ENGINEERING, KEROPPI_POND, HELLO_KITTY_STUDIO)
     val lighting: BlueprintV4LightingRig = BlueprintV4LightingRig(),
+    val motionRig: BlueprintV5MotionRig? = null,
     val root: BlueprintV4LayoutNode = defaultRoot(),
     val drawers: Map<String, BlueprintV4LayoutNode> = defaultDrawers(),
     val defaultDrawer: String = ""
@@ -166,6 +189,7 @@ data class BlueprintV4Spec(
         put("schemaVersion", schemaVersion)
         put("chassisStyle", chassisStyle)
         put("lighting", lighting.toJson())
+        if (motionRig != null) put("motionRig", motionRig.toJson())
         put("root", root.toJson())
         if (drawers.isNotEmpty()) {
             val dObj = JSONObject()
@@ -264,6 +288,7 @@ data class BlueprintV4Spec(
                 schemaVersion = obj.optInt("schemaVersion", 4).coerceAtLeast(4),
                 chassisStyle = obj.optString("chassisStyle", "DECLARATIVE_V4").trim().uppercase().ifBlank { "DECLARATIVE_V4" },
                 lighting = BlueprintV4LightingRig.fromJson(obj.optJSONObject("lighting")),
+                motionRig = BlueprintV5MotionRig.fromJson(obj.optJSONObject("motionRig")),
                 root = if (rootObj != null) BlueprintV4LayoutNode.fromJson(rootObj) else defaultRoot(),
                 drawers = if (drawerMap.isNotEmpty()) drawerMap else defaultDrawers(),
                 defaultDrawer = obj.optString("defaultDrawer", "").trim().uppercase()
@@ -290,7 +315,8 @@ object BlueprintV4Contract {
     val VALID_LEAVES = setOf(
         "BULKHEAD_HEADER", "VISUALIZER_WELL", "TELEMETRY_CLUSTER",
         "NOW_PLAYING_CONSOLE", "TRANSPORT_DECK", "AUDIO_COIL_MATRIX",
-        "QUEUE_DRAWER", "ENGINEERING_BEZEL", "ROTARY_KNOB", "ANALOG_VU"
+        "QUEUE_DRAWER", "ENGINEERING_BEZEL", "ROTARY_KNOB", "ANALOG_VU",
+        "SHADER_STAGE", "PARTICLE_EMITTER", "ACTOR_RIG"
     )
     val VALID_NODE_TYPES = VALID_CONTAINERS + VALID_LEAVES
     val VALID_VISUALIZER_VARIANTS = setOf(
@@ -410,6 +436,18 @@ object BlueprintV4Contract {
             if (dk !in referencedDrawers) {
                 errors.add("Orphan unreferenced drawer '$dk'")
             }
+        }
+        // BLUEPRINT_V5 motion rig & kinetic binding budget invariants
+        val allBindings = mutableListOf<BlueprintV5KineticBinding>()
+        fun collectMotion(n: BlueprintV4LayoutNode) {
+            allBindings.addAll(n.motion)
+            n.children.forEach { collectMotion(it) }
+        }
+        collectMotion(spec.root)
+        spec.drawers.values.forEach { collectMotion(it) }
+        val rig = spec.motionRig
+        if (rig != null || allBindings.isNotEmpty()) {
+            errors.addAll(BlueprintV5MotionContract.validate(rig ?: BlueprintV5MotionRig(), allBindings))
         }
         return errors
     }

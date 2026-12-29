@@ -1,10 +1,22 @@
-name: Validate Remote Player Packs
+name: Validate Ultra-Amp Player Packs & Blueprint Schema
 
 on:
   push:
     branches: [ main ]
     paths:
       - 'player-packs/**'
+      - 'app/src/main/assets/decks/**'
+      - 'schemas/**'
+      - 'tools/deck_studio_cli.py'
+      - 'tools/test_deck_studio_cli.py'
+      - '.github/workflows/validate-player-packs.yml'
+  pull_request:
+    paths:
+      - 'player-packs/**'
+      - 'app/src/main/assets/decks/**'
+      - 'schemas/**'
+      - 'tools/deck_studio_cli.py'
+      - 'tools/test_deck_studio_cli.py'
       - '.github/workflows/validate-player-packs.yml'
   workflow_dispatch:
 
@@ -18,186 +30,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate manifest.json, deck assets, hitboxes, blueprint enums, and contrast
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify Blueprint V5 Schema JSON
         run: |
-          python3 - << 'EOF'
-          import json
-          from pathlib import Path
+          python3 -c "import json; json.load(open('schemas/blueprint_v5.schema.json', encoding='utf-8')); print('Schema JSON OK')"
 
-          VALID_FINISHES = {"MATTE", "BRUSHED_METAL", "GLOSSY_ACRYLIC", "CRT_PLASTIC"}
-          VALID_ACCENTS = {"KITTY_EARS_BOW", "RACK_EARS", "VINTAGE_VENT", "CLOUD_DREAM", "CELESTIAL_MOON", "RIVETED_PLATE", "WIN95_TITLEBAR", "CHROME_MARQUEE", "CAFE_MARQUEE", "NONE"}
-          VALID_LEDS = {"HEARTS", "DOTS", "BARS", "STARS"}
-          VALID_SCREENS = {"CRT_GLASS", "OLED_FLAT", "STUDIO_GLASS", "OCTAGON_CRT", "WIN95_LCD", "WARM_CARD"}
-          VALID_VIS = {"WAVEFORM", "BARS", "DUAL_WAVE", "SYNTHWAVE_GRID", "OSCILLOSCOPE_RADAR", "WIREFRAME_3D", "LED_MATRIX", "MIRROR_WAVE"}
-          VALID_BTN_MAT = {"KAWAII_GLOSS", "BRUSHED_ALUM", "NEON_GLASS", "TACTILE_KEY", "WIN95_BEVEL", "INDUSTRIAL_RIVET", "WARM_WOOD"}
-          VALID_PLAY_BADGE = {"BOW", "HALO", "CLOUD", "MOON", "PAW", "NONE"}
-          VALID_SEEK_THUMB = {"HEART", "DIAMOND", "PILL", "PAW", "CLOUD", "STAR", "WIN95_SLIDER"}
-          VALID_VOL_THUMB = {"BOW", "KNOB", "PILL", "DIAMOND", "CLOUD", "STAR", "WIN95_SLIDER"}
-          VALID_EQ_THUMB = {"PAW", "FADER_CAP", "GLOW_BAR", "ROUND_KNOB", "CLOUD", "NEON_CAP", "WIN95_SLIDER"}
-          VALID_TEXTURES = {"NONE", "BRUSHED_METAL", "CARBON_WEAVE", "WOOD_GRAIN", "ACRYLIC_GLOSS", "CRT_SCANLINES", "STARFIELD", "MATRIX_RAIN", "INDUSTRIAL_CONDUITS", "PASTEL_CLOUDS"}
-          VALID_CHASSIS = {"STANDARD", "INDUSTRIAL_RIVET", "WIN95_CHROME", "KAWAII_CLOUD", "CELESTIAL_NIGHT", "CHROME_OUTRUN", "WARM_CAFE", "HELLO_KITTY_STUDIO", "KEROPPI_POND", "WARP_CORE_ENGINEERING"}
-          VALID_VOL_STYLE = {"SLIDER", "ROTARY_KNOB"}
-          VALID_V4_MATERIALS = {"OBSIDIAN_STEEL", "PORCELAIN_GLOSS", "BRUSHED_ALUMINUM", "ANODIZED_TITANIUM", "BAKED_ENAMEL", "WALNUT_BRASS", "CYBER_ACRYLIC"}
-          VALID_V4_BEZELS = {"CHAMFERED_BULKHEAD", "LCARS_ELBOW", "ROUNDED_PORCELAIN", "RIVETED_INDUSTRIAL", "TWIN_RACK", "CIRCULAR_PLINTH"}
-          VALID_V4_NODES = {"COLUMN", "ROW", "OVERLAY", "SPLIT_STAGE", "OVERLAY_HOST", "BULKHEAD_HEADER", "VISUALIZER_WELL", "TELEMETRY_CLUSTER", "NOW_PLAYING_CONSOLE", "TRANSPORT_DECK", "AUDIO_COIL_MATRIX", "QUEUE_DRAWER", "ENGINEERING_BEZEL", "ROTARY_KNOB", "ANALOG_VU"}
-          VALID_V4_VARIANTS = {"DEFAULT", "WARP_PLASMA", "MIRROR_LED_10", "RADIAL_RING", "CRT_WAVE", "OSCILLOSCOPE", "SPECTRUM_BARS"}
-          VALID_V4_TELEMETRY = {"CORE_STABILITY", "RESONANCE", "AUDIO_FLUX", "DB_GAIN", "BITRATE", "WARP_SPEED"}
-          VALID_V4_ACTIONS = {"PLAY_PAUSE", "PREV", "NEXT", "STOP_STANDBY", "SHUFFLE", "REPEAT", "CYCLE_EQ_PRESET", "TOGGLE_EQ", "CYCLE_SPEED", "TOGGLE_MUTE", "OPEN_FULLSCREEN_VIS", "OPEN_PREFS", "OPEN_SCANNER", "TOGGLE_TOOLS_DOCK", "TOGGLE_CHAT", "CLOSE_DRAWER", "CLOSE_APP"}
+      - name: Run Deck Studio CLI Unit Tests
+        run: |
+          python3 -m py_compile tools/deck_studio_cli.py tools/test_deck_studio_cli.py
+          python3 -m unittest -v tools/test_deck_studio_cli.py
 
-          def to_rgb(val):
-              if isinstance(val, int):
-                  return ((val >> 16) & 0xFF) / 255.0, ((val >> 8) & 0xFF) / 255.0, (val & 0xFF) / 255.0
-              h = str(val).lstrip("#")
-              if len(h) == 8:
-                  h = h[2:]
-              return tuple(int(h[i:i+2], 16) / 255.0 for i in (0, 2, 4))
-
-          def rel_lum(val) -> float:
-              r, g, b = to_rgb(val)
-              def lin(c): return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
-              return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-
-          def contrast(c1, c2) -> float:
-              l1, l2 = rel_lum(c1), rel_lum(c2)
-              hi, lo = max(l1, l2), min(l1, l2)
-              return (hi + 0.05) / (lo + 0.05)
-
-          manifest_path = Path("player-packs/manifest.json")
-          assert manifest_path.exists(), "Missing player-packs/manifest.json"
-          data = json.loads(manifest_path.read_text())
-          assert isinstance(data.get("version"), int) and data["version"] >= 2, "manifest.json missing integer version >= 2"
-          packs = data.get("packs", [])
-          assert isinstance(packs, list), "manifest.json packs must be a list"
-
-          seen_slugs = set()
-          referenced = set()
-          warnings = 0
-          for p in packs:
-              slug = p["slug"]
-              assert slug not in seen_slugs, f"Duplicate pack slug: {slug}"
-              seen_slugs.add(slug)
-              arch = p.get("archetype", "")
-              assert arch in {"BLUEPRINT_V1", "BLUEPRINT_V2", "BLUEPRINT_V4"}, f"Unsupported/legacy overlay archetype for {slug}: {arch}"
-
-              # Validate assets & WebP integrity
-              for key, url in p.get("assets", {}).items():
-                  assert "/player-packs/" in url, f"Asset URL for {slug}.{key} must live under /player-packs/: {url}"
-                  rel = url.split("/player-packs/", 1)[1]
-                  local = Path("player-packs") / rel
-                  assert local.exists(), f"Missing asset file for {slug}.{key}: {local}"
-                  assert local.stat().st_size >= 64, f"Empty/corrupt asset file: {local}"
-                  if local.suffix.lower() == ".webp":
-                      hdr = local.read_bytes()[:12]
-                      assert hdr[:4] == b"RIFF" and hdr[8:12] == b"WEBP", f"Invalid WebP header: {local}"
-                  referenced.add(local.resolve())
-
-              # Validate SKIN_1TO1 hitbox bounds
-              if arch == "SKIN_1TO1":
-                  layout = p.get("layout")
-                  assert isinstance(layout, dict), f"SKIN_1TO1 pack {slug} missing layout"
-                  for rk, rv in layout.items():
-                      if isinstance(rv, dict) and {"x", "y", "w", "h"}.issubset(rv.keys()):
-                          x, y, w, h = rv["x"], rv["y"], rv["w"], rv["h"]
-                          assert 0.0 <= x <= 1.0 and 0.0 <= y <= 1.0, f"Out-of-bounds rect {slug}.{rk}: {rv}"
-                          assert w >= 0.01 and h >= 0.01, f"Undersized rect {slug}.{rk}: {rv}"
-                          assert x + w <= 1.05 and y + h <= 1.05, f"Overflow rect {slug}.{rk}: {rv}"
-
-              # Validate BLUEPRINT_V1 / BLUEPRINT_V2 schema enums
-              if arch in {"BLUEPRINT_V1", "BLUEPRINT_V2"}:
-                  bp = p.get("blueprint")
-                  assert isinstance(bp, dict), f"{arch} pack {slug} missing blueprint"
-                  assert bp.get("surfaceFinish", "MATTE") in VALID_FINISHES, f"Bad surfaceFinish in {slug}"
-                  assert bp.get("topAccent", "NONE") in VALID_ACCENTS, f"Bad topAccent in {slug}"
-                  assert bp.get("ledStyle", "DOTS") in VALID_LEDS, f"Bad ledStyle in {slug}"
-                  assert bp.get("screenStyle", "CRT_GLASS") in VALID_SCREENS, f"Bad screenStyle in {slug}"
-                  assert bp.get("visStyle", "WAVEFORM") in VALID_VIS, f"Bad visStyle in {slug}"
-                  assert bp.get("buttonMaterial", "TACTILE_KEY") in VALID_BTN_MAT, f"Bad buttonMaterial in {slug}"
-                  assert bp.get("playBadge", "NONE") in VALID_PLAY_BADGE, f"Bad playBadge in {slug}"
-                  assert bp.get("seekThumb", "PILL") in VALID_SEEK_THUMB, f"Bad seekThumb in {slug}"
-                  assert bp.get("volThumb", "KNOB") in VALID_VOL_THUMB, f"Bad volThumb in {slug}"
-                  assert bp.get("eqThumb", "FADER_CAP") in VALID_EQ_THUMB, f"Bad eqThumb in {slug}"
-                  assert bp.get("textureOverlay", "NONE") in VALID_TEXTURES, f"Bad textureOverlay in {slug}"
-                  assert bp.get("chassisStyle", "STANDARD") in VALID_CHASSIS, f"Bad chassisStyle in {slug}"
-                  assert bp.get("volumeStyle", "SLIDER") in VALID_VOL_STYLE, f"Bad volumeStyle in {slug}"
-                  assert len(bp.get("sections", [])) >= 3, f"Too few sections in {slug}"
-
-              # Validate BLUEPRINT_V4 schema, lighting rig, recursive layout tree, and zero-dead-controls contract
-              if arch == "BLUEPRINT_V4":
-                  v4 = p.get("blueprintV4")
-                  assert isinstance(v4, dict), f"BLUEPRINT_V4 pack {slug} missing blueprintV4 object"
-                  assert int(v4.get("schemaVersion", 0)) >= 4, f"Bad schemaVersion in {slug}"
-                  rig = v4.get("lighting", {})
-                  assert rig.get("material", "OBSIDIAN_STEEL") in VALID_V4_MATERIALS, f"Bad V4 material in {slug}"
-                  assert rig.get("bezelProfile", "CHAMFERED_BULKHEAD") in VALID_V4_BEZELS, f"Bad V4 bezelProfile in {slug}"
-                  drawers = v4.get("drawers", {})
-                  assert isinstance(drawers, dict), f"V4 drawers must be an object in {slug}"
-                  drawer_keys = {k.upper() for k in drawers.keys()}
-                  seen_actions = set()
-                  ref_drawers = set()
-                  if v4.get("defaultDrawer"):
-                      ref_drawers.add(v4["defaultDrawer"].upper())
-                  seen_node_ids = set()
-                  seen_ctrl_ids = set()
-                  def check_v4_node(node, depth=0):
-                      assert depth <= 6, f"V4 layout tree too deep in {slug}"
-                      ntype = node.get("type", "").upper()
-                      assert ntype in VALID_V4_NODES, f"Bad V4 node type in {slug}: {ntype}"
-                      nid = node.get("id", "").strip()
-                      if nid:
-                          assert nid not in seen_node_ids, f"Duplicate V4 node id in {slug}: {nid}"
-                          seen_node_ids.add(nid)
-                      if ntype in {"VISUALIZER_WELL", "SPLIT_STAGE"}:
-                          assert node.get("variant", "DEFAULT").upper() in VALID_V4_VARIANTS, f"Bad V4 visualizer variant in {slug}: {node.get('variant')}"
-                      ctrls = node.get("controls", [])
-                      if ntype == "TRANSPORT_DECK":
-                          assert len(ctrls) <= 6, f"V4 TRANSPORT_DECK exceeds 6 controls in {slug}: {len(ctrls)}"
-                      for tk in node.get("telemetryKeys", []):
-                          assert tk.upper() in VALID_V4_TELEMETRY, f"Bad V4 telemetryKey in {slug}: {tk}"
-                      for ctrl in ctrls:
-                          cid = ctrl.get("id", "").strip().lower()
-                          assert cid not in seen_ctrl_ids, f"Duplicate V4 control id in {slug}: {cid}"
-                          seen_ctrl_ids.add(cid)
-                          act = ctrl.get("action", "").upper()
-                          if act.startswith("OPEN_DRAWER:") or act.startswith("TOGGLE_DRAWER:"):
-                              target = act.split(":", 1)[1]
-                              assert target in drawer_keys, f"Dead V4 drawer target in {slug}: {act}"
-                              ref_drawers.add(target)
-                          else:
-                              assert act in VALID_V4_ACTIONS, f"Dead V4 control action in {slug}: {act}"
-                          seen_actions.add(act)
-                      if node.get("drawerId"):
-                          did = node["drawerId"].upper()
-                          assert did in drawer_keys, f"Bad V4 drawerId in {slug}: {did}"
-                          ref_drawers.add(did)
-                      for child in node.get("children", []):
-                          check_v4_node(child, depth + 1)
-                  assert isinstance(v4.get("root"), dict), f"BLUEPRINT_V4 pack {slug} missing root layout node"
-                  check_v4_node(v4["root"], 0)
-                  for dk, dn in drawers.items():
-                      check_v4_node(dn, 1)
-                  for req in ("PLAY_PAUSE", "PREV", "NEXT"):
-                      assert req in seen_actions, f"V4 pack {slug} missing required core transport action {req}"
-                  for dk in drawer_keys:
-                      assert dk in ref_drawers, f"V4 pack {slug} has orphan unreferenced drawer {dk}" 
-
-              # Palette WCAG contrast advisories (chassis text vs shellMid, primaryAccent vs screenBg)
-              pal = p.get("palette", {})
-              if "textPrimary" in pal and "shellMid" in pal:
-                  cr = contrast(pal["textPrimary"], pal["shellMid"])
-                  if cr < 4.5:
-                      print(f"::warning title=Contrast Advisory::{slug} textPrimary/shellMid contrast is {cr:.2f} (< 4.5)")
-                      warnings += 1
-              if "primaryAccent" in pal and "screenBg" in pal:
-                  cr = contrast(pal["primaryAccent"], pal["screenBg"])
-                  if cr < 3.0:
-                      print(f"::warning title=Contrast Advisory::{slug} primaryAccent/screenBg contrast is {cr:.2f} (< 3.0)")
-                      warnings += 1
-
-          # Zero orphaned files check
-          orphans = [
-              f for f in Path("player-packs").rglob("*")
-              if f.is_file() and f.name != "manifest.json" and f.resolve() not in referenced
-          ]
-          assert not orphans, f"Orphaned unreferenced files in player-packs/: {orphans}"
-          print(f"Validated {len(packs)} packs cleanly (0 orphans, 0 errors, {warnings} contrast advisories).")
-          EOF
+      - name: Validate All Bundled & Remote Player Packs (Single Source of Truth)
+        run: |
+          python3 tools/deck_studio_cli.py validate --all

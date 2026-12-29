@@ -667,5 +667,84 @@ class UltraAmpUnitTest {
         assertTrue(com.retroamp.player.data.BlueprintV4Contract.validate(kDecoded).isEmpty())
         assertTrue(com.retroamp.player.data.BlueprintV4Contract.validate(wDecoded).isEmpty())
     }
-}
 
+    @Test
+    fun blueprintV5MotionRigAndSignalBusRoundTripAndEnforceBudgets() {
+        val rig = com.retroamp.player.data.BlueprintV5MotionRig(
+            smoothingAttack = 0.5f,
+            smoothingDecay = 0.15f,
+            beatThreshold = 0.55f,
+            emitters = listOf(
+                com.retroamp.player.data.BlueprintV5ParticleEmitterSpec(
+                    id = "beat_sparks",
+                    preset = "SPARKS",
+                    maxParticles = 28,
+                    burstSignal = "BEAT_IMPULSE"
+                )
+            ),
+            shaders = listOf(
+                com.retroamp.player.data.BlueprintV5ShaderStageSpec(
+                    id = "warp_bg",
+                    preset = "WARP_PLASMA_GL",
+                    reactivitySignal = "BASS"
+                )
+            ),
+            actors = listOf(
+                com.retroamp.player.data.BlueprintV5ActorRigSpec(
+                    id = "mascot_1",
+                    assetKey = "mascot_idle",
+                    playMode = "STATE_DRIVEN"
+                )
+            )
+        )
+        val binding = com.retroamp.player.data.BlueprintV5KineticBinding(
+            property = "SCALE",
+            signal = "SUB_BASS",
+            curve = "SPRING_BOUNCY",
+            minValue = 1.0f,
+            maxValue = 1.08f
+        )
+        val decodedRig = com.retroamp.player.data.BlueprintV5MotionRig.fromJson(rig.toJson())!!
+        assertEquals(1, decodedRig.emitters.size)
+        assertEquals("WARP_PLASMA_GL", decodedRig.shaders.first().preset)
+        assertTrue(com.retroamp.player.data.BlueprintV5MotionContract.validate(decodedRig, listOf(binding)).isEmpty())
+
+        // Signal bus step test
+        val hotFft = FloatArray(32) { i -> if (i < 4) 0.9f else 0.3f }
+        val snap = com.retroamp.player.data.DeckSignalSnapshot.stepFromAudio(
+            previous = com.retroamp.player.data.DeckSignalSnapshot(),
+            fft = hotFft,
+            isPlaying = true,
+            trackProgress = 0.4f,
+            tapTriggered = true,
+            ambientPhase = 0.25f,
+            rig = decodedRig
+        )
+        assertTrue(snap.subBass > 0.3f)
+        assertEquals(1.0f, snap.beatImpulse, 0.001f)
+        assertEquals(1.0f, snap.tapImpulse, 0.001f)
+        val scaled = binding.evaluate(snap)
+        assertTrue(scaled > 1.0f && scaled <= 1.1f)
+
+        // Budget violation test (>3 emitters, >96 total particles, >2 shaders)
+        val overBudgetRig = rig.copy(
+            emitters = (1..4).map { idx ->
+                com.retroamp.player.data.BlueprintV5ParticleEmitterSpec(
+                    id = "e$idx",
+                    preset = "SPARKS",
+                    maxParticles = 32
+                )
+            },
+            shaders = (1..3).map { idx ->
+                com.retroamp.player.data.BlueprintV5ShaderStageSpec(
+                    id = "s$idx",
+                    preset = "NEON_GRID_GL"
+                )
+            }
+        )
+        val errors = com.retroamp.player.data.BlueprintV5MotionContract.validate(overBudgetRig)
+        assertTrue(errors.any { it.contains("Emitter count") })
+        assertTrue(errors.any { it.contains("Total particles") })
+        assertTrue(errors.any { it.contains("Shader stage count") })
+    }
+}

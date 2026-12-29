@@ -1,0 +1,713 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/distantvision85-svg/Ultra-Amp/schemas/blueprint_v5.schema.json",
+  "title": "Ultra-Amp Blueprint V5 Animated Player Deck Schema",
+  "description": "Single source of truth for Ultra-Amp BLUEPRINT_V4 / BLUEPRINT_V5 declarative animated player decks, motion bindings, particle emitters, shader stages, actor rigs, and performance budgets.",
+  "type": "object",
+  "x-ultraamp-contract": {
+    "maxTreeDepth": 6,
+    "maxControlsPerTransportDeck": 6,
+    "maxParticleEmitters": 3,
+    "maxTotalParticles": 96,
+    "maxShaderStages": 2,
+    "maxActorRigs": 3,
+    "maxKineticBindings": 24,
+    "maxPackSizeBytes": 1572864,
+    "maxSpriteFramePx": 512,
+    "wcagMinShellContrast": 4.5,
+    "wcagMinScreenContrast": 3.0,
+    "requiredTransportActions": [
+      "PLAY_PAUSE",
+      "PREV",
+      "NEXT"
+    ],
+    "containerTypes": [
+      "COLUMN",
+      "ROW",
+      "OVERLAY",
+      "SPLIT_STAGE",
+      "OVERLAY_HOST"
+    ],
+    "leafTypes": [
+      "BULKHEAD_HEADER",
+      "VISUALIZER_WELL",
+      "TELEMETRY_CLUSTER",
+      "NOW_PLAYING_CONSOLE",
+      "TRANSPORT_DECK",
+      "AUDIO_COIL_MATRIX",
+      "QUEUE_DRAWER",
+      "ENGINEERING_BEZEL",
+      "ROTARY_KNOB",
+      "ANALOG_VU",
+      "SHADER_STAGE",
+      "PARTICLE_EMITTER",
+      "ACTOR_RIG"
+    ],
+    "validActions": [
+      "PLAY_PAUSE",
+      "PREV",
+      "NEXT",
+      "STOP_STANDBY",
+      "SHUFFLE",
+      "REPEAT",
+      "CYCLE_EQ_PRESET",
+      "TOGGLE_EQ",
+      "CYCLE_SPEED",
+      "TOGGLE_MUTE",
+      "OPEN_FULLSCREEN_VIS",
+      "OPEN_PREFS",
+      "OPEN_SCANNER",
+      "TOGGLE_TOOLS_DOCK",
+      "TOGGLE_CHAT",
+      "CLOSE_DRAWER",
+      "CLOSE_APP"
+    ],
+    "materials": [
+      "OBSIDIAN_STEEL",
+      "PORCELAIN_GLOSS",
+      "BRUSHED_ALUMINUM",
+      "ANODIZED_TITANIUM",
+      "BAKED_ENAMEL",
+      "WALNUT_BRASS",
+      "CYBER_ACRYLIC"
+    ],
+    "bezelProfiles": [
+      "CHAMFERED_BULKHEAD",
+      "LCARS_ELBOW",
+      "ROUNDED_PORCELAIN",
+      "RIVETED_INDUSTRIAL",
+      "TWIN_RACK",
+      "CIRCULAR_PLINTH"
+    ],
+    "visualizerVariants": [
+      "DEFAULT",
+      "WARP_PLASMA",
+      "MIRROR_LED_10",
+      "RADIAL_RING",
+      "CRT_WAVE",
+      "OSCILLOSCOPE",
+      "SPECTRUM_BARS"
+    ],
+    "telemetryKeys": [
+      "CORE_STABILITY",
+      "RESONANCE",
+      "AUDIO_FLUX",
+      "DB_GAIN",
+      "BITRATE",
+      "WARP_SPEED"
+    ],
+    "signalSources": [
+      "RMS",
+      "SUB_BASS",
+      "BASS",
+      "MID",
+      "TREBLE",
+      "BEAT_IMPULSE",
+      "IS_PLAYING",
+      "TRACK_PROGRESS",
+      "TAP_IMPULSE",
+      "AMBIENT_PHASE"
+    ],
+    "motionCurves": [
+      "LINEAR",
+      "EASE_OUT",
+      "SPRING_BOUNCY",
+      "SPRING_TIGHT",
+      "THRESHOLD_PULSE"
+    ],
+    "kineticProperties": [
+      "SCALE",
+      "TRANSLATE_Y_DP",
+      "TRANSLATE_X_DP",
+      "ROTATE_DEG",
+      "GLOW_ALPHA",
+      "ELEVATION_DP"
+    ],
+    "particlePresets": [
+      "SPARKS",
+      "BUBBLES",
+      "PETALS",
+      "FIREFLIES",
+      "NOTES",
+      "PLASMA_ARCS"
+    ],
+    "shaderPresets": [
+      "WARP_PLASMA_GL",
+      "LIQUID_AURORA_GL",
+      "NEON_GRID_GL",
+      "POND_RIPPLE_GL",
+      "CRT_PHOSPHOR_GL",
+      "STARFIELD_DRIFT_GL"
+    ],
+    "actorPlayModes": [
+      "LOOP",
+      "PING_PONG",
+      "BEAT_REACTIVE",
+      "STATE_DRIVEN"
+    ],
+    "actorStateTags": [
+      "IDLE",
+      "BEAT",
+      "HAPPY",
+      "BLINK",
+      "PAUSED",
+      "TAP"
+    ]
+  },
+  "required": [
+    "slug",
+    "name",
+    "archetype",
+    "schemaVersion",
+    "palette",
+    "blueprintV4"
+  ],
+  "properties": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "archetype": {
+      "type": "string",
+      "enum": [
+        "BLUEPRINT_V4",
+        "BLUEPRINT_V5"
+      ]
+    },
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^(4\\.[0-9]+|5\\.[0-9]+)$"
+    },
+    "palette": {
+      "type": "object",
+      "required": [
+        "shellBg",
+        "panelBg",
+        "screenBg",
+        "accent",
+        "accent2",
+        "textPrimary"
+      ],
+      "properties": {
+        "shellBg": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6,8}$"
+        },
+        "panelBg": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6,8}$"
+        },
+        "screenBg": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6,8}$"
+        },
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6,8}$"
+        },
+        "accent2": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6,8}$"
+        },
+        "textPrimary": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6,8}$"
+        },
+        "textMuted": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6,8}$"
+        }
+      }
+    },
+    "blueprintV4": {
+      "$ref": "#/$defs/BlueprintSpec"
+    }
+  },
+  "$defs": {
+    "LightingRig": {
+      "type": "object",
+      "properties": {
+        "material": {
+          "type": "string",
+          "enum": [
+            "OBSIDIAN_STEEL",
+            "PORCELAIN_GLOSS",
+            "BRUSHED_ALUMINUM",
+            "ANODIZED_TITANIUM",
+            "BAKED_ENAMEL",
+            "WALNUT_BRASS",
+            "CYBER_ACRYLIC"
+          ]
+        },
+        "bezelProfile": {
+          "type": "string",
+          "enum": [
+            "CHAMFERED_BULKHEAD",
+            "LCARS_ELBOW",
+            "ROUNDED_PORCELAIN",
+            "RIVETED_INDUSTRIAL",
+            "TWIN_RACK",
+            "CIRCULAR_PLINTH"
+          ]
+        },
+        "keyLightDeg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360
+        },
+        "specularStrength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "recessDepth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ambientBloom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "audioReactiveGlow": {
+          "type": "boolean"
+        }
+      }
+    },
+    "KineticBinding": {
+      "type": "object",
+      "required": [
+        "property",
+        "signal"
+      ],
+      "properties": {
+        "property": {
+          "type": "string",
+          "enum": [
+            "SCALE",
+            "TRANSLATE_Y_DP",
+            "TRANSLATE_X_DP",
+            "ROTATE_DEG",
+            "GLOW_ALPHA",
+            "ELEVATION_DP"
+          ]
+        },
+        "signal": {
+          "type": "string",
+          "enum": [
+            "RMS",
+            "SUB_BASS",
+            "BASS",
+            "MID",
+            "TREBLE",
+            "BEAT_IMPULSE",
+            "IS_PLAYING",
+            "TRACK_PROGRESS",
+            "TAP_IMPULSE",
+            "AMBIENT_PHASE"
+          ]
+        },
+        "curve": {
+          "type": "string",
+          "enum": [
+            "LINEAR",
+            "EASE_OUT",
+            "SPRING_BOUNCY",
+            "SPRING_TIGHT",
+            "THRESHOLD_PULSE"
+          ],
+          "default": "SPRING_TIGHT"
+        },
+        "minValue": {
+          "type": "number",
+          "default": 0.0
+        },
+        "maxValue": {
+          "type": "number",
+          "default": 1.0
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.0
+        }
+      }
+    },
+    "ParticleEmitterSpec": {
+      "type": "object",
+      "required": [
+        "id",
+        "preset"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preset": {
+          "type": "string",
+          "enum": [
+            "SPARKS",
+            "BUBBLES",
+            "PETALS",
+            "FIREFLIES",
+            "NOTES",
+            "PLASMA_ARCS"
+          ]
+        },
+        "maxParticles": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64,
+          "default": 24
+        },
+        "spawnRate": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 30.0,
+          "default": 6.0
+        },
+        "gravity": {
+          "type": "number",
+          "minimum": -2.0,
+          "maximum": 2.0,
+          "default": -0.25
+        },
+        "burstSignal": {
+          "type": "string",
+          "enum": [
+            "BEAT_IMPULSE",
+            "TAP_IMPULSE",
+            "SUB_BASS",
+            "BASS",
+            "RMS"
+          ],
+          "default": "BEAT_IMPULSE"
+        },
+        "burstCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 24,
+          "default": 6
+        },
+        "colorHex": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6,8}$"
+        }
+      }
+    },
+    "ShaderStageSpec": {
+      "type": "object",
+      "required": [
+        "id",
+        "preset"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preset": {
+          "type": "string",
+          "enum": [
+            "WARP_PLASMA_GL",
+            "LIQUID_AURORA_GL",
+            "NEON_GRID_GL",
+            "POND_RIPPLE_GL",
+            "CRT_PHOSPHOR_GL",
+            "STARFIELD_DRIFT_GL"
+          ]
+        },
+        "reactivitySignal": {
+          "type": "string",
+          "enum": [
+            "RMS",
+            "SUB_BASS",
+            "BASS",
+            "MID",
+            "TREBLE",
+            "BEAT_IMPULSE"
+          ],
+          "default": "BASS"
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 4.0,
+          "default": 1.0
+        },
+        "turbulence": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 2.0,
+          "default": 0.65
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 1.0,
+          "default": 0.85
+        }
+      }
+    },
+    "ActorRigSpec": {
+      "type": "object",
+      "required": [
+        "id",
+        "assetKey"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assetKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "playMode": {
+          "type": "string",
+          "enum": [
+            "LOOP",
+            "PING_PONG",
+            "BEAT_REACTIVE",
+            "STATE_DRIVEN"
+          ],
+          "default": "STATE_DRIVEN"
+        },
+        "bassBounce": {
+          "type": "boolean",
+          "default": true
+        },
+        "idleBreath": {
+          "type": "boolean",
+          "default": true
+        },
+        "beatTilt": {
+          "type": "boolean",
+          "default": true
+        },
+        "tapJump": {
+          "type": "boolean",
+          "default": true
+        },
+        "sparkleHalo": {
+          "type": "boolean",
+          "default": true
+        },
+        "defaultState": {
+          "type": "string",
+          "enum": [
+            "IDLE",
+            "BEAT",
+            "HAPPY",
+            "BLINK",
+            "PAUSED",
+            "TAP"
+          ],
+          "default": "IDLE"
+        }
+      }
+    },
+    "MotionRig": {
+      "type": "object",
+      "properties": {
+        "smoothingAttack": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 1.0,
+          "default": 0.45
+        },
+        "smoothingDecay": {
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 1.0,
+          "default": 0.14
+        },
+        "beatThreshold": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 0.95,
+          "default": 0.58
+        },
+        "reduceMotionFallback": {
+          "type": "boolean",
+          "default": true
+        },
+        "emitters": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/ParticleEmitterSpec"
+          }
+        },
+        "shaders": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/ShaderStageSpec"
+          }
+        },
+        "actors": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/ActorRigSpec"
+          }
+        }
+      }
+    },
+    "ControlBinding": {
+      "type": "object",
+      "required": [
+        "id",
+        "action"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "style": {
+          "type": "string"
+        },
+        "accentHex": {
+          "type": "string"
+        }
+      }
+    },
+    "LayoutNode": {
+      "type": "object",
+      "required": [
+        "type",
+        "id"
+      ],
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "string"
+        },
+        "weight": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "spacingDp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 48
+        },
+        "paddingDp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 48
+        },
+        "minHeightDp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600
+        },
+        "cutoutAssetKey": {
+          "type": "string"
+        },
+        "beatReactive": {
+          "type": "boolean"
+        },
+        "emitterId": {
+          "type": "string"
+        },
+        "shaderId": {
+          "type": "string"
+        },
+        "actorId": {
+          "type": "string"
+        },
+        "telemetryKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "controls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ControlBinding"
+          }
+        },
+        "motion": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KineticBinding"
+          }
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LayoutNode"
+          }
+        }
+      }
+    },
+    "BlueprintSpec": {
+      "type": "object",
+      "required": [
+        "root"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "type": "string"
+        },
+        "lighting": {
+          "$ref": "#/$defs/LightingRig"
+        },
+        "motionRig": {
+          "$ref": "#/$defs/MotionRig"
+        },
+        "root": {
+          "$ref": "#/$defs/LayoutNode"
+        },
+        "drawers": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/LayoutNode"
+          }
+        },
+        "chassisTexture": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
