@@ -651,33 +651,56 @@ class MainActivity : ComponentActivity() {
                         activeRemotePack = null
                     }
         }
+        fun clearDeckOverrideForCustomSkin() {
+                    if (playerStyleId != 0) {
+                        playerStyleId = 0
+                        UltraAmpPrefs.setPlayerStyleId(this@MainActivity, 0)
+                    }
+                    if (activeRemotePackSlug.isNotEmpty() || activeRemotePack != null) {
+                        activeRemotePackSlug = ""
+                        activeRemotePack = null
+                        UltraAmpPrefs.setActiveRemotePackSlug(this@MainActivity, "")
+                    }
+                }
         val onChangeCustomPrimaryHue: (Float) -> Unit = { hue ->
                     customPrimaryHue = hue
                     UltraAmpPrefs.setCustomPrimaryHue(this@MainActivity, hue)
-                    if (skinId == UltraAmpColors.SKIN_CUSTOM) {
-                        UltraAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
+                    clearDeckOverrideForCustomSkin()
+                    if (skinId != UltraAmpColors.SKIN_CUSTOM) {
+                        skinId = UltraAmpColors.SKIN_CUSTOM
+                        UltraAmpPrefs.setSkinId(this@MainActivity, UltraAmpColors.SKIN_CUSTOM)
                     }
+                    UltraAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
                 }
         val onChangeCustomAccentHue: (Float) -> Unit = { hue ->
                     customAccentHue = hue
                     UltraAmpPrefs.setCustomAccentHue(this@MainActivity, hue)
-                    if (skinId == UltraAmpColors.SKIN_CUSTOM) {
-                        UltraAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
+                    clearDeckOverrideForCustomSkin()
+                    if (skinId != UltraAmpColors.SKIN_CUSTOM) {
+                        skinId = UltraAmpColors.SKIN_CUSTOM
+                        UltraAmpPrefs.setSkinId(this@MainActivity, UltraAmpColors.SKIN_CUSTOM)
                     }
+                    UltraAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
                 }
         val onChangeCustomSaturation: (Float) -> Unit = { sat ->
                     customSaturation = sat
                     UltraAmpPrefs.setCustomSaturation(this@MainActivity, sat)
-                    if (skinId == UltraAmpColors.SKIN_CUSTOM) {
-                        UltraAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
+                    clearDeckOverrideForCustomSkin()
+                    if (skinId != UltraAmpColors.SKIN_CUSTOM) {
+                        skinId = UltraAmpColors.SKIN_CUSTOM
+                        UltraAmpPrefs.setSkinId(this@MainActivity, UltraAmpColors.SKIN_CUSTOM)
                     }
+                    UltraAmpColors.applySkin(skinId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
                 }
         val onSelectLiveSkinEffect: (Int) -> Unit = { effect ->
                     liveSkinEffect = effect
                     UltraAmpPrefs.setLiveSkinEffect(this@MainActivity, effect)
-                    if (skinId == UltraAmpColors.SKIN_LIVE) {
-                        UltraAmpColors.applyLiveFrame(effect, UltraAmpColors.livePhase)
+                    clearDeckOverrideForCustomSkin()
+                    if (skinId != UltraAmpColors.SKIN_LIVE) {
+                        skinId = UltraAmpColors.SKIN_LIVE
+                        UltraAmpPrefs.setSkinId(this@MainActivity, UltraAmpColors.SKIN_LIVE)
                     }
+                    UltraAmpColors.applyLiveFrame(effect, UltraAmpColors.livePhase)
                 }
         val onSelectLiveSkinSpeed: (Float) -> Unit = { spd ->
                     liveSkinSpeed = spd
