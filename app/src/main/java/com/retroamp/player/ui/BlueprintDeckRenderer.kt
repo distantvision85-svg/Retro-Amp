@@ -129,6 +129,56 @@ fun BlueprintV1PlayerDeck(
     onOpenPlaylistDialog: () -> Unit,
     onCloseApp: () -> Unit
 ) {
+    if (blueprint.chassisStyle == "HELLO_KITTY_STUDIO") {
+        HelloKittyStudioDeck(
+            activeTrack = activeTrack,
+            indexedTracks = indexedTracks,
+            currentIndex = currentIndex,
+            selectedIndex = selectedIndex,
+            isPlaying = isPlaying,
+            positionMs = positionMs,
+            durationMs = durationMs,
+            progress = progress,
+            shuffleEnabled = shuffleEnabled,
+            repeatOneEnabled = repeatOneEnabled,
+            volume = volume,
+            eqEnabled = eqEnabled,
+            eqBandLevels = eqBandLevels,
+            liveBands = liveBands,
+            animPhase = animPhase,
+            activeLyric = activeLyric,
+            readyUpdateTag = readyUpdateTag,
+            showToolsDock = showToolsDock,
+            showChat = showChat,
+            communityEnabled = communityEnabled,
+            inlineToolsDock = inlineToolsDock,
+            playlistListState = playlistListState,
+            onToggleToolsDock = onToggleToolsDock,
+            onInstallReadyUpdate = onInstallReadyUpdate,
+            onSelectTrack = onSelectTrack,
+            onPlayTrack = onPlayTrack,
+            onToggleFavorite = onToggleFavorite,
+            onPrev = onPrev,
+            onPlayPause = onPlayPause,
+            onNext = onNext,
+            onSeekMs = onSeek,
+            onVolumeChange = onVolumeChange,
+            onToggleMute = onToggleMute,
+            onToggleShuffle = onToggleShuffle,
+            onToggleRepeat = onToggleRepeat,
+            onToggleEqEnabled = onToggleEqEnabled,
+            onEqBandChange = onEqBandChange,
+            onOpenFullscreenVis = onOpenFullscreenVis,
+            onOpenPrefs = onOpenPrefs,
+            onToggleChat = onToggleChat,
+            onAddFiles = onAddFiles,
+            onOpenDeviceScanner = onOpenDeviceScanner,
+            onOpenUrlDialog = onOpenUrlDialog,
+            onOpenPlaylistDialog = onOpenPlaylistDialog,
+            onCloseApp = onCloseApp
+        )
+        return
+    }
     val pal = pack.spec.palette
     val shellTop = pal.shellTop.toComposeColor()
     val shellMid = pal.shellMid.toComposeColor()

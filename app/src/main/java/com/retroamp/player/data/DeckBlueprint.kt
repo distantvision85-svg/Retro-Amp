@@ -52,7 +52,7 @@ data class BlueprintSectionSpec(
 
 data class DeckBlueprintSpec(
     val surfaceFinish: String = "MATTE",          // MATTE, BRUSHED_METAL, GLOSSY_ACRYLIC, CRT_PLASTIC
-    val chassisStyle: String = "STANDARD",        // STANDARD, INDUSTRIAL_RIVET, WIN95_CHROME, KAWAII_CLOUD, CELESTIAL_NIGHT, CHROME_OUTRUN, WARM_CAFE
+    val chassisStyle: String = "STANDARD",        // STANDARD, INDUSTRIAL_RIVET, WIN95_CHROME, KAWAII_CLOUD, CELESTIAL_NIGHT, CHROME_OUTRUN, WARM_CAFE, HELLO_KITTY_STUDIO
     val subtitle: String = "",                    // Hardware badge subtitle (e.g. "COZY LO-FI AUDIO SYSTEM // V1.0")
     val cornerRadiusDp: Float = 18f,
     val bevelDepth: Float = 0.7f,

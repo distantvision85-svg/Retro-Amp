@@ -126,6 +126,17 @@ object PlayerDeckCatalog {
             eqThumbStyle = PlayerEqThumbStyle.GOTH_RIVET,
             crestResId = R.drawable.player_goth_crest,
             remotePackSlug = "gothic-punk-kitty"
+        ),
+        PlayerDeckSpec(
+            mode = FullSkinMode.HELLO_KITTY_STUDIO,
+            id = 6,
+            displayName = "Hello Kitty Studio",
+            shortLabel = "H.KITTY",
+            category = "KAWAII",
+            chassisStyle = PlayerChassisStyle.OBSIDIAN_CHECKER,
+            visStyle = PlayerVisStyle.RADIAL_MASCOT_RING,
+            eqThumbStyle = PlayerEqThumbStyle.NEON_BAR,
+            remotePackSlug = "hello-kitty-studio"
         )
     )
 

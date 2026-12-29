@@ -4,6 +4,95 @@
   "updatedAt": "2026-12-29T00:50:00Z",
   "packs": [
     {
+      "slug": "hello-kitty-studio",
+      "name": "Hello Kitty Studio",
+      "shortLabel": "H.KITTY",
+      "category": "NATIVE DECK",
+      "version": 10,
+      "minAppVersion": "2.27.0",
+      "featured": true,
+      "assetSizeKb": 0,
+      "tags": [
+        "hello-kitty",
+        "kawaii",
+        "bow",
+        "studio",
+        "verified",
+        "native"
+      ],
+      "author": "Ultra-Amp Studio",
+      "description": "High-craft native Hello Kitty studio deck with beat-reactive vector mascot, 48-ray radial spectrum ring, 32-bar gradient visualizer, bow-thumb scrub bar, glossy pill transport, integrated volume bar, recessed 5-band EQ, and live queue drawer.",
+      "archetype": "BLUEPRINT_V2",
+      "palette": {
+        "shellTop": "#1A1021",
+        "shellMid": "#130B1A",
+        "shellBottom": "#0C0712",
+        "borderAccent": "#FF66B2",
+        "primaryAccent": "#FF295C",
+        "secondaryAccent": "#C084FC",
+        "screenBg": "#1B1224",
+        "textPrimary": "#FFF8FA",
+        "textSecondary": "#B596B8",
+        "lightMode": false
+      },
+      "assets": {},
+      "blueprint": {
+        "surfaceFinish": "GLOSSY_ACRYLIC",
+        "chassisStyle": "HELLO_KITTY_STUDIO",
+        "subtitle": "HELLO KITTY STUDIO // HI-FI DECK",
+        "cornerRadiusDp": 20.0,
+        "bevelDepth": 0.85,
+        "topAccent": "KITTY_EARS_BOW",
+        "ledStripCount": 8,
+        "ledStyle": "HEARTS",
+        "screenStyle": "STUDIO_GLASS",
+        "visStyle": "BARS",
+        "buttonMaterial": "KAWAII_GLOSS",
+        "playBadge": "BOW",
+        "seekThumb": "HEART",
+        "volThumb": "BOW",
+        "volumeStyle": "SLIDER",
+        "eqThumb": "NEON_CAP",
+        "textureOverlay": "ACRYLIC_GLOSS",
+        "glowIntensity": 0.88,
+        "sections": [
+          {
+            "type": "HEADER_CREST",
+            "title": "ULTRA-AMP"
+          },
+          {
+            "type": "SCREEN",
+            "weight": 1.4,
+            "showInlineSeek": true,
+            "showFavButton": true
+          },
+          {
+            "type": "TRANSPORT",
+            "buttons": [
+              "SHUFFLE",
+              "PREV",
+              "PLAY",
+              "NEXT",
+              "REPEAT"
+            ]
+          },
+          {
+            "type": "VOLUME_BAR"
+          },
+          {
+            "type": "EQ_BANK",
+            "title": "5-BAND EQUALIZER",
+            "bandCount": 5
+          },
+          {
+            "type": "QUEUE",
+            "title": "KITTY QUEUE",
+            "weight": 0.9
+          }
+        ]
+      }
+    },
+    {
       "slug": "bow-kitty-blueprint",
       "name": "Bow Kitty Blueprint",
       "shortLabel": "KITTY",
