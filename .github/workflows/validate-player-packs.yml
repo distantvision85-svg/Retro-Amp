@@ -25,16 +25,18 @@ jobs:
           from pathlib import Path
 
           VALID_FINISHES = {"MATTE", "BRUSHED_METAL", "GLOSSY_ACRYLIC", "CRT_PLASTIC"}
-          VALID_ACCENTS = {"KITTY_EARS_BOW", "RACK_EARS", "VINTAGE_VENT", "NONE"}
-          VALID_LEDS = {"HEARTS", "DOTS", "BARS"}
-          VALID_SCREENS = {"CRT_GLASS", "OLED_FLAT", "STUDIO_GLASS"}
-          VALID_VIS = {"WAVEFORM", "BARS", "DUAL_WAVE"}
-          VALID_BTN_MAT = {"KAWAII_GLOSS", "BRUSHED_ALUM", "NEON_GLASS", "TACTILE_KEY"}
-          VALID_PLAY_BADGE = {"BOW", "HALO", "NONE"}
-          VALID_SEEK_THUMB = {"HEART", "DIAMOND", "PILL", "PAW"}
-          VALID_VOL_THUMB = {"BOW", "KNOB", "PILL", "DIAMOND"}
-          VALID_EQ_THUMB = {"PAW", "FADER_CAP", "GLOW_BAR", "ROUND_KNOB"}
-          VALID_TEXTURES = {"NONE", "BRUSHED_METAL", "CARBON_WEAVE", "WOOD_GRAIN", "ACRYLIC_GLOSS", "CRT_SCANLINES"}
+          VALID_ACCENTS = {"KITTY_EARS_BOW", "RACK_EARS", "VINTAGE_VENT", "CLOUD_DREAM", "CELESTIAL_MOON", "RIVETED_PLATE", "WIN95_TITLEBAR", "CHROME_MARQUEE", "CAFE_MARQUEE", "NONE"}
+          VALID_LEDS = {"HEARTS", "DOTS", "BARS", "STARS"}
+          VALID_SCREENS = {"CRT_GLASS", "OLED_FLAT", "STUDIO_GLASS", "OCTAGON_CRT", "WIN95_LCD", "WARM_CARD"}
+          VALID_VIS = {"WAVEFORM", "BARS", "DUAL_WAVE", "SYNTHWAVE_GRID", "OSCILLOSCOPE_RADAR", "WIREFRAME_3D", "LED_MATRIX", "MIRROR_WAVE"}
+          VALID_BTN_MAT = {"KAWAII_GLOSS", "BRUSHED_ALUM", "NEON_GLASS", "TACTILE_KEY", "WIN95_BEVEL", "INDUSTRIAL_RIVET", "WARM_WOOD"}
+          VALID_PLAY_BADGE = {"BOW", "HALO", "CLOUD", "MOON", "PAW", "NONE"}
+          VALID_SEEK_THUMB = {"HEART", "DIAMOND", "PILL", "PAW", "CLOUD", "STAR", "WIN95_SLIDER"}
+          VALID_VOL_THUMB = {"BOW", "KNOB", "PILL", "DIAMOND", "CLOUD", "STAR", "WIN95_SLIDER"}
+          VALID_EQ_THUMB = {"PAW", "FADER_CAP", "GLOW_BAR", "ROUND_KNOB", "CLOUD", "NEON_CAP", "WIN95_SLIDER"}
+          VALID_TEXTURES = {"NONE", "BRUSHED_METAL", "CARBON_WEAVE", "WOOD_GRAIN", "ACRYLIC_GLOSS", "CRT_SCANLINES", "STARFIELD", "MATRIX_RAIN", "INDUSTRIAL_CONDUITS", "PASTEL_CLOUDS"}
+          VALID_CHASSIS = {"STANDARD", "INDUSTRIAL_RIVET", "WIN95_CHROME", "KAWAII_CLOUD", "CELESTIAL_NIGHT", "CHROME_OUTRUN", "WARM_CAFE"}
+          VALID_VOL_STYLE = {"SLIDER", "ROTARY_KNOB"}
 
           def to_rgb(val):
               if isinstance(val, int):
@@ -109,6 +111,8 @@ jobs:
                   assert bp.get("volThumb", "KNOB") in VALID_VOL_THUMB, f"Bad volThumb in {slug}"
                   assert bp.get("eqThumb", "FADER_CAP") in VALID_EQ_THUMB, f"Bad eqThumb in {slug}"
                   assert bp.get("textureOverlay", "NONE") in VALID_TEXTURES, f"Bad textureOverlay in {slug}"
+                  assert bp.get("chassisStyle", "STANDARD") in VALID_CHASSIS, f"Bad chassisStyle in {slug}"
+                  assert bp.get("volumeStyle", "SLIDER") in VALID_VOL_STYLE, f"Bad volumeStyle in {slug}"
                   assert len(bp.get("sections", [])) >= 3, f"Too few sections in {slug}"
 
               # Palette WCAG contrast advisories (chassis text vs shellMid, primaryAccent vs screenBg)

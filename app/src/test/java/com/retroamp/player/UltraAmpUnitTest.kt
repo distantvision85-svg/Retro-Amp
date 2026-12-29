@@ -411,4 +411,35 @@ class UltraAmpUnitTest {
         assertEquals(wall, pixels[0 * w + 0])
         assertEquals(wall, pixels[4 * w + 4])
     }
+
+    @Test
+    fun highCraftBlueprintFieldsRoundTripCleanly() {
+        val bp = DeckBlueprintSpec(
+            surfaceFinish = "BRUSHED_METAL",
+            chassisStyle = "CHROME_OUTRUN",
+            subtitle = "HI-FI MODE • 320 KBPS • STEREO",
+            topAccent = "CHROME_MARQUEE",
+            visStyle = "SYNTHWAVE_GRID",
+            screenStyle = "OCTAGON_CRT",
+            buttonMaterial = "INDUSTRIAL_RIVET",
+            playBadge = "MOON",
+            seekThumb = "CLOUD",
+            volThumb = "STAR",
+            volumeStyle = "ROTARY_KNOB",
+            eqThumb = "NEON_CAP",
+            textureOverlay = "STARFIELD"
+        )
+        val decoded = DeckBlueprintSpec.fromJson(bp.toJson())!!
+        assertEquals("CHROME_OUTRUN", decoded.chassisStyle)
+        assertEquals("HI-FI MODE • 320 KBPS • STEREO", decoded.subtitle)
+        assertEquals("SYNTHWAVE_GRID", decoded.visStyle)
+        assertEquals("ROTARY_KNOB", decoded.volumeStyle)
+        assertEquals("STARFIELD", decoded.textureOverlay)
+
+        // Legacy JSON without new fields defaults cleanly
+        val legacy = DeckBlueprintSpec.fromJson(JSONObject("""{"surfaceFinish": "MATTE"}"""))!!
+        assertEquals("STANDARD", legacy.chassisStyle)
+        assertEquals("", legacy.subtitle)
+        assertEquals("SLIDER", legacy.volumeStyle)
+    }
 }

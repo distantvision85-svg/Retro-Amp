@@ -1,14 +1,14 @@
 {
   "version": 2,
   "schemaVersion": 3,
-  "updatedAt": "2026-12-28T10:30:00Z",
+  "updatedAt": "2026-12-29T00:50:00Z",
   "packs": [
     {
       "slug": "bow-kitty-blueprint",
       "name": "Bow Kitty Blueprint",
       "shortLabel": "KITTY",
       "category": "NATIVE DECK",
-      "version": 8,
+      "version": 9,
       "author": "Ultra-Amp Blueprint Studio",
       "description": "Zero-image native Compose vector kawaii deck with kitty-ear bow crest, live heart LED meters, CRT dual-wave visualizer, bow-crowned Play button, heart seekbar, bow volume slider, and 5-band paw-pad EQ faders.",
       "archetype": "BLUEPRINT_V2",
@@ -66,7 +66,7 @@
           },
           {
             "type": "EQ_BANK",
-            "title": "MEOW-EQ • 5-BAND",
+            "title": "MEOW-EQ \u2022 5-BAND",
             "bandCount": 5
           },
           {
@@ -75,11 +75,14 @@
             "weight": 0.95
           }
         ],
-        "textureOverlay": "ACRYLIC_GLOSS",
+        "textureOverlay": "PASTEL_CLOUDS",
         "glowIntensity": 0.72,
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "KAWAII_CLOUD",
+        "subtitle": "CYBER-KITTY AUDIO UNIT \u2022 VER 2.6",
+        "volumeStyle": "SLIDER"
       },
-      "minAppVersion": "2.25.0",
+      "minAppVersion": "2.26.0",
       "assetSizeKb": 0,
       "tags": [
         "native"
@@ -90,7 +93,7 @@
       "name": "Studio Rack MK1 Blueprint",
       "shortLabel": "RACK MK1",
       "category": "NATIVE DECK",
-      "version": 8,
+      "version": 9,
       "author": "Ultra-Amp Blueprint Studio",
       "description": "Zero-image brushed-aluminum pro-audio rack deck with rack-mount ears, live stereo analog VU meters, OLED spectrum display, 6-button tactile aluminum transport, studio volume fader, and 10-band mastering EQ.",
       "archetype": "BLUEPRINT_V2",
@@ -115,7 +118,7 @@
         "ledStripCount": 10,
         "ledStyle": "BARS",
         "screenStyle": "STUDIO_GLASS",
-        "visStyle": "BARS",
+        "visStyle": "LED_MATRIX",
         "buttonMaterial": "BRUSHED_ALUM",
         "playBadge": "HALO",
         "seekThumb": "DIAMOND",
@@ -163,9 +166,12 @@
         ],
         "textureOverlay": "BRUSHED_METAL",
         "glowIntensity": 0.72,
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "CHROME_OUTRUN",
+        "subtitle": "PRO STUDIO RACK MK1 \u2022 10-BAND",
+        "volumeStyle": "ROTARY_KNOB"
       },
-      "minAppVersion": "2.25.0",
+      "minAppVersion": "2.26.0",
       "assetSizeKb": 0,
       "tags": [
         "native"
@@ -176,8 +182,8 @@
       "name": "Classic Bow-Kitty",
       "shortLabel": "BOW",
       "category": "NATIVE DECK",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "featured": true,
       "assetSizeKb": 0,
       "tags": [
@@ -211,7 +217,7 @@
         "ledStripCount": 8,
         "ledStyle": "HEARTS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "BARS",
+        "visStyle": "LED_MATRIX",
         "buttonMaterial": "KAWAII_GLOSS",
         "playBadge": "BOW",
         "seekThumb": "HEART",
@@ -255,7 +261,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "KAWAII_CLOUD",
+        "subtitle": "CLASSIC RIBBON AUDIO \u2022 HI-RES",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -263,8 +272,8 @@
       "name": "Kawaii OS Ultra-Amp",
       "shortLabel": "KAWAII OS",
       "category": "NATIVE DECK",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "featured": true,
       "assetSizeKb": 0,
       "tags": [
@@ -297,7 +306,7 @@
         "ledStripCount": 8,
         "ledStyle": "HEARTS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "BARS",
+        "visStyle": "LED_MATRIX",
         "buttonMaterial": "KAWAII_GLOSS",
         "playBadge": "BOW",
         "seekThumb": "HEART",
@@ -341,7 +350,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "CHROME_OUTRUN",
+        "subtitle": "KAWAII OS ULTRA-AMP \u2022 HI-RES AUDIO",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -349,8 +361,8 @@
       "name": "Pink Circuit 2003",
       "shortLabel": "CIRCUIT 03",
       "category": "NATIVE DECK",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "featured": true,
       "assetSizeKb": 0,
       "tags": [
@@ -384,13 +396,13 @@
         "ledStripCount": 8,
         "ledStyle": "HEARTS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "BARS",
+        "visStyle": "LED_MATRIX",
         "buttonMaterial": "KAWAII_GLOSS",
         "playBadge": "BOW",
         "seekThumb": "HEART",
         "volThumb": "BOW",
         "eqThumb": "ROUND_KNOB",
-        "textureOverlay": "ACRYLIC_GLOSS",
+        "textureOverlay": "PASTEL_CLOUDS",
         "glowIntensity": 0.78,
         "sections": [
           {
@@ -428,7 +440,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "KAWAII_CLOUD",
+        "subtitle": "PINK CIRCUIT 2003 \u2022 HI-RES AUDIO",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -436,8 +451,8 @@
       "name": "Strawberry Milkway Lo-Fi",
       "shortLabel": "MILKWAY",
       "category": "NATIVE DECK",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "featured": true,
       "assetSizeKb": 0,
       "tags": [
@@ -471,13 +486,13 @@
         "ledStripCount": 8,
         "ledStyle": "HEARTS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "BARS",
+        "visStyle": "LED_MATRIX",
         "buttonMaterial": "KAWAII_GLOSS",
         "playBadge": "BOW",
         "seekThumb": "HEART",
         "volThumb": "BOW",
         "eqThumb": "ROUND_KNOB",
-        "textureOverlay": "ACRYLIC_GLOSS",
+        "textureOverlay": "PASTEL_CLOUDS",
         "glowIntensity": 0.78,
         "sections": [
           {
@@ -515,7 +530,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "KAWAII_CLOUD",
+        "subtitle": "STRAWBERRY MILKWAY LO-FI \u2022 HI-RES AUDIO",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -523,8 +541,8 @@
       "name": "Gothic Punk-Kitty",
       "shortLabel": "GOTH",
       "category": "NATIVE DECK",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "featured": true,
       "assetSizeKb": 0,
       "tags": [
@@ -558,7 +576,7 @@
         "ledStripCount": 8,
         "ledStyle": "HEARTS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "BARS",
+        "visStyle": "LED_MATRIX",
         "buttonMaterial": "KAWAII_GLOSS",
         "playBadge": "BOW",
         "seekThumb": "HEART",
@@ -602,7 +620,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "CHROME_OUTRUN",
+        "subtitle": "GOTHIC PUNK-KITTY \u2022 HI-RES AUDIO",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -610,8 +631,8 @@
       "name": "Astral Drift Cloud-Amp",
       "shortLabel": "ASTRAL",
       "category": "NATIVE DECK",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "featured": true,
       "assetSizeKb": 0,
       "tags": [
@@ -641,17 +662,17 @@
         "surfaceFinish": "GLOSSY_ACRYLIC",
         "cornerRadiusDp": 24.0,
         "bevelDepth": 0.82,
-        "topAccent": "NONE",
+        "topAccent": "CLOUD_DREAM",
         "ledStripCount": 8,
-        "ledStyle": "HEARTS",
+        "ledStyle": "STARS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "BARS",
+        "visStyle": "LED_MATRIX",
         "buttonMaterial": "KAWAII_GLOSS",
-        "playBadge": "HALO",
-        "seekThumb": "HEART",
-        "volThumb": "PILL",
-        "eqThumb": "ROUND_KNOB",
-        "textureOverlay": "ACRYLIC_GLOSS",
+        "playBadge": "CLOUD",
+        "seekThumb": "CLOUD",
+        "volThumb": "CLOUD",
+        "eqThumb": "CLOUD",
+        "textureOverlay": "PASTEL_CLOUDS",
         "glowIntensity": 0.78,
         "sections": [
           {
@@ -689,7 +710,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "KAWAII_CLOUD",
+        "subtitle": "PUPPY CLOUD AUDIO SYSTEM \u2022 VER 2.0",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -697,8 +721,8 @@
       "name": "8-Bit Pocket Kitty",
       "shortLabel": "8-BIT",
       "category": "NATIVE DECK",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "featured": true,
       "assetSizeKb": 0,
       "tags": [
@@ -732,13 +756,13 @@
         "ledStripCount": 8,
         "ledStyle": "HEARTS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "BARS",
+        "visStyle": "LED_MATRIX",
         "buttonMaterial": "KAWAII_GLOSS",
         "playBadge": "BOW",
         "seekThumb": "HEART",
         "volThumb": "BOW",
         "eqThumb": "PAW",
-        "textureOverlay": "ACRYLIC_GLOSS",
+        "textureOverlay": "PASTEL_CLOUDS",
         "glowIntensity": 0.78,
         "sections": [
           {
@@ -776,7 +800,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "KAWAII_CLOUD",
+        "subtitle": "8-BIT POCKET KITTY \u2022 HI-RES AUDIO",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -784,8 +811,8 @@
       "name": "Rose Quartz Luxury",
       "shortLabel": "QUARTZ",
       "category": "NATIVE DECK",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "featured": true,
       "assetSizeKb": 0,
       "tags": [
@@ -819,13 +846,13 @@
         "ledStripCount": 8,
         "ledStyle": "HEARTS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "BARS",
+        "visStyle": "LED_MATRIX",
         "buttonMaterial": "KAWAII_GLOSS",
         "playBadge": "HALO",
         "seekThumb": "HEART",
         "volThumb": "PILL",
         "eqThumb": "ROUND_KNOB",
-        "textureOverlay": "ACRYLIC_GLOSS",
+        "textureOverlay": "PASTEL_CLOUDS",
         "glowIntensity": 0.78,
         "sections": [
           {
@@ -863,7 +890,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "KAWAII_CLOUD",
+        "subtitle": "ROSE QUARTZ LUXURY \u2022 HI-RES AUDIO",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -871,8 +901,8 @@
       "name": "Strawberry Soda Hop",
       "shortLabel": "SODA",
       "category": "NATIVE DECK",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "featured": true,
       "assetSizeKb": 0,
       "tags": [
@@ -902,16 +932,16 @@
         "surfaceFinish": "GLOSSY_ACRYLIC",
         "cornerRadiusDp": 24.0,
         "bevelDepth": 0.82,
-        "topAccent": "VINTAGE_VENT",
+        "topAccent": "CHROME_MARQUEE",
         "ledStripCount": 8,
         "ledStyle": "HEARTS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "DUAL_WAVE",
+        "visStyle": "LED_MATRIX",
         "buttonMaterial": "KAWAII_GLOSS",
         "playBadge": "HALO",
         "seekThumb": "HEART",
-        "volThumb": "PILL",
-        "eqThumb": "ROUND_KNOB",
+        "volThumb": "BOW",
+        "eqThumb": "FADER_CAP",
         "textureOverlay": "ACRYLIC_GLOSS",
         "glowIntensity": 0.78,
         "sections": [
@@ -953,7 +983,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "WARM_CAFE",
+        "subtitle": "SODA HOP JUKEBOX \u2022 STEREO HI-FI",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -961,8 +994,8 @@
       "name": "Holo Chrome Kitty",
       "shortLabel": "HOLO",
       "category": "NATIVE DECK",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "featured": true,
       "assetSizeKb": 0,
       "tags": [
@@ -996,7 +1029,7 @@
         "ledStripCount": 8,
         "ledStyle": "HEARTS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "BARS",
+        "visStyle": "LED_MATRIX",
         "buttonMaterial": "KAWAII_GLOSS",
         "playBadge": "BOW",
         "seekThumb": "HEART",
@@ -1040,7 +1073,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "CHROME_OUTRUN",
+        "subtitle": "HOLO CHROME KITTY \u2022 HI-RES AUDIO",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -1048,8 +1084,8 @@
       "name": "Gold Tube Hi-Fi",
       "shortLabel": "GOLD TUBE",
       "category": "AUDIOPHILE",
-      "version": 4,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "featured": false,
       "assetSizeKb": 0,
       "tags": [
@@ -1087,8 +1123,8 @@
         "playBadge": "HALO",
         "seekThumb": "DIAMOND",
         "volThumb": "KNOB",
-        "eqThumb": "ROUND_KNOB",
-        "textureOverlay": "WOOD_GRAIN",
+        "eqThumb": "FADER_CAP",
+        "textureOverlay": "BRUSHED_METAL",
         "glowIntensity": 0.72,
         "accentAssetKey": "",
         "sections": [
@@ -1130,7 +1166,10 @@
             "title": "PLAYLIST QUEUE",
             "weight": 0.9
           }
-        ]
+        ],
+        "chassisStyle": "WARM_CAFE",
+        "subtitle": "CLASS-A VACUUM TUBE AMPLIFIER",
+        "volumeStyle": "ROTARY_KNOB"
       }
     },
     {
@@ -1138,8 +1177,8 @@
       "name": "Mecha Crimson 01",
       "shortLabel": "MECHA 01",
       "category": "MECHA CYBER",
-      "version": 3,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "featured": false,
       "assetSizeKb": 0,
       "tags": [
@@ -1168,23 +1207,26 @@
         "surfaceFinish": "BRUSHED_METAL",
         "cornerRadiusDp": 10.0,
         "bevelDepth": 0.9,
-        "topAccent": "RACK_EARS",
+        "topAccent": "RIVETED_PLATE",
         "ledStripCount": 8,
         "ledStyle": "BARS",
-        "screenStyle": "OLED_FLAT",
-        "visStyle": "BARS",
-        "buttonMaterial": "NEON_GLASS",
+        "screenStyle": "OCTAGON_CRT",
+        "visStyle": "LED_MATRIX",
+        "buttonMaterial": "INDUSTRIAL_RIVET",
         "playBadge": "HALO",
         "seekThumb": "DIAMOND",
-        "volThumb": "DIAMOND",
-        "eqThumb": "GLOW_BAR",
-        "textureOverlay": "CARBON_WEAVE",
+        "volThumb": "KNOB",
+        "eqThumb": "NEON_CAP",
+        "textureOverlay": "INDUSTRIAL_CONDUITS",
         "glowIntensity": 0.85,
         "accentAssetKey": "",
         "sections": [
           {
             "type": "HEADER_CREST",
             "title": "MECHA CRIMSON-01"
+          },
+          {
+            "type": "LED_VU_STRIP"
           },
           {
             "type": "SCREEN",
@@ -1216,7 +1258,10 @@
             "title": "MISSION QUEUE",
             "weight": 0.95
           }
-        ]
+        ],
+        "chassisStyle": "INDUSTRIAL_RIVET",
+        "subtitle": "UNIT-01 ARMOR CORE // HI-OUTPUT",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -1224,8 +1269,8 @@
       "name": "Emerald Frog Pond",
       "shortLabel": "FROG DJ",
       "category": "FROG POND",
-      "version": 3,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "featured": false,
       "assetSizeKb": 0,
       "tags": [
@@ -1258,13 +1303,13 @@
         "ledStripCount": 6,
         "ledStyle": "DOTS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "WAVEFORM",
+        "visStyle": "MIRROR_WAVE",
         "buttonMaterial": "TACTILE_KEY",
         "playBadge": "NONE",
         "seekThumb": "PILL",
         "volThumb": "PILL",
         "eqThumb": "ROUND_KNOB",
-        "textureOverlay": "NONE",
+        "textureOverlay": "STARFIELD",
         "glowIntensity": 0.6,
         "accentAssetKey": "",
         "sections": [
@@ -1302,7 +1347,10 @@
             "title": "POND QUEUE",
             "weight": 0.95
           }
-        ]
+        ],
+        "chassisStyle": "CELESTIAL_NIGHT",
+        "subtitle": "EMERALD FROG POND \u2022 AMBIENT HI-FI",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -1310,8 +1358,8 @@
       "name": "Cyber Mint Neko",
       "shortLabel": "MINT NEKO",
       "category": "Y2K CHROME",
-      "version": 3,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "featured": false,
       "assetSizeKb": 0,
       "tags": [
@@ -1344,13 +1392,13 @@
         "ledStripCount": 8,
         "ledStyle": "HEARTS",
         "screenStyle": "OLED_FLAT",
-        "visStyle": "DUAL_WAVE",
+        "visStyle": "MIRROR_WAVE",
         "buttonMaterial": "NEON_GLASS",
         "playBadge": "HALO",
         "seekThumb": "PAW",
         "volThumb": "DIAMOND",
         "eqThumb": "PAW",
-        "textureOverlay": "ACRYLIC_GLOSS",
+        "textureOverlay": "PASTEL_CLOUDS",
         "glowIntensity": 0.8,
         "accentAssetKey": "",
         "sections": [
@@ -1388,7 +1436,10 @@
             "title": "PLAYLIST QUEUE",
             "weight": 0.95
           }
-        ]
+        ],
+        "chassisStyle": "KAWAII_CLOUD",
+        "subtitle": "CYBER MINT NEKO \u2022 HI-RES AUDIO",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -1396,8 +1447,8 @@
       "name": "Velvet Jester Neon",
       "shortLabel": "VELVET",
       "category": "GOTH PUNK",
-      "version": 3,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "featured": false,
       "assetSizeKb": 0,
       "tags": [
@@ -1430,7 +1481,7 @@
         "ledStripCount": 8,
         "ledStyle": "BARS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "BARS",
+        "visStyle": "SYNTHWAVE_GRID",
         "buttonMaterial": "NEON_GLASS",
         "playBadge": "HALO",
         "seekThumb": "DIAMOND",
@@ -1443,6 +1494,9 @@
           {
             "type": "HEADER_CREST",
             "title": "VELVET JESTER NEON"
+          },
+          {
+            "type": "LED_VU_STRIP"
           },
           {
             "type": "SCREEN",
@@ -1474,7 +1528,10 @@
             "title": "PLAYLIST QUEUE",
             "weight": 0.95
           }
-        ]
+        ],
+        "chassisStyle": "CHROME_OUTRUN",
+        "subtitle": "VELVET RETRO SYNTH DECK",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -1482,8 +1539,8 @@
       "name": "Sakura Lo-Fi Deck",
       "shortLabel": "SAKURA",
       "category": "KAWAII",
-      "version": 3,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "featured": false,
       "assetSizeKb": 0,
       "tags": [
@@ -1516,13 +1573,13 @@
         "ledStripCount": 6,
         "ledStyle": "HEARTS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "WAVEFORM",
+        "visStyle": "MIRROR_WAVE",
         "buttonMaterial": "KAWAII_GLOSS",
         "playBadge": "BOW",
         "seekThumb": "HEART",
         "volThumb": "BOW",
         "eqThumb": "PAW",
-        "textureOverlay": "ACRYLIC_GLOSS",
+        "textureOverlay": "PASTEL_CLOUDS",
         "glowIntensity": 0.65,
         "accentAssetKey": "",
         "sections": [
@@ -1560,16 +1617,19 @@
             "title": "PLAYLIST QUEUE",
             "weight": 0.95
           }
-        ]
+        ],
+        "chassisStyle": "KAWAII_CLOUD",
+        "subtitle": "SAKURA LO-FI DECK \u2022 HI-RES AUDIO",
+        "volumeStyle": "SLIDER"
       }
     },
     {
       "slug": "espresso-cafe-lofi",
-      "name": "Espresso Café Lo-Fi",
-      "shortLabel": "CAFÉ LO-FI",
+      "name": "Espresso Caf\u00e9 Lo-Fi",
+      "shortLabel": "CAF\u00c9 LO-FI",
       "category": "Cozy Analog",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "author": "Ultra-Amp Studio",
       "description": "Warm coffee-house analog hi-fi deck with dual swinging VU meters, paw scrubber, and cozy wooden controls.",
       "archetype": "BLUEPRINT_V2",
@@ -1594,14 +1654,14 @@
         "surfaceFinish": "MATTE",
         "cornerRadiusDp": 16.0,
         "bevelDepth": 0.82,
-        "topAccent": "VINTAGE_VENT",
+        "topAccent": "CAFE_MARQUEE",
         "ledStripCount": 6,
         "ledStyle": "DOTS",
-        "screenStyle": "STUDIO_GLASS",
-        "visStyle": "DUAL_WAVE",
-        "buttonMaterial": "TACTILE_KEY",
-        "playBadge": "HALO",
-        "seekThumb": "DIAMOND",
+        "screenStyle": "WARM_CARD",
+        "visStyle": "MIRROR_WAVE",
+        "buttonMaterial": "WARM_WOOD",
+        "playBadge": "PAW",
+        "seekThumb": "PAW",
         "volThumb": "KNOB",
         "eqThumb": "ROUND_KNOB",
         "textureOverlay": "WOOD_GRAIN",
@@ -1609,7 +1669,7 @@
         "sections": [
           {
             "type": "HEADER_CREST",
-            "title": "ESPRESSO CAFÉ LO-FI"
+            "title": "ESPRESSO CAF\u00c9 LO-FI"
           },
           {
             "type": "DUAL_VU"
@@ -1641,11 +1701,14 @@
           },
           {
             "type": "QUEUE",
-            "title": "ESPRESSO CAFÉ  QUEUE",
+            "title": "ESPRESSO CAF\u00c9  QUEUE",
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "WARM_CAFE",
+        "subtitle": "COZY LO-FI AUDIO SYSTEM // V1.0",
+        "volumeStyle": "ROTARY_KNOB"
       }
     },
     {
@@ -1653,8 +1716,8 @@
       "name": "Firefly Pond Ambient",
       "shortLabel": "FIREFLY",
       "category": "Nature Ambient",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "author": "Ultra-Amp Studio",
       "description": "Luminous twilight lotus-pond ambient deck with firefly-gold spectrum and frosted emerald controls.",
       "archetype": "BLUEPRINT_V2",
@@ -1683,13 +1746,13 @@
         "ledStripCount": 6,
         "ledStyle": "DOTS",
         "screenStyle": "STUDIO_GLASS",
-        "visStyle": "DUAL_WAVE",
+        "visStyle": "MIRROR_WAVE",
         "buttonMaterial": "TACTILE_KEY",
         "playBadge": "HALO",
         "seekThumb": "DIAMOND",
         "volThumb": "KNOB",
         "eqThumb": "ROUND_KNOB",
-        "textureOverlay": "WOOD_GRAIN",
+        "textureOverlay": "STARFIELD",
         "glowIntensity": 0.68,
         "sections": [
           {
@@ -1727,7 +1790,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "CELESTIAL_NIGHT",
+        "subtitle": "FIREFLY POND AMBIENT \u2022 AMBIENT HI-FI",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -1735,8 +1801,8 @@
       "name": "Synthwave Nightcall 84",
       "shortLabel": "NIGHTCALL",
       "category": "Retro Synthwave",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "author": "Ultra-Amp Studio",
       "description": "1984 chrome-and-magenta CRT synthwave deck with dual LED VU meters, neon sunset horizon, and 5-band EQ.",
       "archetype": "BLUEPRINT_V2",
@@ -1761,22 +1827,25 @@
         "surfaceFinish": "CRT_PLASTIC",
         "cornerRadiusDp": 12.0,
         "bevelDepth": 0.82,
-        "topAccent": "VINTAGE_VENT",
+        "topAccent": "CHROME_MARQUEE",
         "ledStripCount": 8,
         "ledStyle": "BARS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "BARS",
-        "buttonMaterial": "NEON_GLASS",
+        "visStyle": "SYNTHWAVE_GRID",
+        "buttonMaterial": "BRUSHED_ALUM",
         "playBadge": "HALO",
         "seekThumb": "DIAMOND",
-        "volThumb": "DIAMOND",
-        "eqThumb": "GLOW_BAR",
-        "textureOverlay": "CRT_SCANLINES",
+        "volThumb": "KNOB",
+        "eqThumb": "NEON_CAP",
+        "textureOverlay": "BRUSHED_METAL",
         "glowIntensity": 0.85,
         "sections": [
           {
             "type": "HEADER_CREST",
             "title": "SYNTHWAVE NIGHTCALL 84"
+          },
+          {
+            "type": "LED_VU_STRIP"
           },
           {
             "type": "SCREEN",
@@ -1809,7 +1878,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "CHROME_OUTRUN",
+        "subtitle": "HI-FI MODE \u2022 320 KBPS \u2022 STEREO 44.1 KHZ",
+        "volumeStyle": "ROTARY_KNOB"
       }
     },
     {
@@ -1817,8 +1889,8 @@
       "name": "Matcha Latte Chill",
       "shortLabel": "MATCHA",
       "category": "Cozy Analog",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "author": "Ultra-Amp Studio",
       "description": "Cream-and-matcha Japanese hi-fi mini deck with dual analog VU needles, spectrum bars, and pastel tactile buttons.",
       "archetype": "BLUEPRINT_V2",
@@ -1843,14 +1915,14 @@
         "surfaceFinish": "MATTE",
         "cornerRadiusDp": 16.0,
         "bevelDepth": 0.82,
-        "topAccent": "VINTAGE_VENT",
+        "topAccent": "CAFE_MARQUEE",
         "ledStripCount": 6,
         "ledStyle": "DOTS",
-        "screenStyle": "STUDIO_GLASS",
-        "visStyle": "DUAL_WAVE",
-        "buttonMaterial": "TACTILE_KEY",
-        "playBadge": "HALO",
-        "seekThumb": "DIAMOND",
+        "screenStyle": "WARM_CARD",
+        "visStyle": "MIRROR_WAVE",
+        "buttonMaterial": "WARM_WOOD",
+        "playBadge": "NONE",
+        "seekThumb": "PILL",
         "volThumb": "KNOB",
         "eqThumb": "ROUND_KNOB",
         "textureOverlay": "WOOD_GRAIN",
@@ -1894,7 +1966,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "WARM_CAFE",
+        "subtitle": "LO-FI AUDIO UNIT \u2022 96kHz 24-BIT",
+        "volumeStyle": "ROTARY_KNOB"
       }
     },
     {
@@ -1902,8 +1977,8 @@
       "name": "Zion Core Industrial",
       "shortLabel": "ZION CORE",
       "category": "Sci-Fi Cyber",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "author": "Ultra-Amp Studio",
       "description": "Riveted cast-iron industrial deck with glowing emerald coolant tubes, live oscilloscope, and heavy metal faders.",
       "archetype": "BLUEPRINT_V2",
@@ -1928,22 +2003,25 @@
         "surfaceFinish": "BRUSHED_METAL",
         "cornerRadiusDp": 12.0,
         "bevelDepth": 0.82,
-        "topAccent": "RACK_EARS",
+        "topAccent": "RIVETED_PLATE",
         "ledStripCount": 8,
         "ledStyle": "BARS",
-        "screenStyle": "OLED_FLAT",
-        "visStyle": "BARS",
-        "buttonMaterial": "NEON_GLASS",
+        "screenStyle": "OCTAGON_CRT",
+        "visStyle": "OSCILLOSCOPE_RADAR",
+        "buttonMaterial": "INDUSTRIAL_RIVET",
         "playBadge": "HALO",
         "seekThumb": "DIAMOND",
-        "volThumb": "DIAMOND",
-        "eqThumb": "GLOW_BAR",
-        "textureOverlay": "CARBON_WEAVE",
+        "volThumb": "KNOB",
+        "eqThumb": "NEON_CAP",
+        "textureOverlay": "INDUSTRIAL_CONDUITS",
         "glowIntensity": 0.85,
         "sections": [
           {
             "type": "HEADER_CREST",
             "title": "ZION CORE INDUSTRIAL"
+          },
+          {
+            "type": "LED_VU_STRIP"
           },
           {
             "type": "SCREEN",
@@ -1976,7 +2054,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "INDUSTRIAL_RIVET",
+        "subtitle": "MAIN_LINK: ACTIVE // 44.1 kHz 24-BIT FLAC",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -1984,8 +2065,8 @@
       "name": "Matrix Noir Drift",
       "shortLabel": "MATRIX NOIR",
       "category": "Sci-Fi Cyber",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "author": "Ultra-Amp Studio",
       "description": "Obsidian glass Matrix console with phosphor-emerald waveform radar, circular Play ring, and 5-band spectral EQ.",
       "archetype": "BLUEPRINT_V2",
@@ -2010,22 +2091,25 @@
         "surfaceFinish": "CRT_PLASTIC",
         "cornerRadiusDp": 12.0,
         "bevelDepth": 0.82,
-        "topAccent": "RACK_EARS",
+        "topAccent": "RIVETED_PLATE",
         "ledStripCount": 8,
         "ledStyle": "BARS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "BARS",
+        "visStyle": "OSCILLOSCOPE_RADAR",
         "buttonMaterial": "NEON_GLASS",
         "playBadge": "HALO",
         "seekThumb": "DIAMOND",
-        "volThumb": "DIAMOND",
-        "eqThumb": "GLOW_BAR",
-        "textureOverlay": "CRT_SCANLINES",
+        "volThumb": "KNOB",
+        "eqThumb": "NEON_CAP",
+        "textureOverlay": "MATRIX_RAIN",
         "glowIntensity": 0.85,
         "sections": [
           {
             "type": "HEADER_CREST",
             "title": "MATRIX NOIR DRIFT"
+          },
+          {
+            "type": "LED_VU_STRIP"
           },
           {
             "type": "SCREEN",
@@ -2058,7 +2142,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "CHROME_OUTRUN",
+        "subtitle": "MATRIX-DSD // 192KHZ 24-BIT // ULTRA-BITRATE",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -2066,8 +2153,8 @@
       "name": "Ultra-Amp 95.EXE",
       "shortLabel": "WIN95.EXE",
       "category": "Retro Desktop",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "author": "Ultra-Amp Studio",
       "description": "Authentic Windows 95 beveled desktop media player with green LED timer, 3D wireframe oscilloscope, and classic 3D buttons.",
       "archetype": "BLUEPRINT_V2",
@@ -2092,17 +2179,17 @@
         "surfaceFinish": "CRT_PLASTIC",
         "cornerRadiusDp": 10.0,
         "bevelDepth": 0.82,
-        "topAccent": "RACK_EARS",
+        "topAccent": "WIN95_TITLEBAR",
         "ledStripCount": 8,
         "ledStyle": "BARS",
-        "screenStyle": "CRT_GLASS",
-        "visStyle": "WAVEFORM",
-        "buttonMaterial": "TACTILE_KEY",
+        "screenStyle": "WIN95_LCD",
+        "visStyle": "WIREFRAME_3D",
+        "buttonMaterial": "WIN95_BEVEL",
         "playBadge": "NONE",
-        "seekThumb": "PILL",
-        "volThumb": "KNOB",
-        "eqThumb": "FADER_CAP",
-        "textureOverlay": "CRT_SCANLINES",
+        "seekThumb": "WIN95_SLIDER",
+        "volThumb": "WIN95_SLIDER",
+        "eqThumb": "WIN95_SLIDER",
+        "textureOverlay": "NONE",
         "glowIntensity": 0.62,
         "sections": [
           {
@@ -2140,7 +2227,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "WIN95_CHROME",
+        "subtitle": "File   Play   View   Options   Equalizer   Help",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -2148,8 +2238,8 @@
       "name": "Harlequin Riot Punk",
       "shortLabel": "HARLEQUIN",
       "category": "Kawaii Cyber",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "author": "Ultra-Amp Studio",
       "description": "Matte-black & neon magenta-violet jester-punk deck with circular spectrum halo, skull-bow scrubber, and 5-band EQ.",
       "archetype": "BLUEPRINT_V2",
@@ -2178,7 +2268,7 @@
         "ledStripCount": 8,
         "ledStyle": "HEARTS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "BARS",
+        "visStyle": "LED_MATRIX",
         "buttonMaterial": "KAWAII_GLOSS",
         "playBadge": "HALO",
         "seekThumb": "HEART",
@@ -2222,7 +2312,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "CHROME_OUTRUN",
+        "subtitle": "HARLEQUIN RIOT PUNK \u2022 HI-RES AUDIO",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -2230,8 +2323,8 @@
       "name": "Melody Deco Pastel",
       "shortLabel": "MELODY DECO",
       "category": "Kawaii Pastel",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "author": "Ultra-Amp Studio",
       "description": "Cozy powder-blue knitted lace deck with stitched ribbon frame, pastel bunny mascot, and pearl heart scrubber.",
       "archetype": "BLUEPRINT_V2",
@@ -2256,17 +2349,17 @@
         "surfaceFinish": "GLOSSY_ACRYLIC",
         "cornerRadiusDp": 24.0,
         "bevelDepth": 0.82,
-        "topAccent": "KITTY_EARS_BOW",
+        "topAccent": "CLOUD_DREAM",
         "ledStripCount": 8,
         "ledStyle": "HEARTS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "BARS",
+        "visStyle": "MIRROR_WAVE",
         "buttonMaterial": "KAWAII_GLOSS",
         "playBadge": "BOW",
         "seekThumb": "HEART",
-        "volThumb": "BOW",
-        "eqThumb": "ROUND_KNOB",
-        "textureOverlay": "ACRYLIC_GLOSS",
+        "volThumb": "CLOUD",
+        "eqThumb": "CLOUD",
+        "textureOverlay": "PASTEL_CLOUDS",
         "glowIntensity": 0.78,
         "sections": [
           {
@@ -2304,7 +2397,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "KAWAII_CLOUD",
+        "subtitle": "SOFT CYBER DREAMS \u2022 YUME-FI",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -2312,8 +2408,8 @@
       "name": "Terrarium Moss Groove",
       "shortLabel": "TERRARIUM",
       "category": "Nature Ambient",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "author": "Ultra-Amp Studio",
       "description": "Sunlit botanical glass terrarium deck with mossy emerald translucency, lime waveform, and dewdrop orb buttons.",
       "archetype": "BLUEPRINT_V2",
@@ -2342,13 +2438,13 @@
         "ledStripCount": 6,
         "ledStyle": "DOTS",
         "screenStyle": "STUDIO_GLASS",
-        "visStyle": "DUAL_WAVE",
+        "visStyle": "MIRROR_WAVE",
         "buttonMaterial": "TACTILE_KEY",
         "playBadge": "HALO",
         "seekThumb": "DIAMOND",
         "volThumb": "KNOB",
         "eqThumb": "ROUND_KNOB",
-        "textureOverlay": "WOOD_GRAIN",
+        "textureOverlay": "STARFIELD",
         "glowIntensity": 0.68,
         "sections": [
           {
@@ -2386,7 +2482,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "CELESTIAL_NIGHT",
+        "subtitle": "TERRARIUM MOSS GROOVE \u2022 AMBIENT HI-FI",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -2394,8 +2493,8 @@
       "name": "Tactical HUD MK-VI",
       "shortLabel": "TACTICAL VI",
       "category": "Sci-Fi Cyber",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "author": "Ultra-Amp Studio",
       "description": "Olive-drab armored field datapad with cyan spectral telemetry display, glowing amber Play trigger, and rugged EQ faders.",
       "archetype": "BLUEPRINT_V2",
@@ -2420,22 +2519,25 @@
         "surfaceFinish": "BRUSHED_METAL",
         "cornerRadiusDp": 12.0,
         "bevelDepth": 0.82,
-        "topAccent": "RACK_EARS",
+        "topAccent": "RIVETED_PLATE",
         "ledStripCount": 8,
         "ledStyle": "BARS",
-        "screenStyle": "OLED_FLAT",
-        "visStyle": "BARS",
-        "buttonMaterial": "NEON_GLASS",
-        "playBadge": "HALO",
+        "screenStyle": "OCTAGON_CRT",
+        "visStyle": "OSCILLOSCOPE_RADAR",
+        "buttonMaterial": "INDUSTRIAL_RIVET",
+        "playBadge": "NONE",
         "seekThumb": "DIAMOND",
-        "volThumb": "DIAMOND",
-        "eqThumb": "GLOW_BAR",
-        "textureOverlay": "CARBON_WEAVE",
+        "volThumb": "KNOB",
+        "eqThumb": "NEON_CAP",
+        "textureOverlay": "INDUSTRIAL_CONDUITS",
         "glowIntensity": 0.85,
         "sections": [
           {
             "type": "HEADER_CREST",
             "title": "TACTICAL HUD MK-VI"
+          },
+          {
+            "type": "LED_VU_STRIP"
           },
           {
             "type": "SCREEN",
@@ -2468,7 +2570,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "INDUSTRIAL_RIVET",
+        "subtitle": "FIELD DATAPAD // MK-VI AUDIO COMMS",
+        "volumeStyle": "ROTARY_KNOB"
       }
     },
     {
@@ -2476,8 +2581,8 @@
       "name": "Construct 01 White",
       "shortLabel": "CONSTRUCT 01",
       "category": "Sci-Fi Cyber",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "author": "Ultra-Amp Studio",
       "description": "Minimalist pure-white Construct lab console with emerald matrix LCD, dark matte transport bar, and 5-band vertical EQ.",
       "archetype": "BLUEPRINT_V2",
@@ -2505,19 +2610,22 @@
         "topAccent": "RACK_EARS",
         "ledStripCount": 8,
         "ledStyle": "BARS",
-        "screenStyle": "OLED_FLAT",
-        "visStyle": "BARS",
-        "buttonMaterial": "NEON_GLASS",
+        "screenStyle": "STUDIO_GLASS",
+        "visStyle": "WIREFRAME_3D",
+        "buttonMaterial": "BRUSHED_ALUM",
         "playBadge": "HALO",
         "seekThumb": "DIAMOND",
-        "volThumb": "DIAMOND",
-        "eqThumb": "GLOW_BAR",
-        "textureOverlay": "CARBON_WEAVE",
+        "volThumb": "KNOB",
+        "eqThumb": "FADER_CAP",
+        "textureOverlay": "BRUSHED_METAL",
         "glowIntensity": 0.85,
         "sections": [
           {
             "type": "HEADER_CREST",
             "title": "CONSTRUCT 01 WHITE"
+          },
+          {
+            "type": "LED_VU_STRIP"
           },
           {
             "type": "SCREEN",
@@ -2550,7 +2658,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "STANDARD",
+        "subtitle": "SYSTEM CORE // CONSTRUCT_SECTOR_01",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -2559,8 +2670,8 @@
       "shortLabel": "SUN TEMPLE",
       "category": "Nature & Zen",
       "description": "Carved Mayan jade-and-gold temple deck with emerald stone transport medallions, jungle equalizer, and glowing turquoise seek bar.",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/temples-of-the-sun/chassis.webp",
       "palette": {
         "shellTop": 4279904802,
@@ -2589,7 +2700,7 @@
         "ledStripCount": 6,
         "ledStyle": "DOTS",
         "screenStyle": "STUDIO_GLASS",
-        "visStyle": "DUAL_WAVE",
+        "visStyle": "MIRROR_WAVE",
         "buttonMaterial": "TACTILE_KEY",
         "playBadge": "HALO",
         "seekThumb": "DIAMOND",
@@ -2636,7 +2747,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "WARM_CAFE",
+        "subtitle": "TEMPLES OF THE SUN \u2022 AMBIENT HI-FI",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -2645,8 +2759,8 @@
       "shortLabel": "Y2K COPPER",
       "category": "Retro Hardware",
       "description": "Transparent bronze-and-copper Y2K portable MP3 player with backlit ice-blue LCD, 7-band metallic faders, and brushed clickwheel.",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/y2k-copper-feline/chassis.webp",
       "palette": {
         "shellTop": 4282264864,
@@ -2681,7 +2795,7 @@
         "seekThumb": "DIAMOND",
         "volThumb": "KNOB",
         "eqThumb": "ROUND_KNOB",
-        "textureOverlay": "WOOD_GRAIN",
+        "textureOverlay": "BRUSHED_METAL",
         "glowIntensity": 0.68,
         "sections": [
           {
@@ -2722,7 +2836,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "CHROME_OUTRUN",
+        "subtitle": "Y2K COPPER STUDIO AUDIO \u2022 24-BIT",
+        "volumeStyle": "ROTARY_KNOB"
       }
     },
     {
@@ -2731,8 +2848,8 @@
       "shortLabel": "ORBITAL 4.8",
       "category": "Sci-Fi Cyber",
       "description": "High-orbit megacity glass audio deck with dual-band ice-cyan-to-violet spectrum, floating seek bar, and illuminated transport rings.",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/orbital-spire-48/chassis.webp",
       "palette": {
         "shellTop": 4279444024,
@@ -2757,22 +2874,25 @@
         "surfaceFinish": "BRUSHED_METAL",
         "cornerRadiusDp": 12.0,
         "bevelDepth": 0.82,
-        "topAccent": "RACK_EARS",
+        "topAccent": "CHROME_MARQUEE",
         "ledStripCount": 8,
         "ledStyle": "BARS",
-        "screenStyle": "OLED_FLAT",
-        "visStyle": "BARS",
+        "screenStyle": "STUDIO_GLASS",
+        "visStyle": "LED_MATRIX",
         "buttonMaterial": "NEON_GLASS",
         "playBadge": "HALO",
-        "seekThumb": "DIAMOND",
-        "volThumb": "DIAMOND",
-        "eqThumb": "GLOW_BAR",
-        "textureOverlay": "CARBON_WEAVE",
+        "seekThumb": "STAR",
+        "volThumb": "KNOB",
+        "eqThumb": "NEON_CAP",
+        "textureOverlay": "STARFIELD",
         "glowIntensity": 0.85,
         "sections": [
           {
             "type": "HEADER_CREST",
             "title": "ORBITAL SPIRE 4.8"
+          },
+          {
+            "type": "LED_VU_STRIP"
           },
           {
             "type": "SCREEN",
@@ -2805,7 +2925,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "CHROME_OUTRUN",
+        "subtitle": "ORBITAL AUDIO NETWORK // VER 4.8",
+        "volumeStyle": "ROTARY_KNOB"
       }
     },
     {
@@ -2814,8 +2937,8 @@
       "shortLabel": "NEO-TOKYO",
       "category": "Sci-Fi Cyber",
       "description": "Precision sapphire-and-ice-cyan neural audio engine with stereo peak meters, glowing wave interference display, and 5-band neural EQ.",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/neo-tokyo-neural/chassis.webp",
       "palette": {
         "shellTop": 4279245864,
@@ -2840,22 +2963,25 @@
         "surfaceFinish": "BRUSHED_METAL",
         "cornerRadiusDp": 12.0,
         "bevelDepth": 0.82,
-        "topAccent": "RACK_EARS",
+        "topAccent": "CHROME_MARQUEE",
         "ledStripCount": 8,
         "ledStyle": "BARS",
-        "screenStyle": "OLED_FLAT",
-        "visStyle": "BARS",
+        "screenStyle": "STUDIO_GLASS",
+        "visStyle": "SYNTHWAVE_GRID",
         "buttonMaterial": "NEON_GLASS",
         "playBadge": "HALO",
         "seekThumb": "DIAMOND",
-        "volThumb": "DIAMOND",
-        "eqThumb": "GLOW_BAR",
+        "volThumb": "KNOB",
+        "eqThumb": "NEON_CAP",
         "textureOverlay": "CARBON_WEAVE",
         "glowIntensity": 0.85,
         "sections": [
           {
             "type": "HEADER_CREST",
             "title": "NEO-TOKYO NEURAL"
+          },
+          {
+            "type": "LED_VU_STRIP"
           },
           {
             "type": "SCREEN",
@@ -2888,7 +3014,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "CHROME_OUTRUN",
+        "subtitle": "NEURAL AUDIO ENGINE // V3.4.1",
+        "volumeStyle": "ROTARY_KNOB"
       }
     },
     {
@@ -2897,8 +3026,8 @@
       "shortLabel": "MATRIX CRT",
       "category": "Sci-Fi Cyber",
       "description": "Emerald-phosphor CRT oscilloscope terminal with falling digital rain, glowing neon transport buttons, and 5-band rail equalizer.",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/matrix-crt-terminal/chassis.webp",
       "palette": {
         "shellTop": 4278852112,
@@ -2923,22 +3052,25 @@
         "surfaceFinish": "CRT_PLASTIC",
         "cornerRadiusDp": 12.0,
         "bevelDepth": 0.82,
-        "topAccent": "RACK_EARS",
+        "topAccent": "RIVETED_PLATE",
         "ledStripCount": 8,
         "ledStyle": "BARS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "BARS",
+        "visStyle": "WIREFRAME_3D",
         "buttonMaterial": "NEON_GLASS",
         "playBadge": "HALO",
         "seekThumb": "DIAMOND",
-        "volThumb": "DIAMOND",
-        "eqThumb": "GLOW_BAR",
-        "textureOverlay": "CRT_SCANLINES",
+        "volThumb": "KNOB",
+        "eqThumb": "NEON_CAP",
+        "textureOverlay": "MATRIX_RAIN",
         "glowIntensity": 0.85,
         "sections": [
           {
             "type": "HEADER_CREST",
             "title": "MATRIX CRT TERMINAL"
+          },
+          {
+            "type": "LED_VU_STRIP"
           },
           {
             "type": "SCREEN",
@@ -2971,7 +3103,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "INDUSTRIAL_RIVET",
+        "subtitle": "SYS_STATUS: // STREAMING_DECRYPT // V3.8",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -2980,8 +3115,8 @@
       "shortLabel": "NEBULA DECK",
       "category": "Sci-Fi Cyber",
       "description": "Deep-space brass-and-indigo observatory viewport with spiral galaxy display, golden wave analyzer, and illuminated transport medallions.",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/nebula-observation/chassis.webp",
       "palette": {
         "shellTop": 4280362560,
@@ -3006,17 +3141,17 @@
         "surfaceFinish": "BRUSHED_METAL",
         "cornerRadiusDp": 12.0,
         "bevelDepth": 0.82,
-        "topAccent": "RACK_EARS",
+        "topAccent": "CELESTIAL_MOON",
         "ledStripCount": 8,
-        "ledStyle": "BARS",
-        "screenStyle": "OLED_FLAT",
-        "visStyle": "BARS",
-        "buttonMaterial": "NEON_GLASS",
-        "playBadge": "HALO",
-        "seekThumb": "DIAMOND",
-        "volThumb": "DIAMOND",
-        "eqThumb": "GLOW_BAR",
-        "textureOverlay": "CARBON_WEAVE",
+        "ledStyle": "STARS",
+        "screenStyle": "CRT_GLASS",
+        "visStyle": "MIRROR_WAVE",
+        "buttonMaterial": "KAWAII_GLOSS",
+        "playBadge": "MOON",
+        "seekThumb": "STAR",
+        "volThumb": "STAR",
+        "eqThumb": "ROUND_KNOB",
+        "textureOverlay": "STARFIELD",
         "glowIntensity": 0.85,
         "sections": [
           {
@@ -3054,7 +3189,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "CELESTIAL_NIGHT",
+        "subtitle": "VELVET NIGHT AUDIO \u2022 HI-FI 24-BIT",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -3063,8 +3201,8 @@
       "shortLabel": "PRISM DREAM",
       "category": "Kawaii Pop",
       "description": "Iridescent pearl-and-pastel cyber-pop deck with rainbow glass trim, dotted spectral wave, and opalescent pill controls.",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/prism-dream-holo/chassis.webp",
       "palette": {
         "shellTop": 4294113023,
@@ -3093,13 +3231,13 @@
         "ledStripCount": 8,
         "ledStyle": "HEARTS",
         "screenStyle": "CRT_GLASS",
-        "visStyle": "BARS",
+        "visStyle": "LED_MATRIX",
         "buttonMaterial": "KAWAII_GLOSS",
         "playBadge": "BOW",
         "seekThumb": "HEART",
         "volThumb": "BOW",
         "eqThumb": "ROUND_KNOB",
-        "textureOverlay": "ACRYLIC_GLOSS",
+        "textureOverlay": "PASTEL_CLOUDS",
         "glowIntensity": 0.78,
         "sections": [
           {
@@ -3137,7 +3275,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "KAWAII_CLOUD",
+        "subtitle": "PRISM DREAM HOLOGRAM \u2022 HI-RES AUDIO",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -3146,8 +3287,8 @@
       "shortLabel": "CA-01 RACK",
       "category": "Pro Studio",
       "description": "Brushed-steel studio DSP hardware rack with dual LED peak bars, 4096-pt green harmonic analyzer, amber Play trigger, and knurled EQ knobs.",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ca01-tactical-rack/chassis.webp",
       "palette": {
         "shellTop": 4281547070,
@@ -3176,7 +3317,7 @@
         "ledStripCount": 8,
         "ledStyle": "BARS",
         "screenStyle": "STUDIO_GLASS",
-        "visStyle": "WAVEFORM",
+        "visStyle": "DUAL_WAVE",
         "buttonMaterial": "BRUSHED_ALUM",
         "playBadge": "NONE",
         "seekThumb": "PILL",
@@ -3223,7 +3364,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "CHROME_OUTRUN",
+        "subtitle": "CA-01 RACK STUDIO AUDIO \u2022 24-BIT",
+        "volumeStyle": "ROTARY_KNOB"
       }
     },
     {
@@ -3232,8 +3376,8 @@
       "shortLabel": "MECHA MK-IV",
       "category": "Sci-Fi Cyber",
       "description": "Volcanic obsidian-and-magma mecha cockpit player with 3D molten terrain spectrum, glowing Play/Ignite trigger, and tactical EQ faders.",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mecha-foundry-mk4/chassis.webp",
       "palette": {
         "shellTop": 4280821542,
@@ -3258,22 +3402,25 @@
         "surfaceFinish": "BRUSHED_METAL",
         "cornerRadiusDp": 12.0,
         "bevelDepth": 0.82,
-        "topAccent": "RACK_EARS",
+        "topAccent": "RIVETED_PLATE",
         "ledStripCount": 8,
         "ledStyle": "BARS",
-        "screenStyle": "OLED_FLAT",
-        "visStyle": "BARS",
-        "buttonMaterial": "NEON_GLASS",
-        "playBadge": "HALO",
+        "screenStyle": "OCTAGON_CRT",
+        "visStyle": "OSCILLOSCOPE_RADAR",
+        "buttonMaterial": "INDUSTRIAL_RIVET",
+        "playBadge": "NONE",
         "seekThumb": "DIAMOND",
-        "volThumb": "DIAMOND",
-        "eqThumb": "GLOW_BAR",
-        "textureOverlay": "CARBON_WEAVE",
+        "volThumb": "KNOB",
+        "eqThumb": "NEON_CAP",
+        "textureOverlay": "INDUSTRIAL_CONDUITS",
         "glowIntensity": 0.85,
         "sections": [
           {
             "type": "HEADER_CREST",
             "title": "MECHA FOUNDRY MK-IV"
+          },
+          {
+            "type": "LED_VU_STRIP"
           },
           {
             "type": "SCREEN",
@@ -3306,7 +3453,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "INDUSTRIAL_RIVET",
+        "subtitle": "FOUNDRY MK-IV // HEAVY DRIVE",
+        "volumeStyle": "ROTARY_KNOB"
       }
     },
     {
@@ -3315,8 +3465,8 @@
       "shortLabel": "NIGHT-OPS",
       "category": "Sci-Fi Cyber",
       "description": "Carbon-fiber crimson night-vision deck with circular radial audio radar, backlit red tactical keys, and precision 5-band equalizer.",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/night-ops-radar-nvg/chassis.webp",
       "palette": {
         "shellTop": 4280490010,
@@ -3341,22 +3491,25 @@
         "surfaceFinish": "BRUSHED_METAL",
         "cornerRadiusDp": 12.0,
         "bevelDepth": 0.82,
-        "topAccent": "RACK_EARS",
+        "topAccent": "RIVETED_PLATE",
         "ledStripCount": 8,
         "ledStyle": "BARS",
-        "screenStyle": "OLED_FLAT",
-        "visStyle": "BARS",
-        "buttonMaterial": "NEON_GLASS",
-        "playBadge": "HALO",
+        "screenStyle": "OCTAGON_CRT",
+        "visStyle": "OSCILLOSCOPE_RADAR",
+        "buttonMaterial": "INDUSTRIAL_RIVET",
+        "playBadge": "NONE",
         "seekThumb": "DIAMOND",
-        "volThumb": "DIAMOND",
-        "eqThumb": "GLOW_BAR",
-        "textureOverlay": "CARBON_WEAVE",
+        "volThumb": "KNOB",
+        "eqThumb": "NEON_CAP",
+        "textureOverlay": "CRT_SCANLINES",
         "glowIntensity": 0.85,
         "sections": [
           {
             "type": "HEADER_CREST",
             "title": "NIGHT-OPS RADAR NVG"
+          },
+          {
+            "type": "LED_VU_STRIP"
           },
           {
             "type": "SCREEN",
@@ -3389,7 +3542,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "INDUSTRIAL_RIVET",
+        "subtitle": "NVG RECON AUDIO // TACTICAL LINK",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -3398,8 +3554,8 @@
       "shortLabel": "64K SID",
       "category": "Retro Computer",
       "description": "Classic beige 8-bit 64K CRT audio terminal with SID 6581 spectrum & waveform scope, mechanical tape keys, and 5-band retro faders.",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/ultra-amp-64k-sid/chassis.webp",
       "palette": {
         "shellTop": 4292464824,
@@ -3424,16 +3580,16 @@
         "surfaceFinish": "CRT_PLASTIC",
         "cornerRadiusDp": 10.0,
         "bevelDepth": 0.82,
-        "topAccent": "RACK_EARS",
+        "topAccent": "WIN95_TITLEBAR",
         "ledStripCount": 8,
         "ledStyle": "BARS",
-        "screenStyle": "CRT_GLASS",
-        "visStyle": "WAVEFORM",
-        "buttonMaterial": "TACTILE_KEY",
+        "screenStyle": "WIN95_LCD",
+        "visStyle": "WIREFRAME_3D",
+        "buttonMaterial": "WIN95_BEVEL",
         "playBadge": "NONE",
-        "seekThumb": "PILL",
-        "volThumb": "KNOB",
-        "eqThumb": "FADER_CAP",
+        "seekThumb": "WIN95_SLIDER",
+        "volThumb": "WIN95_SLIDER",
+        "eqThumb": "WIN95_SLIDER",
         "textureOverlay": "CRT_SCANLINES",
         "glowIntensity": 0.62,
         "sections": [
@@ -3472,7 +3628,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "WIN95_CHROME",
+        "subtitle": "SID-64K CHIPTUNE AUDIO WORKSTATION",
+        "volumeStyle": "SLIDER"
       }
     },
     {
@@ -3481,8 +3640,8 @@
       "shortLabel": "MOJAVE FI",
       "category": "Retro Hardware",
       "description": "Weathered wasteland brass-and-amber CRT broadcast deck with vertical amber VU towers, glowing Play key, rotary dials, and 5-band EQ.",
-      "version": 8,
-      "minAppVersion": "2.25.0",
+      "version": 9,
+      "minAppVersion": "2.26.0",
       "previewImageUrl": "https://raw.githubusercontent.com/distantvision85-svg/Ultra-Amp/main/player-packs/decks/mojave-amber-radio/chassis.webp",
       "palette": {
         "shellTop": 4282530348,
@@ -3517,7 +3676,7 @@
         "seekThumb": "DIAMOND",
         "volThumb": "KNOB",
         "eqThumb": "ROUND_KNOB",
-        "textureOverlay": "WOOD_GRAIN",
+        "textureOverlay": "BRUSHED_METAL",
         "glowIntensity": 0.68,
         "sections": [
           {
@@ -3558,7 +3717,10 @@
             "weight": 0.95
           }
         ],
-        "accentAssetKey": ""
+        "accentAssetKey": "",
+        "chassisStyle": "CHROME_OUTRUN",
+        "subtitle": "MOJAVE FI STUDIO AUDIO \u2022 24-BIT",
+        "volumeStyle": "ROTARY_KNOB"
       }
     }
   ],

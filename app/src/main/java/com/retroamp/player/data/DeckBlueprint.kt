@@ -4,12 +4,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Declarative BLUEPRINT_V1 Deck Schema.
- * Defines a responsive, resolution-independent player deck built from real Jetpack Compose
- * hardware primitives and vector accents (zero raster cutting, zero static ghosts, zero stretch).
+ * Declarative BLUEPRINT_V2 High-Craft Hardware Deck Schema.
+ * Defines a responsive, resolution-independent player deck built from sculpted Jetpack Compose
+ * hardware primitives, live visualizers, analog/LED meters, and vector motifs (zero static ghosts).
  */
 data class BlueprintSectionSpec(
-    val type: String, // HEADER_CREST, SCREEN, DUAL_VU, SEEK_BAR, TRANSPORT, VOLUME_BAR, EQ_BANK, QUEUE
+    val type: String, // HEADER_CREST, LED_VU_STRIP, DUAL_VU, SCREEN, SEEK_BAR, TRANSPORT, VOLUME_BAR, EQ_BANK, QUEUE
     val title: String = "",
     val weight: Float = 0f,
     val buttons: List<String> = emptyList(), // SHUFFLE, PREV, PLAY, STOP, NEXT, REPEAT, FAV
@@ -52,25 +52,30 @@ data class BlueprintSectionSpec(
 
 data class DeckBlueprintSpec(
     val surfaceFinish: String = "MATTE",          // MATTE, BRUSHED_METAL, GLOSSY_ACRYLIC, CRT_PLASTIC
+    val chassisStyle: String = "STANDARD",        // STANDARD, INDUSTRIAL_RIVET, WIN95_CHROME, KAWAII_CLOUD, CELESTIAL_NIGHT, CHROME_OUTRUN, WARM_CAFE
+    val subtitle: String = "",                    // Hardware badge subtitle (e.g. "COZY LO-FI AUDIO SYSTEM // V1.0")
     val cornerRadiusDp: Float = 18f,
     val bevelDepth: Float = 0.7f,
-    val topAccent: String = "NONE",               // KITTY_EARS_BOW, RACK_EARS, VINTAGE_VENT, NONE
+    val topAccent: String = "NONE",               // KITTY_EARS_BOW, RACK_EARS, VINTAGE_VENT, CLOUD_DREAM, CELESTIAL_MOON, RIVETED_PLATE, WIN95_TITLEBAR, CHROME_MARQUEE, CAFE_MARQUEE, NONE
     val ledStripCount: Int = 0,
-    val ledStyle: String = "DOTS",                // HEARTS, DOTS, BARS
-    val screenStyle: String = "CRT_GLASS",        // CRT_GLASS, OLED_FLAT, STUDIO_GLASS
-    val visStyle: String = "WAVEFORM",            // WAVEFORM, BARS, DUAL_WAVE
-    val buttonMaterial: String = "TACTILE_KEY",   // KAWAII_GLOSS, BRUSHED_ALUM, NEON_GLASS, TACTILE_KEY
-    val playBadge: String = "NONE",               // BOW, HALO, NONE
-    val seekThumb: String = "PILL",               // HEART, DIAMOND, PILL, PAW
-    val volThumb: String = "KNOB",                // BOW, KNOB, PILL, DIAMOND
-    val eqThumb: String = "FADER_CAP",            // PAW, FADER_CAP, GLOW_BAR, ROUND_KNOB
-    val textureOverlay: String = "NONE",          // NONE, BRUSHED_METAL, CARBON_WEAVE, WOOD_GRAIN, ACRYLIC_GLOSS, CRT_SCANLINES
+    val ledStyle: String = "DOTS",                // HEARTS, DOTS, BARS, STARS
+    val screenStyle: String = "CRT_GLASS",        // CRT_GLASS, OLED_FLAT, STUDIO_GLASS, OCTAGON_CRT, WIN95_LCD, WARM_CARD
+    val visStyle: String = "WAVEFORM",            // WAVEFORM, BARS, DUAL_WAVE, SYNTHWAVE_GRID, OSCILLOSCOPE_RADAR, WIREFRAME_3D, LED_MATRIX, MIRROR_WAVE
+    val buttonMaterial: String = "TACTILE_KEY",   // KAWAII_GLOSS, BRUSHED_ALUM, NEON_GLASS, TACTILE_KEY, WIN95_BEVEL, INDUSTRIAL_RIVET, WARM_WOOD
+    val playBadge: String = "NONE",               // BOW, HALO, CLOUD, MOON, PAW, NONE
+    val seekThumb: String = "PILL",               // HEART, DIAMOND, PILL, PAW, CLOUD, STAR, WIN95_SLIDER
+    val volThumb: String = "KNOB",                // BOW, KNOB, PILL, DIAMOND, CLOUD, STAR, WIN95_SLIDER
+    val volumeStyle: String = "SLIDER",           // SLIDER, ROTARY_KNOB
+    val eqThumb: String = "FADER_CAP",            // PAW, FADER_CAP, GLOW_BAR, ROUND_KNOB, CLOUD, NEON_CAP, WIN95_SLIDER
+    val textureOverlay: String = "NONE",          // NONE, BRUSHED_METAL, CARBON_WEAVE, WOOD_GRAIN, ACRYLIC_GLOSS, CRT_SCANLINES, STARFIELD, MATRIX_RAIN, INDUSTRIAL_CONDUITS, PASTEL_CLOUDS
     val glowIntensity: Float = 0.65f,             // 0.0..1.0 accent glow multiplier
-    val accentAssetKey: String = "",              // Optional transparent WebP mascot/crest key from pack assets
+    val accentAssetKey: String = "",              // Reserved (unused in zero-image native decks)
     val sections: List<BlueprintSectionSpec> = defaultSections()
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("surfaceFinish", surfaceFinish)
+        put("chassisStyle", chassisStyle)
+        if (subtitle.isNotBlank()) put("subtitle", subtitle)
         put("cornerRadiusDp", cornerRadiusDp.toDouble())
         put("bevelDepth", bevelDepth.toDouble())
         put("topAccent", topAccent)
@@ -82,6 +87,7 @@ data class DeckBlueprintSpec(
         put("playBadge", playBadge)
         put("seekThumb", seekThumb)
         put("volThumb", volThumb)
+        put("volumeStyle", volumeStyle)
         put("eqThumb", eqThumb)
         put("textureOverlay", textureOverlay)
         put("glowIntensity", glowIntensity.toDouble())
@@ -95,7 +101,7 @@ data class DeckBlueprintSpec(
         fun defaultSections(): List<BlueprintSectionSpec> = listOf(
             BlueprintSectionSpec(type = "HEADER_CREST", title = "ULTRA-AMP"),
             BlueprintSectionSpec(type = "SCREEN", weight = 1.35f, showInlineSeek = true, showFavButton = true),
-            BlueprintSectionSpec(type = "TRANSPORT", buttons = listOf("SHUFFLE", "PREV", "PLAY", "NEXT", "REPEAT")),
+            BlueprintSectionSpec(type = "TRANSPORT", buttons = listOf("SHUFFLE", "PREV", "PLAY", "STOP", "NEXT", "REPEAT")),
             BlueprintSectionSpec(type = "VOLUME_BAR"),
             BlueprintSectionSpec(type = "EQ_BANK", title = "5-BAND EQUALIZER", bandCount = 5),
             BlueprintSectionSpec(type = "QUEUE", title = "PLAYLIST QUEUE", weight = 0.95f)
@@ -112,7 +118,9 @@ data class DeckBlueprintSpec(
             }
             return DeckBlueprintSpec(
                 surfaceFinish = obj.optString("surfaceFinish", "MATTE").trim().uppercase(),
-                cornerRadiusDp = obj.optDouble("cornerRadiusDp", 18.0).toFloat().coerceIn(4f, 32f),
+                chassisStyle = obj.optString("chassisStyle", "STANDARD").trim().uppercase().ifBlank { "STANDARD" },
+                subtitle = obj.optString("subtitle", "").trim(),
+                cornerRadiusDp = obj.optDouble("cornerRadiusDp", 18.0).toFloat().coerceIn(2f, 32f),
                 bevelDepth = obj.optDouble("bevelDepth", 0.7).toFloat().coerceIn(0f, 1f),
                 topAccent = obj.optString("topAccent", "NONE").trim().uppercase(),
                 ledStripCount = obj.optInt("ledStripCount", 0).coerceIn(0, 12),
@@ -123,6 +131,7 @@ data class DeckBlueprintSpec(
                 playBadge = obj.optString("playBadge", "NONE").trim().uppercase(),
                 seekThumb = obj.optString("seekThumb", "PILL").trim().uppercase(),
                 volThumb = obj.optString("volThumb", "KNOB").trim().uppercase(),
+                volumeStyle = obj.optString("volumeStyle", "SLIDER").trim().uppercase().ifBlank { "SLIDER" },
                 eqThumb = obj.optString("eqThumb", "FADER_CAP").trim().uppercase(),
                 textureOverlay = obj.optString("textureOverlay", "NONE").trim().uppercase().ifBlank { "NONE" },
                 glowIntensity = obj.optDouble("glowIntensity", 0.65).toFloat().coerceIn(0f, 1f),
