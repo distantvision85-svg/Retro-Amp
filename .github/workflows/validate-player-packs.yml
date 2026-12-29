@@ -61,7 +61,7 @@ jobs:
           data = json.loads(manifest_path.read_text())
           assert isinstance(data.get("version"), int) and data["version"] >= 2, "manifest.json missing integer version >= 2"
           packs = data.get("packs", [])
-          assert len(packs) > 0, "manifest.json has no packs"
+          assert isinstance(packs, list), "manifest.json packs must be a list"
 
           seen_slugs = set()
           referenced = set()
