@@ -747,4 +747,35 @@ class UltraAmpUnitTest {
         assertTrue(errors.any { it.contains("Total particles") })
         assertTrue(errors.any { it.contains("Shader stage count") })
     }
+
+    @Test
+    fun blueprintV5ParticleFieldSpawnsBurstsCapsAndDrainsWhenIdle() {
+        val spec = com.retroamp.player.data.BlueprintV5ParticleEmitterSpec(
+            id = "test_sparks",
+            preset = "SPARKS",
+            maxParticles = 16,
+            spawnRate = 10f,
+            gravity = -0.2f,
+            burstSignal = "BEAT_IMPULSE",
+            burstCount = 12
+        )
+        val field = com.retroamp.player.data.V5ParticleField(spec)
+        val beatSnap = com.retroamp.player.data.DeckSignalSnapshot(
+            rms = 0.8f,
+            bass = 0.9f,
+            beatImpulse = 1.0f,
+            isPlaying = true
+        )
+        field.step(0.05f, beatSnap)
+        assertTrue(field.particles.size in 12..16)
+
+        // Repeated bursts must never exceed maxParticles
+        repeat(20) { field.step(0.05f, beatSnap) }
+        assertTrue(field.particles.size <= 16)
+
+        // Idle drain: paused with zero impulses should drain all particles cleanly
+        val idleSnap = com.retroamp.player.data.DeckSignalSnapshot(isPlaying = false)
+        repeat(40) { field.step(0.05f, idleSnap) }
+        assertTrue(field.particles.isEmpty())
+    }
 }

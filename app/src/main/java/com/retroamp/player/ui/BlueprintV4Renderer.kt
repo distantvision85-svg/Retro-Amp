@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -55,6 +56,8 @@ import androidx.compose.ui.unit.sp
 import com.retroamp.player.data.BlueprintV4LayoutNode
 import com.retroamp.player.data.BlueprintV4LightingRig
 import com.retroamp.player.data.BlueprintV4Spec
+import com.retroamp.player.data.BlueprintV5ParticleEmitterSpec
+import com.retroamp.player.data.DeckSignalSnapshot
 import com.retroamp.player.data.InstalledRemotePack
 import com.retroamp.player.data.Track
 import com.retroamp.player.data.toComposeColor
@@ -320,7 +323,18 @@ fun BlueprintV4PlayerDeck(
         )
     }
 
+    var tapPulseCounter by remember { mutableIntStateOf(0) }
+    val signalSnapshot = rememberV5SignalSnapshot(
+        liveBands = liveBands,
+        isPlaying = isPlaying,
+        progress = progress,
+        animPhase = animPhase,
+        tapCounter = tapPulseCounter,
+        motionRig = blueprintV4.motionRig
+    )
+
     fun dispatchAction(rawAction: String) {
+        tapPulseCounter++
         val action = rawAction.trim().uppercase()
         when {
             action == "PLAY_PAUSE" -> onPlayPause()
@@ -400,6 +414,7 @@ fun BlueprintV4PlayerDeck(
         eqBandLevels = eqBandLevels,
         liveBands = liveBands,
         animPhase = animPhase,
+        signalSnapshot = signalSnapshot,
         bassEnergy = bassEnergy,
         avgEnergy = avgEnergy,
         vuLeft = vuLeft,
@@ -481,6 +496,7 @@ private class V4RenderContext(
     val eqBandLevels: List<Float>,
     val liveBands: List<Float>,
     val animPhase: Float,
+    val signalSnapshot: DeckSignalSnapshot,
     val bassEnergy: Float,
     val avgEnergy: Float,
     val vuLeft: Float,
@@ -535,7 +551,9 @@ private fun V4RenderNode(
     ctx: V4RenderContext,
     modifier: Modifier = Modifier
 ) {
+    val kineticModifier = modifier.applyV5KineticBindings(node.motion, ctx.signalSnapshot)
     with(ctx) {
+    val modifier = kineticModifier
     when (node.type) {
         "COLUMN" -> {
             Column(
@@ -1142,6 +1160,18 @@ private fun V4RenderNode(
                     maxLines = 1
                 )
             }
+        }
+        "PARTICLE_EMITTER" -> {
+            val emitterSpec = blueprintV4.motionRig?.emitters?.firstOrNull {
+                node.emitterId.isNotBlank() && it.id == node.emitterId
+            } ?: blueprintV4.motionRig?.emitters?.firstOrNull()
+                ?: BlueprintV5ParticleEmitterSpec(id = node.id.ifBlank { "default_emitter" })
+            V5ParticleEmitterLeaf(
+                spec = emitterSpec,
+                snapshot = signalSnapshot,
+                fallbackColor = primary,
+                modifier = modifier
+            )
         }
     }
     }

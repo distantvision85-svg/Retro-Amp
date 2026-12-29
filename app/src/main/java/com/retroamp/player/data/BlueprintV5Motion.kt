@@ -416,3 +416,109 @@ object BlueprintV5MotionContract {
         return errors
     }
 }
+
+/**
+ * Normalized 2D particle state (0f..1f viewport space) for BLUEPRINT_V5 emitters.
+ */
+data class V5Particle(
+    var x: Float,
+    var y: Float,
+    var vx: Float,
+    var vy: Float,
+    var life: Float,
+    var size: Float,
+    var phase: Float
+)
+
+/**
+ * Pure-Kotlin deterministic particle field simulation for BLUEPRINT_V5 `PARTICLE_EMITTER` nodes.
+ * Caps active count strictly at `spec.maxParticles.coerceIn(1, 64)` and drains cleanly when idle.
+ */
+class V5ParticleField(
+    val spec: BlueprintV5ParticleEmitterSpec,
+    initialSeed: Long = 0x5EED1234L
+) {
+    private val mutableParticles = mutableListOf<V5Particle>()
+    val particles: List<V5Particle> get() = mutableParticles
+
+    private var seed: Long = initialSeed xor spec.id.hashCode().toLong()
+    private var spawnAccumulator: Float = 0f
+    private var burstCooldown: Float = 0f
+
+    private fun nextFloat(): Float {
+        seed = (seed * 6364136223846793005L + 1442695040888963407L)
+        val bits = ((seed ushr 40) and 0xFFFFFFL).toInt()
+        return bits / 16777216f
+    }
+
+    private fun spawnOne(isBurst: Boolean) {
+        val cap = spec.maxParticles.coerceIn(1, 64)
+        if (mutableParticles.size >= cap) return
+        val preset = spec.preset.uppercase()
+        val x = if (isBurst) 0.5f + (nextFloat() - 0.5f) * 0.35f else nextFloat()
+        val y = when {
+            isBurst -> 0.5f + (nextFloat() - 0.5f) * 0.25f
+            spec.gravity < 0f -> 0.85f + nextFloat() * 0.15f
+            else -> nextFloat() * 0.25f
+        }
+        val speedMul = if (isBurst) 1.85f else 1.0f
+        val vx = (nextFloat() - 0.5f) * (if (preset == "PETALS") 0.28f else 0.36f) * speedMul
+        val vy = when {
+            isBurst -> (nextFloat() - 0.65f) * 0.55f * speedMul
+            spec.gravity < 0f -> -(0.12f + nextFloat() * 0.24f)
+            else -> 0.08f + nextFloat() * 0.18f
+        }
+        mutableParticles.add(
+            V5Particle(
+                x = x.coerceIn(0f, 1f),
+                y = y.coerceIn(0f, 1f),
+                vx = vx,
+                vy = vy,
+                life = 0.75f + nextFloat() * 0.25f,
+                size = 0.65f + nextFloat() * 0.85f,
+                phase = nextFloat()
+            )
+        )
+    }
+
+    fun step(dtSec: Float, snapshot: DeckSignalSnapshot) {
+        val dt = dtSec.coerceIn(0.001f, 0.1f)
+        val cap = spec.maxParticles.coerceIn(1, 64)
+
+        // Advance & prune existing particles
+        var i = mutableParticles.size - 1
+        while (i >= 0) {
+            val p = mutableParticles[i]
+            p.vy += spec.gravity * dt
+            p.x += p.vx * dt
+            p.y += p.vy * dt
+            p.life -= dt * (if (snapshot.isPlaying) 0.68f else 1.25f)
+            if (p.life <= 0f || p.x < -0.15f || p.x > 1.15f || p.y < -0.15f || p.y > 1.15f) {
+                mutableParticles.removeAt(i)
+            }
+            i--
+        }
+
+        burstCooldown = max(0f, burstCooldown - dt)
+
+        // Burst trigger on beat / tap / audio energy
+        val burstVal = snapshot.valueOf(spec.burstSignal)
+        if (burstVal >= 0.75f && burstCooldown <= 0f && spec.burstCount > 0) {
+            val toSpawn = spec.burstCount.coerceIn(0, 24)
+            repeat(toSpawn) { spawnOne(isBurst = true) }
+            burstCooldown = 0.18f
+        }
+
+        // Ambient spawn only when playing or recently tapped
+        if (snapshot.isPlaying || snapshot.tapImpulse > 0.05f) {
+            spawnAccumulator += spec.spawnRate.coerceIn(0.1f, 30f) * dt
+            while (spawnAccumulator >= 1f && mutableParticles.size < cap) {
+                spawnAccumulator -= 1f
+                spawnOne(isBurst = false)
+            }
+            if (spawnAccumulator > 4f) spawnAccumulator = 4f
+        } else {
+            spawnAccumulator = 0f
+        }
+    }
+}
