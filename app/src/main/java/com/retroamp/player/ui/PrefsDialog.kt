@@ -561,27 +561,36 @@ fun PrefsDialog(
                     }
                 }
 
+                val quickDeckModes = setOf(
+                    FullSkinMode.NONE,
+                    FullSkinMode.KEROPPI_POND,
+                    FullSkinMode.WARP_CORE_ENGINEERING
+                )
+                val quickDeckSpecs = PlayerDeckCatalog.specs.filter { it.mode in quickDeckModes }
+                val builtInConceptSpecs = PlayerDeckCatalog.specs.filterNot { it.mode in quickDeckModes }
+                val activeBuiltInConcept = if (activeRemotePackSlug.isEmpty()) {
+                    builtInConceptSpecs.firstOrNull { it.id == playerStyleId }
+                } else null
+
                 Text(
-                    text = "PLAYERS (HD CONCEPT DECKS)",
+                    text = "PLAYERS",
                     color = UltraAmpColors.TitleBarGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.sp
                 )
-                PlayerDeckCatalog.specs.chunked(3).forEach { rowSpecs ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        rowSpecs.forEach { spec ->
-                            UltraAmpButton(
-                                label = spec.shortLabel,
-                                active = activeRemotePackSlug.isEmpty() && playerStyleId == spec.id,
-                                onClick = { onSelectPlayerStyle(spec.id) },
-                                modifier = Modifier.weight(1f),
-                                fontSize = 8.sp
-                            )
-                        }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    quickDeckSpecs.forEach { spec ->
+                        UltraAmpButton(
+                            label = spec.shortLabel,
+                            active = activeRemotePackSlug.isEmpty() && playerStyleId == spec.id,
+                            onClick = { onSelectPlayerStyle(spec.id) },
+                            modifier = Modifier.weight(1f),
+                            fontSize = 8.sp
+                        )
                     }
                 }
 
@@ -590,8 +599,10 @@ fun PrefsDialog(
                         "REMOTE PLAYER PACKS • ACTIVE: ${activeRemotePackSlug.uppercase()}"
                     } else if (remotePacksExpanded) {
                         "HIDE REMOTE PLAYER PACKS"
+                    } else if (activeBuiltInConcept != null) {
+                        "REMOTE PLAYER PACKS • ACTIVE: ${activeBuiltInConcept.shortLabel}"
                     } else {
-                        "REMOTE PLAYER PACKS (ON-DEMAND HD)"
+                        "REMOTE PLAYER PACKS (ON-DEMAND + HD CONCEPTS)"
                     },
                     active = remotePacksExpanded || activeRemotePackSlug.isNotEmpty(),
                     onClick = {
@@ -764,6 +775,65 @@ fun PrefsDialog(
                                         )
                                     }
                                 }
+                            }
+                        }
+
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "BUILT-IN HD CONCEPT DECKS (${builtInConceptSpecs.size})",
+                            color = UltraAmpColors.TitleBarGold,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 8.sp
+                        )
+                        builtInConceptSpecs.forEach { spec ->
+                            val isActive = activeRemotePackSlug.isEmpty() && playerStyleId == spec.id
+                            val swatchColor = when (spec.mode) {
+                                FullSkinMode.HOLO_CHROME_KITTY -> Color(0xFF8BE9FD)
+                                FullSkinMode.HARLEQUIN_RIOT -> Color(0xFFFF2A6D)
+                                FullSkinMode.STRAWBERRY_DINER -> Color(0xFFFF6B9D)
+                                FullSkinMode.CLASSIC_BOW_KITTY -> Color(0xFFFF9EC7)
+                                FullSkinMode.GOTHIC_PUNK_KITTY -> Color(0xFFA855F7)
+                                FullSkinMode.HELLO_KITTY_STUDIO -> Color(0xFFFF4D94)
+                                else -> UltraAmpColors.NeonGreen
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(if (isActive) Color(0xFF25324A) else Color(0xFF141824))
+                                    .padding(horizontal = 6.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .background(swatchColor)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = spec.displayName,
+                                        color = Color.White,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 8.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${spec.category} • BUILT-IN HD",
+                                        color = Color(0xFF9FB0CC),
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 7.5.sp,
+                                        maxLines = 1
+                                    )
+                                }
+                                UltraAmpButton(
+                                    label = if (isActive) "ACTIVE" else "USE",
+                                    active = isActive,
+                                    onClick = { onSelectPlayerStyle(spec.id) },
+                                    fontSize = 7.5.sp
+                                )
                             }
                         }
                     }

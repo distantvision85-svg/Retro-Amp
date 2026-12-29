@@ -8,7 +8,7 @@
       "name": "Hello Kitty Keroppi Pond",
       "shortLabel": "KEROPPI",
       "category": "NATIVE DECK",
-      "version": 11,
+      "version": 12,
       "minAppVersion": "2.33.0",
       "featured": true,
       "assetSizeKb": 0,
@@ -93,7 +93,7 @@
       },
       "blueprintV4": {
         "schemaVersion": 4,
-        "chassisStyle": "DECLARATIVE_V4",
+        "chassisStyle": "KEROPPI_POND",
         "lighting": {
           "material": "PORCELAIN_GLOSS",
           "bezelProfile": "ROUNDED_PORCELAIN",
@@ -286,7 +286,7 @@
       "name": "USS Resonance Warp Core",
       "shortLabel": "WARP CORE",
       "category": "NATIVE DECK",
-      "version": 4,
+      "version": 5,
       "minAppVersion": "2.33.0",
       "featured": true,
       "assetSizeKb": 0,
@@ -368,7 +368,7 @@
       },
       "blueprintV4": {
         "schemaVersion": 4,
-        "chassisStyle": "DECLARATIVE_V4",
+        "chassisStyle": "WARP_CORE_ENGINEERING",
         "lighting": {
           "material": "OBSIDIAN_STEEL",
           "bezelProfile": "LCARS_ELBOW",

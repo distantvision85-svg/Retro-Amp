@@ -1658,15 +1658,17 @@ private fun V4MaterialSurface(
             .background(Brush.verticalGradient(listOf(surfaceTop, surfaceBottom)))
             .border(1.2.dp, border.copy(alpha = (0.55f + bloomAlpha * 0.45f).coerceIn(0.4f, 1f)), RoundedCornerShape(radius))
     ) {
-        // Pass 1: Procedural Material Surface Grain
+        // Pass 1: Procedural Material Surface Grain (matchParentSize prevents fillMaxSize() from expanding unbounded Column children)
         if (textureMode != "NONE") {
-            DeckSurfaceTextureOverlay(
-                textureOverlay = textureMode,
-                isLight = isLight,
-                primary = accent,
-                secondary = secondary,
-                animPhase = animPhase
-            )
+            Box(modifier = Modifier.matchParentSize()) {
+                DeckSurfaceTextureOverlay(
+                    textureOverlay = textureMode,
+                    isLight = isLight,
+                    primary = accent,
+                    secondary = secondary,
+                    animPhase = animPhase
+                )
+            }
         }
         // Pass 2 + Pass 3: Directional Specular, Recessed Inner Well Depth, & Sculpted Bezel Trim
         Canvas(modifier = Modifier.matchParentSize()) {
