@@ -166,18 +166,7 @@ fun BlueprintV1PlayerDeck(
             else -> "NONE"
         }
         DeckSurfaceTextureOverlay(textureOverlay = resolvedTexture, isLight = isLight)
-        if (accentBitmap != null) {
-            Image(
-                bitmap = accentBitmap,
-                contentDescription = pack.spec.name,
-                contentScale = ContentScale.Fit,
-                alpha = (0.14f + 0.12f * blueprint.glowIntensity).coerceIn(0.10f, 0.30f),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 34.dp, end = 10.dp)
-                    .size(72.dp)
-            )
-        }
+
 
         Column(
             modifier = Modifier
@@ -521,26 +510,7 @@ private fun BpHeaderCrestSection(
                     }
                 }
             }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (isLight) Color.White.copy(alpha = 0.78f) else Color.Black.copy(alpha = 0.48f))
-                    .border(1.dp, borderCol.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                val label = activeTrack?.let { "${it.title} • ${if (it.isStream) "LIVE" else formatBpTime(positionMs) + "/" + formatBpTime(durationMs)}" }
-                    ?: "READY • LOAD TRACKS"
-                Text(
-                    text = label,
-                    color = textPrimary,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 9.5.sp,
-                    maxLines = 1,
-                    modifier = Modifier.fillMaxWidth().basicMarquee()
-                )
-            }
+            Spacer(modifier = Modifier.weight(1f))
             if (ledCount > 0) {
                 Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     val lit = if (isPlaying) ((bassEnergy * ledCount).toInt().coerceIn(1, ledCount)) else 1
@@ -1064,7 +1034,7 @@ private fun BpEqBankSection(
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().height(92.dp),
+            modifier = Modifier.fillMaxWidth().height(106.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             indices.forEachIndexed { posIdx, bandIdx ->
@@ -1124,8 +1094,11 @@ private fun BpEqBankSection(
                         text = labels.getOrElse(posIdx) { "" },
                         color = textSecondary,
                         fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 8.sp,
-                        maxLines = 1
+                        lineHeight = 10.sp,
+                        maxLines = 1,
+                        modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
                     )
                 }
             }

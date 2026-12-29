@@ -1042,7 +1042,20 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(activeRemotePackSlug) {
             val slug = activeRemotePackSlug
             activeRemotePack = if (slug.isBlank()) null else withContext(Dispatchers.IO) {
-                RemotePlayerPackManager.loadInstalledPack(applicationContext, slug)
+                val existing = RemotePlayerPackManager.loadInstalledPack(applicationContext, slug)
+                if (existing != null) {
+                    existing
+                } else {
+                    // Legacy SKIN_1TO1 cache was purged; fetch and install the rebuilt native BLUEPRINT_V2 pack
+                    val catalog = RemotePlayerPackManager.fetchManifest(applicationContext).getOrNull()
+                        ?: RemotePlayerPackManager.loadCachedManifest(applicationContext)
+                    val matchingSpec = catalog.firstOrNull { it.slug.equals(slug, ignoreCase = true) }
+                    if (matchingSpec != null) {
+                        RemotePlayerPackManager.downloadAndInstallPack(applicationContext, matchingSpec).getOrNull()
+                    } else {
+                        null
+                    }
+                }
             }
         }
 

@@ -403,6 +403,11 @@ object RemotePlayerPackManager {
         val spec = runCatching {
             RemotePlayerPackSpec.fromJson(JSONObject(specFile.readText()))
         }.getOrNull() ?: return null
+        // Auto-purge legacy SKIN_1TO1 / static-image overlay caches so only native BLUEPRINT decks load
+        if (spec.archetype != "BLUEPRINT_V1" && spec.archetype != "BLUEPRINT_V2") {
+            runCatching { dir.deleteRecursively() }
+            return null
+        }
         val localAssets = linkedMapOf<String, File>()
         spec.assets.keys.forEach { slot ->
             val assetFile = File(dir, "$slot.webp")
@@ -420,6 +425,12 @@ object RemotePlayerPackManager {
     ): Result<InstalledRemotePack> = withContext(Dispatchers.IO) {
         runCatching {
             val targetDir = packDir(context, spec.slug).apply { mkdirs() }
+            // Remove any stale legacy .webp raster files before writing the native BLUEPRINT spec
+            targetDir.listFiles()?.forEach { f ->
+                if (f.isFile && f.name.endsWith(".webp", ignoreCase = true)) {
+                    runCatching { f.delete() }
+                }
+            }
             val entries = spec.assets.entries.toList()
             val localAssets = linkedMapOf<String, File>()
             val total = entries.size.coerceAtLeast(1)
