@@ -328,6 +328,11 @@ fun RemotePlayerDeckPlayer(
                 showChat = showChat,
                 communityEnabled = UltraAmpPrefs.getCommunityEnabled(context),
                 inlineToolsDock = sharedToolsDock,
+                cutoutAssets = buildMap {
+                    mascotBmp?.let { put("mascot", it) }
+                    crestBmp?.let { put("crest", it) }
+                    putAll(nativeAssets)
+                },
                 playlistListState = playlistListState,
                 onToggleToolsDock = { showToolsDock = !showToolsDock },
                 onInstallReadyUpdate = onInstallReadyUpdate,

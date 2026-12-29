@@ -536,6 +536,66 @@ class UltraAmpUnitTest {
             )
         )
         val errors = com.retroamp.player.data.BlueprintV4Contract.validate(badSpec)
-        assertEquals(2, errors.size)
+        assertTrue(errors.any { it.contains("FAKE_NOOP") })
+        assertTrue(errors.any { it.contains("OPEN_DRAWER:MISSING") })
+        assertTrue(errors.any { it.contains("Missing required core transport action") })
+    }
+
+    @Test
+    fun blueprintV41PrimitivesAndUxInvariants() {
+        val v41 = com.retroamp.player.data.BlueprintV4Spec(
+            chassisStyle = "DECLARATIVE_V4",
+            lighting = com.retroamp.player.data.BlueprintV4LightingRig(
+                material = "WALNUT_BRASS",
+                bezelProfile = "RIVETED_INDUSTRIAL",
+                recessDepth = 0.9f
+            ),
+            root = com.retroamp.player.data.BlueprintV4LayoutNode(
+                type = "COLUMN",
+                id = "hifi_root",
+                children = listOf(
+                    com.retroamp.player.data.BlueprintV4LayoutNode(
+                        type = "SPLIT_STAGE",
+                        id = "hifi_stage",
+                        variant = "CRT_WAVE",
+                        weight = 1f,
+                        children = listOf(
+                            com.retroamp.player.data.BlueprintV4LayoutNode(type = "ROTARY_KNOB", id = "gain_knob", title = "GAIN", weight = 0.8f),
+                            com.retroamp.player.data.BlueprintV4LayoutNode(type = "VISUALIZER_WELL", id = "crt_well", variant = "OSCILLOSCOPE", cutoutAssetKey = "mascot", beatReactive = true, weight = 1.4f),
+                            com.retroamp.player.data.BlueprintV4LayoutNode(type = "ANALOG_VU", id = "vu_pair", weight = 0.8f)
+                        )
+                    ),
+                    com.retroamp.player.data.BlueprintV4LayoutNode(
+                        type = "TRANSPORT_DECK",
+                        id = "core_btns",
+                        controls = listOf(
+                            com.retroamp.player.data.BlueprintV4ControlBinding("p1", "PREV", "", "PREV"),
+                            com.retroamp.player.data.BlueprintV4ControlBinding("p2", "PLAY", "", "PLAY_PAUSE", "HERO"),
+                            com.retroamp.player.data.BlueprintV4ControlBinding("p3", "NEXT", "", "NEXT"),
+                            com.retroamp.player.data.BlueprintV4ControlBinding("p4", "EQ", "", "TOGGLE_DRAWER:AUDIO_COIL"),
+                            com.retroamp.player.data.BlueprintV4ControlBinding("p5", "Q", "", "TOGGLE_DRAWER:QUEUE")
+                        )
+                    )
+                )
+            )
+        )
+        val decoded = com.retroamp.player.data.BlueprintV4Spec.fromJson(v41.toJson())!!
+        assertTrue(com.retroamp.player.data.BlueprintV4Contract.validate(decoded).isEmpty())
+
+        // Touch-target density cap (> 6 controls) + duplicate control ID + orphan drawer must be rejected
+        val crowded = v41.copy(
+            drawers = v41.drawers + ("ORPHAN" to com.retroamp.player.data.BlueprintV4LayoutNode(type = "QUEUE_DRAWER", id = "orphan_q")),
+            root = com.retroamp.player.data.BlueprintV4LayoutNode(
+                type = "TRANSPORT_DECK",
+                id = "crowded_row",
+                controls = (1..7).map { i ->
+                    com.retroamp.player.data.BlueprintV4ControlBinding("dup", "B$i", "", "PLAY_PAUSE")
+                }
+            )
+        )
+        val crowdedErrors = com.retroamp.player.data.BlueprintV4Contract.validate(crowded)
+        assertTrue(crowdedErrors.any { it.contains("exceeds max 6 controls") })
+        assertTrue(crowdedErrors.any { it.contains("Duplicate control id") })
+        assertTrue(crowdedErrors.any { it.contains("Orphan unreferenced drawer 'ORPHAN'") })
     }
 }

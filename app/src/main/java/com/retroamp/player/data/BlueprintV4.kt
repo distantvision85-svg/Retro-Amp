@@ -4,13 +4,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Declarative BLUEPRINT_V4 High-Craft Hardware Deck Architecture.
+ * Declarative BLUEPRINT_V4.1 High-Craft Hardware Deck Architecture.
  *
- * Replaces flat vertical section stacks with:
- * 1. A 3-pass physical material & directional lighting rig (BlueprintV4LightingRig)
- * 2. A recursive composable layout tree (COLUMN, ROW, SPLIT_STAGE, OVERLAY_HOST + hardware leaves)
- * 3. Named switchable drawer modules (AUDIO_COIL, QUEUE, EQ_MATRIX)
- * 4. Declarative zero-dead-control action & telemetry bindings (BlueprintV4Contract)
+ * Supports:
+ * 1. 3-pass physical material shaders, directional lighting & sculpted bezel geometry (BlueprintV4LightingRig)
+ * 2. Recursive composable layout tree (COLUMN, ROW, OVERLAY, SPLIT_STAGE, OVERLAY_HOST + 10 hardware leaves)
+ * 3. Promoted flagship visualizer variants (WARP_PLASMA, MIRROR_LED_10, RADIAL_RING, CRT_WAVE, OSCILLOSCOPE, SPECTRUM_BARS)
+ * 4. Optional clean transparent cutout slots (cutoutAssetKey + beatReactive) with zero static ghosts
+ * 5. Shift-left UX & structural invariants (BlueprintV4Contract: zero dead controls, core reachability,
+ *    zero orphan drawers, touch-target density cap, and unique IDs)
  */
 data class BlueprintV4LightingRig(
     val material: String = "OBSIDIAN_STEEL",          // OBSIDIAN_STEEL, PORCELAIN_GLOSS, BRUSHED_ALUMINUM, ANODIZED_TITANIUM, BAKED_ENAMEL, WALNUT_BRASS, CYBER_ACRYLIC
@@ -77,13 +79,15 @@ data class BlueprintV4ControlBinding(
 }
 
 data class BlueprintV4LayoutNode(
-    val type: String,                                 // Containers: COLUMN, ROW, SPLIT_STAGE, OVERLAY_HOST | Leaves: BULKHEAD_HEADER, VISUALIZER_WELL, TELEMETRY_CLUSTER, NOW_PLAYING_CONSOLE, TRANSPORT_DECK, AUDIO_COIL_MATRIX, QUEUE_DRAWER, ENGINEERING_BEZEL
+    val type: String,                                 // Containers: COLUMN, ROW, OVERLAY, SPLIT_STAGE, OVERLAY_HOST | Leaves: BULKHEAD_HEADER, VISUALIZER_WELL, TELEMETRY_CLUSTER, NOW_PLAYING_CONSOLE, TRANSPORT_DECK, AUDIO_COIL_MATRIX, QUEUE_DRAWER, ENGINEERING_BEZEL, ROTARY_KNOB, ANALOG_VU
     val id: String = "",
     val title: String = "",
     val subtitle: String = "",
     val weight: Float = 0f,
-    val variant: String = "DEFAULT",                  // e.g. WARP_PLASMA, MIRROR_LED_10, RADIAL_RING, CRT_WAVE, SPECTRUM_BARS, PRIMARY_PILLS, SECONDARY_PILLS
+    val variant: String = "DEFAULT",                  // Visualizer: WARP_PLASMA, MIRROR_LED_10, RADIAL_RING, CRT_WAVE, OSCILLOSCOPE, SPECTRUM_BARS | Transport: PRIMARY_PILLS, SECONDARY_PILLS | Overlay alignment: CENTER, TOP_START, TOP_END, BOTTOM_START, BOTTOM_END
     val drawerId: String = "",                        // target drawer ID for OVERLAY_HOST or ENGINEERING_BEZEL
+    val cutoutAssetKey: String = "",                  // optional clean transparent WebP mascot/emblem slot inside VISUALIZER_WELL
+    val beatReactive: Boolean = false,                // pulses cutoutAssetKey or accent glow with live bass energy
     val telemetryKeys: List<String> = emptyList(),    // CORE_STABILITY, RESONANCE, AUDIO_FLUX, DB_GAIN, BITRATE, WARP_SPEED
     val controls: List<BlueprintV4ControlBinding> = emptyList(),
     val children: List<BlueprintV4LayoutNode> = emptyList()
@@ -96,6 +100,8 @@ data class BlueprintV4LayoutNode(
         if (weight > 0f) put("weight", weight.toDouble())
         if (variant.isNotBlank() && variant != "DEFAULT") put("variant", variant)
         if (drawerId.isNotBlank()) put("drawerId", drawerId)
+        if (cutoutAssetKey.isNotBlank()) put("cutoutAssetKey", cutoutAssetKey)
+        if (beatReactive) put("beatReactive", true)
         if (telemetryKeys.isNotEmpty()) put("telemetryKeys", JSONArray(telemetryKeys))
         if (controls.isNotEmpty()) {
             val arr = JSONArray()
@@ -138,6 +144,8 @@ data class BlueprintV4LayoutNode(
                 weight = obj.optDouble("weight", 0.0).toFloat().coerceIn(0f, 6f),
                 variant = obj.optString("variant", "DEFAULT").trim().uppercase().ifBlank { "DEFAULT" },
                 drawerId = obj.optString("drawerId", "").trim().uppercase(),
+                cutoutAssetKey = obj.optString("cutoutAssetKey", "").trim().lowercase(),
+                beatReactive = obj.optBoolean("beatReactive", false),
                 telemetryKeys = tKeys,
                 controls = ctrls,
                 children = kids
@@ -187,8 +195,9 @@ data class BlueprintV4Spec(
             children = listOf(
                 BlueprintV4LayoutNode(
                     type = "BULKHEAD_HEADER",
+                    id = "hdr_main",
                     title = "ULTRA-AMP",
-                    subtitle = "BLUEPRINT V4 // HARDWARE AUDIO ENGINE",
+                    subtitle = "BLUEPRINT V4.1 // HARDWARE AUDIO ENGINE",
                     telemetryKeys = listOf("BITRATE")
                 ),
                 BlueprintV4LayoutNode(
@@ -198,6 +207,7 @@ data class BlueprintV4Spec(
                     children = listOf(
                         BlueprintV4LayoutNode(
                             type = "SPLIT_STAGE",
+                            id = "split_hero",
                             variant = "WARP_PLASMA",
                             telemetryKeys = listOf("CORE_STABILITY", "RESONANCE", "AUDIO_FLUX", "DB_GAIN")
                         )
@@ -205,10 +215,12 @@ data class BlueprintV4Spec(
                 ),
                 BlueprintV4LayoutNode(
                     type = "NOW_PLAYING_CONSOLE",
+                    id = "now_playing",
                     telemetryKeys = listOf("WARP_SPEED")
                 ),
                 BlueprintV4LayoutNode(
                     type = "TRANSPORT_DECK",
+                    id = "primary_transport",
                     variant = "PRIMARY_PILLS",
                     controls = listOf(
                         BlueprintV4ControlBinding("prev", "PREV", "01-PREV", "PREV", "SECONDARY", 0.92f),
@@ -218,6 +230,7 @@ data class BlueprintV4Spec(
                 ),
                 BlueprintV4LayoutNode(
                     type = "TRANSPORT_DECK",
+                    id = "secondary_transport",
                     variant = "SECONDARY_PILLS",
                     controls = listOf(
                         BlueprintV4ControlBinding("shuffle", "SHUFFLE", "RND", "SHUFFLE", "SECONDARY"),
@@ -229,6 +242,7 @@ data class BlueprintV4Spec(
                 ),
                 BlueprintV4LayoutNode(
                     type = "ENGINEERING_BEZEL",
+                    id = "footer_bezel",
                     title = "ENGINEERING SOUND INTERFACE // SUB-SPACE HARMONICS",
                     drawerId = "QUEUE"
                 )
@@ -259,9 +273,9 @@ data class BlueprintV4Spec(
 }
 
 /**
- * Shift-left runtime & unit-test contract validator for BLUEPRINT_V4 packs.
- * Enforces structural integrity, zero dead controls, valid material/lighting enums,
- * and valid drawer bindings before rendering or shipping.
+ * Shift-left runtime & unit-test contract validator for BLUEPRINT_V4.1 packs.
+ * Enforces structural integrity, zero dead controls, core transport reachability,
+ * zero orphan drawers, touch-target density caps, unique IDs, and valid material/lighting enums.
  */
 object BlueprintV4Contract {
     val VALID_MATERIALS = setOf(
@@ -272,13 +286,17 @@ object BlueprintV4Contract {
         "CHAMFERED_BULKHEAD", "LCARS_ELBOW", "ROUNDED_PORCELAIN",
         "RIVETED_INDUSTRIAL", "TWIN_RACK", "CIRCULAR_PLINTH"
     )
-    val VALID_CONTAINERS = setOf("COLUMN", "ROW", "SPLIT_STAGE", "OVERLAY_HOST")
+    val VALID_CONTAINERS = setOf("COLUMN", "ROW", "OVERLAY", "SPLIT_STAGE", "OVERLAY_HOST")
     val VALID_LEAVES = setOf(
         "BULKHEAD_HEADER", "VISUALIZER_WELL", "TELEMETRY_CLUSTER",
         "NOW_PLAYING_CONSOLE", "TRANSPORT_DECK", "AUDIO_COIL_MATRIX",
-        "QUEUE_DRAWER", "ENGINEERING_BEZEL"
+        "QUEUE_DRAWER", "ENGINEERING_BEZEL", "ROTARY_KNOB", "ANALOG_VU"
     )
     val VALID_NODE_TYPES = VALID_CONTAINERS + VALID_LEAVES
+    val VALID_VISUALIZER_VARIANTS = setOf(
+        "DEFAULT", "WARP_PLASMA", "MIRROR_LED_10", "RADIAL_RING",
+        "CRT_WAVE", "OSCILLOSCOPE", "SPECTRUM_BARS"
+    )
     val VALID_TELEMETRY_KEYS = setOf(
         "CORE_STABILITY", "RESONANCE", "AUDIO_FLUX", "DB_GAIN", "BITRATE", "WARP_SPEED"
     )
@@ -289,8 +307,10 @@ object BlueprintV4Contract {
         "OPEN_PREFS", "OPEN_SCANNER", "TOGGLE_TOOLS_DOCK",
         "TOGGLE_CHAT", "CLOSE_DRAWER", "CLOSE_APP"
     )
+    val REQUIRED_CORE_ACTIONS = setOf("PLAY_PAUSE", "PREV", "NEXT")
 
     const val MAX_TREE_DEPTH = 6
+    const val MAX_TRANSPORT_CONTROLS_PER_ROW = 6
 
     fun isValidAction(action: String, drawerKeys: Set<String>): Boolean {
         val norm = action.trim().uppercase()
@@ -318,6 +338,12 @@ object BlueprintV4Contract {
             errors.add("defaultDrawer '${spec.defaultDrawer}' not found in drawers")
         }
 
+        val seenActions = mutableSetOf<String>()
+        val referencedDrawers = mutableSetOf<String>()
+        if (spec.defaultDrawer.isNotBlank()) referencedDrawers.add(spec.defaultDrawer)
+        val seenNodeIds = mutableSetOf<String>()
+        val seenControlIds = mutableSetOf<String>()
+
         fun visit(node: BlueprintV4LayoutNode, depth: Int, path: String) {
             if (depth > MAX_TREE_DEPTH) {
                 errors.add("Layout tree exceeds max depth $MAX_TREE_DEPTH at $path")
@@ -326,18 +352,42 @@ object BlueprintV4Contract {
             if (node.type !in VALID_NODE_TYPES) {
                 errors.add("Unknown node type '${node.type}' at $path")
             }
+            if (node.id.isNotBlank() && !seenNodeIds.add(node.id)) {
+                errors.add("Duplicate node id '${node.id}' at $path")
+            }
+            if (node.type == "VISUALIZER_WELL" || node.type == "SPLIT_STAGE") {
+                if (node.variant !in VALID_VISUALIZER_VARIANTS) {
+                    errors.add("Unsupported visualizer variant '${node.variant}' at $path")
+                }
+            }
+            if (node.type == "TRANSPORT_DECK" && node.controls.size > MAX_TRANSPORT_CONTROLS_PER_ROW) {
+                errors.add("TRANSPORT_DECK exceeds max $MAX_TRANSPORT_CONTROLS_PER_ROW controls (${node.controls.size}) at $path")
+            }
             node.telemetryKeys.forEach { key ->
                 if (key !in VALID_TELEMETRY_KEYS) {
                     errors.add("Unknown telemetry key '$key' at $path")
                 }
             }
             node.controls.forEach { ctrl ->
-                if (!isValidAction(ctrl.action, drawerKeys)) {
+                if (!seenControlIds.add(ctrl.id)) {
+                    errors.add("Duplicate control id '${ctrl.id}' at $path")
+                }
+                val normAct = ctrl.action.trim().uppercase()
+                if (!isValidAction(normAct, drawerKeys)) {
                     errors.add("Dead/unknown control action '${ctrl.action}' on '${ctrl.id}' at $path")
+                } else {
+                    seenActions.add(normAct)
+                    if (normAct.startsWith("OPEN_DRAWER:") || normAct.startsWith("TOGGLE_DRAWER:")) {
+                        referencedDrawers.add(normAct.substringAfter(":").trim())
+                    }
                 }
             }
-            if (node.drawerId.isNotBlank() && node.drawerId !in drawerKeys) {
-                errors.add("Node drawerId '${node.drawerId}' not found in drawers at $path")
+            if (node.drawerId.isNotBlank()) {
+                if (node.drawerId !in drawerKeys) {
+                    errors.add("Node drawerId '${node.drawerId}' not found in drawers at $path")
+                } else {
+                    referencedDrawers.add(node.drawerId)
+                }
             }
             node.children.forEachIndexed { idx, child ->
                 visit(child, depth + 1, "$path/${child.type}[$idx]")
@@ -347,6 +397,19 @@ object BlueprintV4Contract {
         visit(spec.root, 0, "root")
         spec.drawers.forEach { (k, dNode) ->
             visit(dNode, 1, "drawers[$k]")
+        }
+
+        // Core transport reachability invariant
+        REQUIRED_CORE_ACTIONS.forEach { req ->
+            if (req !in seenActions) {
+                errors.add("Missing required core transport action '$req'")
+            }
+        }
+        // Zero orphan drawers invariant
+        drawerKeys.forEach { dk ->
+            if (dk !in referencedDrawers) {
+                errors.add("Orphan unreferenced drawer '$dk'")
+            }
         }
         return errors
     }

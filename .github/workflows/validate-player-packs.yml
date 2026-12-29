@@ -39,7 +39,8 @@ jobs:
           VALID_VOL_STYLE = {"SLIDER", "ROTARY_KNOB"}
           VALID_V4_MATERIALS = {"OBSIDIAN_STEEL", "PORCELAIN_GLOSS", "BRUSHED_ALUMINUM", "ANODIZED_TITANIUM", "BAKED_ENAMEL", "WALNUT_BRASS", "CYBER_ACRYLIC"}
           VALID_V4_BEZELS = {"CHAMFERED_BULKHEAD", "LCARS_ELBOW", "ROUNDED_PORCELAIN", "RIVETED_INDUSTRIAL", "TWIN_RACK", "CIRCULAR_PLINTH"}
-          VALID_V4_NODES = {"COLUMN", "ROW", "SPLIT_STAGE", "OVERLAY_HOST", "BULKHEAD_HEADER", "VISUALIZER_WELL", "TELEMETRY_CLUSTER", "NOW_PLAYING_CONSOLE", "TRANSPORT_DECK", "AUDIO_COIL_MATRIX", "QUEUE_DRAWER", "ENGINEERING_BEZEL"}
+          VALID_V4_NODES = {"COLUMN", "ROW", "OVERLAY", "SPLIT_STAGE", "OVERLAY_HOST", "BULKHEAD_HEADER", "VISUALIZER_WELL", "TELEMETRY_CLUSTER", "NOW_PLAYING_CONSOLE", "TRANSPORT_DECK", "AUDIO_COIL_MATRIX", "QUEUE_DRAWER", "ENGINEERING_BEZEL", "ROTARY_KNOB", "ANALOG_VU"}
+          VALID_V4_VARIANTS = {"DEFAULT", "WARP_PLASMA", "MIRROR_LED_10", "RADIAL_RING", "CRT_WAVE", "OSCILLOSCOPE", "SPECTRUM_BARS"}
           VALID_V4_TELEMETRY = {"CORE_STABILITY", "RESONANCE", "AUDIO_FLUX", "DB_GAIN", "BITRATE", "WARP_SPEED"}
           VALID_V4_ACTIONS = {"PLAY_PAUSE", "PREV", "NEXT", "STOP_STANDBY", "SHUFFLE", "REPEAT", "CYCLE_EQ_PRESET", "TOGGLE_EQ", "CYCLE_SPEED", "TOGGLE_MUTE", "OPEN_FULLSCREEN_VIS", "OPEN_PREFS", "OPEN_SCANNER", "TOGGLE_TOOLS_DOCK", "TOGGLE_CHAT", "CLOSE_DRAWER", "CLOSE_APP"}
 
@@ -131,25 +132,53 @@ jobs:
                   drawers = v4.get("drawers", {})
                   assert isinstance(drawers, dict), f"V4 drawers must be an object in {slug}"
                   drawer_keys = {k.upper() for k in drawers.keys()}
+                  seen_actions = set()
+                  ref_drawers = set()
+                  if v4.get("defaultDrawer"):
+                      ref_drawers.add(v4["defaultDrawer"].upper())
+                  seen_node_ids = set()
+                  seen_ctrl_ids = set()
                   def check_v4_node(node, depth=0):
                       assert depth <= 6, f"V4 layout tree too deep in {slug}"
-                      assert node.get("type", "").upper() in VALID_V4_NODES, f"Bad V4 node type in {slug}: {node.get('type')}"
+                      ntype = node.get("type", "").upper()
+                      assert ntype in VALID_V4_NODES, f"Bad V4 node type in {slug}: {ntype}"
+                      nid = node.get("id", "").strip()
+                      if nid:
+                          assert nid not in seen_node_ids, f"Duplicate V4 node id in {slug}: {nid}"
+                          seen_node_ids.add(nid)
+                      if ntype in {"VISUALIZER_WELL", "SPLIT_STAGE"}:
+                          assert node.get("variant", "DEFAULT").upper() in VALID_V4_VARIANTS, f"Bad V4 visualizer variant in {slug}: {node.get('variant')}"
+                      ctrls = node.get("controls", [])
+                      if ntype == "TRANSPORT_DECK":
+                          assert len(ctrls) <= 6, f"V4 TRANSPORT_DECK exceeds 6 controls in {slug}: {len(ctrls)}"
                       for tk in node.get("telemetryKeys", []):
                           assert tk.upper() in VALID_V4_TELEMETRY, f"Bad V4 telemetryKey in {slug}: {tk}"
-                      for ctrl in node.get("controls", []):
+                      for ctrl in ctrls:
+                          cid = ctrl.get("id", "").strip().lower()
+                          assert cid not in seen_ctrl_ids, f"Duplicate V4 control id in {slug}: {cid}"
+                          seen_ctrl_ids.add(cid)
                           act = ctrl.get("action", "").upper()
                           if act.startswith("OPEN_DRAWER:") or act.startswith("TOGGLE_DRAWER:"):
-                              assert act.split(":", 1)[1] in drawer_keys, f"Dead V4 drawer target in {slug}: {act}"
+                              target = act.split(":", 1)[1]
+                              assert target in drawer_keys, f"Dead V4 drawer target in {slug}: {act}"
+                              ref_drawers.add(target)
                           else:
                               assert act in VALID_V4_ACTIONS, f"Dead V4 control action in {slug}: {act}"
+                          seen_actions.add(act)
                       if node.get("drawerId"):
-                          assert node["drawerId"].upper() in drawer_keys, f"Bad V4 drawerId in {slug}: {node['drawerId']}"
+                          did = node["drawerId"].upper()
+                          assert did in drawer_keys, f"Bad V4 drawerId in {slug}: {did}"
+                          ref_drawers.add(did)
                       for child in node.get("children", []):
                           check_v4_node(child, depth + 1)
                   assert isinstance(v4.get("root"), dict), f"BLUEPRINT_V4 pack {slug} missing root layout node"
                   check_v4_node(v4["root"], 0)
                   for dk, dn in drawers.items():
                       check_v4_node(dn, 1)
+                  for req in ("PLAY_PAUSE", "PREV", "NEXT"):
+                      assert req in seen_actions, f"V4 pack {slug} missing required core transport action {req}"
+                  for dk in drawer_keys:
+                      assert dk in ref_drawers, f"V4 pack {slug} has orphan unreferenced drawer {dk}" 
 
               # Palette WCAG contrast advisories (chassis text vs shellMid, primaryAccent vs screenBg)
               pal = p.get("palette", {})
