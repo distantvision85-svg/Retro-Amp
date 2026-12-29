@@ -75,13 +75,15 @@ import kotlin.math.sin
 enum class FullSkinMode(val styleId: Int, val displayName: String, val shortLabel: String) {
     NONE(0, "Classic Ultra-Amp", "CLASSIC"),
     KEROPPI_POND(7, "Keroppi Pond", "KEROPPI"),
-    WARP_CORE_ENGINEERING(8, "USS Resonance Warp Core", "WARP CORE");
+    WARP_CORE_ENGINEERING(8, "USS Resonance Warp Core", "WARP CORE"),
+    HELLO_KITTY_KEROPPI_DUO(9, "Hello Kitty & Keroppi", "HK & KEROPPI");
 
     companion object {
         val allPlayerStyles: List<FullSkinMode> = listOf(
             NONE,
             KEROPPI_POND,
-            WARP_CORE_ENGINEERING
+            WARP_CORE_ENGINEERING,
+            HELLO_KITTY_KEROPPI_DUO
         )
 
         fun fromStyleId(styleId: Int): FullSkinMode =
@@ -268,6 +270,49 @@ fun UltraAmpFullSkinPlayer(
             onOpenUrlDialog = onOpenUrlDialog,
             onOpenPlaylistDialog = onOpenPlaylistDialog,
             onCloseApp = onCloseApp
+        )
+        FullSkinMode.HELLO_KITTY_KEROPPI_DUO -> HelloKittyKeroppiDeck(
+            activeTrack = activeTrack,
+            indexedTracks = indexedTracks,
+            currentIndex = currentIndex,
+            selectedIndex = selectedIndex,
+            isPlaying = isPlaying,
+            positionMs = positionMs,
+            durationMs = durationMs,
+            progress = progress,
+            shuffleEnabled = shuffleEnabled,
+            repeatOneEnabled = repeatOneEnabled,
+            volume = volume,
+            eqEnabled = eqEnabled,
+            eqPresetName = eqPresetName,
+            eqBandLabels = eqBandLabels,
+            eqBandLevels = eqBandLevels,
+            liveBands = liveBands,
+            animPhase = animPhase,
+            showChat = showChat,
+            playlistListState = playlistListState,
+            onSelectTrack = onSelectTrack,
+            onPlayTrack = onPlayTrack,
+            onPrev = onPrev,
+            onPlayPause = onPlayPause,
+            onNext = onNext,
+            onSeekMs = onSeek,
+            onVolumeChange = onVolumeChange,
+            onToggleShuffle = onToggleShuffle,
+            onToggleRepeat = onToggleRepeat,
+            onToggleEqEnabled = onToggleEqEnabled,
+            onCycleEqPreset = onCycleEqPreset,
+            onEqBandChange = onEqBandChange,
+            onOpenFullscreenVis = onOpenFullscreenVis,
+            onOpenPrefs = onOpenPrefs,
+            onToggleChat = onToggleChat,
+            onAddFiles = onAddFiles,
+            onOpenDeviceScanner = onOpenDeviceScanner,
+            onOpenUrlDialog = onOpenUrlDialog,
+            onOpenPlaylistDialog = onOpenPlaylistDialog,
+            onCloseApp = onCloseApp,
+            playbackSpeed = playbackSpeed,
+            onSelectSpeed = onSelectSpeed
         )
         FullSkinMode.NONE -> Unit
     }

@@ -461,6 +461,33 @@ object UltraAmpColors {
 
     fun applyBuiltInDeckPalette(mode: FullSkinMode) {
         when (mode) {
+            FullSkinMode.HELLO_KITTY_KEROPPI_DUO -> {
+                isLiveSkin = false
+                activeDeckName = "Hello Kitty & Keroppi"
+                activeDeckCategory = "INTERACTIVE KAWAII"
+                val chassisDark = Color(0xFF1F1228)
+                val titleBg = Color(0xFF881337)
+                val activeBg = Color(0xFFE11D48)
+                currentPalette = UltraAmpSkinPalette(
+                    bgOuter = Color(0xFF130B1A),
+                    chassisDark = chassisDark,
+                    chassisMid = Color(0xFF2D193B),
+                    buttonFace = Color(0xFF3E2252),
+                    bevelLight = Color(0xFFFF85B3),
+                    bevelDark = Color(0xFF110917),
+                    titleBarActive = titleBg,
+                    titleBarGold = ensureContrast(Color(0xFFFFE4F0), titleBg, 7.0f),
+                    lcdBlack = Color(0xFF180E22),
+                    neonGreen = ensureContrast(Color(0xFF4ADE80), chassisDark, 4.8f),
+                    dimGreen = ensureContrast(Color(0xFFFFB8D2), chassisDark, 4.6f),
+                    playlistText = ensureContrast(Color(0xFFFFF5FA), Color(0xFF180E22), 7.0f),
+                    playlistActiveBg = activeBg,
+                    playlistActiveText = bestOnColor(activeBg),
+                    amberPeak = Color(0xFFF59E0B),
+                    redPeak = Color(0xFFFF2E63),
+                    ledOff = Color(0xFF432A54)
+                )
+            }
             FullSkinMode.KEROPPI_POND -> {
                 isLiveSkin = false
                 activeDeckName = "Hello Kitty Keroppi Pond"

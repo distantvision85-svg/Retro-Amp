@@ -87,6 +87,16 @@ object PlayerDeckCatalog {
             visStyle = PlayerVisStyle.RIVETED_HUD_WAVE,
             eqThumbStyle = PlayerEqThumbStyle.NEON_BAR,
             remotePackSlug = "warp-core-engineering"
+        ),
+        PlayerDeckSpec(
+            mode = FullSkinMode.HELLO_KITTY_KEROPPI_DUO,
+            id = 9,
+            displayName = "Hello Kitty & Keroppi",
+            shortLabel = "HK & KEROPPI",
+            category = "INTERACTIVE KAWAII",
+            chassisStyle = PlayerChassisStyle.PORCELAIN_PASTEL,
+            visStyle = PlayerVisStyle.RADIAL_MASCOT_RING,
+            eqThumbStyle = PlayerEqThumbStyle.CAT_PAW
         )
     )
 
