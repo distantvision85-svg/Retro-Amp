@@ -259,7 +259,8 @@ class MainActivity : ComponentActivity() {
 
         skinId = UltraAmpPrefs.getSkinId(this)
         playerStyleId = UltraAmpPrefs.getPlayerStyleId(this)
-        activeRemotePackSlug = UltraAmpPrefs.getActiveRemotePackSlug(this)
+        activeRemotePackSlug = ""
+        UltraAmpPrefs.setActiveRemotePackSlug(this, "")
         customPrimaryHue = UltraAmpPrefs.getCustomPrimaryHue(this)
         customAccentHue = UltraAmpPrefs.getCustomAccentHue(this)
         customSaturation = UltraAmpPrefs.getCustomSaturation(this)
