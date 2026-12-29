@@ -778,4 +778,71 @@ class UltraAmpUnitTest {
         repeat(40) { field.step(0.05f, idleSnap) }
         assertTrue(field.particles.isEmpty())
     }
+
+    @Test
+    fun blueprintV5ActorStateAndBundledDeckLoaderValidateCleanly() {
+        val actor = com.retroamp.player.data.BlueprintV5ActorRigSpec(
+            id = "mascot_1",
+            assetKey = "mascot_idle",
+            playMode = "STATE_DRIVEN"
+        )
+        assertEquals("PAUSED", com.retroamp.player.data.resolveV5ActorState(actor, com.retroamp.player.data.DeckSignalSnapshot(isPlaying = false)))
+        assertEquals("TAP", com.retroamp.player.data.resolveV5ActorState(actor, com.retroamp.player.data.DeckSignalSnapshot(isPlaying = true, tapImpulse = 0.8f)))
+        assertEquals("BEAT", com.retroamp.player.data.resolveV5ActorState(actor, com.retroamp.player.data.DeckSignalSnapshot(isPlaying = true, beatImpulse = 0.9f)))
+        assertEquals("BLINK", com.retroamp.player.data.resolveV5ActorState(actor, com.retroamp.player.data.DeckSignalSnapshot(isPlaying = true), blinkCycle = 0.96f))
+
+        // Retired SKIN_1TO1 must be rejected by BundledDeckLoader
+        val legacyJson = """{"slug":"old","name":"Old","archetype":"SKIN_1TO1"}"""
+        assertNull(com.retroamp.player.data.BundledDeckLoader.parseDeckJson(legacyJson))
+
+        // Valid BLUEPRINT_V5 JSON with SHADER_STAGE, PARTICLE_EMITTER, ACTOR_RIG must parse & validate
+        val validV5Json = """
+        {
+          "slug": "test-bundled-v5",
+          "name": "Test Bundled V5",
+          "archetype": "BLUEPRINT_V5",
+          "schemaVersion": "5.0",
+          "blueprintV4": {
+            "schemaVersion": 5,
+            "motionRig": {
+              "shaders": [{"id": "bg_gl", "preset": "POND_RIPPLE_GL", "reactivitySignal": "BASS"}],
+              "emitters": [{"id": "ff_1", "preset": "FIREFLIES", "maxParticles": 20}],
+              "actors": [{"id": "frog_1", "assetKey": "keroppi_idle", "playMode": "STATE_DRIVEN"}]
+            },
+            "root": {
+              "type": "COLUMN",
+              "id": "r1",
+              "children": [
+                {
+                  "type": "OVERLAY",
+                  "id": "stage",
+                  "children": [
+                    {"type": "SHADER_STAGE", "id": "sh1", "shaderId": "bg_gl"},
+                    {"type": "PARTICLE_EMITTER", "id": "em1", "emitterId": "ff_1"},
+                    {"type": "ACTOR_RIG", "id": "ac1", "actorId": "frog_1"}
+                  ]
+                },
+                {
+                  "type": "TRANSPORT_DECK",
+                  "id": "tr1",
+                  "controls": [
+                    {"id": "c1", "label": "PREV", "action": "PREV"},
+                    {"id": "c2", "label": "PLAY", "action": "PLAY_PAUSE"},
+                    {"id": "c3", "label": "NEXT", "action": "NEXT"},
+                    {"id": "c4", "label": "EQ", "action": "TOGGLE_DRAWER:EQ_DRAWER"}
+                  ]
+                }
+              ]
+            },
+            "drawers": {
+              "EQ_DRAWER": {"type": "AUDIO_COIL_MATRIX", "id": "eq_d", "title": "5-BAND EQ"}
+            }
+          }
+        }
+        """.trimIndent()
+        val parsed = com.retroamp.player.data.BundledDeckLoader.parseDeckJson(validV5Json)
+        assertNotNull(parsed)
+        assertEquals("test-bundled-v5", parsed!!.slug)
+        assertEquals("POND_RIPPLE_GL", parsed.blueprintV4!!.motionRig!!.shaders.first().preset)
+    }
 }

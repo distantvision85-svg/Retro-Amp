@@ -56,7 +56,9 @@ import androidx.compose.ui.unit.sp
 import com.retroamp.player.data.BlueprintV4LayoutNode
 import com.retroamp.player.data.BlueprintV4LightingRig
 import com.retroamp.player.data.BlueprintV4Spec
+import com.retroamp.player.data.BlueprintV5ActorRigSpec
 import com.retroamp.player.data.BlueprintV5ParticleEmitterSpec
+import com.retroamp.player.data.BlueprintV5ShaderStageSpec
 import com.retroamp.player.data.DeckSignalSnapshot
 import com.retroamp.player.data.InstalledRemotePack
 import com.retroamp.player.data.Track
@@ -415,6 +417,7 @@ fun BlueprintV4PlayerDeck(
         liveBands = liveBands,
         animPhase = animPhase,
         signalSnapshot = signalSnapshot,
+        onTriggerTapPulse = { tapPulseCounter++ },
         bassEnergy = bassEnergy,
         avgEnergy = avgEnergy,
         vuLeft = vuLeft,
@@ -497,6 +500,7 @@ private class V4RenderContext(
     val liveBands: List<Float>,
     val animPhase: Float,
     val signalSnapshot: DeckSignalSnapshot,
+    val onTriggerTapPulse: () -> Unit,
     val bassEnergy: Float,
     val avgEnergy: Float,
     val vuLeft: Float,
@@ -1170,6 +1174,37 @@ private fun V4RenderNode(
                 spec = emitterSpec,
                 snapshot = signalSnapshot,
                 fallbackColor = primary,
+                modifier = modifier
+            )
+        }
+        "SHADER_STAGE" -> {
+            val shaderSpec = blueprintV4.motionRig?.shaders?.firstOrNull {
+                node.shaderId.isNotBlank() && it.id == node.shaderId
+            } ?: blueprintV4.motionRig?.shaders?.firstOrNull()
+                ?: BlueprintV5ShaderStageSpec(id = node.id.ifBlank { "default_shader" })
+            V5ShaderStageLeaf(
+                spec = shaderSpec,
+                snapshot = signalSnapshot,
+                screenBg = screenBg,
+                primary = screenPrimary,
+                secondary = screenSecondary,
+                modifier = modifier
+            )
+        }
+        "ACTOR_RIG" -> {
+            val actorSpec = blueprintV4.motionRig?.actors?.firstOrNull {
+                node.actorId.isNotBlank() && it.id == node.actorId
+            } ?: blueprintV4.motionRig?.actors?.firstOrNull()
+                ?: BlueprintV5ActorRigSpec(
+                    id = node.id.ifBlank { "default_actor" },
+                    assetKey = node.cutoutAssetKey.ifBlank { "mascot" }
+                )
+            V5ActorRigLeaf(
+                spec = actorSpec,
+                snapshot = signalSnapshot,
+                cutoutAssets = cutoutAssets,
+                accentColor = primary,
+                onTapActor = onTriggerTapPulse,
                 modifier = modifier
             )
         }

@@ -522,3 +522,24 @@ class V5ParticleField(
         }
     }
 }
+
+/**
+ * Pure-Kotlin state machine resolver for BLUEPRINT_V5 `ACTOR_RIG` nodes,
+ * aligned with `SpriteStateTag` (`PAUSED`, `TAP`, `BEAT`, `HAPPY`, `BLINK`, `IDLE`).
+ */
+fun resolveV5ActorState(
+    spec: BlueprintV5ActorRigSpec,
+    snapshot: DeckSignalSnapshot,
+    blinkCycle: Float = 0f
+): String {
+    if (snapshot.tapImpulse >= 0.25f) return "TAP"
+    if (!snapshot.isPlaying) return "PAUSED"
+    val mode = spec.playMode.uppercase()
+    if (mode == "BEAT_REACTIVE" || mode == "STATE_DRIVEN") {
+        if (snapshot.beatImpulse >= 0.55f || snapshot.subBass >= 0.72f) return "BEAT"
+        if (snapshot.rms >= 0.65f) return "HAPPY"
+    }
+    val normBlink = (blinkCycle % 1f + 1f) % 1f
+    if (normBlink >= 0.94f) return "BLINK"
+    return spec.defaultState.ifBlank { "IDLE" }.uppercase()
+}

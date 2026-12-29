@@ -5,7 +5,14 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,12 +37,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import com.retroamp.player.data.BlueprintV5KineticBinding
 import com.retroamp.player.data.BlueprintV5MotionRig
+import com.retroamp.player.data.BlueprintV5ActorRigSpec
 import com.retroamp.player.data.BlueprintV5ParticleEmitterSpec
+import com.retroamp.player.data.BlueprintV5ShaderStageSpec
 import com.retroamp.player.data.DeckSignalSnapshot
+import com.retroamp.player.data.resolveV5ActorState
 import com.retroamp.player.data.V5Particle
 import com.retroamp.player.data.V5ParticleField
 import kotlinx.coroutines.delay
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
 internal fun parseV5HexColor(hex: String, fallback: Color): Color {
@@ -352,6 +363,258 @@ private fun DrawScope.drawV5Particle(
                 radius = (radius * 0.32f).coerceAtLeast(1f),
                 center = Offset(px, py)
             )
+        }
+    }
+}
+
+/**
+ * Procedural audio-reactive backdrop renderer for BLUEPRINT_V5 `SHADER_STAGE` leaf nodes.
+ * Supports all 6 presets (`WARP_PLASMA_GL`, `LIQUID_AURORA_GL`, `NEON_GRID_GL`,
+ * `POND_RIPPLE_GL`, `CRT_PHOSPHOR_GL`, `STARFIELD_DRIFT_GL`) cleanly across API 26–36.
+ */
+@Composable
+fun V5ShaderStageLeaf(
+    spec: BlueprintV5ShaderStageSpec,
+    snapshot: DeckSignalSnapshot,
+    screenBg: Color,
+    primary: Color,
+    secondary: Color,
+    modifier: Modifier = Modifier
+) {
+    val signalEnergy = snapshot.valueOf(spec.reactivitySignal).coerceIn(0f, 1f)
+    val phase = snapshot.ambientPhase * spec.speed.coerceIn(0.05f, 4f) * 2f * PI.toFloat()
+    val alpha = spec.opacity.coerceIn(0.05f, 1f)
+    val turb = spec.turbulence.coerceIn(0f, 2f)
+
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        if (w <= 1f || h <= 1f) return@Canvas
+
+        drawRect(color = screenBg.copy(alpha = alpha))
+
+        when (spec.preset.uppercase()) {
+            "LIQUID_AURORA_GL" -> {
+                for (band in 0 until 4) {
+                    val yBase = h * (0.22f + band * 0.19f)
+                    val amp = h * (0.06f + signalEnergy * 0.10f * turb)
+                    val path = Path().apply {
+                        moveTo(0f, h)
+                        for (s in 0..18) {
+                            val fx = s / 18f
+                            val y = yBase + sin(fx * 5f + phase + band * 1.1f) * amp
+                            lineTo(fx * w, y)
+                        }
+                        lineTo(w, h)
+                        close()
+                    }
+                    val col = if (band % 2 == 0) primary else secondary
+                    drawPath(path = path, color = col.copy(alpha = alpha * (0.14f + signalEnergy * 0.12f)))
+                }
+            }
+            "NEON_GRID_GL" -> {
+                val horizonY = h * 0.42f
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(secondary.copy(alpha = alpha * 0.28f), screenBg.copy(alpha = alpha)),
+                        startY = 0f,
+                        endY = horizonY
+                    ),
+                    size = Size(w, horizonY)
+                )
+                val gridLines = 8
+                for (i in 1..gridLines) {
+                    val t = ((i / gridLines.toFloat()) + (snapshot.ambientPhase * spec.speed) % 1f) % 1f
+                    val y = horizonY + (h - horizonY) * (t * t)
+                    drawLine(
+                        color = primary.copy(alpha = alpha * (0.22f + signalEnergy * 0.45f) * t),
+                        start = Offset(0f, y),
+                        end = Offset(w, y),
+                        strokeWidth = 1.4f
+                    )
+                }
+                for (c in -4..4) {
+                    val topX = w * 0.5f + c * (w * 0.06f)
+                    val botX = w * 0.5f + c * (w * 0.24f)
+                    drawLine(
+                        color = secondary.copy(alpha = alpha * 0.35f),
+                        start = Offset(topX, horizonY),
+                        end = Offset(botX, h),
+                        strokeWidth = 1.2f
+                    )
+                }
+            }
+            "POND_RIPPLE_GL" -> {
+                val cx = w * 0.5f
+                val cy = h * 0.52f
+                val maxR = kotlin.math.max(w, h) * 0.62f
+                for (ring in 0 until 5) {
+                    val t = ((ring / 5f) + (snapshot.ambientPhase * spec.speed * 0.6f)) % 1f
+                    val r = (t * maxR) * (0.85f + signalEnergy * 0.25f)
+                    drawCircle(
+                        color = primary.copy(alpha = alpha * (1f - t) * (0.35f + signalEnergy * 0.45f)),
+                        radius = r.coerceAtLeast(2f),
+                        center = Offset(cx, cy),
+                        style = Stroke(width = 2.2f)
+                    )
+                }
+            }
+            "CRT_PHOSPHOR_GL" -> {
+                val glowR = kotlin.math.max(w, h) * (0.45f + signalEnergy * 0.25f)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(primary.copy(alpha = alpha * 0.28f), Color.Transparent),
+                        center = Offset(w * 0.5f, h * 0.5f),
+                        radius = glowR.coerceAtLeast(4f)
+                    ),
+                    radius = glowR,
+                    center = Offset(w * 0.5f, h * 0.5f)
+                )
+                var y = 0f
+                while (y < h) {
+                    drawLine(
+                        color = Color.Black.copy(alpha = 0.24f),
+                        start = Offset(0f, y),
+                        end = Offset(w, y),
+                        strokeWidth = 1.2f
+                    )
+                    y += 5f
+                }
+            }
+            "STARFIELD_DRIFT_GL" -> {
+                for (i in 0 until 32) {
+                    val fx = ((i * 0.37f + snapshot.ambientPhase * spec.speed * (0.15f + (i % 4) * 0.08f)) % 1f)
+                    val fy = ((i * 0.61f) % 1f)
+                    val twinkle = 0.45f + 0.55f * sin(phase + i * 0.9f)
+                    val r = (1.2f + (i % 3) * 0.9f + signalEnergy * 1.4f)
+                    drawCircle(
+                        color = (if (i % 3 == 0) secondary else primary).copy(alpha = alpha * twinkle * 0.85f),
+                        radius = r,
+                        center = Offset(fx * w, fy * h)
+                    )
+                }
+            }
+            else -> {
+                // WARP_PLASMA_GL
+                val cx = w * 0.5f + cos(phase * 0.5f) * w * 0.08f * turb
+                val cy = h * 0.5f + sin(phase * 0.7f) * h * 0.08f * turb
+                val coreR = kotlin.math.min(w, h) * (0.36f + signalEnergy * 0.28f)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            primary.copy(alpha = alpha * (0.55f + signalEnergy * 0.35f)),
+                            secondary.copy(alpha = alpha * 0.26f),
+                            Color.Transparent
+                        ),
+                        center = Offset(cx, cy),
+                        radius = coreR.coerceAtLeast(4f)
+                    ),
+                    radius = coreR,
+                    center = Offset(cx, cy)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * State-driven animated actor / mascot renderer for BLUEPRINT_V5 `ACTOR_RIG` leaf nodes.
+ * Bridges `CustomSpriteStore`-style motion flags (`bassBounce`, `idleBreath`, `beatTilt`,
+ * `tapJump`, `sparkleHalo`) with Compose spring physics and tap-to-jump interactivity.
+ */
+@Composable
+fun V5ActorRigLeaf(
+    spec: BlueprintV5ActorRigSpec,
+    snapshot: DeckSignalSnapshot,
+    cutoutAssets: Map<String, ImageBitmap>,
+    accentColor: Color,
+    onTapActor: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val state = resolveV5ActorState(spec, snapshot, snapshot.ambientPhase)
+    val breath = if (spec.idleBreath) sin(snapshot.ambientPhase * 2f * PI.toFloat()) * 0.035f else 0f
+    val targetScale = 1f + breath +
+        (if (spec.bassBounce) snapshot.subBass * 0.10f else 0f) +
+        (if (state == "BEAT") 0.05f else 0f)
+    val targetOffsetY = (if (spec.tapJump && state == "TAP") -14f else 0f) +
+        (if (spec.bassBounce && state == "BEAT") -5f else 0f)
+    val targetTilt = if (spec.beatTilt) {
+        when (state) {
+            "BEAT" -> sin(snapshot.ambientPhase * 4f * PI.toFloat()) * 7f
+            "TAP" -> -6f
+            else -> 0f
+        }
+    } else 0f
+
+    val animScale by animateFloatAsState(
+        targetValue = targetScale,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "v5_actor_scale_${spec.id}"
+    )
+    val animOffsetY by animateFloatAsState(
+        targetValue = targetOffsetY,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "v5_actor_y_${spec.id}"
+    )
+    val animTilt by animateFloatAsState(
+        targetValue = targetTilt,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "v5_actor_tilt_${spec.id}"
+    )
+    val density = LocalDensity.current.density
+    val interactionSource = remember { MutableInteractionSource() }
+    val bitmap = cutoutAssets[spec.assetKey.lowercase()]
+
+    Box(
+        modifier = modifier
+            .clickable(interactionSource = interactionSource, indication = null) { onTapActor() }
+            .graphicsLayer {
+                scaleX = animScale
+                scaleY = animScale
+                translationY = animOffsetY * density
+                rotationZ = animTilt
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        if (spec.sparkleHalo) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val r = kotlin.math.min(size.width, size.height) * (0.34f + snapshot.rms * 0.14f)
+                if (r > 2f) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                accentColor.copy(alpha = 0.22f + snapshot.beatImpulse * 0.28f),
+                                Color.Transparent
+                            ),
+                            center = center,
+                            radius = r
+                        ),
+                        radius = r,
+                        center = center
+                    )
+                }
+            }
+        }
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = spec.id,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            // Fallback emblem pulse when external WebP cutout is not yet bundled
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val r = kotlin.math.min(size.width, size.height) * 0.22f
+                if (r > 2f) {
+                    drawCircle(
+                        color = accentColor.copy(alpha = 0.35f + snapshot.rms * 0.35f),
+                        radius = r,
+                        center = center,
+                        style = Stroke(width = 2.5f)
+                    )
+                }
+            }
         }
     }
 }
