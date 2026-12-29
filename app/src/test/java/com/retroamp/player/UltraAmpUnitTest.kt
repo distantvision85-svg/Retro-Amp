@@ -658,7 +658,7 @@ class UltraAmpUnitTest {
                 type = "COLUMN",
                 id = "uss_resonance_root",
                 children = listOf(
-                    com.retroamp.player.data.BlueprintV4LayoutNode(type = "BULKHEAD_HEADER", id = "uss_resonance_hdr", title = "CYBER-AMP", telemetryKeys = listOf("BITRATE")),
+                    com.retroamp.player.data.BlueprintV4LayoutNode(type = "BULKHEAD_HEADER", id = "uss_resonance_hdr", title = "ULTRA-AMP", telemetryKeys = listOf("BITRATE")),
                     com.retroamp.player.data.BlueprintV4LayoutNode(
                         type = "SPLIT_STAGE",
                         id = "warp_3wing_stage",

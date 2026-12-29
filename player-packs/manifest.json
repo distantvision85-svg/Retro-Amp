@@ -1,7 +1,7 @@
 {
   "version": 2,
   "schemaVersion": 4,
-  "updatedAt": "2026-12-29T13:52:00Z",
+  "updatedAt": "2026-12-29T19:20:00Z",
   "packs": [
     {
       "slug": "keroppi-pond-studio",
@@ -286,7 +286,7 @@
       "name": "USS Resonance Warp Core",
       "shortLabel": "WARP CORE",
       "category": "NATIVE DECK",
-      "version": 3,
+      "version": 4,
       "minAppVersion": "2.33.0",
       "featured": true,
       "assetSizeKb": 0,
@@ -336,7 +336,7 @@
         "sections": [
           {
             "type": "HEADER_CREST",
-            "title": "CYBER-AMP"
+            "title": "ULTRA-AMP"
           },
           {
             "type": "SCREEN",
@@ -385,7 +385,7 @@
             {
               "type": "BULKHEAD_HEADER",
               "id": "uss_resonance_hdr",
-              "title": "CYBER-AMP",
+              "title": "ULTRA-AMP",
               "subtitle": "MAIN ENGINEERING // DECK 15 // USS RESONANCE",
               "telemetryKeys": [
                 "BITRATE"

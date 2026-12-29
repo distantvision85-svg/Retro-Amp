@@ -77,7 +77,7 @@ private enum class WarpOverlayMode {
 
 /**
  * USS Resonance Warp Core — High-Craft Starfleet Main Engineering Deck.
- * 100% bespoke native Compose vector chassis modeled after the CYBER-AMP // MK-IV
+ * 100% bespoke native Compose vector chassis modeled after the ULTRA-AMP // MK-IV
  * Audio Engine console: chamfered steel-blue bulkhead header, trapezoidal telemetry strip,
  * gold-and-steel LCARS containment frame with diagonal hazard chevron rails, animated 3D
  * plasma Warp Core reactor with magnetic constriction rings and live branching lightning,
@@ -497,11 +497,11 @@ private fun WcEngineeringHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Left: CYBER-AMP Wordmark
+                // Left: ULTRA-AMP Wordmark
                 Text(
                     text = buildAnnotatedString {
                         withStyle(SpanStyle(color = engGold, fontWeight = FontWeight.Black)) {
-                            append("CYBER")
+                            append("ULTRA")
                         }
                         withStyle(SpanStyle(color = telemetrySlate, fontWeight = FontWeight.Bold)) {
                             append("-")
@@ -523,7 +523,7 @@ private fun WcEngineeringHeader(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = "CYBER-AMP // MK-IV AUDIO ENGINE",
+                        text = "ULTRA-AMP // MK-IV AUDIO ENGINE",
                         color = telemetrySlate,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.SemiBold,
