@@ -412,6 +412,7 @@ fun UltraAmpScreen(
             if (playerStyleId != 0) {
                 val deckSpec = PlayerDeckCatalog.findById(playerStyleId)
                 UltraAmpColors.applyBuiltInDeckMetadata(deckSpec.displayName, deckSpec.category)
+                UltraAmpColors.applyBuiltInDeckPalette(fullSkinMode)
             }
         }
     }

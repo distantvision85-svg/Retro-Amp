@@ -466,4 +466,25 @@ class UltraAmpUnitTest {
         assertEquals(com.retroamp.player.ui.FullSkinMode.HELLO_KITTY_STUDIO, spec.mode)
         assertEquals("hello-kitty-studio", spec.remotePackSlug)
     }
+
+    @Test
+    fun keroppiPondDeckAndWcagContrastGuard() {
+        val bp = DeckBlueprintSpec(
+            surfaceFinish = "GLOSSY_ACRYLIC",
+            chassisStyle = "KEROPPI_POND",
+            subtitle = "DONUT POND // HI-FI DECK"
+        )
+        val decoded = DeckBlueprintSpec.fromJson(bp.toJson())!!
+        assertEquals("KEROPPI_POND", decoded.chassisStyle)
+
+        val spec = com.retroamp.player.ui.PlayerDeckCatalog.findById(7)
+        assertEquals(com.retroamp.player.ui.FullSkinMode.KEROPPI_POND, spec.mode)
+        assertEquals("keroppi-pond-studio", spec.remotePackSlug)
+
+        // Ensure WCAG AA contrast guard adjusts low-contrast bright lime on pale mint
+        val lightBg = androidx.compose.ui.graphics.Color(0xFFEEFBE8)
+        val brightLime = androidx.compose.ui.graphics.Color(0xFF86EFAC)
+        val safeFg = com.retroamp.player.ui.UltraAmpColors.ensureContrast(brightLime, lightBg, 4.5f)
+        assertTrue(com.retroamp.player.ui.UltraAmpColors.contrastRatio(safeFg, lightBg) >= 4.5f)
+    }
 }

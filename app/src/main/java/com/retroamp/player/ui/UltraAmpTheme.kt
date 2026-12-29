@@ -36,6 +36,7 @@ import kotlin.math.cos
 import com.retroamp.player.data.CustomPaintThemeStore
 import com.retroamp.player.data.RemotePlayerPackSpec
 import com.retroamp.player.data.toComposeColor
+import kotlin.math.pow
 import kotlin.math.sin
 
 data class UltraAmpSkinPalette(
@@ -381,11 +382,50 @@ object UltraAmpColors {
             0.587f * currentPalette.chassisDark.green +
             0.114f * currentPalette.chassisDark.blue) > 0.56f
 
+    fun relativeLuminance(c: Color): Float {
+        fun lin(v: Float): Float = if (v <= 0.03928f) v / 12.92f else ((v + 0.055f) / 1.055f).pow(2.4f)
+        return 0.2126f * lin(c.red) + 0.7152f * lin(c.green) + 0.0722f * lin(c.blue)
+    }
+
+    fun contrastRatio(a: Color, b: Color): Float {
+        val la = relativeLuminance(a)
+        val lb = relativeLuminance(b)
+        val hi = maxOf(la, lb)
+        val lo = minOf(la, lb)
+        return (hi + 0.05f) / (lo + 0.05f)
+    }
+
+    fun bestOnColor(bg: Color): Color {
+        val darkInk = Color(0xFF0D2116)
+        val lightInk = Color(0xFFFFFFFF)
+        return if (contrastRatio(darkInk, bg) >= contrastRatio(lightInk, bg)) darkInk else lightInk
+    }
+
+    fun ensureContrast(fg: Color, bg: Color, minRatio: Float = 4.5f): Color {
+        if (contrastRatio(fg, bg) >= minRatio) return fg
+        val target = bestOnColor(bg)
+        var step = 0.15f
+        while (step <= 1.0f) {
+            val candidate = mixColor(fg, target, step)
+            if (contrastRatio(candidate, bg) >= minRatio) return candidate
+            step += 0.12f
+        }
+        return target
+    }
+
     val TextPrimary: Color
-        get() = if (IsLightTheme) Color(0xFF1E1828) else Color(0xFFF0F4FF)
+        get() = ensureContrast(
+            if (IsLightTheme) Color(0xFF0F2418) else Color(0xFFF2F7FF),
+            currentPalette.chassisDark,
+            minRatio = 7.0f
+        )
 
     val TextSecondary: Color
-        get() = if (IsLightTheme) Color(0xFF524462) else Color(0xFFB3C0DC)
+        get() = ensureContrast(
+            if (IsLightTheme) Color(0xFF284C36) else Color(0xFFB7C7DF),
+            currentPalette.chassisDark,
+            minRatio = 4.6f
+        )
 
     val SurfaceCard: Color
         get() = if (IsLightTheme) {
@@ -419,6 +459,68 @@ object UltraAmpColors {
         activeDeckCategory = category
     }
 
+    fun applyBuiltInDeckPalette(mode: FullSkinMode) {
+        when (mode) {
+            FullSkinMode.KEROPPI_POND -> {
+                isLiveSkin = false
+                activeDeckName = "Hello Kitty Keroppi Pond"
+                activeDeckCategory = "KAWAII"
+                val chassisDark = Color(0xFFE3F8DA)
+                val chassisMid = Color(0xFFF4FFF0)
+                val lcdBg = Color(0xFFF6FFF2)
+                val titleBg = Color(0xFF15803D)
+                val activeBg = Color(0xFF15803D)
+                currentPalette = UltraAmpSkinPalette(
+                    bgOuter = Color(0xFFBFEBAE),
+                    chassisDark = chassisDark,
+                    chassisMid = chassisMid,
+                    buttonFace = Color(0xFFD2F1C5),
+                    bevelLight = Color(0xFF4CA95F),
+                    bevelDark = Color(0xFF1D5C34),
+                    titleBarActive = titleBg,
+                    titleBarGold = bestOnColor(titleBg),
+                    lcdBlack = lcdBg,
+                    neonGreen = ensureContrast(Color(0xFF15803D), chassisDark, 4.6f),
+                    dimGreen = ensureContrast(Color(0xFF1E5631), chassisDark, 4.6f),
+                    playlistText = ensureContrast(Color(0xFF0D2B19), lcdBg, 7.0f),
+                    playlistActiveBg = activeBg,
+                    playlistActiveText = bestOnColor(activeBg),
+                    amberPeak = Color(0xFF0284C7),
+                    redPeak = Color(0xFFD9264E),
+                    ledOff = Color(0xFFB3DFB6)
+                )
+            }
+            FullSkinMode.HELLO_KITTY_STUDIO -> {
+                isLiveSkin = false
+                activeDeckName = "Hello Kitty Studio"
+                activeDeckCategory = "KAWAII"
+                val chassisDark = Color(0xFF160D1E)
+                val titleBg = Color(0xFF3E1838)
+                val activeBg = Color(0xFFD91F57)
+                currentPalette = UltraAmpSkinPalette(
+                    bgOuter = Color(0xFF0C0712),
+                    chassisDark = chassisDark,
+                    chassisMid = Color(0xFF21142B),
+                    buttonFace = Color(0xFF2F1D3D),
+                    bevelLight = Color(0xFFFF66B2),
+                    bevelDark = Color(0xFF0B0510),
+                    titleBarActive = titleBg,
+                    titleBarGold = ensureContrast(Color(0xFFFFD6EC), titleBg, 7.0f),
+                    lcdBlack = Color(0xFF140B1C),
+                    neonGreen = ensureContrast(Color(0xFFFF66B2), chassisDark, 4.8f),
+                    dimGreen = ensureContrast(Color(0xFFC4A0C9), chassisDark, 4.6f),
+                    playlistText = ensureContrast(Color(0xFFFFF8FA), Color(0xFF140B1C), 7.0f),
+                    playlistActiveBg = activeBg,
+                    playlistActiveText = bestOnColor(activeBg),
+                    amberPeak = Color(0xFFC084FC),
+                    redPeak = Color(0xFFFF295C),
+                    ledOff = Color(0xFF311F40)
+                )
+            }
+            else -> Unit
+        }
+    }
+
     fun applyRemoteDeckPalette(spec: RemotePlayerPackSpec) {
         val pal = spec.palette
         val sTop = pal.shellTop.toComposeColor()
@@ -436,41 +538,51 @@ object UltraAmpColors {
         activeDeckCategory = spec.category
 
         currentPalette = if (pal.lightMode) {
+            val cDark = mixColor(sTop, sMid, 0.35f)
+            val cMid = sTop
+            val btnFace = mixColor(sTop, border, 0.20f)
+            val titleBg = primary
+            val lcdBg = mixColor(sTop, Color.White, 0.48f)
+            val activeBg = primary
             UltraAmpSkinPalette(
                 bgOuter = sBot,
-                chassisDark = mixColor(sTop, sMid, 0.35f),
-                chassisMid = sTop,
-                buttonFace = mixColor(sTop, border, 0.22f),
-                bevelLight = mixColor(border, Color.White, 0.35f),
-                bevelDark = mixColor(border, Color(0xFF2A1828), 0.35f),
-                titleBarActive = primary,
-                titleBarGold = Color.White,
-                lcdBlack = mixColor(sTop, Color.White, 0.45f),
-                neonGreen = primary,
-                dimGreen = txtSec,
-                playlistText = txtPri,
-                playlistActiveBg = primary,
-                playlistActiveText = Color.White,
-                amberPeak = secondary,
-                redPeak = primary,
-                ledOff = mixColor(sMid, border, 0.30f)
+                chassisDark = cDark,
+                chassisMid = cMid,
+                buttonFace = btnFace,
+                bevelLight = mixColor(border, Color.White, 0.25f),
+                bevelDark = mixColor(border, Color(0xFF102418), 0.42f),
+                titleBarActive = titleBg,
+                titleBarGold = bestOnColor(titleBg),
+                lcdBlack = lcdBg,
+                neonGreen = ensureContrast(primary, cDark, 4.6f),
+                dimGreen = ensureContrast(txtSec, cDark, 4.6f),
+                playlistText = ensureContrast(txtPri, lcdBg, 7.0f),
+                playlistActiveBg = activeBg,
+                playlistActiveText = bestOnColor(activeBg),
+                amberPeak = ensureContrast(secondary, cDark, 3.5f),
+                redPeak = ensureContrast(primary, cDark, 4.5f),
+                ledOff = mixColor(sMid, border, 0.28f)
             )
         } else {
+            val cDark = sMid
+            val cMid = sTop
+            val titleBg = mixColor(sTop, primary, 0.42f)
+            val activeBg = mixColor(primary, sTop, 0.35f)
             UltraAmpSkinPalette(
                 bgOuter = sBot,
-                chassisDark = sMid,
-                chassisMid = sTop,
+                chassisDark = cDark,
+                chassisMid = cMid,
                 buttonFace = mixColor(sTop, border, 0.24f),
                 bevelLight = border,
                 bevelDark = mixColor(sBot, Color.Black, 0.45f),
-                titleBarActive = mixColor(sTop, primary, 0.42f),
-                titleBarGold = secondary,
+                titleBarActive = titleBg,
+                titleBarGold = ensureContrast(secondary, titleBg, 4.8f),
                 lcdBlack = screen,
-                neonGreen = primary,
-                dimGreen = txtSec,
-                playlistText = txtPri,
-                playlistActiveBg = mixColor(primary, sTop, 0.45f),
-                playlistActiveText = Color.White,
+                neonGreen = ensureContrast(primary, cDark, 4.6f),
+                dimGreen = ensureContrast(txtSec, cDark, 4.6f),
+                playlistText = ensureContrast(txtPri, screen, 7.0f),
+                playlistActiveBg = activeBg,
+                playlistActiveText = bestOnColor(activeBg),
                 amberPeak = secondary,
                 redPeak = primary,
                 ledOff = mixColor(screen, sMid, 0.35f)

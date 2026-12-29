@@ -1,6 +1,96 @@
 {
   "version": 2,
   "schemaVersion": 3,
-  "updatedAt": "2026-12-29T10:53:00Z",
-  "packs": []
+  "updatedAt": "2026-12-29T11:09:00Z",
+  "packs": [
+    {
+      "slug": "keroppi-pond-studio",
+      "name": "Hello Kitty Keroppi Pond",
+      "shortLabel": "KEROPPI",
+      "category": "NATIVE DECK",
+      "version": 10,
+      "minAppVersion": "2.29.0",
+      "featured": true,
+      "assetSizeKb": 0,
+      "tags": [
+        "keroppi",
+        "hello-kitty",
+        "kawaii",
+        "pond",
+        "contrast",
+        "native"
+      ],
+      "author": "Ultra-Amp Studio",
+      "description": "Deck #1 high-craft Hello Kitty Keroppi Pond deck with sunlit lily-pad porcelain shell, deep twilight pond visualizer, beat-reactive vector Keroppi mascot, cherry bow-tie scrub bar, glossy pill transport, 5-band EQ, Pond Queue drawer, and WCAG-verified full-app menu theming.",
+      "archetype": "BLUEPRINT_V2",
+      "palette": {
+        "shellTop": "#EEFBE8",
+        "shellMid": "#D9F5CE",
+        "shellBottom": "#BFEBAE",
+        "borderAccent": "#4CA95F",
+        "primaryAccent": "#15803D",
+        "secondaryAccent": "#D9264E",
+        "screenBg": "#0A2218",
+        "textPrimary": "#0D2B19",
+        "textSecondary": "#1E5631",
+        "lightMode": true
+      },
+      "assets": {},
+      "blueprint": {
+        "surfaceFinish": "GLOSSY_ACRYLIC",
+        "chassisStyle": "KEROPPI_POND",
+        "subtitle": "DONUT POND // HI-FI DECK",
+        "cornerRadiusDp": 22.0,
+        "bevelDepth": 0.85,
+        "topAccent": "KITTY_EARS_BOW",
+        "ledStripCount": 8,
+        "ledStyle": "DOTS",
+        "screenStyle": "STUDIO_GLASS",
+        "visStyle": "BARS",
+        "buttonMaterial": "KAWAII_GLOSS",
+        "playBadge": "BOW",
+        "seekThumb": "HEART",
+        "volThumb": "BOW",
+        "volumeStyle": "SLIDER",
+        "eqThumb": "NEON_CAP",
+        "textureOverlay": "ACRYLIC_GLOSS",
+        "glowIntensity": 0.82,
+        "sections": [
+          {
+            "type": "HEADER_CREST",
+            "title": "KEROPPI \u2022 AMP"
+          },
+          {
+            "type": "SCREEN",
+            "weight": 1.4,
+            "showInlineSeek": true,
+            "showFavButton": true
+          },
+          {
+            "type": "TRANSPORT",
+            "buttons": [
+              "SHUFFLE",
+              "PREV",
+              "PLAY",
+              "NEXT",
+              "REPEAT"
+            ]
+          },
+          {
+            "type": "VOLUME_BAR"
+          },
+          {
+            "type": "EQ_BANK",
+            "title": "5-BAND EQUALIZER",
+            "bandCount": 5
+          },
+          {
+            "type": "QUEUE",
+            "title": "POND QUEUE",
+            "weight": 0.9
+          }
+        ]
+      }
+    }
+  ]
 }

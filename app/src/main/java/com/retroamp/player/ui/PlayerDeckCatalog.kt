@@ -137,6 +137,17 @@ object PlayerDeckCatalog {
             visStyle = PlayerVisStyle.RADIAL_MASCOT_RING,
             eqThumbStyle = PlayerEqThumbStyle.NEON_BAR,
             remotePackSlug = "hello-kitty-studio"
+        ),
+        PlayerDeckSpec(
+            mode = FullSkinMode.KEROPPI_POND,
+            id = 7,
+            displayName = "Keroppi Pond",
+            shortLabel = "KEROPPI",
+            category = "KAWAII",
+            chassisStyle = PlayerChassisStyle.PORCELAIN_PASTEL,
+            visStyle = PlayerVisStyle.RADIAL_MASCOT_RING,
+            eqThumbStyle = PlayerEqThumbStyle.NEON_BAR,
+            remotePackSlug = "keroppi-pond-studio"
         )
     )
 

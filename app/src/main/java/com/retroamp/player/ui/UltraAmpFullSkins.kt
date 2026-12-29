@@ -79,7 +79,8 @@ enum class FullSkinMode(val styleId: Int, val displayName: String, val shortLabe
     STRAWBERRY_DINER(3, "Strawberry Soda Hop", "SODA HOP"),
     CLASSIC_BOW_KITTY(4, "Classic Bow-Kitty", "BOW KITTY"),
     GOTHIC_PUNK_KITTY(5, "Gothic Punk-Kitty", "GOTH KITTY"),
-    HELLO_KITTY_STUDIO(6, "Hello Kitty Studio", "H.KITTY");
+    HELLO_KITTY_STUDIO(6, "Hello Kitty Studio", "H.KITTY"),
+    KEROPPI_POND(7, "Keroppi Pond", "KEROPPI");
 
     companion object {
         val allPlayerStyles: List<FullSkinMode> = listOf(
@@ -89,7 +90,8 @@ enum class FullSkinMode(val styleId: Int, val displayName: String, val shortLabe
             STRAWBERRY_DINER,
             CLASSIC_BOW_KITTY,
             GOTHIC_PUNK_KITTY,
-            HELLO_KITTY_STUDIO
+            HELLO_KITTY_STUDIO,
+            KEROPPI_POND
         )
 
         fun fromStyleId(styleId: Int): FullSkinMode =
@@ -381,6 +383,47 @@ fun UltraAmpFullSkinPlayer(
             onCloseApp = onCloseApp
         )
         FullSkinMode.HELLO_KITTY_STUDIO -> HelloKittyStudioDeck(
+            activeTrack = activeTrack,
+            indexedTracks = indexedTracks,
+            currentIndex = currentIndex,
+            selectedIndex = selectedIndex,
+            isPlaying = isPlaying,
+            positionMs = positionMs,
+            durationMs = durationMs,
+            progress = progress,
+            shuffleEnabled = shuffleEnabled,
+            repeatOneEnabled = repeatOneEnabled,
+            volume = volume,
+            eqEnabled = eqEnabled,
+            eqPresetName = eqPresetName,
+            eqBandLabels = eqBandLabels,
+            eqBandLevels = eqBandLevels,
+            liveBands = liveBands,
+            animPhase = animPhase,
+            showChat = showChat,
+            playlistListState = playlistListState,
+            onSelectTrack = onSelectTrack,
+            onPlayTrack = onPlayTrack,
+            onPrev = onPrev,
+            onPlayPause = onPlayPause,
+            onNext = onNext,
+            onSeekMs = onSeek,
+            onVolumeChange = onVolumeChange,
+            onToggleShuffle = onToggleShuffle,
+            onToggleRepeat = onToggleRepeat,
+            onToggleEqEnabled = onToggleEqEnabled,
+            onCycleEqPreset = onCycleEqPreset,
+            onEqBandChange = onEqBandChange,
+            onOpenFullscreenVis = onOpenFullscreenVis,
+            onOpenPrefs = onOpenPrefs,
+            onToggleChat = onToggleChat,
+            onAddFiles = onAddFiles,
+            onOpenDeviceScanner = onOpenDeviceScanner,
+            onOpenUrlDialog = onOpenUrlDialog,
+            onOpenPlaylistDialog = onOpenPlaylistDialog,
+            onCloseApp = onCloseApp
+        )
+        FullSkinMode.KEROPPI_POND -> KeroppiStudioDeck(
             activeTrack = activeTrack,
             indexedTracks = indexedTracks,
             currentIndex = currentIndex,
