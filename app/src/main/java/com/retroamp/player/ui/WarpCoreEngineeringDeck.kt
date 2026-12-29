@@ -740,6 +740,7 @@ private fun WcWarpCoreChamber(
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
     ) {
+        val chamberWidth = maxWidth
         // Layer A: Outer Gold-and-Steel LCARS Containment Frame + Side Hazard Rails + Center 3D Warp Core
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawLcarsContainmentFrame(
@@ -858,7 +859,7 @@ private fun WcWarpCoreChamber(
             }
 
             // Center Spacer reserving room for the 3D Warp Core Reactor Column
-            Spacer(modifier = Modifier.width(maxWidth * 0.34f))
+            Spacer(modifier = Modifier.width(chamberWidth * 0.34f))
 
             // RIGHT WING: AUDIO FLUX / DB GAIN + RIGHT MIRRORED 10-BAND ANALYZER
             Column(
