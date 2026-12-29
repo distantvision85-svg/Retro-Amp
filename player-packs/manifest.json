@@ -8,7 +8,7 @@
       "name": "Hello Kitty Keroppi Pond",
       "shortLabel": "KEROPPI",
       "category": "NATIVE DECK",
-      "version": 12,
+      "version": 13,
       "minAppVersion": "2.33.0",
       "featured": true,
       "assetSizeKb": 0,
@@ -58,7 +58,7 @@
         "sections": [
           {
             "type": "HEADER_CREST",
-            "title": "KEROPPI \u2022 AMP"
+            "title": "ULTRA-AMP"
           },
           {
             "type": "SCREEN",
@@ -110,7 +110,7 @@
             {
               "type": "BULKHEAD_HEADER",
               "id": "keroppi_hdr",
-              "title": "KEROPPI \u2022 AMP",
+              "title": "ULTRA-AMP",
               "subtitle": "DONUT POND // HI-FI DECK",
               "telemetryKeys": [
                 "BITRATE"

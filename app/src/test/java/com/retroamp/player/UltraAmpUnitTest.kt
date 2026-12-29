@@ -614,7 +614,7 @@ class UltraAmpUnitTest {
                 type = "COLUMN",
                 id = "keroppi_pond_root",
                 children = listOf(
-                    com.retroamp.player.data.BlueprintV4LayoutNode(type = "BULKHEAD_HEADER", id = "keroppi_hdr", title = "KEROPPI • AMP", telemetryKeys = listOf("BITRATE")),
+                    com.retroamp.player.data.BlueprintV4LayoutNode(type = "BULKHEAD_HEADER", id = "keroppi_hdr", title = "ULTRA-AMP", telemetryKeys = listOf("BITRATE")),
                     com.retroamp.player.data.BlueprintV4LayoutNode(
                         type = "SPLIT_STAGE",
                         id = "keroppi_split_stage",

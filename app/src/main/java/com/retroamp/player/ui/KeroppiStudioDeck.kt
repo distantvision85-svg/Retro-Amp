@@ -222,7 +222,7 @@ fun KeroppiStudioDeck(
                         )
                     }
                     Text(
-                        text = "KEROPPI • AMP",
+                        text = "ULTRA-AMP",
                         color = inkPrimary,
                         fontFamily = FontFamily.SansSerif,
                         fontWeight = FontWeight.Black,
@@ -508,7 +508,7 @@ fun KeroppiStudioDeck(
                             letterSpacing = 1.6.sp
                         )
                         Text(
-                            text = (activeTrack?.title ?: "KEROPPI POND STUDIO").uppercase(),
+                            text = (activeTrack?.title ?: "ULTRA-AMP").uppercase(),
                             color = inkPrimary,
                             fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.Black,

@@ -484,7 +484,7 @@ fun HelloKittyStudioDeck(
                     ) {
                         Text(
                             text = when {
-                                activeTrack == null -> "HELLO KITTY STUDIO • READY"
+                                activeTrack == null -> "ULTRA-AMP • READY"
                                 isPlaying -> "NOW PLAYING"
                                 else -> "PAUSED"
                             },
@@ -495,7 +495,7 @@ fun HelloKittyStudioDeck(
                             letterSpacing = 1.6.sp
                         )
                         Text(
-                            text = (activeTrack?.title ?: "HELLO KITTY STUDIO").uppercase(),
+                            text = (activeTrack?.title ?: "ULTRA-AMP").uppercase(),
                             color = porcelain,
                             fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.Black,
