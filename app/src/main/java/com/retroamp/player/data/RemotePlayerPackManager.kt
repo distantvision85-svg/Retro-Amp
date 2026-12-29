@@ -234,7 +234,8 @@ data class RemotePlayerPackSpec(
     val palette: RemotePackPalette,
     val assets: Map<String, String>,
     val layout: RemoteSkinLayout? = null,
-    val blueprint: DeckBlueprintSpec? = null
+    val blueprint: DeckBlueprintSpec? = null,
+    val blueprintV4: BlueprintV4Spec? = null
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("slug", slug)
@@ -251,6 +252,7 @@ data class RemotePlayerPackSpec(
         put("assets", assetsObj)
         layout?.let { put("layout", it.toJson()) }
         blueprint?.let { put("blueprint", it.toJson()) }
+        blueprintV4?.let { put("blueprintV4", it.toJson()) }
     }
 
     companion object {
@@ -281,6 +283,7 @@ data class RemotePlayerPackSpec(
             }
             val layout = RemoteSkinLayout.fromJson(obj.optJSONObject("layout"))
             val blueprint = DeckBlueprintSpec.fromJson(obj.optJSONObject("blueprint"))
+            val blueprintV4 = BlueprintV4Spec.fromJson(obj.optJSONObject("blueprintV4"))
             return RemotePlayerPackSpec(
                 slug = slug,
                 name = name,
@@ -293,7 +296,8 @@ data class RemotePlayerPackSpec(
                 palette = palette,
                 assets = assetsMap,
                 layout = layout,
-                blueprint = blueprint
+                blueprint = blueprint,
+                blueprintV4 = blueprintV4
             )
         }
     }
@@ -404,7 +408,7 @@ object RemotePlayerPackManager {
             RemotePlayerPackSpec.fromJson(JSONObject(specFile.readText()))
         }.getOrNull() ?: return null
         // Auto-purge legacy SKIN_1TO1 / static-image overlay caches so only native BLUEPRINT decks load
-        if (spec.archetype != "BLUEPRINT_V1" && spec.archetype != "BLUEPRINT_V2") {
+        if (spec.archetype != "BLUEPRINT_V1" && spec.archetype != "BLUEPRINT_V2" && spec.archetype != "BLUEPRINT_V4") {
             runCatching { dir.deleteRecursively() }
             return null
         }

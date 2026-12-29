@@ -507,4 +507,35 @@ class UltraAmpUnitTest {
         val warpCyan = androidx.compose.ui.graphics.Color(0xFF4AD2FF)
         assertTrue(com.retroamp.player.ui.UltraAmpColors.contrastRatio(warpCyan, hullDark) >= 7.0f)
     }
+
+    @Test
+    fun blueprintV4SchemaAndZeroDeadControlsContract() {
+        val spec = com.retroamp.player.data.BlueprintV4Spec(
+            chassisStyle = "WARP_CORE_ENGINEERING",
+            lighting = com.retroamp.player.data.BlueprintV4LightingRig(
+                material = "OBSIDIAN_STEEL",
+                bezelProfile = "LCARS_ELBOW",
+                keyLightDeg = 315f,
+                specularStrength = 0.85f
+            )
+        )
+        val roundTripped = com.retroamp.player.data.BlueprintV4Spec.fromJson(spec.toJson())!!
+        assertEquals(4, roundTripped.schemaVersion)
+        assertEquals("WARP_CORE_ENGINEERING", roundTripped.chassisStyle)
+        assertEquals("OBSIDIAN_STEEL", roundTripped.lighting.material)
+        assertTrue(com.retroamp.player.data.BlueprintV4Contract.validate(roundTripped).isEmpty())
+
+        // Dead control action & invalid drawer target must be rejected by contract validator
+        val badSpec = spec.copy(
+            root = com.retroamp.player.data.BlueprintV4LayoutNode(
+                type = "TRANSPORT_DECK",
+                controls = listOf(
+                    com.retroamp.player.data.BlueprintV4ControlBinding("bad1", "DEAD", "", "FAKE_NOOP"),
+                    com.retroamp.player.data.BlueprintV4ControlBinding("bad2", "GHOST", "", "OPEN_DRAWER:MISSING")
+                )
+            )
+        )
+        val errors = com.retroamp.player.data.BlueprintV4Contract.validate(badSpec)
+        assertEquals(2, errors.size)
+    }
 }

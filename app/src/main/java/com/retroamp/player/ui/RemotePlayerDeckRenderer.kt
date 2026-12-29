@@ -75,6 +75,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.retroamp.player.data.CustomDeckLayoutConfig
 import com.retroamp.player.data.CustomSpriteProfile
 import com.retroamp.player.data.CustomSpriteStore
+import com.retroamp.player.data.BlueprintV4Spec
 import com.retroamp.player.data.DeckBlueprintSpec
 import com.retroamp.player.data.DeckElementSlot
 import com.retroamp.player.data.RemoteSkinLayout
@@ -255,8 +256,108 @@ fun RemotePlayerDeckPlayer(
         }
     }
 
+    val sharedToolsDock: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xDD10121C))
+                .border(1.dp, Brush.horizontalGradient(listOf(primary, secondary)), RoundedCornerShape(10.dp))
+                .padding(horizontal = 6.dp, vertical = 4.dp)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            DockChip("🎛 PRO EQ", eqEnabled, primary) { showProEqModal = true }
+            DockChip("🎨 STUDIO", customMascotProfile != null || customDeckConfig.elements.isNotEmpty(), secondary) {
+                showToolsDock = false
+                showSpriteCreator = true
+            }
+            DockChip("🎬 VIDEO", false, secondary) { onOpenFullscreenVideo() }
+            DockChip("✨ VIS", false, primary) { onCycleVisPreset() }
+            DockChip("🎤 LYRICS", showLyricsOverlay, secondary) { showLyricsOverlay = !showLyricsOverlay }
+            val speedSteps = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+            DockChip("⚡ ${"%.2g".format(playbackSpeed)}x", playbackSpeed != 1f, primary) {
+                val nextIdx = (speedSteps.indexOfFirst { kotlin.math.abs(it - playbackSpeed) < 0.05f } + 1) % speedSteps.size
+                onSelectSpeed(speedSteps[nextIdx])
+            }
+            val sleepSteps = listOf(0, 15, 30, 45, 60)
+            val sleepLbl = if (sleepTimerMinutesRemaining > 0) "🌙 ${sleepTimerMinutesRemaining}m" else "🌙 SLEEP"
+            DockChip(sleepLbl, sleepTimerMinutesRemaining > 0, secondary) {
+                val cur = sleepSteps.indexOfFirst { it >= sleepTimerMinutesRemaining }
+                val next = sleepSteps[(cur + 1) % sleepSteps.size]
+                onSetSleepTimer(next)
+            }
+            DockChip("🎧 $activeOutputRouteLabel", autoOutputEqEnabled, primary) { onToggleAutoOutputEq() }
+            DockChip("⏹ STOP", false, secondary) { onStop() }
+            DockChip("🔇 MUTE", volume <= 0.01f, primary) { onToggleMute() }
+            DockChip("⇅ SORT", false, secondary) { onCyclePlaylistSort() }
+            DockChip("✕", false, Color(0xFFFF6B8B)) { showToolsDock = false }
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
-        // NATIVE DECLARATIVE VECTOR DECK ENGINE (100% BLUEPRINT_V2 — ZERO STATIC IMAGE OVERLAYS)
+        if (spec.archetype == "BLUEPRINT_V4" || spec.blueprintV4 != null) {
+            val v4Spec = spec.blueprintV4 ?: BlueprintV4Spec(
+                chassisStyle = spec.blueprint?.chassisStyle ?: "DECLARATIVE_V4"
+            )
+            BlueprintV4PlayerDeck(
+                pack = pack,
+                blueprintV4 = v4Spec,
+                activeTrack = activeTrack,
+                indexedTracks = indexedTracks,
+                currentIndex = currentIndex,
+                selectedIndex = selectedIndex,
+                isPlaying = isPlaying,
+                positionMs = positionMs,
+                durationMs = durationMs,
+                progress = progress,
+                shuffleEnabled = shuffleEnabled,
+                repeatOneEnabled = repeatOneEnabled,
+                volume = volume,
+                eqEnabled = eqEnabled,
+                eqPresetName = eqPresetName,
+                eqBandLabels = eqBandLabels,
+                eqBandLevels = eqBandLevels,
+                liveBands = liveBands,
+                animPhase = animPhase,
+                playbackSpeed = playbackSpeed,
+                activeLyric = if (showLyricsOverlay) activeLyric else null,
+                readyUpdateTag = readyUpdateTag,
+                showToolsDock = showToolsDock,
+                showChat = showChat,
+                communityEnabled = UltraAmpPrefs.getCommunityEnabled(context),
+                inlineToolsDock = sharedToolsDock,
+                playlistListState = playlistListState,
+                onToggleToolsDock = { showToolsDock = !showToolsDock },
+                onInstallReadyUpdate = onInstallReadyUpdate,
+                onSelectTrack = onSelectTrack,
+                onPlayTrack = onPlayTrack,
+                onToggleFavorite = onToggleFavorite,
+                onPrev = onPrev,
+                onPlayPause = onPlayPause,
+                onStop = onStop,
+                onNext = onNext,
+                onSeek = onSeek,
+                onVolumeChange = onVolumeChange,
+                onToggleMute = onToggleMute,
+                onToggleShuffle = onToggleShuffle,
+                onToggleRepeat = onToggleRepeat,
+                onToggleEqEnabled = onToggleEqEnabled,
+                onCycleEqPreset = onCycleEqPreset,
+                onEqBandChange = onEqBandChange,
+                onSelectSpeed = onSelectSpeed,
+                onOpenFullscreenVis = onOpenFullscreenVis,
+                onOpenPrefs = onOpenPrefs,
+                onToggleChat = onToggleChat,
+                onAddFiles = onAddFiles,
+                onOpenDeviceScanner = onOpenDeviceScanner,
+                onOpenUrlDialog = onOpenUrlDialog,
+                onOpenPlaylistDialog = onOpenPlaylistDialog,
+                onCloseApp = onCloseApp
+            )
+        } else {
+        // NATIVE DECLARATIVE VECTOR DECK ENGINE (BLUEPRINT_V1 / BLUEPRINT_V2)
         val bpSpec = spec.blueprint ?: DeckBlueprintSpec()
         BlueprintV1PlayerDeck(
             pack = pack,
@@ -353,6 +454,7 @@ fun RemotePlayerDeckPlayer(
             onOpenPlaylistDialog = onOpenPlaylistDialog,
             onCloseApp = onCloseApp
         )
+        }
 
         // DECK & SPRITE STUDIO MODAL (Tap-to-Edit Player, Hold-Drag Reposition, State 1/2 Buttons & 1:1 Sprites)
         if (showSpriteCreator) {

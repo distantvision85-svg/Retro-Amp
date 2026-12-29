@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "schemaVersion": 3,
-  "updatedAt": "2026-12-29T13:20:00Z",
+  "schemaVersion": 4,
+  "updatedAt": "2026-12-29T13:35:00Z",
   "packs": [
     {
       "slug": "keroppi-pond-studio",
@@ -97,8 +97,8 @@
       "name": "USS Resonance Warp Core",
       "shortLabel": "WARP CORE",
       "category": "NATIVE DECK",
-      "version": 1,
-      "minAppVersion": "2.30.0",
+      "version": 2,
+      "minAppVersion": "2.31.0",
       "featured": true,
       "assetSizeKb": 0,
       "tags": [
@@ -111,7 +111,7 @@
       ],
       "author": "Ultra-Amp Studio",
       "description": "Deck #2 high-craft Starfleet Main Engineering console with obsidian hull, gold-and-steel LCARS containment frame, animated 3D plasma Warp Core with live lightning & magnetic constriction rings, twin mirrored 10-band segmented LED frequency analyzers, interactive Warp speed scrub bar, glowing transport pills, Audio Coil gain/EQ matrix, and Sub-Space Queue drawer.",
-      "archetype": "BLUEPRINT_V2",
+      "archetype": "BLUEPRINT_V4",
       "palette": {
         "shellTop": "#14263B",
         "shellMid": "#08101B",
@@ -176,6 +176,144 @@
             "weight": 0.9
           }
         ]
+      },
+      "blueprintV4": {
+        "schemaVersion": 4,
+        "chassisStyle": "WARP_CORE_ENGINEERING",
+        "lighting": {
+          "material": "OBSIDIAN_STEEL",
+          "bezelProfile": "LCARS_ELBOW",
+          "keyLightDeg": 315.0,
+          "specularStrength": 0.82,
+          "recessDepth": 0.88,
+          "ambientBloom": 0.9,
+          "audioReactiveGlow": true
+        },
+        "root": {
+          "type": "COLUMN",
+          "id": "uss_resonance_root",
+          "children": [
+            {
+              "type": "BULKHEAD_HEADER",
+              "title": "CYBER-AMP",
+              "subtitle": "MAIN ENGINEERING // DECK 15 // USS RESONANCE",
+              "telemetryKeys": [
+                "BITRATE"
+              ]
+            },
+            {
+              "type": "OVERLAY_HOST",
+              "id": "warp_chamber_host",
+              "weight": 1.0,
+              "children": [
+                {
+                  "type": "SPLIT_STAGE",
+                  "variant": "WARP_PLASMA",
+                  "telemetryKeys": [
+                    "CORE_STABILITY",
+                    "RESONANCE",
+                    "AUDIO_FLUX",
+                    "DB_GAIN"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "NOW_PLAYING_CONSOLE",
+              "telemetryKeys": [
+                "WARP_SPEED"
+              ]
+            },
+            {
+              "type": "TRANSPORT_DECK",
+              "variant": "PRIMARY_PILLS",
+              "controls": [
+                {
+                  "id": "prev",
+                  "label": "PREV",
+                  "subLabel": "01-PREV",
+                  "action": "PREV",
+                  "accentRole": "SECONDARY",
+                  "weight": 0.92
+                },
+                {
+                  "id": "play",
+                  "label": "PLAY / PAUSE",
+                  "subLabel": "02-PLAY",
+                  "action": "PLAY_PAUSE",
+                  "accentRole": "HERO",
+                  "weight": 1.38
+                },
+                {
+                  "id": "next",
+                  "label": "NEXT",
+                  "subLabel": "03-NEXT",
+                  "action": "NEXT",
+                  "accentRole": "SECONDARY",
+                  "weight": 0.92
+                }
+              ]
+            },
+            {
+              "type": "TRANSPORT_DECK",
+              "variant": "SECONDARY_PILLS",
+              "controls": [
+                {
+                  "id": "shuffle",
+                  "label": "SHUFFLE",
+                  "subLabel": "RND",
+                  "action": "SHUFFLE",
+                  "accentRole": "SECONDARY"
+                },
+                {
+                  "id": "repeat",
+                  "label": "REPEAT",
+                  "subLabel": "LOOP",
+                  "action": "REPEAT",
+                  "accentRole": "SECONDARY"
+                },
+                {
+                  "id": "eq_preset",
+                  "label": "EQ PRESET",
+                  "subLabel": "EQ",
+                  "action": "CYCLE_EQ_PRESET",
+                  "accentRole": "SECONDARY"
+                },
+                {
+                  "id": "audio_coil",
+                  "label": "AUDIO COIL",
+                  "subLabel": "MATRIX",
+                  "action": "TOGGLE_DRAWER:AUDIO_COIL",
+                  "accentRole": "SECONDARY"
+                },
+                {
+                  "id": "standby",
+                  "label": "STANDBY",
+                  "subLabel": "STOP",
+                  "action": "STOP_STANDBY",
+                  "accentRole": "SECONDARY"
+                }
+              ]
+            },
+            {
+              "type": "ENGINEERING_BEZEL",
+              "title": "ENGINEERING SOUND INTERFACE // SUB-SPACE HARMONICS",
+              "drawerId": "QUEUE"
+            }
+          ]
+        },
+        "drawers": {
+          "AUDIO_COIL": {
+            "type": "AUDIO_COIL_MATRIX",
+            "id": "audio_coil_drawer",
+            "title": "AUDIO COIL // GAIN & FREQUENCY MATRIX"
+          },
+          "QUEUE": {
+            "type": "QUEUE_DRAWER",
+            "id": "subspace_queue_drawer",
+            "title": "SUB-SPACE QUEUE"
+          }
+        }
       }
     }
   ]
