@@ -421,627 +421,75 @@ fun BlueprintV4PlayerDeck(
         }
     }
 
-    fun parseOverlayAlignment(variant: String): Alignment = when (variant.uppercase()) {
-        "TOP_START" -> Alignment.TopStart
-        "TOP_END" -> Alignment.TopEnd
-        "TOP_CENTER" -> Alignment.TopCenter
-        "BOTTOM_START" -> Alignment.BottomStart
-        "BOTTOM_END" -> Alignment.BottomEnd
-        "BOTTOM_CENTER" -> Alignment.BottomCenter
-        else -> Alignment.Center
-    }
-
-    @Composable
-    fun RenderNode(node: BlueprintV4LayoutNode, modifier: Modifier = Modifier) {
-        when (node.type) {
-            "COLUMN" -> {
-                Column(
-                    modifier = modifier,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    node.children.forEach { child ->
-                        val childMod = if (child.weight > 0f) {
-                            Modifier.fillMaxWidth().weight(child.weight)
-                        } else {
-                            Modifier.fillMaxWidth()
-                        }
-                        RenderNode(child, childMod)
-                    }
-                }
-            }
-            "ROW" -> {
-                Row(
-                    modifier = modifier,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    node.children.forEach { child ->
-                        val childMod = if (child.weight > 0f) {
-                            Modifier.weight(child.weight)
-                        } else {
-                            Modifier
-                        }
-                        RenderNode(child, childMod)
-                    }
-                }
-            }
-            "OVERLAY" -> {
-                Box(modifier = modifier) {
-                    node.children.forEach { child ->
-                        val align = parseOverlayAlignment(child.variant)
-                        RenderNode(child, Modifier.align(align))
-                    }
-                }
-            }
-            "OVERLAY_HOST" -> {
-                Box(modifier = modifier) {
-                    val drawerNode = if (activeDrawer.isNotBlank()) blueprintV4.drawers[activeDrawer] else null
-                    if (drawerNode != null) {
-                        RenderNode(drawerNode, Modifier.fillMaxSize())
-                    } else if (node.children.isNotEmpty()) {
-                        RenderNode(node.children.first(), Modifier.fillMaxSize())
-                    }
-                }
-            }
-            "SPLIT_STAGE" -> {
-                V4MaterialSurface(
-                    lighting = blueprintV4.lighting,
-                    isLight = isLight,
-                    surfaceTop = screenBg,
-                    surfaceBottom = screenBottom,
-                    accent = screenPrimary,
-                    secondary = screenSecondary,
-                    border = borderCol,
-                    energy = bassEnergy,
-                    animPhase = animPhase,
-                    modifier = modifier
-                ) {
-                    if (node.children.size >= 3) {
-                        // True 3-wing weighted hardware stage (Left Wing / Center Hero / Right Wing)
-                        Row(
-                            modifier = Modifier.fillMaxSize().padding(10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val left = node.children[0]
-                            val center = node.children[1]
-                            val right = node.children[2]
-                            RenderNode(left, Modifier.weight(left.weight.takeIf { it > 0f } ?: 1f).fillMaxHeight())
-                            RenderNode(center, Modifier.weight(center.weight.takeIf { it > 0f } ?: 1.3f).fillMaxHeight())
-                            RenderNode(right, Modifier.weight(right.weight.takeIf { it > 0f } ?: 1f).fillMaxHeight())
-                        }
-                    } else {
-                        // Built-in 3-zone telemetry + promoted variant visualizer well
-                        Column(
-                            modifier = Modifier.fillMaxSize().padding(10.dp),
-                            verticalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            if (node.telemetryKeys.isNotEmpty()) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    node.telemetryKeys.take(4).forEach { tk ->
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text(
-                                                text = tk.replace("_", " "),
-                                                color = screenTextSecondary,
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 7.sp,
-                                                maxLines = 1
-                                            )
-                                            Text(
-                                                text = telemetryValues[tk] ?: "--",
-                                                color = screenPrimary,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 11.sp,
-                                                maxLines = 1
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            V4VisualizerCanvas(
-                                variant = node.variant,
-                                isPlaying = isPlaying,
-                                liveBands = liveBands,
-                                animPhase = animPhase,
-                                bassEnergy = bassEnergy,
-                                avgEnergy = avgEnergy,
-                                primary = screenPrimary,
-                                secondary = screenSecondary,
-                                borderCol = borderCol,
-                                cutoutBitmap = cutoutAssets[node.cutoutAssetKey],
-                                beatReactive = node.beatReactive,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f)
-                                    .clickable { onOpenFullscreenVis() }
-                            )
-                        }
-                    }
-                }
-            }
-            "VISUALIZER_WELL" -> {
-                V4MaterialSurface(
-                    lighting = blueprintV4.lighting,
-                    isLight = isLight,
-                    surfaceTop = screenBg,
-                    surfaceBottom = screenBottom,
-                    accent = screenPrimary,
-                    secondary = screenSecondary,
-                    border = borderCol,
-                    energy = bassEnergy,
-                    animPhase = animPhase,
-                    modifier = modifier
-                ) {
-                    V4VisualizerCanvas(
-                        variant = node.variant,
-                        isPlaying = isPlaying,
-                        liveBands = liveBands,
-                        animPhase = animPhase,
-                        bassEnergy = bassEnergy,
-                        avgEnergy = avgEnergy,
-                        primary = screenPrimary,
-                        secondary = screenSecondary,
-                        borderCol = borderCol,
-                        cutoutBitmap = cutoutAssets[node.cutoutAssetKey],
-                        beatReactive = node.beatReactive,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(6.dp)
-                            .clickable { onOpenFullscreenVis() }
-                    )
-                }
-            }
-            "ROTARY_KNOB" -> {
-                V4RotaryKnobLeaf(
-                    title = node.title.ifBlank { "GAIN" },
-                    value = volume,
-                    primary = screenPrimary,
-                    secondary = screenSecondary,
-                    borderCol = borderCol,
-                    textSecondary = screenTextSecondary,
-                    onValueChange = onVolumeChange,
-                    modifier = modifier
-                )
-            }
-            "ANALOG_VU" -> {
-                V4AnalogVuLeaf(
-                    vuLeft = vuLeft,
-                    vuRight = vuRight,
-                    screenBg = screenBg,
-                    primary = screenPrimary,
-                    secondary = screenSecondary,
-                    borderCol = borderCol,
-                    textSecondary = screenTextSecondary,
-                    stacked = node.variant == "STACKED",
-                    modifier = modifier
-                )
-            }
-            "BULKHEAD_HEADER" -> {
-                V4MaterialSurface(
-                    lighting = blueprintV4.lighting,
-                    isLight = isLight,
-                    surfaceTop = shellTop,
-                    surfaceBottom = shellMid,
-                    accent = primary,
-                    secondary = secondary,
-                    border = borderCol,
-                    energy = bassEnergy,
-                    animPhase = animPhase,
-                    modifier = modifier
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = node.title.ifBlank { pack.spec.name.uppercase() },
-                                color = primary,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 16.sp,
-                                letterSpacing = 1.sp,
-                                maxLines = 1,
-                                modifier = Modifier.clickable { activeDrawer = "" }
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                V4ActionChip(if (showToolsDock) "DOCK" else "SYS", showToolsDock, primary, isLight, shellTop) { onToggleToolsDock() }
-                                if (!readyUpdateTag.isNullOrBlank()) {
-                                    V4ActionChip("UPD", true, secondary, isLight, shellTop) { onInstallReadyUpdate() }
-                                }
-                                if (communityEnabled) {
-                                    V4ActionChip("COM", showChat, primary, isLight, shellTop) { onToggleChat() }
-                                }
-                                V4ActionChip("CFG", false, secondary, isLight, shellTop) { onOpenPrefs() }
-                                V4ActionChip("✕", false, Color(0xFFFF6B6B), isLight, shellTop) { onCloseApp() }
-                            }
-                        }
-                        if (node.subtitle.isNotBlank() || node.telemetryKeys.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = node.subtitle.ifBlank { if (isPlaying) "SYSTEM: ACTIVE" else "SYSTEM: STANDBY" },
-                                    color = textSecondary,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 7.5.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                node.telemetryKeys.firstOrNull()?.let { tk ->
-                                    Text(
-                                        text = telemetryValues[tk] ?: "",
-                                        color = secondary,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 7.5.sp,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                        if (showToolsDock && inlineToolsDock != null) {
-                            inlineToolsDock()
-                        }
-                    }
-                }
-            }
-            "TELEMETRY_CLUSTER" -> {
-                if (node.variant == "STACKED") {
-                    Column(
-                        modifier = modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        node.telemetryKeys.forEach { tk ->
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(tk.replace("_", " "), color = screenTextSecondary, fontFamily = FontFamily.Monospace, fontSize = 6.8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(telemetryValues[tk] ?: "--", color = screenPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp, maxLines = 1)
-                            }
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
-                        node.telemetryKeys.forEach { tk ->
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(tk.replace("_", " "), color = screenTextSecondary, fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, maxLines = 1)
-                                Text(telemetryValues[tk] ?: "--", color = screenPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
-                            }
-                        }
-                    }
-                }
-            }
-            "NOW_PLAYING_CONSOLE" -> {
-                V4MaterialSurface(
-                    lighting = blueprintV4.lighting,
-                    isLight = isLight,
-                    surfaceTop = screenBg,
-                    surfaceBottom = screenBottom,
-                    accent = screenPrimary,
-                    secondary = screenSecondary,
-                    border = borderCol,
-                    energy = bassEnergy,
-                    animPhase = animPhase,
-                    modifier = modifier
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = activeTrack?.title?.uppercase() ?: pack.spec.name.uppercase(),
-                            color = screenPrimary,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 14.sp,
-                            maxLines = 1,
-                            modifier = Modifier.fillMaxWidth().basicMarquee(),
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = activeLyric?.uppercase()
-                                ?: activeTrack?.artist?.takeIf { it.isNotBlank() }?.uppercase()
-                                ?: "READY // LOAD TRACKS",
-                            color = screenSecondary,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.5.sp,
-                            maxLines = 1,
-                            modifier = Modifier.fillMaxWidth().basicMarquee(),
-                            textAlign = TextAlign.Center
-                        )
-                        DeckHorizontalSliderBox(
-                            onValueFractionChange = { frac ->
-                                if (activeTrack?.isStream != true) {
-                                    onSeek((frac.coerceIn(0f, 1f) * safeDuration).toLong())
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().height(18.dp)
-                        ) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val barH = 7.dp.toPx()
-                                val topY = (size.height - barH) * 0.5f
-                                val thumbX = (size.width * progress.coerceIn(0f, 1f)).coerceIn(4f, size.width - 4f)
-                                drawRoundRect(Color(0xFF07101A), Offset(0f, topY), Size(size.width, barH), CornerRadius(4f, 4f))
-                                drawRoundRect(
-                                    brush = Brush.horizontalGradient(listOf(screenPrimary, screenSecondary)),
-                                    topLeft = Offset(0f, topY),
-                                    size = Size(thumbX, barH),
-                                    cornerRadius = CornerRadius(4f, 4f)
-                                )
-                                drawRoundRect(screenSecondary, Offset(thumbX - 2.dp.toPx(), topY - 3.dp.toPx()), Size(4.dp.toPx(), barH + 6.dp.toPx()), CornerRadius(2f, 2f))
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(formatV4Time(positionMs), color = screenTextSecondary, fontFamily = FontFamily.Monospace, fontSize = 8.5.sp)
-                            Text(
-                                text = "PLAYBACK SPEED: ${telemetryValues["WARP_SPEED"] ?: "WARP 1.0"}",
-                                color = screenTextSecondary,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 8.5.sp,
-                                modifier = Modifier.clickable { dispatchAction("CYCLE_SPEED") }
-                            )
-                            Text(
-                                text = if (activeTrack?.isStream == true) "LIVE" else formatV4Time(safeDuration),
-                                color = screenTextSecondary,
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 8.5.sp
-                            )
-                        }
-                    }
-                }
-            }
-            "TRANSPORT_DECK" -> {
-                Row(
-                    modifier = modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    node.controls.forEach { ctrl ->
-                        val active = isControlActive(ctrl.action)
-                        val rim = when {
-                            ctrl.accentRole == "HERO" -> primary
-                            active -> primary
-                            else -> borderCol
-                        }
-                        Column(
-                            modifier = Modifier.weight(ctrl.weight),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(if (node.variant == "PRIMARY_PILLS") 36.dp else 28.dp)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(if (active || ctrl.accentRole == "HERO") rim.copy(alpha = 0.22f) else shellMid)
-                                    .border(1.4.dp, rim, RoundedCornerShape(18.dp))
-                                    .clickable { dispatchAction(ctrl.action) }
-                                    .padding(horizontal = 4.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = ctrl.label,
-                                    color = if (active || ctrl.accentRole == "HERO") textPrimary else secondary,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = if (node.variant == "PRIMARY_PILLS") 11.sp else 8.sp,
-                                    maxLines = 1
-                                )
-                            }
-                            if (ctrl.subLabel.isNotBlank()) {
-                                Text(
-                                    text = ctrl.subLabel,
-                                    color = rim.copy(alpha = 0.85f),
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 7.sp,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            "AUDIO_COIL_MATRIX" -> {
-                V4MaterialSurface(
-                    lighting = blueprintV4.lighting,
-                    isLight = isLight,
-                    surfaceTop = screenBg,
-                    surfaceBottom = screenBottom,
-                    accent = screenPrimary,
-                    secondary = screenSecondary,
-                    border = screenPrimary,
-                    energy = bassEnergy,
-                    animPhase = animPhase,
-                    modifier = modifier
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxSize().padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = node.title.ifBlank { "AUDIO COIL // EQ MATRIX" },
-                                color = screenPrimary,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 9.5.sp
-                            )
-                            V4ActionChip("CLOSE ✕", true, screenPrimary) { activeDrawer = "" }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("OUTPUT: ${(volume * 100).toInt()}%", color = screenTextSecondary, fontFamily = FontFamily.Monospace, fontSize = 8.5.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                V4ActionChip(if (volume <= 0.01f) "UNMUTE" else "MUTE", volume <= 0.01f, screenSecondary) { onToggleMute() }
-                                V4ActionChip(if (eqEnabled) "EQ: ON" else "EQ: OFF", eqEnabled, screenPrimary) { onToggleEqEnabled() }
-                                V4ActionChip(eqPresetName.take(6).uppercase(), false, screenSecondary) { onCycleEqPreset() }
-                            }
-                        }
-                        DeckHorizontalSliderBox(
-                            onValueFractionChange = onVolumeChange,
-                            modifier = Modifier.fillMaxWidth().height(20.dp)
-                        ) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val bh = 7.dp.toPx()
-                                val ty = (size.height - bh) * 0.5f
-                                drawRoundRect(Color(0xFF06101B), Offset(0f, ty), Size(size.width, bh), CornerRadius(4f, 4f))
-                                drawRoundRect(Brush.horizontalGradient(listOf(primary, secondary)), Offset(0f, ty), Size(size.width * volume.coerceIn(0f, 1f), bh), CornerRadius(4f, 4f))
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth().weight(1f),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            for (i in 0 until minOf(5, eqBandLevels.size.coerceAtLeast(5))) {
-                                val lvl = eqBandLevels.getOrElse(i) { 0f }.coerceIn(-1f, 1f)
-                                Column(
-                                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text("%+.0f".format(lvl * 12f), color = screenPrimary, fontFamily = FontFamily.Monospace, fontSize = 8.sp)
-                                    DeckVerticalEqFaderBox(
-                                        bandIndex = i,
-                                        eqEnabled = eqEnabled,
-                                        onToggleEqEnabled = onToggleEqEnabled,
-                                        onEqBandChange = onEqBandChange,
-                                        modifier = Modifier.weight(1f).fillMaxWidth()
-                                    ) {
-                                        Canvas(modifier = Modifier.fillMaxSize()) {
-                                            val cx = size.width * 0.5f
-                                            val pad = 8.dp.toPx()
-                                            val trackH = (size.height - pad * 2f).coerceAtLeast(10f)
-                                            val midY = pad + trackH * 0.5f
-                                            val thumbY = pad + (1f - (lvl + 1f) * 0.5f) * trackH
-                                            drawLine(borderCol.copy(alpha = 0.4f), Offset(cx, pad), Offset(cx, pad + trackH), 5.dp.toPx(), StrokeCap.Round)
-                                            drawLine(if (eqEnabled) primary else textSecondary, Offset(cx, midY), Offset(cx, thumbY), 4.dp.toPx(), StrokeCap.Round)
-                                            drawRoundRect(secondary, Offset(cx - 9.dp.toPx(), thumbY - 4.dp.toPx()), Size(18.dp.toPx(), 8.dp.toPx()), CornerRadius(3f, 3f))
-                                        }
-                                    }
-                                    Text(eqBandLabels.getOrElse(i) { "${i + 1}" }, color = screenTextSecondary, fontFamily = FontFamily.Monospace, fontSize = 8.sp)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            "QUEUE_DRAWER" -> {
-                V4MaterialSurface(
-                    lighting = blueprintV4.lighting,
-                    isLight = isLight,
-                    surfaceTop = screenBg,
-                    surfaceBottom = screenBottom,
-                    accent = screenSecondary,
-                    secondary = screenPrimary,
-                    border = borderCol,
-                    energy = bassEnergy,
-                    animPhase = animPhase,
-                    modifier = modifier
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxSize().padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("${node.title.ifBlank { "QUEUE" }} (${indexedTracks.size})", color = screenPrimary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp)
-                            V4ActionChip("CLOSE ✕", true, screenPrimary) { activeDrawer = "" }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            V4ActionChip("+FILES", false, screenPrimary) { onAddFiles() }
-                            V4ActionChip("SCAN", false, screenPrimary) { onOpenDeviceScanner() }
-                            V4ActionChip("URL", false, screenSecondary) { onOpenUrlDialog() }
-                            V4ActionChip("LISTS", false, screenSecondary) { onOpenPlaylistDialog() }
-                        }
-                        LazyColumn(
-                            state = playlistListState,
-                            modifier = Modifier.fillMaxWidth().weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            items(indexedTracks, key = { (idx, tr) -> "${idx}_${tr.sha256}_${tr.title}" }) { (idx, track) ->
-                                val isCur = idx == currentIndex
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(if (isCur) screenPrimary.copy(alpha = 0.22f) else screenBg.copy(alpha = 0.78f))
-                                        .border(1.dp, if (isCur) screenPrimary else borderCol.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
-                                        .clickable {
-                                            onSelectTrack(idx)
-                                            onPlayTrack(idx)
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text("%02d".format(idx + 1), color = screenSecondary, fontFamily = FontFamily.Monospace, fontSize = 9.sp)
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(track.title, color = screenTextPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        if (track.artist.isNotBlank()) {
-                                            Text(track.artist, color = screenTextSecondary, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        }
-                                    }
-                                    Text(
-                                        text = if (track.isFavorite) "★" else "☆",
-                                        color = if (track.isFavorite) screenSecondary else screenTextSecondary,
-                                        fontSize = 12.sp,
-                                        modifier = Modifier.clickable { onToggleFavorite(track) }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            "ENGINEERING_BEZEL" -> {
-                val targetDrawer = node.drawerId.ifBlank { "QUEUE" }
-                val open = activeDrawer == targetDrawer
-                Box(
-                    modifier = modifier
-                        .fillMaxWidth()
-                        .height(24.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(shellMid)
-                        .border(1.dp, if (open) primary else borderCol.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
-                        .clickable { dispatchAction("TOGGLE_DRAWER:$targetDrawer") },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (open) "▼ RETURN TO STAGE" else "${node.title.ifBlank { "HARDWARE INTERFACE" }} [${indexedTracks.size}]",
-                        color = if (open) primary else textSecondary,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 7.5.sp,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-    }
+    val renderCtx = V4RenderContext(
+        pack = pack,
+        blueprintV4 = blueprintV4,
+        isLight = isLight,
+        shellTop = shellTop,
+        shellMid = shellMid,
+        shellBottom = shellBottom,
+        borderCol = borderCol,
+        primary = primary,
+        secondary = secondary,
+        screenBg = screenBg,
+        textPrimary = textPrimary,
+        textSecondary = textSecondary,
+        screenTextPrimary = screenTextPrimary,
+        screenTextSecondary = screenTextSecondary,
+        screenPrimary = screenPrimary,
+        screenSecondary = screenSecondary,
+        screenBottom = screenBottom,
+        activeTrack = activeTrack,
+        indexedTracks = indexedTracks,
+        currentIndex = currentIndex,
+        isPlaying = isPlaying,
+        positionMs = positionMs,
+        safeDuration = safeDuration,
+        progress = progress,
+        volume = volume,
+        eqEnabled = eqEnabled,
+        eqPresetName = eqPresetName,
+        eqBandLabels = eqBandLabels,
+        eqBandLevels = eqBandLevels,
+        liveBands = liveBands,
+        animPhase = animPhase,
+        bassEnergy = bassEnergy,
+        avgEnergy = avgEnergy,
+        vuLeft = vuLeft,
+        vuRight = vuRight,
+        activeLyric = activeLyric,
+        readyUpdateTag = readyUpdateTag,
+        showToolsDock = showToolsDock,
+        showChat = showChat,
+        communityEnabled = communityEnabled,
+        inlineToolsDock = inlineToolsDock,
+        cutoutAssets = cutoutAssets,
+        playlistListState = playlistListState,
+        activeDrawer = activeDrawer,
+        telemetryValues = telemetryValues,
+        onSetActiveDrawer = { activeDrawer = it },
+        dispatchAction = ::dispatchAction,
+        isControlActive = ::isControlActive,
+        onToggleToolsDock = onToggleToolsDock,
+        onInstallReadyUpdate = onInstallReadyUpdate,
+        onSelectTrack = onSelectTrack,
+        onPlayTrack = onPlayTrack,
+        onToggleFavorite = onToggleFavorite,
+        onSeek = onSeek,
+        onVolumeChange = onVolumeChange,
+        onToggleMute = onToggleMute,
+        onToggleEqEnabled = onToggleEqEnabled,
+        onCycleEqPreset = onCycleEqPreset,
+        onEqBandChange = onEqBandChange,
+        onOpenFullscreenVis = onOpenFullscreenVis,
+        onOpenPrefs = onOpenPrefs,
+        onToggleChat = onToggleChat,
+        onAddFiles = onAddFiles,
+        onOpenDeviceScanner = onOpenDeviceScanner,
+        onOpenUrlDialog = onOpenUrlDialog,
+        onOpenPlaylistDialog = onOpenPlaylistDialog,
+        onCloseApp = onCloseApp
+    )
 
     Box(
         modifier = Modifier
@@ -1050,7 +498,705 @@ fun BlueprintV4PlayerDeck(
             .systemBarsPadding()
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
-        RenderNode(blueprintV4.root, Modifier.fillMaxSize())
+        V4RenderNode(blueprintV4.root, renderCtx, Modifier.fillMaxSize())
+    }
+}
+
+private class V4RenderContext(
+    val pack: InstalledRemotePack,
+    val blueprintV4: BlueprintV4Spec,
+    val isLight: Boolean,
+    val shellTop: Color,
+    val shellMid: Color,
+    val shellBottom: Color,
+    val borderCol: Color,
+    val primary: Color,
+    val secondary: Color,
+    val screenBg: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val screenTextPrimary: Color,
+    val screenTextSecondary: Color,
+    val screenPrimary: Color,
+    val screenSecondary: Color,
+    val screenBottom: Color,
+    val activeTrack: Track?,
+    val indexedTracks: List<Pair<Int, Track>>,
+    val currentIndex: Int,
+    val isPlaying: Boolean,
+    val positionMs: Long,
+    val safeDuration: Long,
+    val progress: Float,
+    val volume: Float,
+    val eqEnabled: Boolean,
+    val eqPresetName: String,
+    val eqBandLabels: List<String>,
+    val eqBandLevels: List<Float>,
+    val liveBands: List<Float>,
+    val animPhase: Float,
+    val bassEnergy: Float,
+    val avgEnergy: Float,
+    val vuLeft: Float,
+    val vuRight: Float,
+    val activeLyric: String?,
+    val readyUpdateTag: String?,
+    val showToolsDock: Boolean,
+    val showChat: Boolean,
+    val communityEnabled: Boolean,
+    val inlineToolsDock: (@Composable () -> Unit)?,
+    val cutoutAssets: Map<String, ImageBitmap>,
+    val playlistListState: LazyListState,
+    val activeDrawer: String,
+    val telemetryValues: Map<String, String>,
+    val onSetActiveDrawer: (String) -> Unit,
+    val dispatchAction: (String) -> Unit,
+    val isControlActive: (String) -> Boolean,
+    val onToggleToolsDock: () -> Unit,
+    val onInstallReadyUpdate: () -> Unit,
+    val onSelectTrack: (Int) -> Unit,
+    val onPlayTrack: (Int) -> Unit,
+    val onToggleFavorite: (Track) -> Unit,
+    val onSeek: (Long) -> Unit,
+    val onVolumeChange: (Float) -> Unit,
+    val onToggleMute: () -> Unit,
+    val onToggleEqEnabled: () -> Unit,
+    val onCycleEqPreset: () -> Unit,
+    val onEqBandChange: (Int, Float) -> Unit,
+    val onOpenFullscreenVis: () -> Unit,
+    val onOpenPrefs: () -> Unit,
+    val onToggleChat: () -> Unit,
+    val onAddFiles: () -> Unit,
+    val onOpenDeviceScanner: () -> Unit,
+    val onOpenUrlDialog: () -> Unit,
+    val onOpenPlaylistDialog: () -> Unit,
+    val onCloseApp: () -> Unit
+)
+
+private fun parseV4OverlayAlignment(variant: String): Alignment = when (variant.uppercase()) {
+    "TOP_START" -> Alignment.TopStart
+    "TOP_END" -> Alignment.TopEnd
+    "TOP_CENTER" -> Alignment.TopCenter
+    "BOTTOM_START" -> Alignment.BottomStart
+    "BOTTOM_END" -> Alignment.BottomEnd
+    "BOTTOM_CENTER" -> Alignment.BottomCenter
+    else -> Alignment.Center
+}
+
+@Composable
+private fun V4RenderNode(
+    node: BlueprintV4LayoutNode,
+    ctx: V4RenderContext,
+    modifier: Modifier = Modifier
+) {
+    with(ctx) {
+    when (node.type) {
+        "COLUMN" -> {
+            Column(
+                modifier = modifier,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                node.children.forEach { child ->
+                    val childMod = if (child.weight > 0f) {
+                        Modifier.fillMaxWidth().weight(child.weight)
+                    } else {
+                        Modifier.fillMaxWidth()
+                    }
+                    V4RenderNode(child, ctx, childMod)
+                }
+            }
+        }
+        "ROW" -> {
+            Row(
+                modifier = modifier,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                node.children.forEach { child ->
+                    val childMod = if (child.weight > 0f) {
+                        Modifier.weight(child.weight)
+                    } else {
+                        Modifier
+                    }
+                    V4RenderNode(child, ctx, childMod)
+                }
+            }
+        }
+        "OVERLAY" -> {
+            Box(modifier = modifier) {
+                node.children.forEach { child ->
+                    val align = parseV4OverlayAlignment(child.variant)
+                    V4RenderNode(child, ctx, Modifier.align(align))
+                }
+            }
+        }
+        "OVERLAY_HOST" -> {
+            Box(modifier = modifier) {
+                val drawerNode = if (activeDrawer.isNotBlank()) blueprintV4.drawers[activeDrawer] else null
+                if (drawerNode != null) {
+                    V4RenderNode(drawerNode, ctx, Modifier.fillMaxSize())
+                } else if (node.children.isNotEmpty()) {
+                    V4RenderNode(node.children.first(), ctx, Modifier.fillMaxSize())
+                }
+            }
+        }
+        "SPLIT_STAGE" -> {
+            V4MaterialSurface(
+                lighting = blueprintV4.lighting,
+                isLight = isLight,
+                surfaceTop = screenBg,
+                surfaceBottom = screenBottom,
+                accent = screenPrimary,
+                secondary = screenSecondary,
+                border = borderCol,
+                energy = bassEnergy,
+                animPhase = animPhase,
+                modifier = modifier
+            ) {
+                if (node.children.size >= 3) {
+                    // True 3-wing weighted hardware stage (Left Wing / Center Hero / Right Wing)
+                    Row(
+                        modifier = Modifier.fillMaxSize().padding(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val left = node.children[0]
+                        val center = node.children[1]
+                        val right = node.children[2]
+                        V4RenderNode(left, ctx, Modifier.weight(left.weight.takeIf { it > 0f } ?: 1f).fillMaxHeight())
+                        V4RenderNode(center, ctx, Modifier.weight(center.weight.takeIf { it > 0f } ?: 1.3f).fillMaxHeight())
+                        V4RenderNode(right, ctx, Modifier.weight(right.weight.takeIf { it > 0f } ?: 1f).fillMaxHeight())
+                    }
+                } else {
+                    // Built-in 3-zone telemetry + promoted variant visualizer well
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(10.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        if (node.telemetryKeys.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                node.telemetryKeys.take(4).forEach { tk ->
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            text = tk.replace("_", " "),
+                                            color = screenTextSecondary,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontSize = 7.sp,
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            text = telemetryValues[tk] ?: "--",
+                                            color = screenPrimary,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 11.sp,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        V4VisualizerCanvas(
+                            variant = node.variant,
+                            isPlaying = isPlaying,
+                            liveBands = liveBands,
+                            animPhase = animPhase,
+                            bassEnergy = bassEnergy,
+                            avgEnergy = avgEnergy,
+                            primary = screenPrimary,
+                            secondary = screenSecondary,
+                            borderCol = borderCol,
+                            cutoutBitmap = cutoutAssets[node.cutoutAssetKey],
+                            beatReactive = node.beatReactive,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .clickable { onOpenFullscreenVis() }
+                        )
+                    }
+                }
+            }
+        }
+        "VISUALIZER_WELL" -> {
+            V4MaterialSurface(
+                lighting = blueprintV4.lighting,
+                isLight = isLight,
+                surfaceTop = screenBg,
+                surfaceBottom = screenBottom,
+                accent = screenPrimary,
+                secondary = screenSecondary,
+                border = borderCol,
+                energy = bassEnergy,
+                animPhase = animPhase,
+                modifier = modifier
+            ) {
+                V4VisualizerCanvas(
+                    variant = node.variant,
+                    isPlaying = isPlaying,
+                    liveBands = liveBands,
+                    animPhase = animPhase,
+                    bassEnergy = bassEnergy,
+                    avgEnergy = avgEnergy,
+                    primary = screenPrimary,
+                    secondary = screenSecondary,
+                    borderCol = borderCol,
+                    cutoutBitmap = cutoutAssets[node.cutoutAssetKey],
+                    beatReactive = node.beatReactive,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(6.dp)
+                        .clickable { onOpenFullscreenVis() }
+                )
+            }
+        }
+        "ROTARY_KNOB" -> {
+            V4RotaryKnobLeaf(
+                title = node.title.ifBlank { "GAIN" },
+                value = volume,
+                primary = screenPrimary,
+                secondary = screenSecondary,
+                borderCol = borderCol,
+                textSecondary = screenTextSecondary,
+                onValueChange = onVolumeChange,
+                modifier = modifier
+            )
+        }
+        "ANALOG_VU" -> {
+            V4AnalogVuLeaf(
+                vuLeft = vuLeft,
+                vuRight = vuRight,
+                screenBg = screenBg,
+                primary = screenPrimary,
+                secondary = screenSecondary,
+                borderCol = borderCol,
+                textSecondary = screenTextSecondary,
+                stacked = node.variant == "STACKED",
+                modifier = modifier
+            )
+        }
+        "BULKHEAD_HEADER" -> {
+            V4MaterialSurface(
+                lighting = blueprintV4.lighting,
+                isLight = isLight,
+                surfaceTop = shellTop,
+                surfaceBottom = shellMid,
+                accent = primary,
+                secondary = secondary,
+                border = borderCol,
+                energy = bassEnergy,
+                animPhase = animPhase,
+                modifier = modifier
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = node.title.ifBlank { pack.spec.name.uppercase() },
+                            color = primary,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 16.sp,
+                            letterSpacing = 1.sp,
+                            maxLines = 1,
+                            modifier = Modifier.clickable { onSetActiveDrawer("") }
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            V4ActionChip(if (showToolsDock) "DOCK" else "SYS", showToolsDock, primary, isLight, shellTop) { onToggleToolsDock() }
+                            if (!readyUpdateTag.isNullOrBlank()) {
+                                V4ActionChip("UPD", true, secondary, isLight, shellTop) { onInstallReadyUpdate() }
+                            }
+                            if (communityEnabled) {
+                                V4ActionChip("COM", showChat, primary, isLight, shellTop) { onToggleChat() }
+                            }
+                            V4ActionChip("CFG", false, secondary, isLight, shellTop) { onOpenPrefs() }
+                            V4ActionChip("✕", false, Color(0xFFFF6B6B), isLight, shellTop) { onCloseApp() }
+                        }
+                    }
+                    if (node.subtitle.isNotBlank() || node.telemetryKeys.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = node.subtitle.ifBlank { if (isPlaying) "SYSTEM: ACTIVE" else "SYSTEM: STANDBY" },
+                                color = textSecondary,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 7.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            node.telemetryKeys.firstOrNull()?.let { tk ->
+                                Text(
+                                    text = telemetryValues[tk] ?: "",
+                                    color = secondary,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 7.5.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                    if (showToolsDock && inlineToolsDock != null) {
+                        inlineToolsDock()
+                    }
+                }
+            }
+        }
+        "TELEMETRY_CLUSTER" -> {
+            if (node.variant == "STACKED") {
+                Column(
+                    modifier = modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    node.telemetryKeys.forEach { tk ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(tk.replace("_", " "), color = screenTextSecondary, fontFamily = FontFamily.Monospace, fontSize = 6.8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(telemetryValues[tk] ?: "--", color = screenPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp, maxLines = 1)
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    modifier = modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    node.telemetryKeys.forEach { tk ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(tk.replace("_", " "), color = screenTextSecondary, fontFamily = FontFamily.Monospace, fontSize = 7.5.sp, maxLines = 1)
+                            Text(telemetryValues[tk] ?: "--", color = screenPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+        "NOW_PLAYING_CONSOLE" -> {
+            V4MaterialSurface(
+                lighting = blueprintV4.lighting,
+                isLight = isLight,
+                surfaceTop = screenBg,
+                surfaceBottom = screenBottom,
+                accent = screenPrimary,
+                secondary = screenSecondary,
+                border = borderCol,
+                energy = bassEnergy,
+                animPhase = animPhase,
+                modifier = modifier
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = activeTrack?.title?.uppercase() ?: pack.spec.name.uppercase(),
+                        color = screenPrimary,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        modifier = Modifier.fillMaxWidth().basicMarquee(),
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = activeLyric?.uppercase()
+                            ?: activeTrack?.artist?.takeIf { it.isNotBlank() }?.uppercase()
+                            ?: "READY // LOAD TRACKS",
+                        color = screenSecondary,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.5.sp,
+                        maxLines = 1,
+                        modifier = Modifier.fillMaxWidth().basicMarquee(),
+                        textAlign = TextAlign.Center
+                    )
+                    DeckHorizontalSliderBox(
+                        onValueFractionChange = { frac ->
+                            if (activeTrack?.isStream != true) {
+                                onSeek((frac.coerceIn(0f, 1f) * safeDuration).toLong())
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().height(18.dp)
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val barH = 7.dp.toPx()
+                            val topY = (size.height - barH) * 0.5f
+                            val thumbX = (size.width * progress.coerceIn(0f, 1f)).coerceIn(4f, size.width - 4f)
+                            drawRoundRect(Color(0xFF07101A), Offset(0f, topY), Size(size.width, barH), CornerRadius(4f, 4f))
+                            drawRoundRect(
+                                brush = Brush.horizontalGradient(listOf(screenPrimary, screenSecondary)),
+                                topLeft = Offset(0f, topY),
+                                size = Size(thumbX, barH),
+                                cornerRadius = CornerRadius(4f, 4f)
+                            )
+                            drawRoundRect(screenSecondary, Offset(thumbX - 2.dp.toPx(), topY - 3.dp.toPx()), Size(4.dp.toPx(), barH + 6.dp.toPx()), CornerRadius(2f, 2f))
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(formatV4Time(positionMs), color = screenTextSecondary, fontFamily = FontFamily.Monospace, fontSize = 8.5.sp)
+                        Text(
+                            text = "PLAYBACK SPEED: ${telemetryValues["WARP_SPEED"] ?: "WARP 1.0"}",
+                            color = screenTextSecondary,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 8.5.sp,
+                            modifier = Modifier.clickable { dispatchAction("CYCLE_SPEED") }
+                        )
+                        Text(
+                            text = if (activeTrack?.isStream == true) "LIVE" else formatV4Time(safeDuration),
+                            color = screenTextSecondary,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 8.5.sp
+                        )
+                    }
+                }
+            }
+        }
+        "TRANSPORT_DECK" -> {
+            Row(
+                modifier = modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                node.controls.forEach { ctrl ->
+                    val active = isControlActive(ctrl.action)
+                    val rim = when {
+                        ctrl.accentRole == "HERO" -> primary
+                        active -> primary
+                        else -> borderCol
+                    }
+                    Column(
+                        modifier = Modifier.weight(ctrl.weight),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(if (node.variant == "PRIMARY_PILLS") 36.dp else 28.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(if (active || ctrl.accentRole == "HERO") rim.copy(alpha = 0.22f) else shellMid)
+                                .border(1.4.dp, rim, RoundedCornerShape(18.dp))
+                                .clickable { dispatchAction(ctrl.action) }
+                                .padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = ctrl.label,
+                                color = if (active || ctrl.accentRole == "HERO") textPrimary else secondary,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = if (node.variant == "PRIMARY_PILLS") 11.sp else 8.sp,
+                                maxLines = 1
+                            )
+                        }
+                        if (ctrl.subLabel.isNotBlank()) {
+                            Text(
+                                text = ctrl.subLabel,
+                                color = rim.copy(alpha = 0.85f),
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 7.sp,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        "AUDIO_COIL_MATRIX" -> {
+            V4MaterialSurface(
+                lighting = blueprintV4.lighting,
+                isLight = isLight,
+                surfaceTop = screenBg,
+                surfaceBottom = screenBottom,
+                accent = screenPrimary,
+                secondary = screenSecondary,
+                border = screenPrimary,
+                energy = bassEnergy,
+                animPhase = animPhase,
+                modifier = modifier
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = node.title.ifBlank { "AUDIO COIL // EQ MATRIX" },
+                            color = screenPrimary,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 9.5.sp
+                        )
+                        V4ActionChip("CLOSE ✕", true, screenPrimary) { onSetActiveDrawer("") }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("OUTPUT: ${(volume * 100).toInt()}%", color = screenTextSecondary, fontFamily = FontFamily.Monospace, fontSize = 8.5.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            V4ActionChip(if (volume <= 0.01f) "UNMUTE" else "MUTE", volume <= 0.01f, screenSecondary) { onToggleMute() }
+                            V4ActionChip(if (eqEnabled) "EQ: ON" else "EQ: OFF", eqEnabled, screenPrimary) { onToggleEqEnabled() }
+                            V4ActionChip(eqPresetName.take(6).uppercase(), false, screenSecondary) { onCycleEqPreset() }
+                        }
+                    }
+                    DeckHorizontalSliderBox(
+                        onValueFractionChange = onVolumeChange,
+                        modifier = Modifier.fillMaxWidth().height(20.dp)
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val bh = 7.dp.toPx()
+                            val ty = (size.height - bh) * 0.5f
+                            drawRoundRect(Color(0xFF06101B), Offset(0f, ty), Size(size.width, bh), CornerRadius(4f, 4f))
+                            drawRoundRect(Brush.horizontalGradient(listOf(primary, secondary)), Offset(0f, ty), Size(size.width * volume.coerceIn(0f, 1f), bh), CornerRadius(4f, 4f))
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        for (i in 0 until minOf(5, eqBandLevels.size.coerceAtLeast(5))) {
+                            val lvl = eqBandLevels.getOrElse(i) { 0f }.coerceIn(-1f, 1f)
+                            Column(
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text("%+.0f".format(lvl * 12f), color = screenPrimary, fontFamily = FontFamily.Monospace, fontSize = 8.sp)
+                                DeckVerticalEqFaderBox(
+                                    bandIndex = i,
+                                    eqEnabled = eqEnabled,
+                                    onToggleEqEnabled = onToggleEqEnabled,
+                                    onEqBandChange = onEqBandChange,
+                                    modifier = Modifier.weight(1f).fillMaxWidth()
+                                ) {
+                                    Canvas(modifier = Modifier.fillMaxSize()) {
+                                        val cx = size.width * 0.5f
+                                        val pad = 8.dp.toPx()
+                                        val trackH = (size.height - pad * 2f).coerceAtLeast(10f)
+                                        val midY = pad + trackH * 0.5f
+                                        val thumbY = pad + (1f - (lvl + 1f) * 0.5f) * trackH
+                                        drawLine(borderCol.copy(alpha = 0.4f), Offset(cx, pad), Offset(cx, pad + trackH), 5.dp.toPx(), StrokeCap.Round)
+                                        drawLine(if (eqEnabled) primary else textSecondary, Offset(cx, midY), Offset(cx, thumbY), 4.dp.toPx(), StrokeCap.Round)
+                                        drawRoundRect(secondary, Offset(cx - 9.dp.toPx(), thumbY - 4.dp.toPx()), Size(18.dp.toPx(), 8.dp.toPx()), CornerRadius(3f, 3f))
+                                    }
+                                }
+                                Text(eqBandLabels.getOrElse(i) { "${i + 1}" }, color = screenTextSecondary, fontFamily = FontFamily.Monospace, fontSize = 8.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        "QUEUE_DRAWER" -> {
+            V4MaterialSurface(
+                lighting = blueprintV4.lighting,
+                isLight = isLight,
+                surfaceTop = screenBg,
+                surfaceBottom = screenBottom,
+                accent = screenSecondary,
+                secondary = screenPrimary,
+                border = borderCol,
+                energy = bassEnergy,
+                animPhase = animPhase,
+                modifier = modifier
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("${node.title.ifBlank { "QUEUE" }} (${indexedTracks.size})", color = screenPrimary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp)
+                        V4ActionChip("CLOSE ✕", true, screenPrimary) { onSetActiveDrawer("") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        V4ActionChip("+FILES", false, screenPrimary) { onAddFiles() }
+                        V4ActionChip("SCAN", false, screenPrimary) { onOpenDeviceScanner() }
+                        V4ActionChip("URL", false, screenSecondary) { onOpenUrlDialog() }
+                        V4ActionChip("LISTS", false, screenSecondary) { onOpenPlaylistDialog() }
+                    }
+                    LazyColumn(
+                        state = playlistListState,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        items(indexedTracks, key = { (idx, tr) -> "${idx}_${tr.sha256}_${tr.title}" }) { (idx, track) ->
+                            val isCur = idx == currentIndex
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(if (isCur) screenPrimary.copy(alpha = 0.22f) else screenBg.copy(alpha = 0.78f))
+                                    .border(1.dp, if (isCur) screenPrimary else borderCol.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                                    .clickable {
+                                        onSelectTrack(idx)
+                                        onPlayTrack(idx)
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text("%02d".format(idx + 1), color = screenSecondary, fontFamily = FontFamily.Monospace, fontSize = 9.sp)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(track.title, color = screenTextPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (track.artist.isNotBlank()) {
+                                        Text(track.artist, color = screenTextSecondary, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                                Text(
+                                    text = if (track.isFavorite) "★" else "☆",
+                                    color = if (track.isFavorite) screenSecondary else screenTextSecondary,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.clickable { onToggleFavorite(track) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        "ENGINEERING_BEZEL" -> {
+            val targetDrawer = node.drawerId.ifBlank { "QUEUE" }
+            val open = activeDrawer == targetDrawer
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(24.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(shellMid)
+                    .border(1.dp, if (open) primary else borderCol.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                    .clickable { dispatchAction("TOGGLE_DRAWER:$targetDrawer") },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (open) "▼ RETURN TO STAGE" else "${node.title.ifBlank { "HARDWARE INTERFACE" }} [${indexedTracks.size}]",
+                    color = if (open) primary else textSecondary,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 7.5.sp,
+                    maxLines = 1
+                )
+            }
+        }
+    }
     }
 }
 
