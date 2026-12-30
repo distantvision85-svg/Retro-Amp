@@ -990,4 +990,47 @@ class UltraAmpUnitTest {
         assertTrue(errs.any { it.contains("aspectRatio") })
         assertTrue(errs.any { it.contains("anchorRect") })
     }
+
+    @Test
+    fun pixelPlatformerStageEngineHandlesCoinsFlowersDancerAndParticlesCleanly() {
+        val engine = com.retroamp.player.data.PixelPlatformerStageEngine()
+        val settings = com.retroamp.player.data.PixelPlatformerSettings()
+
+        // All 3 coin blocks are level and evenly spaced, and dispense infinite overlapping coins
+        assertEquals(3, engine.coinBlocks.size)
+        assertEquals(engine.coinBlocks[0].topYFrac, engine.coinBlocks[1].topYFrac, 0.0001f)
+        assertEquals(engine.coinBlocks[1].topYFrac, engine.coinBlocks[2].topYFrac, 0.0001f)
+        repeat(6) { idx ->
+            assertEquals(com.retroamp.player.data.PixelStageEvent.COIN_CHIME, engine.tapCoinBlock(idx % 3))
+        }
+        assertEquals(6, engine.activeCoinCount())
+        assertTrue(engine.coinBlocks[0].offsetYPx(10f) <= 0f)
+
+        // Tube tap emerges flower -> chomps -> startled tap -> retracts back to hidden
+        assertEquals(com.retroamp.player.data.PixelStageEvent.TUBE_POP, engine.tapTube(isRight = false))
+        assertEquals(com.retroamp.player.data.PixelFlowerState.EMERGING, engine.leftTube.state)
+        repeat(15) { engine.step(0.03f, isPlaying = true, liveBassEnergy = 0.7f, settings = settings) }
+        assertEquals(com.retroamp.player.data.PixelFlowerState.CHOMPING, engine.leftTube.state)
+        assertEquals(com.retroamp.player.data.PixelStageEvent.FLOWER_CHOMP, engine.tapTube(isRight = false))
+        assertEquals(com.retroamp.player.data.PixelFlowerState.STARTLED, engine.leftTube.state)
+        repeat(25) { engine.step(0.03f, isPlaying = true, liveBassEnergy = 0.4f, settings = settings) }
+        assertEquals(com.retroamp.player.data.PixelFlowerState.HIDDEN, engine.leftTube.state)
+
+        // Dancer tap flourish & scrub-run states
+        assertEquals(com.retroamp.player.data.PixelStageEvent.DANCER_JUMP, engine.tapDancer())
+        assertEquals(com.retroamp.player.data.PixelDancerState.FLOURISH, engine.dancerState)
+        repeat(20) { engine.step(0.03f, isPlaying = true, liveBassEnergy = 0.5f, settings = settings) }
+        assertEquals(com.retroamp.player.data.PixelDancerState.DANCING, engine.dancerState)
+        engine.notifyScrubbing(0.1f)
+        assertEquals(com.retroamp.player.data.PixelDancerState.SCRUB_RUN, engine.dancerState)
+
+        // Particle pool stays strictly <= 48 under rapid taps
+        repeat(30) { engine.tapCoinBlock(1) }
+        assertTrue(engine.activeParticleCount() <= com.retroamp.player.data.PixelPlatformerStageEngine.MAX_PARTICLES)
+
+        // Tap-tempo BPM calculation
+        engine.registerTapTempo(1000L)
+        val bpm = engine.registerTapTempo(1500L)
+        assertEquals(120f, bpm, 1f)
+    }
 }

@@ -461,6 +461,33 @@ object UltraAmpColors {
 
     fun applyBuiltInDeckPalette(mode: FullSkinMode) {
         when (mode) {
+            FullSkinMode.PIXEL_PLATFORMER_16BIT -> {
+                isLiveSkin = false
+                activeDeckName = "16-Bit Platformer"
+                activeDeckCategory = "16-BIT ARCADE"
+                val chassisDark = Color(0xFF1B3554)
+                val titleBg = Color(0xFF1B3554)
+                val activeBg = Color(0xFFE5B749)
+                currentPalette = UltraAmpSkinPalette(
+                    bgOuter = Color(0xFF112238),
+                    chassisDark = chassisDark,
+                    chassisMid = Color(0xFF23446B),
+                    buttonFace = Color(0xFF284A73),
+                    bevelLight = Color(0xFFFFE07D),
+                    bevelDark = Color(0xFF8E6334),
+                    titleBarActive = titleBg,
+                    titleBarGold = Color(0xFFFFE07D),
+                    lcdBlack = Color(0xFF112238),
+                    neonGreen = Color(0xFF47B84F),
+                    dimGreen = Color(0xFFA68B6B),
+                    playlistText = Color(0xFFF8FAFC),
+                    playlistActiveBg = activeBg,
+                    playlistActiveText = Color(0xFF2B1603),
+                    amberPeak = Color(0xFFFFE07D),
+                    redPeak = Color(0xFFD94646),
+                    ledOff = Color(0xFF1E3A5F)
+                )
+            }
             FullSkinMode.HELLO_KITTY_KEROPPI_DUO -> {
                 isLiveSkin = false
                 activeDeckName = "Hello Kitty & Keroppi"

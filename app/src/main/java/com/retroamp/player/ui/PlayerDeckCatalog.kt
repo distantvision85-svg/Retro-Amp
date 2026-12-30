@@ -97,6 +97,16 @@ object PlayerDeckCatalog {
             chassisStyle = PlayerChassisStyle.PORCELAIN_PASTEL,
             visStyle = PlayerVisStyle.RADIAL_MASCOT_RING,
             eqThumbStyle = PlayerEqThumbStyle.CAT_PAW
+        ),
+        PlayerDeckSpec(
+            mode = FullSkinMode.PIXEL_PLATFORMER_16BIT,
+            id = 10,
+            displayName = "16-Bit Platformer",
+            shortLabel = "16-BIT",
+            category = "16-BIT ARCADE",
+            chassisStyle = PlayerChassisStyle.RIVETED_CYBER_GOTH,
+            visStyle = PlayerVisStyle.CLASSIC_LCD,
+            eqThumbStyle = PlayerEqThumbStyle.NEON_BAR
         )
     )
 

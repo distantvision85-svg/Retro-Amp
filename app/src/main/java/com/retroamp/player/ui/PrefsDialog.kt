@@ -593,6 +593,7 @@ fun PrefsDialog(
                                 FullSkinMode.KEROPPI_POND -> Color(0xFF4ADE80)
                                 FullSkinMode.WARP_CORE_ENGINEERING -> Color(0xFF38BDF8)
                                 FullSkinMode.HELLO_KITTY_KEROPPI_DUO -> Color(0xFFFF5C93)
+                                FullSkinMode.PIXEL_PLATFORMER_16BIT -> Color(0xFFFFE07D)
                                 else -> UltraAmpColors.TitleBarGold
                             }
                             Row(
