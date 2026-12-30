@@ -80,6 +80,9 @@ class DeckStudioCliTest(unittest.TestCase):
             self.assertEqual(rc_prev, 0)
             html_text = preview_html.read_text(encoding="utf-8")
             self.assertIn("DeckSignalBus Simulator", html_text)
+            self.assertIn("10-Band Pro EQ Modal", html_text)
+            self.assertIn("Playlist Queue Sheet", html_text)
+            self.assertIn("Hitbox Wireframe", html_text)
             self.assertIn("neon-pond", html_text)
 
             fake_repo = tmp_path / "repo"

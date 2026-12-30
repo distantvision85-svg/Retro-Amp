@@ -865,4 +865,38 @@ class UltraAmpUnitTest {
         assertTrue(com.retroamp.player.data.BlueprintV4Contract.isValidAction("OPEN_PRO_EQ", emptySet()))
         assertFalse(deckFile.readText().contains("ULTRA-AMP V5 ANIMATED DECK"))
     }
+
+    @Test
+    fun blueprintV5SchemaJsonMatchesKotlinContractsExactly() {
+        val candidates = listOf(
+            File("../schemas/blueprint_v5.schema.json"),
+            File("schemas/blueprint_v5.schema.json")
+        )
+        val schemaFile = candidates.firstOrNull { it.exists() }
+        assertNotNull("Expected schemas/blueprint_v5.schema.json", schemaFile)
+        val contract = JSONObject(schemaFile!!.readText()).getJSONObject("x-ultraamp-contract")
+
+        fun jsonSet(key: String): Set<String> {
+            val arr = contract.getJSONArray(key)
+            val out = mutableSetOf<String>()
+            for (i in 0 until arr.length()) out.add(arr.getString(i).trim().uppercase())
+            return out
+        }
+
+        assertEquals(jsonSet("containerTypes"), com.retroamp.player.data.BlueprintV4Contract.VALID_CONTAINERS)
+        assertEquals(jsonSet("leafTypes"), com.retroamp.player.data.BlueprintV4Contract.VALID_LEAVES)
+        assertEquals(jsonSet("validActions"), com.retroamp.player.data.BlueprintV4Contract.VALID_BASE_ACTIONS)
+        assertEquals(jsonSet("materials"), com.retroamp.player.data.BlueprintV4Contract.VALID_MATERIALS)
+        assertEquals(jsonSet("bezelProfiles"), com.retroamp.player.data.BlueprintV4Contract.VALID_BEZELS)
+        assertEquals(jsonSet("visualizerVariants"), com.retroamp.player.data.BlueprintV4Contract.VALID_VISUALIZER_VARIANTS)
+        assertEquals(jsonSet("telemetryKeys"), com.retroamp.player.data.BlueprintV4Contract.VALID_TELEMETRY_KEYS)
+
+        assertEquals(jsonSet("signalSources"), com.retroamp.player.data.BlueprintV5MotionContract.VALID_SIGNALS)
+        assertEquals(jsonSet("motionCurves"), com.retroamp.player.data.BlueprintV5MotionContract.VALID_CURVES)
+        assertEquals(jsonSet("kineticProperties"), com.retroamp.player.data.BlueprintV5MotionContract.VALID_PROPERTIES)
+        assertEquals(jsonSet("particlePresets"), com.retroamp.player.data.BlueprintV5MotionContract.VALID_PARTICLE_PRESETS)
+        assertEquals(jsonSet("shaderPresets"), com.retroamp.player.data.BlueprintV5MotionContract.VALID_SHADER_PRESETS)
+        assertEquals(jsonSet("actorPlayModes"), com.retroamp.player.data.BlueprintV5MotionContract.VALID_ACTOR_MODES)
+        assertEquals(jsonSet("actorStateTags"), com.retroamp.player.data.BlueprintV5MotionContract.VALID_ACTOR_STATES)
+    }
 }

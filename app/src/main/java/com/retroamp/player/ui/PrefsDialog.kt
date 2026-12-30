@@ -598,7 +598,7 @@ fun PrefsDialog(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(if (isActive) Color(0xFF25324A) else Color(0xFF141824))
+                                    .background(if (isActive) UltraAmpColors.PlaylistActiveBg else UltraAmpColors.SurfaceCard)
                                     .padding(horizontal = 6.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -611,7 +611,7 @@ fun PrefsDialog(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = spec.displayName,
-                                        color = Color.White,
+                                        color = if (isActive) UltraAmpColors.PlaylistActiveText else UltraAmpColors.TextPrimary,
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 8.5.sp,
@@ -620,7 +620,7 @@ fun PrefsDialog(
                                     )
                                     Text(
                                         text = spec.category,
-                                        color = Color(0xFF9FB0CC),
+                                        color = UltraAmpColors.TextSecondary,
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 7.5.sp,
                                         maxLines = 1
@@ -642,7 +642,7 @@ fun PrefsDialog(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(if (isActive) Color(0xFF25324A) else Color(0xFF141824))
+                                    .background(if (isActive) UltraAmpColors.PlaylistActiveBg else UltraAmpColors.SurfaceCard)
                                     .padding(horizontal = 6.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -655,7 +655,7 @@ fun PrefsDialog(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = bSpec.name,
-                                        color = Color.White,
+                                        color = if (isActive) UltraAmpColors.PlaylistActiveText else UltraAmpColors.TextPrimary,
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 8.5.sp,
@@ -664,7 +664,7 @@ fun PrefsDialog(
                                     )
                                     Text(
                                         text = "${bSpec.category} · V5 ANIMATED",
-                                        color = Color(0xFF9FB0CC),
+                                        color = UltraAmpColors.TextSecondary,
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 7.5.sp,
                                         maxLines = 1

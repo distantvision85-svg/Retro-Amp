@@ -910,56 +910,87 @@ def build_scaffold_deck(
 
 
 def render_preview_html(spec: Dict[str, Any]) -> str:
-    """Generate a self-contained interactive HTML5/Canvas motion previewer for a BLUEPRINT_V5 deck."""
-    deck_json = json.dumps(spec).replace("</", "<\\/")
+    """Generate a 4-panel interactive HTML5/Canvas workbench (Main Deck + Hitbox Wireframe, Pro EQ, Queue, Prefs)."""
+    deck_json = json.dumps(spec).replace("</", "<\/")
     title = html.escape(str(spec.get("name", spec.get("slug", "Ultra-Amp Deck"))))
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>{title} — Ultra-Amp Deck Studio Preview</title>
+<title>{title} — Ultra-Amp Deck Studio 4-Panel Workbench</title>
 <style>
   :root {{ color-scheme: dark; }}
-  body {{ margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #090d14; color: #e2e8f0; display: flex; flex-wrap: wrap; gap: 24px; padding: 24px; justify-content: center; }}
-  .phone {{ width: 390px; min-height: 760px; border-radius: 32px; padding: 14px; box-shadow: 0 24px 64px rgba(0,0,0,0.65); border: 2px solid rgba(255,255,255,0.12); display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; }}
-  .controls {{ width: 320px; background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; align-self: flex-start; }}
-  .controls h2 {{ margin: 0 0 4px; font-size: 16px; }}
-  .row {{ display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }}
+  body {{ margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #070b12; color: #e2e8f0; padding: 20px; }}
+  .toolbar {{ display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin-bottom: 18px; }}
+  .grid {{ display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; align-items: flex-start; }}
+  .phone {{ width: 360px; min-height: 700px; border-radius: 28px; padding: 12px; box-shadow: 0 24px 60px rgba(0,0,0,0.65); border: 2px solid rgba(255,255,255,0.12); display: flex; flex-direction: column; gap: 8px; transition: width 160ms ease; }}
+  .phone.std {{ width: 390px; }}
+  .panel {{ width: 310px; border-radius: 18px; padding: 14px; border: 1px solid rgba(255,255,255,0.14); display: flex; flex-direction: column; gap: 10px; }}
+  .panel h3 {{ margin: 0; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }}
+  .row {{ display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }}
   .row input[type=range] {{ flex: 1; }}
-  .btn {{ background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 600; cursor: pointer; }}
+  .btn {{ background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 7px 12px; font-weight: 600; font-size: 12px; cursor: pointer; }}
   .btn.secondary {{ background: #334155; }}
-  canvas#stage {{ width: 100%; height: 280px; border-radius: 18px; display: block; }}
-  .header-bar {{ display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 14px; font-weight: 700; letter-spacing: 0.06em; font-size: 13px; }}
-  .now-playing {{ padding: 14px; border-radius: 16px; display: flex; flex-direction: column; gap: 6px; }}
-  .transport {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }}
-  .tbtn {{ padding: 12px 4px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); font-weight: 700; font-size: 11px; text-align: center; cursor: pointer; transition: transform 120ms ease; }}
-  .tbtn:active {{ transform: scale(0.93); }}
-  .meta {{ font-size: 12px; opacity: 0.78; line-height: 1.5; }}
+  canvas#stage {{ width: 100%; height: 220px; border-radius: 16px; display: block; }}
+  .header-bar {{ display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-radius: 12px; font-weight: 700; letter-spacing: 0.05em; font-size: 13px; }}
+  .now-playing {{ padding: 12px; border-radius: 14px; display: flex; flex-direction: column; gap: 6px; }}
+  .transport {{ display: grid; gap: 6px; }}
+  .tbtn {{ min-height: 48px; border-radius: 14px; border: 1.4px solid rgba(255,255,255,0.18); font-weight: 700; font-size: 11px; text-align: center; cursor: pointer; position: relative; }}
+  .tbtn.sec {{ min-height: 44px; }}
+  .hitboxes .tbtn::after {{ content: attr(data-size); position: absolute; bottom: 2px; right: 4px; font-size: 9px; opacity: 0.85; color: #fde047; }}
+  .hitboxes .tbtn, .hitboxes #stage, .hitboxes .now-playing {{ outline: 1.5px dashed #fde047; outline-offset: -1px; }}
+  .eq-bars {{ display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; height: 110px; align-items: end; padding: 8px; border-radius: 10px; }}
+  .eq-bar {{ border-radius: 4px; }}
+  .q-row {{ padding: 8px 10px; border-radius: 8px; font-size: 12px; display: flex; justify-content: space-between; }}
+  .tabs {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }}
+  .tab {{ padding: 6px 2px; border-radius: 6px; text-align: center; font-size: 10px; font-weight: 700; }}
 </style>
 </head>
 <body>
-  <div id="phone" class="phone">
-    <div id="hdr" class="header-bar"></div>
-    <canvas id="stage" width="362" height="280"></canvas>
-    <div id="np" class="now-playing">
-      <div style="font-weight:700;font-size:15px;">Nightcall (Studio Preview)</div>
-      <div style="font-size:12px;opacity:0.75;">Kavinsky — 320 kbps FLAC</div>
-      <div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.12);overflow:hidden;margin-top:6px;">
-        <div id="prog" style="height:100%;width:42%;"></div>
+  <div class="toolbar">
+    <button id="vpBtn" class="btn secondary">Viewport: 360dp Compact</button>
+    <button id="hbBtn" class="btn secondary">Hitbox Wireframe: OFF</button>
+    <button id="playToggle" class="btn">Auto-Pulse: ON</button>
+    <button id="tapBtn" class="btn secondary">Trigger Tap</button>
+  </div>
+  <div class="grid">
+    <div id="phone" class="phone">
+      <div id="hdr" class="header-bar"></div>
+      <canvas id="stage" width="336" height="220"></canvas>
+      <div id="np" class="now-playing">
+        <div style="font-weight:700;font-size:14px;">Nightcall (Studio Preview)</div>
+        <div style="font-size:11px;opacity:0.78;">Kavinsky — 320 kbps FLAC</div>
+        <div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.14);overflow:hidden;margin-top:4px;">
+          <div id="prog" style="height:100%;width:44%;"></div>
+        </div>
+      </div>
+      <div id="trPrimary" class="transport"></div>
+      <div id="trFeature" class="transport"></div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div id="pEq" class="panel">
+        <h3>10-Band Pro EQ Modal</h3>
+        <div id="eqBars" class="eq-bars"></div>
+      </div>
+      <div id="pQueue" class="panel">
+        <h3>Playlist Queue Sheet</h3>
+        <div id="qList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+      <div id="pPrefs" class="panel">
+        <h3>Settings / Preferences</h3>
+        <div id="prefTabs" class="tabs"></div>
+        <div id="prefCard" style="padding:10px;border-radius:10px;font-size:12px;"></div>
+      </div>
+      <div class="panel" style="background:#111827;">
+        <h3>DeckSignalBus Simulator</h3>
+        <div class="row"><label>Sub-Bass</label><input id="sSub" type="range" min="0" max="1" step="0.01" value="0.55" /></div>
+        <div class="row"><label>Bass</label><input id="sBass" type="range" min="0" max="1" step="0.01" value="0.62" /></div>
+        <div class="row"><label>RMS</label><input id="sRms" type="range" min="0" max="1" step="0.01" value="0.50" /></div>
+        <div id="meta" style="font-size:11px;opacity:0.8;line-height:1.45;"></div>
       </div>
     </div>
-    <div id="transport" class="transport"></div>
-  </div>
-
-  <div class="controls">
-    <h2>DeckSignalBus Simulator</h2>
-    <div class="row"><button id="playToggle" class="btn">Auto-Pulse: ON</button><button id="tapBtn" class="btn secondary">Trigger Tap</button></div>
-    <div class="row"><label>Sub-Bass</label><input id="sSub" type="range" min="0" max="1" step="0.01" value="0.55" /></div>
-    <div class="row"><label>Bass</label><input id="sBass" type="range" min="0" max="1" step="0.01" value="0.62" /></div>
-    <div class="row"><label>RMS</label><input id="sRms" type="range" min="0" max="1" step="0.01" value="0.50" /></div>
-    <div class="row"><label>Beat</label><input id="sBeat" type="range" min="0" max="1" step="0.01" value="0.0" /></div>
-    <div id="meta" class="meta"></div>
   </div>
 
 <script>
@@ -967,102 +998,133 @@ const DECK = {deck_json};
 const pal = DECK.palette || {{}};
 const bp = DECK.blueprintV4 || {{}};
 const rig = bp.motionRig || {{}};
-const phone = document.getElementById('phone');
-phone.style.background = pal.shellBg || '#0A101A';
-phone.style.color = pal.textPrimary || '#E2E8F0';
-const hdr = document.getElementById('hdr');
-hdr.style.background = pal.panelBg || '#121C2D';
-hdr.innerHTML = `<span>${{DECK.name || DECK.slug}}</span><span style="color:${{pal.accent || '#38BDF8'}}">${{DECK.archetype}}</span>`;
-const np = document.getElementById('np');
-np.style.background = pal.panelBg || '#121C2D';
-document.getElementById('prog').style.background = pal.accent || '#38BDF8';
+const shell = pal.shellBg || '#0A101A';
+const panel = pal.panelBg || '#121C2D';
+const screen = pal.screenBg || '#050A12';
+const accent = pal.accent || '#38BDF8';
+const accent2 = pal.accent2 || '#F59E0B';
+const textP = pal.textPrimary || '#E2E8F0';
+const textM = pal.textMuted || '#94A3B8';
 
-const tr = document.getElementById('transport');
-function findTransport(node) {{
-  if (!node) return null;
-  if (node.type === 'TRANSPORT_DECK') return node.controls || [];
-  for (const c of (node.children || [])) {{
-    const found = findTransport(c);
-    if (found) return found;
-  }}
-  return null;
+const phone = document.getElementById('phone');
+phone.style.background = shell; phone.style.color = textP;
+const hdr = document.getElementById('hdr');
+hdr.style.background = panel;
+hdr.innerHTML = `<span>${{DECK.name || DECK.slug}}</span><span style="color:${{accent}};font-size:11px;">CFG</span>`;
+const np = document.getElementById('np');
+np.style.background = panel;
+document.getElementById('prog').style.background = accent;
+
+function collectTransports(node, out = []) {{
+  if (!node) return out;
+  if (node.type === 'TRANSPORT_DECK') out.push(node);
+  for (const c of (node.children || [])) collectTransports(c, out);
+  return out;
 }}
-const ctrls = findTransport(bp.root) || [];
-ctrls.forEach(c => {{
-  const b = document.createElement('button');
-  b.className = 'tbtn';
-  b.textContent = c.label || c.action;
-  b.style.background = c.style === 'HERO' ? (pal.accent || '#38BDF8') : (pal.panelBg || '#121C2D');
-  b.style.color = c.style === 'HERO' ? '#090d14' : (pal.textPrimary || '#E2E8F0');
-  b.onclick = () => {{ tapImpulse = 1.0; }};
-  tr.appendChild(b);
+const tRows = collectTransports(bp.root);
+function renderRow(el, rowNode, isSec) {{
+  if (!rowNode) return;
+  const ctrls = rowNode.controls || [];
+  el.style.gridTemplateColumns = `repeat(${{Math.max(1, ctrls.length)}}, 1fr)`;
+  ctrls.forEach(c => {{
+    const b = document.createElement('button');
+    b.className = 'tbtn' + (isSec ? ' sec' : '');
+    b.textContent = c.label || c.action;
+    b.dataset.size = isSec ? '44dp' : '48dp';
+    b.style.background = c.style === 'HERO' ? accent : panel;
+    b.style.color = c.style === 'HERO' ? screen : textP;
+    b.style.borderColor = c.style === 'HERO' ? accent : accent2;
+    b.onclick = () => {{ tapImpulse = 1.0; }};
+    el.appendChild(b);
+  }});
+}}
+renderRow(document.getElementById('trPrimary'), tRows[0], false);
+renderRow(document.getElementById('trFeature'), tRows[1], true);
+
+// Panel 2: Pro EQ Modal
+const pEq = document.getElementById('pEq');
+pEq.style.background = panel; pEq.style.color = textP; pEq.style.borderColor = accent;
+const eqBars = document.getElementById('eqBars');
+eqBars.style.background = screen;
+[62, 74, 58, 48, 52, 66, 78, 70, 60, 68].forEach((h, i) => {{
+  const bar = document.createElement('div');
+  bar.className = 'eq-bar';
+  bar.style.height = h + '%';
+  bar.style.background = i % 2 === 0 ? accent : accent2;
+  eqBars.appendChild(bar);
 }});
+
+// Panel 3: Queue Sheet
+const pQ = document.getElementById('pQueue');
+pQ.style.background = panel; pQ.style.color = textP; pQ.style.borderColor = accent2;
+const qList = document.getElementById('qList');
+[['01 Nightcall', '4:18', true], ['02 Midnight City', '4:03', false], ['03 Resonance', '3:32', false]].forEach(([t, dur, active]) => {{
+  const r = document.createElement('div');
+  r.className = 'q-row';
+  r.style.background = active ? accent : screen;
+  r.style.color = active ? screen : textP;
+  r.innerHTML = `<span style="font-weight:${{active ? 700 : 500}}">${{t}}</span><span style="opacity:0.8">${{dur}}</span>`;
+  qList.appendChild(r);
+}});
+
+// Panel 4: Settings / Prefs
+const pPrefs = document.getElementById('pPrefs');
+pPrefs.style.background = shell; pPrefs.style.color = textP; pPrefs.style.borderColor = accent;
+const prefTabs = document.getElementById('prefTabs');
+['DECK', 'AUDIO', 'VIDEO', 'VIS', 'SYS'].forEach((lbl, idx) => {{
+  const tb = document.createElement('div');
+  tb.className = 'tab';
+  tb.textContent = lbl;
+  tb.style.background = idx === 0 ? accent : panel;
+  tb.style.color = idx === 0 ? screen : textM;
+  prefTabs.appendChild(tb);
+}});
+const prefCard = document.getElementById('prefCard');
+prefCard.style.background = panel;
+prefCard.innerHTML = `<div style="font-weight:700;color:${{textP}}">${{DECK.name || DECK.slug}}</div><div style="color:${{textM}};font-size:11px;margin-top:2px;">Active Deck Theme · Sub-Menus Synced</div>`;
 
 document.getElementById('meta').innerHTML =
   `Material: <b>${{(bp.lighting||{{}}).material || 'OBSIDIAN_STEEL'}}</b><br>` +
-  `Bezel: <b>${{(bp.lighting||{{}}).bezelProfile || 'CHAMFERED_BULKHEAD'}}</b><br>` +
   `Emitters: <b>${{(rig.emitters||[]).length}}</b> | Shaders: <b>${{(rig.shaders||[]).length}}</b> | Actors: <b>${{(rig.actors||[]).length}}</b>`;
 
-let autoPulse = true;
-let tapImpulse = 0;
-let t = 0;
+let autoPulse = true, tapImpulse = 0, t = 0, stdVp = false, showHb = false;
+document.getElementById('vpBtn').onclick = (e) => {{
+  stdVp = !stdVp; phone.classList.toggle('std', stdVp);
+  e.target.textContent = stdVp ? 'Viewport: 390dp Standard' : 'Viewport: 360dp Compact';
+}};
+document.getElementById('hbBtn').onclick = (e) => {{
+  showHb = !showHb; phone.classList.toggle('hitboxes', showHb);
+  e.target.textContent = showHb ? 'Hitbox Wireframe: ON' : 'Hitbox Wireframe: OFF';
+}};
 document.getElementById('playToggle').onclick = (e) => {{
-  autoPulse = !autoPulse;
-  e.target.textContent = autoPulse ? 'Auto-Pulse: ON' : 'Auto-Pulse: OFF';
+  autoPulse = !autoPulse; e.target.textContent = autoPulse ? 'Auto-Pulse: ON' : 'Auto-Pulse: OFF';
 }};
 document.getElementById('tapBtn').onclick = () => {{ tapImpulse = 1.0; }};
 
 const canvas = document.getElementById('stage');
 const ctx = canvas.getContext('2d');
-const particles = Array.from({{length: 28}}, () => ({{
-  x: Math.random() * canvas.width,
-  y: Math.random() * canvas.height,
-  vx: (Math.random() - 0.5) * 1.4,
-  vy: -0.4 - Math.random() * 1.2,
-  r: 2 + Math.random() * 3,
+const particles = Array.from({{length: 24}}, () => ({{
+  x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+  vx: (Math.random() - 0.5) * 1.4, vy: -0.4 - Math.random() * 1.1, r: 2 + Math.random() * 2.5
 }}));
-
 function tick() {{
-  t += 0.035;
-  tapImpulse *= 0.9;
+  t += 0.035; tapImpulse *= 0.9;
   const sub = autoPulse ? (0.45 + 0.45 * Math.abs(Math.sin(t * 2.1))) : +document.getElementById('sSub').value;
   const bass = autoPulse ? (0.5 + 0.4 * Math.abs(Math.sin(t * 1.6 + 0.4))) : +document.getElementById('sBass').value;
   const rms = autoPulse ? (0.4 + 0.4 * Math.abs(Math.cos(t * 1.2))) : +document.getElementById('sRms').value;
-  const beat = autoPulse ? (Math.sin(t * 4.2) > 0.88 ? 1.0 : 0.0) : +document.getElementById('sBeat').value;
-
-  ctx.fillStyle = pal.screenBg || '#050A12';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Simulated shader aura
-  const grad = ctx.createRadialGradient(181, 140, 12, 181, 140, 110 + bass * 60);
-  grad.addColorStop(0, pal.accent || '#38BDF8');
-  grad.addColorStop(0.5, pal.accent2 || '#F59E0B');
-  grad.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.globalAlpha = 0.25 + rms * 0.45;
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.globalAlpha = 1;
-
-  // Kinetic ring visualizer
-  const radius = 52 + sub * 20 + tapImpulse * 14;
-  ctx.strokeStyle = pal.accent || '#38BDF8';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.arc(181, 140 - beat * 8 - tapImpulse * 12, radius, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Particles
-  ctx.fillStyle = pal.accent2 || '#F59E0B';
+  ctx.fillStyle = screen; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const grad = ctx.createRadialGradient(168, 110, 10, 168, 110, 90 + bass * 50);
+  grad.addColorStop(0, accent); grad.addColorStop(0.5, accent2); grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = 0.25 + rms * 0.45; ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalAlpha = 1;
+  ctx.strokeStyle = accent; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.arc(168, 110 - tapImpulse * 10, 42 + sub * 16 + tapImpulse * 10, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = accent2;
   particles.forEach(p => {{
-    p.x += p.vx;
-    p.y += p.vy - beat * 1.8;
-    if (p.y < -10) {{ p.y = canvas.height + 10; p.x = Math.random() * canvas.width; }}
+    p.x += p.vx; p.y += p.vy;
+    if (p.y < -8) {{ p.y = canvas.height + 8; p.x = Math.random() * canvas.width; }}
     if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r * (0.8 + rms * 0.6), 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
   }});
-
   requestAnimationFrame(tick);
 }}
 tick();
