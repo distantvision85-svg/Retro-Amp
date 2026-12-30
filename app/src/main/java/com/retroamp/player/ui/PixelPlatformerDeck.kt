@@ -1,6 +1,12 @@
 package com.retroamp.player.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -194,23 +200,9 @@ fun PixelPlatformerDeck(
     onOpenThemeEditor: () -> Unit = {},
     player: Player? = null
 ) {
-    // Bind directly to UltraAmpColors so live Theme Editor changes reflect automatically
-    val pal = remember(UltraAmpColors.ChassisDark, UltraAmpColors.TitleBarGold, UltraAmpColors.NeonGreen) {
-        PixelPalette(
-            panelBg = Color(0xFF1B3554),
-            panelBgDeep = UltraAmpColors.BgOuter,
-            framePrimary = Color(0xFFE5B749),
-            frameHighlight = UltraAmpColors.TitleBarGold,
-            frameShadow = Color(0xFF8E6334),
-            stageFrame = Color(0xFFA68B6B),
-            stageFrameDark = Color(0xFF6B553E),
-            accentActive = UltraAmpColors.TitleBarGold,
-            accentToggleOn = UltraAmpColors.NeonGreen,
-            accentDanger = Color(0xFFD94646),
-            scrubberTrack = UltraAmpColors.NeonGreen,
-            scrubberThumb = UltraAmpColors.TitleBarGold
-        )
-    }
+    // Lock crisp 16-bit SNES gold/navy/emerald palette so prior custom hues never bleed in
+    val pal = remember { PixelPalette() }
+    val assets = rememberPixelPlatformerAssets()
 
     val context = LocalContext.current
     var activeRoute by remember { mutableStateOf(PixelDeckRoute.DECK) }
@@ -354,6 +346,7 @@ fun PixelPlatformerDeck(
             bpm = engine.bpm.toInt(),
             downbeatPulse = if (settings.reducedMotion) 0f else engine.downbeatPulse,
             pal = pal,
+            assets = assets,
             onTapBpm = {
                 clickSfx()
                 engine.registerTapTempo(System.currentTimeMillis())
@@ -373,6 +366,7 @@ fun PixelPlatformerDeck(
                     engine = engine,
                     frameTick = frameTick,
                     pal = pal,
+                    assets = assets,
                     onStageTap = { nx, ny -> triggerSfx(engine.handleStageTap(nx, ny)) },
                     onTapVis = {
                         clickSfx()
@@ -410,6 +404,7 @@ fun PixelPlatformerDeck(
                     bassEnergy = engine.bassEnergy,
                     reducedMotion = settings.reducedMotion,
                     pal = pal,
+                    assets = assets,
                     onShuffle = {
                         clickSfx()
                         onToggleShuffle()
@@ -648,6 +643,7 @@ fun PixelPlatformerDeck(
         PixelBottomNavDock(
             activeRoute = activeRoute,
             pal = pal,
+            assets = assets,
             onSelectRoute = ::toggleRoute
         )
     }
@@ -658,86 +654,100 @@ private fun PixelHeaderBar(
     bpm: Int,
     downbeatPulse: Float,
     pal: PixelPalette,
+    assets: PixelPlatformerAssetPack,
     onTapBpm: () -> Unit,
     onTapTitle: () -> Unit,
     onTapGear: () -> Unit
 ) {
-    val bpmScale = 1f + downbeatPulse * 0.08f
+    val pulseScale = 1f + downbeatPulse * 0.08f
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(54.dp)
             .clip(RoundedCornerShape(6.dp))
-            .background(pal.panelBg)
+            .background(Brush.verticalGradient(listOf(Color(0xFF23446B), pal.panelBg)))
             .border(2.5.dp, pal.framePrimary, RoundedCornerShape(6.dp))
-            .padding(horizontal = 8.dp, vertical = 5.dp),
+            .padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Left: Live BPM badge
+        // Left: Downbeat-pulsing BPM badge
         Box(
             modifier = Modifier
-                .size(46.dp, 40.dp)
-                .graphicsLayer {
-                    scaleX = bpmScale
-                    scaleY = bpmScale
-                }
+                .size(width = 56.dp, height = 38.dp)
+                .graphicsLayer(scaleX = pulseScale, scaleY = pulseScale)
                 .clip(RoundedCornerShape(5.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFFE0533C), Color(0xFFB32E24))))
+                .background(Brush.verticalGradient(listOf(Color(0xFFB91C1C), Color(0xFF7F1D1D))))
                 .border(2.dp, pal.frameHighlight, RoundedCornerShape(5.dp))
                 .clickable { onTapBpm() },
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "$bpm",
+                    text = bpm.toString(),
                     color = pal.frameHighlight,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PixelArcadeFont,
                     fontWeight = FontWeight.Black,
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     lineHeight = 13.sp
                 )
                 Text(
                     text = "BPM",
-                    color = Color.White,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFFFDE68A),
+                    fontFamily = PixelArcadeFont,
+                    fontWeight = FontWeight.Bold,
                     fontSize = 8.sp,
-                    lineHeight = 8.sp
+                    lineHeight = 9.sp
                 )
             }
         }
 
-        // Center: Static ULTRA-AMP wordmark (NO theme name or subtitle!)
-        Text(
-            text = "ULTRA-AMP",
-            color = pal.frameHighlight,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Black,
-            fontSize = 24.sp,
-            letterSpacing = 1.5.sp,
-            maxLines = 1,
-            modifier = Modifier
-                .clickable { onTapTitle() }
-                .padding(horizontal = 6.dp)
-        )
-
-        // Right: Pixel Gear button
+        // Center: Static ULTRA-AMP wordmark with crisp 16-bit drop shadow
         Box(
             modifier = Modifier
-                .size(44.dp, 40.dp)
+                .weight(1f)
+                .clickable { onTapTitle() },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "ULTRA-AMP",
+                color = Color(0xFF3A1E04),
+                fontFamily = PixelArcadeFont,
+                fontWeight = FontWeight.Black,
+                fontSize = 21.sp,
+                modifier = Modifier.graphicsLayer(translationX = 2f, translationY = 3f)
+            )
+            Text(
+                text = "ULTRA-AMP",
+                color = pal.frameHighlight,
+                fontFamily = PixelArcadeFont,
+                fontWeight = FontWeight.Black,
+                fontSize = 21.sp
+            )
+        }
+
+        // Right: Real Concept-Art Pixel Gear Button
+        Box(
+            modifier = Modifier
+                .size(40.dp)
                 .clip(RoundedCornerShape(5.dp))
                 .background(pal.panelBgDeep)
                 .border(2.dp, pal.framePrimary, RoundedCornerShape(5.dp))
                 .clickable { onTapGear() },
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "⚙",
-                color = pal.framePrimary,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
+            val gearBmp = assets.iconGear
+            if (gearBmp != null) {
+                Image(
+                    bitmap = gearBmp,
+                    contentDescription = "Settings",
+                    contentScale = ContentScale.Crop,
+                    filterQuality = FilterQuality.None,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Text(text = "⚙", color = pal.frameHighlight, fontSize = 20.sp)
+            }
         }
     }
 }
@@ -747,60 +757,59 @@ private fun PixelStageViewportCard(
     engine: PixelPlatformerStageEngine,
     frameTick: Long,
     pal: PixelPalette,
+    assets: PixelPlatformerAssetPack,
     onStageTap: (Float, Float) -> Unit,
     onTapVis: () -> Unit,
     onTapVideo: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val latestOnTap by rememberUpdatedState(onStageTap)
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
             .background(pal.stageFrame)
-            .border(3.dp, pal.stageFrameDark, RoundedCornerShape(8.dp))
-            .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 26.dp)
+            .border(2.dp, pal.stageFrameDark, RoundedCornerShape(8.dp))
     ) {
-        // Rivets on the stone-and-wood corner plates
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            // Subtle inner dark frame outline
-            drawRect(
-                color = pal.stageFrameDark,
-                style = Stroke(width = 3.dp.toPx())
-            )
-        }
-
-        // 180x160 Logical Pixel-Grid Stage Canvas
+        // Live 60fps 16-bit SNES Asset-Backed Stage Canvas
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(3.dp))
+                .padding(horizontal = 10.dp, vertical = 10.dp)
+                .clip(RoundedCornerShape(4.dp))
                 .pointerInput(Unit) {
                     detectTapGestures { offset ->
-                        if (size.width > 0 && size.height > 0) {
-                            latestOnTap(
-                                (offset.x / size.width).coerceIn(0f, 1f),
-                                (offset.y / size.height).coerceIn(0f, 1f)
-                            )
-                        }
+                        val nx = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                        val ny = (offset.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                        onStageTap(nx, ny)
                     }
                 }
         ) {
-            if (frameTick < 0L) return@Canvas
-            drawPixelPlatformerStage(engine)
+            val _tick = frameTick // bind 60fps redraw
+            drawPixelPlatformerStage(engine, assets)
         }
 
-        // Frame-mounted VIS (left) and VIDEO (right) buttons embedded on the bottom stone rail
+        // Authentic Concept-Art Carved Stone & Corner-Riveted Frame Overlay
+        val frameBmp = assets.stageFrame
+        if (frameBmp != null) {
+            Image(
+                bitmap = frameBmp,
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                filterQuality = FilterQuality.None,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+
+        // Frame-mounted bottom rail buttons: VIS (left) & VIDEO (right)
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp)
-                .graphicsLayer { translationY = 22.dp.toPx() },
+                .padding(horizontal = 18.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PixelRailChip(label = "▮▮ VIS", pal = pal, onClick = onTapVis)
-            PixelRailChip(label = "▶ VIDEO", pal = pal, onClick = onTapVideo)
+            PixelRailChip(label = "▁▃▆ VIS", pal = pal, onClick = onTapVis)
+            PixelRailChip(label = "🎬 VIDEO", pal = pal, onClick = onTapVideo)
         }
     }
 }
@@ -813,246 +822,248 @@ internal fun PixelRailChip(
 ) {
     Box(
         modifier = Modifier
-            .height(26.dp)
-            .clip(RoundedCornerShape(4.dp))
-            .background(pal.panelBg)
-            .border(1.8.dp, pal.framePrimary, RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(5.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF284A73), pal.panelBgDeep)))
+            .border(2.dp, pal.framePrimary, RoundedCornerShape(5.dp))
             .clickable { onClick() }
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
             color = pal.frameHighlight,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = PixelArcadeFont,
             fontWeight = FontWeight.Black,
-            fontSize = 10.sp,
-            maxLines = 1
+            fontSize = 10.sp
         )
     }
 }
 
-private fun DrawScope.drawPixelPlatformerStage(engine: PixelPlatformerStageEngine) {
-    val sx = size.width / PixelPlatformerStageEngine.STAGE_W
-    val sy = size.height / PixelPlatformerStageEngine.STAGE_H
+private fun DrawScope.drawPixelPlatformerStage(
+    engine: PixelPlatformerStageEngine,
+    assets: PixelPlatformerAssetPack
+) {
+    val w = size.width
+    val h = size.height
+    val sx = w / PixelPlatformerStageEngine.STAGE_W
+    val sy = h / PixelPlatformerStageEngine.STAGE_H
 
-    fun pxRect(x: Float, y: Float, w: Float, h: Float, color: Color) {
-        drawRect(color = color, topLeft = Offset(x * sx, y * sy), size = Size(w * sx, h * sy))
+    // LAYER 0: Clean Actor-Free HD 16-bit SNES Backdrop (Sky Sunbeams, Mountains, Bushes, Grass & Fossil Bricks)
+    val bg = assets.stageBackdrop
+    if (bg != null) {
+        drawImage(
+            image = bg,
+            dstOffset = IntOffset.Zero,
+            dstSize = IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1)),
+            filterQuality = FilterQuality.None
+        )
+    } else {
+        drawRect(Brush.verticalGradient(listOf(Color(0xFF38A9F5), Color(0xFF9BE1FF))))
     }
 
-    // Layer 0: Bright 16-bit sky gradient + sunbeams + rolling hills + tappable pixel clouds
-    drawRect(
-        brush = Brush.verticalGradient(
-            listOf(Color(0xFF3FA9F5), Color(0xFF7FD1FF), Color(0xFFB5E8FF))
+    // LAYER 0.5: Drifting Tappable 16-Bit Clouds
+    val cloudBmp = assets.propCloud
+    engine.clouds.forEach { cloud ->
+        val cx = cloud.x * sx
+        val cy = cloud.y * sy
+        val squish = (cloud.squishTimerSec / 0.25f).coerceIn(0f, 1f)
+        val cw = (cloud.width * sx * (1f + squish * 0.22f)).roundToInt().coerceAtLeast(24)
+        val ch = (cw * 0.58f * (1f - squish * 0.18f)).roundToInt().coerceAtLeast(14)
+        if (cloudBmp != null) {
+            drawImage(
+                image = cloudBmp,
+                dstOffset = IntOffset((cx - cw * 0.5f).roundToInt(), (cy - ch * 0.5f).roundToInt()),
+                dstSize = IntSize(cw, ch),
+                filterQuality = FilterQuality.None
+            )
+        } else {
+            drawRoundRect(Color.White, Offset(cx - cw * 0.5f, cy - ch * 0.5f), Size(cw.toFloat(), ch.toFloat()), CornerRadius(6f, 6f))
+        }
+    }
+
+    // LAYER 2: 3 Evenly Spaced Infinite Coin Blocks + Pooled Spinning Gold Coins
+    val blockBmp = assets.propCoinBlock
+    val coinBmp = assets.propCoin
+    engine.coinBlocks.forEach { block ->
+        val bx = block.centerXFrac * w
+        val by = block.topYFrac * h + block.offsetYPx(10f) * sy
+        val bw = (w * 0.148f).roundToInt().coerceAtLeast(26)
+        val bh = bw
+        if (blockBmp != null) {
+            drawImage(
+                image = blockBmp,
+                dstOffset = IntOffset((bx - bw * 0.5f).roundToInt(), by.roundToInt()),
+                dstSize = IntSize(bw, bh),
+                filterQuality = FilterQuality.None
+            )
+            if (block.flashAlpha > 0.02f) {
+                drawRect(
+                    color = Color(0xFFFFFDE7).copy(alpha = (block.flashAlpha * 0.65f).coerceIn(0f, 0.7f)),
+                    topLeft = Offset(bx - bw * 0.5f, by),
+                    size = Size(bw.toFloat(), bh.toFloat())
+                )
+            }
+        }
+    }
+
+    engine.coins.forEach { coin ->
+        if (!coin.active) return@forEach
+        val cx = coin.x * sx
+        val cy = coin.y * sy
+        val spinScale = when (coin.frameIndex()) {
+            0 -> 1.0f
+            1 -> 0.65f
+            2 -> 0.35f
+            else -> 0.65f
+        }
+        val spinW = (w * 0.088f * spinScale).roundToInt().coerceAtLeast(10)
+        val spinH = (w * 0.112f).roundToInt().coerceAtLeast(18)
+        if (coinBmp != null) {
+            drawImage(
+                image = coinBmp,
+                dstOffset = IntOffset((cx - spinW * 0.5f).roundToInt(), (cy - spinH * 0.5f).roundToInt()),
+                dstSize = IntSize(spinW, spinH),
+                filterQuality = FilterQuality.None
+            )
+        }
+    }
+
+    // LAYER 3: Left & Right Green Tubes + Pipe-Lip-Clipped Chomping Flower Monsters
+    drawFlowerAndTube(engine.leftTube, isRight = false, assets = assets)
+    drawFlowerAndTube(engine.rightTube, isRight = true, assets = assets)
+
+    // LAYER 4: Center 4-Frame Dancing Mascot
+    drawPixelDancer(engine, assets, sx, sy)
+
+    // LAYER 5: Pooled Pixel Sparkles, Dust Ripples & Floating Music Notes
+    engine.particles.forEach { p ->
+        if (!p.active) return@forEach
+        val px = p.x * sx
+        val py = p.y * sy
+        val alpha = (p.life / p.maxLife.coerceAtLeast(0.05f)).coerceIn(0f, 1f)
+        val sz = (3.2f * sx).coerceAtLeast(5f)
+        val col = Color(p.colorArgb.toInt()).copy(alpha = alpha)
+        if (p.kind == 2) {
+            drawRect(Color(0xFF111827).copy(alpha = alpha), Offset(px - 1f, py - sz * 1.5f - 1f), Size(sz * 0.5f + 2f, sz * 1.6f + 2f))
+            drawRect(col, Offset(px, py - sz * 1.5f), Size(sz * 0.45f, sz * 1.5f))
+            drawCircle(col, sz * 0.55f, Offset(px - sz * 0.15f, py))
+            drawRect(col, Offset(px, py - sz * 1.5f), Size(sz * 0.95f, sz * 0.42f))
+        } else {
+            drawRect(col, Offset(px - sz * 0.5f, py - sz * 0.5f), Size(sz, sz))
+        }
+    }
+}
+
+private fun DrawScope.drawFlowerAndTube(
+    tube: PixelFlowerTube,
+    isRight: Boolean,
+    assets: PixelPlatformerAssetPack
+) {
+    val w = size.width
+    val h = size.height
+    val tx = tube.centerXFrac * w
+    val pipeW = (w * 0.175f).roundToInt().coerceAtLeast(28)
+    val groundY = h * 0.685f
+    val lipY = tube.lipYFrac * h
+    val pipeH = (groundY - lipY).roundToInt().coerceAtLeast(24)
+
+    // CRITICAL CLIP MASK: Flower emerges strictly ABOVE the pipe's top lip!
+    if (tube.extension > 0.02f) {
+        val flowerBmp = if (tube.jawOpen > 0.45f) assets.flowerOpen else assets.flowerClosed
+        val fw = (w * 0.21f).roundToInt().coerceAtLeast(32)
+        val fh = (fw * 1.05f).roundToInt()
+        val flowerTopY = lipY - fh * tube.extension + fh * 0.12f
+
+        clipRect(left = 0f, top = 0f, right = w, bottom = lipY + 2f) {
+            if (flowerBmp != null) {
+                if (isRight) {
+                    scale(scaleX = -1f, scaleY = 1f, pivot = Offset(tx, flowerTopY + fh * 0.5f)) {
+                        drawImage(
+                            image = flowerBmp,
+                            dstOffset = IntOffset((tx - fw * 0.5f).roundToInt(), flowerTopY.roundToInt()),
+                            dstSize = IntSize(fw, fh),
+                            filterQuality = FilterQuality.None
+                        )
+                    }
+                } else {
+                    drawImage(
+                        image = flowerBmp,
+                        dstOffset = IntOffset((tx - fw * 0.5f).roundToInt(), flowerTopY.roundToInt()),
+                        dstSize = IntSize(fw, fh),
+                        filterQuality = FilterQuality.None
+                    )
+                }
+            }
+        }
+    }
+
+    // Shaded Green Warp Pipe drawn cleanly in front
+    val pipeBmp = assets.propPipe
+    if (pipeBmp != null) {
+        drawImage(
+            image = pipeBmp,
+            dstOffset = IntOffset((tx - pipeW * 0.5f).roundToInt(), lipY.roundToInt()),
+            dstSize = IntSize(pipeW, pipeH),
+            filterQuality = FilterQuality.None
         )
+    }
+}
+
+private fun DrawScope.drawPixelDancer(
+    engine: PixelPlatformerStageEngine,
+    assets: PixelPlatformerAssetPack,
+    sx: Float,
+    sy: Float
+) {
+    val w = size.width
+    val h = size.height
+    val cx = engine.dancerX * sx
+    val groundY = h * 0.695f
+    val jumpPx = engine.dancerJumpY * sy
+    val squash = 1f - engine.bassEnergy * 0.06f
+    val stretch = 1f + engine.bassEnergy * 0.05f
+
+    // Ground shadow
+    val shadowW = w * 0.14f * (1f - (abs(jumpPx) / (h * 0.25f)).coerceIn(0f, 0.55f))
+    drawOval(
+        color = Color(0x44000000),
+        topLeft = Offset(cx - shadowW * 0.5f, groundY - 4f),
+        size = Size(shadowW, 9f)
     )
-    // Distant hills
-    pxRect(0f, 100f, 180f, 26f, Color(0xFF5FA8C4))
-    pxRect(18f, 90f, 44f, 14f, Color(0xFF5FA8C4))
-    pxRect(102f, 86f, 52f, 18f, Color(0xFF5FA8C4))
-    // Mid green foliage bushes
-    pxRect(0f, 110f, 180f, 16f, Color(0xFF3C8C47))
-    pxRect(8f, 104f, 36f, 10f, Color(0xFF4CA855))
-    pxRect(128f, 102f, 40f, 12f, Color(0xFF4CA855))
 
-    // Pixel Clouds
-    for (c in engine.clouds) {
-        val squish = if (c.squishTimerSec > 0f) 1f + sin(c.squishTimerSec * 22f) * 0.16f else 1f
-        val cw = c.width * squish
-        val ch = 12f / squish
-        pxRect(c.x - cw * 0.5f, c.y, cw, ch * 0.65f, Color(0xFFEAF7FF))
-        pxRect(c.x - cw * 0.32f, c.y - ch * 0.38f, cw * 0.64f, ch * 0.55f, Color.White)
-        pxRect(c.x - cw * 0.45f, c.y + ch * 0.48f, cw * 0.90f, 2.5f, Color(0xFFC5E5F8))
-    }
-
-    // Layer 2: 3 Evenly Spaced, Level Infinite Coin Blocks
-    for (b in engine.coinBlocks) {
-        val bx = b.centerXFrac * PixelPlatformerStageEngine.STAGE_W - 10f
-        val by = b.topYFrac * PixelPlatformerStageEngine.STAGE_H + b.offsetYPx(10f)
-        // Outer dark border
-        pxRect(bx - 1f, by - 1f, 22f, 22f, Color(0xFF5C3410))
-        // Gold body
-        val bodyCol = if (b.flashAlpha > 0.25f) Color(0xFFFFF7B2) else Color(0xFFF5B72F)
-        pxRect(bx, by, 20f, 20f, bodyCol)
-        // Top/left highlight
-        pxRect(bx, by, 20f, 2.5f, Color(0xFFFFE585))
-        pxRect(bx, by, 2.5f, 20f, Color(0xFFFFE585))
-        // Bottom/right shadow
-        pxRect(bx, by + 17.5f, 20f, 2.5f, Color(0xFFC27A14))
-        pxRect(bx + 17.5f, by, 2.5f, 20f, Color(0xFFC27A14))
-        // 4 corner rivets
-        pxRect(bx + 2f, by + 2f, 2f, 2f, Color(0xFF7A4512))
-        pxRect(bx + 16f, by + 2f, 2f, 2f, Color(0xFF7A4512))
-        pxRect(bx + 2f, by + 16f, 2f, 2f, Color(0xFF7A4512))
-        pxRect(bx + 16f, by + 16f, 2f, 2f, Color(0xFF7A4512))
-        // Center embossed coin emblem
-        pxRect(bx + 6f, by + 4.5f, 8f, 11f, Color(0xFFFFE88F))
-        pxRect(bx + 8.5f, by + 6.5f, 3f, 7f, Color(0xFFD48918))
-    }
-
-    // Flying pooled 4-frame spinning gold coins
-    for (coin in engine.coins) {
-        if (!coin.active) continue
-        val f = coin.frameIndex()
-        val cw = when (f) {
-            1, 3 -> 5f
-            2 -> 2.5f
-            else -> 9f
-        }
-        pxRect(coin.x - cw * 0.5f - 1f, coin.y - 6f, cw + 2f, 12f, Color(0xFF6B3E0B))
-        pxRect(coin.x - cw * 0.5f, coin.y - 5f, cw, 10f, Color(0xFFFFE066))
-        if (cw > 4f) {
-            pxRect(coin.x - 1f, coin.y - 3f, 2f, 6f, Color(0xFFD48814))
-        }
-    }
-
-    // Layer 3: Left & Right Green Tubes + Lip-Clipped Flower Monsters
-    drawFlowerAndTube(engine.leftTube, sx, sy)
-    drawFlowerAndTube(engine.rightTube, sx, sy)
-
-    // Layer 4: Center Dancing Mascot
-    drawPixelDancer(engine, sx, sy)
-
-    // Layer 1 (foreground): Checkered emerald grass + brick/fossil soil
-    val groundTop = 124f
-    pxRect(0f, groundTop, 180f, 36f, Color(0xFF8C532C))
-    // Soil blocks
-    for (row in 0..2) {
-        val ry = groundTop + 10f + row * 9f
-        for (col in 0..8) {
-            val rx = col * 20f + (if (row % 2 == 1) 8f else 0f)
-            pxRect(rx, ry, 18f, 7.5f, Color(0xFFA96738))
-            pxRect(rx, ry, 18f, 1.5f, Color(0xFFC47E4A))
-        }
-    }
-    // Checkered emerald grass strip
-    for (col in 0..17) {
-        val gx = col * 10f
-        pxRect(gx, groundTop, 10f, 5f, if (col % 2 == 0) Color(0xFF62D453) else Color(0xFF47B84F))
-        pxRect(gx, groundTop + 5f, 10f, 5f, if (col % 2 == 0) Color(0xFF399E42) else Color(0xFF2B7A34))
-    }
-
-    // Pooled Particles (sparkles, cloud puffs, music notes, grass dust)
-    for (p in engine.particles) {
-        if (!p.active) continue
-        val alpha = (p.life / p.maxLife.coerceAtLeast(0.01f)).coerceIn(0f, 1f)
-        val col = Color(p.colorArgb).copy(alpha = alpha)
-        when (p.kind) {
-            2 -> {
-                // Pixel music note
-                pxRect(p.x, p.y, 3.5f, 2.5f, col)
-                pxRect(p.x + 2.5f, p.y - 5f, 1.5f, 6f, col)
-                pxRect(p.x + 2.5f, p.y - 5f, 4f, 1.8f, col)
+    val frames = assets.dancerFrames
+    if (frames.isNotEmpty()) {
+        val animStep = (engine.animTimeSec * 6f).toInt()
+        val frameIdx = when (engine.dancerState) {
+            com.retroamp.player.data.PixelDancerState.IDLE -> 0
+            com.retroamp.player.data.PixelDancerState.FLOURISH -> (frames.size - 1).coerceAtLeast(0)
+            com.retroamp.player.data.PixelDancerState.SCRUB_RUN -> if ((animStep % 2) == 0) 1 else 2
+            com.retroamp.player.data.PixelDancerState.DANCING -> when (animStep % 4) {
+                0 -> 0
+                1 -> 1
+                2 -> 2
+                else -> 1
             }
-            else -> {
-                // Cross pixel sparkle
-                pxRect(p.x - 2f, p.y - 0.8f, 4f, 1.6f, col)
-                pxRect(p.x - 0.8f, p.y - 2f, 1.6f, 4f, col)
+        }.coerceIn(0, frames.lastIndex)
+
+        val bmp = frames[frameIdx]
+        val baseH = h * 0.295f
+        val aspect = bmp.width.toFloat() / bmp.height.coerceAtLeast(1).toFloat()
+        val dw = (baseH * aspect * stretch).roundToInt().coerceAtLeast(24)
+        val dh = (baseH * squash).roundToInt().coerceAtLeast(24)
+        val topY = (groundY - dh + jumpPx).roundToInt()
+
+        val flipX = if (engine.dancerTargetX + 1f >= engine.dancerX) 1f else -1f
+        rotate(degrees = engine.dancerSpinDeg, pivot = Offset(cx, topY + dh * 0.5f)) {
+            scale(scaleX = flipX, scaleY = 1f, pivot = Offset(cx, topY + dh * 0.5f)) {
+                drawImage(
+                    image = bmp,
+                    dstOffset = IntOffset((cx - dw * 0.5f).roundToInt(), topY),
+                    dstSize = IntSize(dw, dh),
+                    filterQuality = FilterQuality.None
+                )
             }
         }
-    }
-}
-
-private fun DrawScope.drawFlowerAndTube(tube: PixelFlowerTube, sx: Float, sy: Float) {
-    val cx = tube.centerXFrac * PixelPlatformerStageEngine.STAGE_W
-    val lipY = tube.lipYFrac * PixelPlatformerStageEngine.STAGE_H
-    val pipeW = 24f
-    val lipW = 30f
-    val lipH = 10f
-    val groundY = 124f
-
-    fun pxRect(x: Float, y: Float, w: Float, h: Float, color: Color) {
-        drawRect(color = color, topLeft = Offset(x * sx, y * sy), size = Size(w * sx, h * sy))
-    }
-
-    // CRITICAL CLIP MASK: Clip flower strictly above tube's top lip so it emerges cleanly from inside
-    if (tube.extension > 0.01f) {
-        clipRect(left = 0f, top = 0f, right = size.width, bottom = lipY * sy) {
-            val headCenterY = lipY + 12f - tube.extension * 28f
-            // Green stem + leaves
-            pxRect(cx - 2.5f, headCenterY + 6f, 5f, (lipY - headCenterY + 6f).coerceAtLeast(2f), Color(0xFF2FA13C))
-            pxRect(cx - 8f, headCenterY + 12f, 6f, 3.5f, Color(0xFF47C955))
-            pxRect(cx + 2f, headCenterY + 12f, 6f, 3.5f, Color(0xFF47C955))
-
-            // Magenta-spotted flower head with animated chomping jaw
-            val facingDir = if (tube.isRight) -1f else 1f
-            val jawSpread = 2.5f + tube.jawOpen * 5.5f
-            // Outer head
-            pxRect(cx - 9f, headCenterY - 9f, 18f, 16f, Color(0xFF4A1032))
-            pxRect(cx - 8f, headCenterY - 8f, 16f, 14f, Color(0xFFD9468F))
-            // Spots
-            pxRect(cx - 5f, headCenterY - 6f, 3f, 3f, Color(0xFF7BE875))
-            pxRect(cx + 2f, headCenterY - 5f, 2.5f, 2.5f, Color(0xFF7BE875))
-            // Open mouth cavity + white pixel teeth
-            val mouthX = if (facingDir > 0f) cx - 1f else cx - 9f
-            pxRect(mouthX, headCenterY - jawSpread * 0.5f, 10f, jawSpread, Color(0xFF3A0B1E))
-            // Upper & lower teeth
-            pxRect(mouthX + 1.5f, headCenterY - jawSpread * 0.5f, 2.2f, 2f, Color.White)
-            pxRect(mouthX + 5.5f, headCenterY - jawSpread * 0.5f, 2.2f, 2f, Color.White)
-            pxRect(mouthX + 2.5f, headCenterY + jawSpread * 0.5f - 2f, 2.2f, 2f, Color.White)
-            pxRect(mouthX + 6.5f, headCenterY + jawSpread * 0.5f - 2f, 2.2f, 2f, Color.White)
-        }
-    }
-
-    // Green Pipe Body (rendered in front of clipped flower stem)
-    val bodyH = (groundY - (lipY + lipH)).coerceAtLeast(6f)
-    pxRect(cx - pipeW * 0.5f - 1f, lipY + lipH, pipeW + 2f, bodyH, Color(0xFF15471D))
-    pxRect(cx - pipeW * 0.5f, lipY + lipH, pipeW, bodyH, Color(0xFF34A843))
-    pxRect(cx - pipeW * 0.5f + 3f, lipY + lipH, 5f, bodyH, Color(0xFF6BE368))
-    pxRect(cx + pipeW * 0.5f - 5f, lipY + lipH, 5f, bodyH, Color(0xFF21752C))
-
-    // Green Pipe Lip
-    pxRect(cx - lipW * 0.5f - 1f, lipY - 1f, lipW + 2f, lipH + 2f, Color(0xFF15471D))
-    pxRect(cx - lipW * 0.5f, lipY, lipW, lipH, Color(0xFF3AB84A))
-    pxRect(cx - lipW * 0.5f + 4f, lipY + 1f, 6f, lipH - 2f, Color(0xFF7BF278))
-    pxRect(cx + lipW * 0.5f - 6f, lipY + 1f, 6f, lipH - 2f, Color(0xFF21752C))
-}
-
-private fun DrawScope.drawPixelDancer(engine: PixelPlatformerStageEngine, sx: Float, sy: Float) {
-    val cx = engine.dancerX
-    val baseFootY = 123f + engine.dancerJumpY
-    val groove = sin(engine.beatPhase * 2f * PI.toFloat())
-    val armSwing = groove * 3.5f
-    val legLift = abs(groove) * 3f
-
-    fun pxRect(x: Float, y: Float, w: Float, h: Float, color: Color) {
-        drawRect(color = color, topLeft = Offset(x * sx, y * sy), size = Size(w * sx, h * sy))
-    }
-
-    rotate(degrees = engine.dancerSpinDeg, pivot = Offset(cx * sx, (baseFootY - 16f) * sy)) {
-        // Shadow on grass
-        if (engine.dancerJumpY > -14f) {
-            pxRect(cx - 9f, 122f, 18f, 2.5f, Color(0x55000000))
-        }
-        // Legs & red/white sneakers
-        pxRect(cx - 6f, baseFootY - 9f, 5f, 7f, Color(0xFF274D8A))
-        pxRect(cx + 1f, baseFootY - 9f - legLift, 5f, 7f, Color(0xFF274D8A))
-        pxRect(cx - 8f, baseFootY - 3f, 7f, 3.5f, Color(0xFFE0522D))
-        pxRect(cx + 1f, baseFootY - 3f - legLift, 7f, 3.5f, Color(0xFFE0522D))
-
-        // Blue jacket torso + yellow scarf
-        pxRect(cx - 7.5f, baseFootY - 21f, 15f, 12.5f, Color(0xFF1F7AD1))
-        pxRect(cx - 3.5f, baseFootY - 20f, 7f, 11f, Color(0xFF6BCBFF))
-        // Arms swinging with beat
-        pxRect(cx - 12f, baseFootY - 19f + armSwing, 5f, 4.5f, Color(0xFF1F7AD1))
-        pxRect(cx + 7f, baseFootY - 19f - armSwing, 5f, 4.5f, Color(0xFF1F7AD1))
-        // Yellow scarf tail
-        pxRect(cx - 8f, baseFootY - 22.5f, 15f, 3.5f, Color(0xFFFFD84D))
-        pxRect(cx - 12f, baseFootY - 22f + armSwing * 0.4f, 5f, 3f, Color(0xFFF5B72F))
-
-        // Head + smiling face
-        pxRect(cx - 7f, baseFootY - 33f, 14f, 11f, Color(0xFFFCC89B))
-        // Hair
-        pxRect(cx - 7.5f, baseFootY - 33f, 15f, 3.5f, Color(0xFF6E3B1F))
-        // Eyes + big smile
-        pxRect(cx - 3.5f, baseFootY - 29f, 2f, 2.5f, Color(0xFF1F1614))
-        pxRect(cx + 2.5f, baseFootY - 29f, 2f, 2.5f, Color(0xFF1F1614))
-        pxRect(cx - 2f, baseFootY - 25.5f, 5f, 2f, Color(0xFFB83A2D))
-
-        // Purple cap with backwards/side brim
-        pxRect(cx - 8f, baseFootY - 37.5f, 16f, 5.5f, Color(0xFF7B4CE2))
-        pxRect(cx - 11f, baseFootY - 34f, 8f, 2.5f, Color(0xFF5A31B5))
-        pxRect(cx - 5f, baseFootY - 36.5f, 10f, 2f, Color(0xFFA27BFF))
     }
 }
 
@@ -1066,16 +1077,14 @@ internal fun PixelTrackScrubberPanel(
     pal: PixelPalette,
     onSeekFraction: (Float, Float) -> Unit
 ) {
-    val latestSeek by rememberUpdatedState(onSeekFraction)
-    var lastFrac by remember { mutableStateOf(progress) }
-
+    var lastFrac by remember { mutableFloatStateOf(progress) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(6.dp))
-            .background(pal.panelBg)
-            .border(2.5.dp, pal.framePrimary, RoundedCornerShape(6.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .clip(RoundedCornerShape(8.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF23446B), pal.panelBg)))
+            .border(2.5.dp, pal.framePrimary, RoundedCornerShape(8.dp))
+            .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(
@@ -1086,79 +1095,71 @@ internal fun PixelTrackScrubberPanel(
             Text(
                 text = trackTitle,
                 color = pal.textBright,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = PixelArcadeFont,
                 fontWeight = FontWeight.Black,
                 fontSize = 13.sp,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false).basicMarquee()
             )
             if (isFavorite) {
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(text = "★", color = pal.accentActive, fontSize = 14.sp)
+                Text(text = "★", color = pal.frameHighlight, fontSize = 14.sp)
             }
         }
 
-        // Checkered grassy-turf progress scrubber with glowing golden orb thumb
+        // Checkered Grassy-Turf Progress Scrubber with Glowing Golden Orb
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(24.dp)
+                .height(26.dp)
                 .pointerInput(Unit) {
-                    detectTapGestures { offset ->
-                        val frac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                        latestSeek(frac, frac - lastFrac)
-                        lastFrac = frac
+                    detectTapGestures { pos ->
+                        val f = (pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                        onSeekFraction(f, f - lastFrac)
+                        lastFrac = f
                     }
                 }
                 .pointerInput(Unit) {
-                    detectHorizontalDragGestures { change, dragAmount ->
-                        change.consume()
-                        val frac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                        latestSeek(frac, dragAmount / size.width.coerceAtLeast(1))
-                        lastFrac = frac
+                    detectHorizontalDragGestures { change, _ ->
+                        val f = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                        onSeekFraction(f, f - lastFrac)
+                        lastFrac = f
                     }
                 }
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val trackH = 10.dp.toPx()
-                val topY = (size.height - trackH) * 0.5f
-                val fillW = (size.width * progress.coerceIn(0f, 1f)).coerceIn(0f, size.width)
-                // Dark recessed channel
+                val trackH = 11.dp.toPx()
+                val cy = size.height * 0.5f
+                val top = cy - trackH * 0.5f
+                // Recessed navy track
                 drawRoundRect(
                     color = pal.panelBgDeep,
-                    topLeft = Offset(0f, topY),
+                    topLeft = Offset(0f, top),
                     size = Size(size.width, trackH),
                     cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
                 )
-                // Checkered grassy turf fill
+                // Checkered grass + soil filled segment
+                val fillW = (size.width * progress.coerceIn(0f, 1f)).coerceAtLeast(0f)
                 if (fillW > 2f) {
-                    val cell = 6.dp.toPx()
-                    var cx = 0f
-                    var toggle = true
-                    while (cx < fillW) {
-                        val cw = (fillW - cx).coerceAtMost(cell)
-                        drawRect(
-                            color = if (toggle) Color(0xFF5DD14E) else pal.scrubberTrack,
-                            topLeft = Offset(cx, topY),
-                            size = Size(cw, trackH * 0.55f)
-                        )
-                        drawRect(
-                            color = if (toggle) Color(0xFF8C532C) else Color(0xFFA96738),
-                            topLeft = Offset(cx, topY + trackH * 0.55f),
-                            size = Size(cw, trackH * 0.45f)
-                        )
-                        cx += cell
-                        toggle = !toggle
+                    clipRect(0f, top, fillW, top + trackH) {
+                        val tile = 6.dp.toPx()
+                        val cols = (fillW / tile).toInt() + 1
+                        for (c in 0 until cols) {
+                            val x = c * tile
+                            drawRect(if (c % 2 == 0) Color(0xFF56C94F) else Color(0xFF3CA33B), Offset(x, top), Size(tile, trackH * 0.55f))
+                            drawRect(if (c % 2 == 0) Color(0xFF9C6635) else Color(0xFF7A4B22), Offset(x, top + trackH * 0.55f), Size(tile, trackH * 0.45f))
+                        }
                     }
                 }
-                // Glowing golden orb thumb
-                val orbR = 8.dp.toPx()
+                // Glowing Golden Orb Thumb
+                val orbR = 9.dp.toPx()
                 val orbX = fillW.coerceIn(orbR, (size.width - orbR).coerceAtLeast(orbR))
-                val orbY = size.height * 0.5f
-                drawCircle(color = pal.scrubberThumb.copy(alpha = 0.35f), radius = orbR * 1.45f, center = Offset(orbX, orbY))
-                drawCircle(color = pal.frameShadow, radius = orbR + 1.5.dp.toPx(), center = Offset(orbX, orbY))
-                drawCircle(color = pal.scrubberThumb, radius = orbR, center = Offset(orbX, orbY))
-                drawCircle(color = Color.White.copy(alpha = 0.75f), radius = orbR * 0.35f, center = Offset(orbX - orbR * 0.25f, orbY - orbR * 0.25f))
+                drawCircle(Color(0x44FFE07D), orbR * 1.4f, Offset(orbX, cy))
+                drawCircle(pal.frameShadow, orbR, Offset(orbX, cy))
+                drawCircle(pal.framePrimary, orbR * 0.85f, Offset(orbX, cy))
+                drawCircle(pal.frameHighlight, orbR * 0.62f, Offset(orbX - 1.dp.toPx(), cy - 1.dp.toPx()))
+                drawCircle(Color.White, orbR * 0.25f, Offset(orbX - 3.dp.toPx(), cy - 3.dp.toPx()))
             }
         }
 
@@ -1166,20 +1167,8 @@ internal fun PixelTrackScrubberPanel(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = formatPixelTime(positionMs),
-                color = Color(0xFFB7C9DF),
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp
-            )
-            Text(
-                text = formatPixelTime(durationMs),
-                color = Color(0xFFB7C9DF),
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp
-            )
+            Text(formatPixelTime(positionMs), color = pal.textBright, fontFamily = PixelArcadeFont, fontSize = 11.sp)
+            Text(formatPixelTime(durationMs), color = pal.textBright, fontFamily = PixelArcadeFont, fontSize = 11.sp)
         }
     }
 }
@@ -1193,181 +1182,155 @@ private fun PixelTransportControlDeck(
     bassEnergy: Float,
     reducedMotion: Boolean,
     pal: PixelPalette,
+    assets: PixelPlatformerAssetPack,
     onShuffle: () -> Unit,
     onPrev: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onRepeat: () -> Unit
 ) {
-    val bouncePx = if (isPlaying && !reducedMotion) -abs(sin(beatPhase * PI.toFloat())) * 2.5f else 0f
+    val bouncePx = if (isPlaying && !reducedMotion) -abs(sin(beatPhase * PI.toFloat())) * 3.5f else 0f
+    val playScale = if (isPlaying && !reducedMotion) 1f + bassEnergy * 0.055f else 1f
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(6.dp))
-            .background(pal.panelBg)
-            .border(2.5.dp, pal.framePrimary, RoundedCornerShape(6.dp))
-            .padding(horizontal = 6.dp, vertical = 8.dp),
+            .clip(RoundedCornerShape(8.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF23446B), pal.panelBg)))
+            .border(2.5.dp, pal.framePrimary, RoundedCornerShape(8.dp))
+            .padding(horizontal = 7.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        PixelSpriteTransportButton(
+        PixelAssetTransportButton(
+            bitmap = assets.btnShuffle,
             label = "SHUFFLE",
             active = shuffleEnabled,
-            isHero = false,
-            bounceDp = bouncePx,
+            isPrimary = false,
+            bounceY = bouncePx,
+            scale = 1f,
+            showPauseOverlay = false,
             pal = pal,
             onClick = onShuffle,
-            modifier = Modifier.weight(0.95f)
-        ) {
-            // Pixel Comet sprite
-            Canvas(modifier = Modifier.size(30.dp)) {
-                val u = size.minDimension / 12f
-                drawRect(Color(0xFFFFA834), Offset(1f * u, 8f * u), Size(5f * u, 2f * u))
-                drawRect(Color(0xFFFFE07D), Offset(3f * u, 6f * u), Size(5f * u, 2f * u))
-                drawCircle(Color.White, radius = 2.6f * u, center = Offset(8.5f * u, 4f * u))
-                drawCircle(Color(0xFFFFE07D), radius = 1.6f * u, center = Offset(8.5f * u, 4f * u))
-            }
-        }
-
-        PixelSpriteTransportButton(
+            modifier = Modifier.weight(1f)
+        )
+        PixelAssetTransportButton(
+            bitmap = assets.btnPrev,
             label = "PREV",
             active = false,
-            isHero = false,
-            bounceDp = bouncePx,
+            isPrimary = false,
+            bounceY = bouncePx,
+            scale = 1f,
+            showPauseOverlay = false,
             pal = pal,
             onClick = onPrev,
-            modifier = Modifier.weight(0.95f)
-        ) {
-            // Blue Slime + <<
-            Canvas(modifier = Modifier.size(30.dp)) {
-                val u = size.minDimension / 12f
-                drawRect(Color(0xFF1D4ED8), Offset(2f * u, 5f * u), Size(7f * u, 6f * u))
-                drawRect(Color(0xFF38BDF8), Offset(3f * u, 4f * u), Size(5f * u, 6f * u))
-                drawRect(Color.White, Offset(4f * u, 6f * u), Size(1.3f * u, 1.8f * u))
-                drawRect(Color.White, Offset(6.5f * u, 6f * u), Size(1.3f * u, 1.8f * u))
-                drawRect(pal.frameHighlight, Offset(7.5f * u, 1.5f * u), Size(3f * u, 2f * u))
-            }
-        }
-
-        PixelSpriteTransportButton(
+            modifier = Modifier.weight(1f)
+        )
+        PixelAssetTransportButton(
+            bitmap = assets.btnPlay,
             label = if (isPlaying) "PAUSE" else "PLAY",
-            active = isPlaying,
-            isHero = true,
-            bounceDp = bouncePx * 1.25f,
+            active = true,
+            isPrimary = true,
+            bounceY = bouncePx * 0.8f,
+            scale = playScale,
+            showPauseOverlay = isPlaying,
             pal = pal,
             onClick = onPlayPause,
-            modifier = Modifier.weight(1.25f)
-        ) {
-            // Golden Boombox-Heart with bass-thumping speakers
-            val coneScale = 1f + bassEnergy * 0.25f
-            Canvas(modifier = Modifier.size(38.dp)) {
-                val u = size.minDimension / 14f
-                // Handle
-                drawRect(Color(0xFF6B3E0B), Offset(3.5f * u, 2f * u), Size(7f * u, 1.8f * u))
-                // Boombox chassis
-                drawRect(Color(0xFF6B3E0B), Offset(1f * u, 4f * u), Size(12f * u, 8f * u))
-                drawRect(Color(0xFFF5B72F), Offset(1.8f * u, 4.8f * u), Size(10.4f * u, 6.4f * u))
-                // Left & Right speaker cones thumping with bass
-                drawCircle(Color(0xFF5C3410), radius = 2.1f * u * coneScale, center = Offset(4f * u, 8.2f * u))
-                drawCircle(Color(0xFFFFE07D), radius = 0.9f * u * coneScale, center = Offset(4f * u, 8.2f * u))
-                drawCircle(Color(0xFF5C3410), radius = 2.1f * u * coneScale, center = Offset(10f * u, 8.2f * u))
-                drawCircle(Color(0xFFFFE07D), radius = 0.9f * u * coneScale, center = Offset(10f * u, 8.2f * u))
-                // Center heart / pause bars
-                if (isPlaying) {
-                    drawRect(Color.White, Offset(5.9f * u, 6.4f * u), Size(0.9f * u, 3.4f * u))
-                    drawRect(Color.White, Offset(7.3f * u, 6.4f * u), Size(0.9f * u, 3.4f * u))
-                } else {
-                    drawRect(Color(0xFFFFF7B2), Offset(6f * u, 7f * u), Size(2f * u, 2f * u))
-                }
-            }
-        }
-
-        PixelSpriteTransportButton(
+            modifier = Modifier.weight(1.28f)
+        )
+        PixelAssetTransportButton(
+            bitmap = assets.btnNext,
             label = "NEXT",
             active = false,
-            isHero = false,
-            bounceDp = bouncePx,
+            isPrimary = false,
+            bounceY = bouncePx,
+            scale = 1f,
+            showPauseOverlay = false,
             pal = pal,
             onClick = onNext,
-            modifier = Modifier.weight(0.95f)
-        ) {
-            // Orange Slime + >>
-            Canvas(modifier = Modifier.size(30.dp)) {
-                val u = size.minDimension / 12f
-                drawRect(Color(0xFFC2410C), Offset(3f * u, 5f * u), Size(7f * u, 6f * u))
-                drawRect(Color(0xFFFB923C), Offset(4f * u, 4f * u), Size(5f * u, 6f * u))
-                drawRect(Color.White, Offset(4.8f * u, 6f * u), Size(1.3f * u, 1.8f * u))
-                drawRect(Color.White, Offset(7.2f * u, 6f * u), Size(1.3f * u, 1.8f * u))
-                drawRect(pal.frameHighlight, Offset(1.5f * u, 1.5f * u), Size(3f * u, 2f * u))
-            }
-        }
-
-        PixelSpriteTransportButton(
-            label = if (repeatOneEnabled) "REP 1" else "REPEAT",
+            modifier = Modifier.weight(1f)
+        )
+        PixelAssetTransportButton(
+            bitmap = assets.btnRepeat,
+            label = "REPEAT",
             active = repeatOneEnabled,
-            isHero = false,
-            bounceDp = bouncePx,
+            isPrimary = false,
+            bounceY = bouncePx,
+            scale = 1f,
+            showPauseOverlay = false,
             pal = pal,
             onClick = onRepeat,
-            modifier = Modifier.weight(0.95f)
-        ) {
-            // Emerald Crystal + loop glow
-            Canvas(modifier = Modifier.size(30.dp)) {
-                val u = size.minDimension / 12f
-                drawRect(Color(0xFF15803D), Offset(4f * u, 2f * u), Size(4f * u, 8f * u))
-                drawRect(Color(0xFF4ADE80), Offset(5f * u, 3f * u), Size(2.2f * u, 6f * u))
-                drawRect(Color(0xFF86EFAC), Offset(1.5f * u, 4.5f * u), Size(1.6f * u, 3f * u))
-                drawRect(Color(0xFF86EFAC), Offset(8.9f * u, 4.5f * u), Size(1.6f * u, 3f * u))
-            }
-        }
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
 @Composable
-private fun PixelSpriteTransportButton(
+private fun PixelAssetTransportButton(
+    bitmap: androidx.compose.ui.graphics.ImageBitmap?,
     label: String,
     active: Boolean,
-    isHero: Boolean,
-    bounceDp: Float,
+    isPrimary: Boolean,
+    bounceY: Float,
+    scale: Float,
+    showPauseOverlay: Boolean,
     pal: PixelPalette,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    icon: @Composable () -> Unit
+    modifier: Modifier = Modifier
 ) {
-    val bgBrush = when {
-        isHero -> Brush.verticalGradient(listOf(pal.frameHighlight, pal.framePrimary, pal.frameShadow))
-        active -> Brush.verticalGradient(listOf(pal.framePrimary.copy(alpha = 0.55f), pal.panelBgDeep))
-        else -> Brush.verticalGradient(listOf(Color(0xFF284A73), pal.panelBgDeep))
-    }
     Column(
-        modifier = modifier,
+        modifier = modifier.clickable { onClick() },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (isHero) 56.dp else 48.dp)
-                .graphicsLayer { translationY = bounceDp.dp.toPx() }
+                .height(if (isPrimary) 64.dp else 54.dp)
+                .graphicsLayer(translationY = bounceY, scaleX = scale, scaleY = scale)
                 .clip(RoundedCornerShape(6.dp))
-                .background(bgBrush)
+                .background(if (active || isPrimary) pal.framePrimary else pal.panelBgDeep)
                 .border(
-                    width = if (isHero || active) 2.2.dp else 1.8.dp,
-                    color = if (isHero || active) pal.frameHighlight else pal.framePrimary,
+                    width = if (isPrimary || active) 2.2.dp else 1.8.dp,
+                    color = if (isPrimary || active) pal.frameHighlight else pal.framePrimary,
                     shape = RoundedCornerShape(6.dp)
-                )
-                .clickable { onClick() },
+                ),
             contentAlignment = Alignment.Center
         ) {
-            icon()
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = label,
+                    contentScale = ContentScale.Crop,
+                    filterQuality = FilterQuality.None,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            if (showPauseOverlay) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(3.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(Color(0xCC112238))
+                        .border(1.dp, pal.frameHighlight, RoundedCornerShape(3.dp))
+                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                ) {
+                    Text(
+                        text = "⏸",
+                        color = pal.frameHighlight,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+            }
         }
         Text(
             text = label,
-            color = if (isHero || active) pal.frameHighlight else pal.textBright,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 8.5.sp,
+            color = if (active || isPrimary) pal.frameHighlight else pal.textBright,
+            fontFamily = PixelArcadeFont,
+            fontWeight = FontWeight.Black,
+            fontSize = 8.sp,
             maxLines = 1
         )
     }
@@ -1377,24 +1340,25 @@ private fun PixelSpriteTransportButton(
 private fun PixelBottomNavDock(
     activeRoute: PixelDeckRoute,
     pal: PixelPalette,
+    assets: PixelPlatformerAssetPack,
     onSelectRoute: (PixelDeckRoute) -> Unit
 ) {
     val tabs = listOf(
-        Triple(PixelDeckRoute.LIBRARY, "📖", "LIBRARY"),
-        Triple(PixelDeckRoute.PLAYLIST, "📜", "PLAYLIST"),
-        Triple(PixelDeckRoute.FX_EQ, "⚡", "FX/EQ"),
-        Triple(PixelDeckRoute.SETTINGS, "🔧", "SETTINGS")
+        Triple(PixelDeckRoute.LIBRARY, assets.dockLibrary, "LIBRARY"),
+        Triple(PixelDeckRoute.PLAYLIST, assets.dockPlaylist, "PLAYLIST"),
+        Triple(PixelDeckRoute.FX_EQ, assets.dockFxEq, "FX/EQ"),
+        Triple(PixelDeckRoute.SETTINGS, assets.dockSettings, "SETTINGS")
     )
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        tabs.forEach { (route, glyph, label) ->
+        tabs.forEach { (route, iconBmp, label) ->
             val selected = activeRoute == route
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(54.dp)
+                    .height(58.dp)
                     .clip(RoundedCornerShape(6.dp))
                     .background(
                         if (selected) Brush.verticalGradient(listOf(pal.frameHighlight, pal.framePrimary))
@@ -1408,14 +1372,27 @@ private fun PixelBottomNavDock(
                     .clickable { onSelectRoute(route) },
                 contentAlignment = Alignment.Center
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = glyph, fontSize = 18.sp)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    if (iconBmp != null) {
+                        Image(
+                            bitmap = iconBmp,
+                            contentDescription = label,
+                            contentScale = ContentScale.Fit,
+                            filterQuality = FilterQuality.None,
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                        )
+                    }
                     Text(
                         text = label,
                         color = if (selected) Color(0xFF3A1E04) else pal.frameHighlight,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = PixelArcadeFont,
                         fontWeight = FontWeight.Black,
-                        fontSize = 9.sp,
+                        fontSize = 8.sp,
                         maxLines = 1
                     )
                 }
@@ -1501,7 +1478,7 @@ private fun PixelEmbeddedLibraryPanel(
             Text(
                 text = "LIBRARY",
                 color = pal.frameHighlight,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = PixelArcadeFont,
                 fontWeight = FontWeight.Black,
                 fontSize = 17.sp
             )
@@ -1518,7 +1495,7 @@ private fun PixelEmbeddedLibraryPanel(
                     Text(
                         text = "+ ADD AUDIO",
                         color = Color(0xFF3A1E04),
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = PixelArcadeFont,
                         fontWeight = FontWeight.Black,
                         fontSize = 11.sp
                     )
@@ -1553,7 +1530,7 @@ private fun PixelEmbeddedLibraryPanel(
                     Text(
                         text = filter.label,
                         color = if (selected) Color(0xFF3A1E04) else pal.textBright,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = PixelArcadeFont,
                         fontWeight = FontWeight.Black,
                         fontSize = 11.sp
                     )
@@ -1573,7 +1550,7 @@ private fun PixelEmbeddedLibraryPanel(
                         "NO TRACKS LOADED\nTAP + ADD AUDIO OR SCAN"
                     },
                     color = pal.frameHighlight.copy(alpha = 0.85f),
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PixelArcadeFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center
@@ -1616,7 +1593,7 @@ private fun PixelEmbeddedLibraryPanel(
                             Text(
                                 text = "%02d %s".format(idx + 1, track.title.uppercase()),
                                 color = if (active) Color(0xFF2B1603) else pal.textBright,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = PixelArcadeFont,
                                 fontWeight = FontWeight.Black,
                                 fontSize = 12.sp,
                                 maxLines = 1,
@@ -1636,7 +1613,7 @@ private fun PixelEmbeddedLibraryPanel(
                                     Text(
                                         text = if (track.isStream) "LIVE" else "$bpm BPM",
                                         color = pal.frameHighlight,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = PixelArcadeFont,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 9.sp
                                     )
@@ -1644,7 +1621,7 @@ private fun PixelEmbeddedLibraryPanel(
                                 Text(
                                     text = "◷ ${formatPixelTime(track.durationMs)}",
                                     color = if (active) Color(0xFF422204) else Color(0xFFCBD5E1),
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = PixelArcadeFont,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.sp
                                 )
@@ -1728,7 +1705,7 @@ private fun PixelEmbeddedPlaylistPanel(
             Text(
                 text = "PLAYLIST",
                 color = pal.frameHighlight,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = PixelArcadeFont,
                 fontWeight = FontWeight.Black,
                 fontSize = 17.sp
             )
@@ -1747,7 +1724,7 @@ private fun PixelEmbeddedPlaylistPanel(
                     Text(
                         text = "SHUFFLE",
                         color = if (shuffleEnabled) Color(0xFF3A1E04) else pal.frameHighlight,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = PixelArcadeFont,
                         fontWeight = FontWeight.Black,
                         fontSize = 10.sp
                     )
@@ -1774,7 +1751,7 @@ private fun PixelEmbeddedPlaylistPanel(
                 Text(
                     text = "NOW PLAYING",
                     color = Color(0xFF422204),
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PixelArcadeFont,
                     fontWeight = FontWeight.Black,
                     fontSize = 11.sp
                 )
@@ -1809,7 +1786,7 @@ private fun PixelEmbeddedPlaylistPanel(
                     "NO TRACK LOADED"
                 },
                 color = Color(0xFF2B1603),
-                fontFamily = FontFamily.Monospace,
+                fontFamily = PixelArcadeFont,
                 fontWeight = FontWeight.Black,
                 fontSize = 13.sp,
                 maxLines = 1,
@@ -1830,7 +1807,7 @@ private fun PixelEmbeddedPlaylistPanel(
             Text(
                 text = "—✦ UP NEXT ✦—",
                 color = pal.frameHighlight,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = PixelArcadeFont,
                 fontWeight = FontWeight.Black,
                 fontSize = 11.sp
             )
@@ -1881,7 +1858,7 @@ private fun PixelEmbeddedPlaylistPanel(
                     Text(
                         text = "%02d %s".format(idx + 1, track.title.uppercase()),
                         color = pal.textBright,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = PixelArcadeFont,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.sp,
                         maxLines = 1,
@@ -1891,7 +1868,7 @@ private fun PixelEmbeddedPlaylistPanel(
                     Text(
                         text = formatPixelTime(track.durationMs),
                         color = Color(0xFF94A3B8),
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = PixelArcadeFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.sp
                     )
@@ -1960,7 +1937,7 @@ private fun PixelEmbeddedFxEqPanel(
                 Text(
                     text = "VISUALIZER",
                     color = pal.frameHighlight,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PixelArcadeFont,
                     fontWeight = FontWeight.Black,
                     fontSize = 15.sp
                 )
@@ -2077,7 +2054,7 @@ private fun PixelEmbeddedFxEqPanel(
                 Text(
                     text = "5-BAND EQ",
                     color = pal.frameHighlight,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PixelArcadeFont,
                     fontWeight = FontWeight.Black,
                     fontSize = 15.sp
                 )
@@ -2133,7 +2110,7 @@ private fun PixelEmbeddedFxEqPanel(
                         Text(
                             text = eqBandLabels.getOrElse(i) { labels[i] },
                             color = pal.textBright,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = PixelArcadeFont,
                             fontWeight = FontWeight.Black,
                             fontSize = 11.sp
                         )
@@ -2168,7 +2145,7 @@ private fun PixelEmbeddedFxEqPanel(
                         Text(
                             text = preset.label,
                             color = if (active) Color(0xFF3A1E04) else pal.frameHighlight,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = PixelArcadeFont,
                             fontWeight = FontWeight.Black,
                             fontSize = 11.sp
                         )
@@ -2194,7 +2171,7 @@ private fun PixelEmbeddedSettingsPanel(
         Text(
             text = "—< SETTINGS >—",
             color = pal.frameHighlight,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = PixelArcadeFont,
             fontWeight = FontWeight.Black,
             fontSize = 17.sp,
             textAlign = TextAlign.Center,
@@ -2220,7 +2197,7 @@ private fun PixelEmbeddedSettingsPanel(
                     Text(
                         text = "16-BIT PLATFORMER",
                         color = pal.frameHighlight,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = PixelArcadeFont,
                         fontWeight = FontWeight.Black,
                         fontSize = 9.sp,
                         maxLines = 1
@@ -2248,7 +2225,7 @@ private fun PixelEmbeddedSettingsPanel(
                 Text(
                     text = "🔊 UI SOUND FX",
                     color = pal.frameHighlight,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PixelArcadeFont,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 11.sp
                 )
@@ -2320,7 +2297,7 @@ private fun PixelEmbeddedSettingsPanel(
                         Text(
                             text = m.label,
                             color = if (active) Color(0xFF2B1603) else pal.textBright,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = PixelArcadeFont,
                             fontWeight = FontWeight.Black,
                             fontSize = 9.sp
                         )
@@ -2359,7 +2336,7 @@ private fun PixelEmbeddedSettingsPanel(
             Text(
                 text = "🎨 OPEN THEME EDITOR",
                 color = Color(0xFF3A1E04),
-                fontFamily = FontFamily.Monospace,
+                fontFamily = PixelArcadeFont,
                 fontWeight = FontWeight.Black,
                 fontSize = 13.sp
             )
@@ -2385,7 +2362,7 @@ private fun PixelCarouselArrow(
         Text(
             text = symbol,
             color = pal.frameHighlight,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = PixelArcadeFont,
             fontWeight = FontWeight.Black,
             fontSize = 12.sp
         )
@@ -2411,7 +2388,7 @@ private fun PixelSettingRow(
         Text(
             text = label,
             color = pal.frameHighlight,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = PixelArcadeFont,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 11.sp
         )
@@ -2436,7 +2413,7 @@ private fun PixelTogglePill(
         Text(
             text = if (enabled) "ON" else "OFF",
             color = Color.White,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = PixelArcadeFont,
             fontWeight = FontWeight.Black,
             fontSize = 10.sp
         )

@@ -43,6 +43,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
@@ -95,7 +98,7 @@ internal fun PixelVisualizerExpandedView(
                 Text(
                     text = "VISUALIZER",
                     color = pal.frameHighlight,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PixelArcadeFont,
                     fontWeight = FontWeight.Black,
                     fontSize = 15.sp
                 )
@@ -119,7 +122,7 @@ internal fun PixelVisualizerExpandedView(
                             Text(
                                 text = mode.label,
                                 color = if (active) Color(0xFF3A1E04) else pal.textBright,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = PixelArcadeFont,
                                 fontWeight = FontWeight.Black,
                                 fontSize = 9.sp
                             )
@@ -269,7 +272,7 @@ internal fun PixelVisualizerFullscreenView(
                     Text(
                         text = "$bpm BPM",
                         color = pal.frameHighlight,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = PixelArcadeFont,
                         fontWeight = FontWeight.Black,
                         fontSize = 10.sp
                     )
@@ -277,7 +280,7 @@ internal fun PixelVisualizerFullscreenView(
                 Text(
                     text = "ULTRA-AMP",
                     color = pal.frameHighlight,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PixelArcadeFont,
                     fontWeight = FontWeight.Black,
                     fontSize = 16.sp
                 )
@@ -297,7 +300,7 @@ internal fun PixelVisualizerFullscreenView(
                         Text(
                             text = "EXIT",
                             color = Color(0xFF3A1E04),
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = PixelArcadeFont,
                             fontWeight = FontWeight.Black,
                             fontSize = 10.sp
                         )
@@ -385,7 +388,7 @@ internal fun PixelVideoExpandedView(
                     Text(
                         text = "VIDEO",
                         color = pal.frameHighlight,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = PixelArcadeFont,
                         fontWeight = FontWeight.Black,
                         fontSize = 16.sp
                     )
@@ -399,7 +402,7 @@ internal fun PixelVideoExpandedView(
                         Text(
                             text = "HD",
                             color = Color(0xFF3A1E04),
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = PixelArcadeFont,
                             fontWeight = FontWeight.Black,
                             fontSize = 10.sp
                         )
@@ -581,7 +584,7 @@ internal fun PixelVideoFullscreenView(
                     Text(
                         text = "$bpm BPM",
                         color = pal.frameHighlight,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = PixelArcadeFont,
                         fontWeight = FontWeight.Black,
                         fontSize = 10.sp
                     )
@@ -589,7 +592,7 @@ internal fun PixelVideoFullscreenView(
                 Text(
                     text = activeTrack?.title?.uppercase() ?: "01 ARCADE GROOVE",
                     color = pal.frameHighlight,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PixelArcadeFont,
                     fontWeight = FontWeight.Black,
                     fontSize = 13.sp,
                     maxLines = 1,
@@ -608,7 +611,7 @@ internal fun PixelVideoFullscreenView(
                     Text(
                         text = "EXIT",
                         color = Color(0xFF3A1E04),
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = PixelArcadeFont,
                         fontWeight = FontWeight.Black,
                         fontSize = 10.sp
                     )
@@ -689,8 +692,8 @@ internal fun PixelVideoFullscreenView(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(formatPixelTime(positionMs), color = pal.textBright, fontFamily = FontFamily.Monospace, fontSize = 10.sp)
-                    Text(formatPixelTime(safeDuration), color = pal.textBright, fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                    Text(formatPixelTime(positionMs), color = pal.textBright, fontFamily = PixelArcadeFont, fontSize = 10.sp)
+                    Text(formatPixelTime(safeDuration), color = pal.textBright, fontFamily = PixelArcadeFont, fontSize = 10.sp)
                 }
 
                 // 5-button transport + compact volume slider
@@ -758,7 +761,7 @@ internal fun PixelVideoFullscreenView(
                     Text(
                         text = "${(volume * 100f).roundToInt()}%",
                         color = pal.frameHighlight,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = PixelArcadeFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.sp
                     )
@@ -797,7 +800,7 @@ private fun PixelMiniPlayerBar(
             Text(
                 text = trackTitle,
                 color = pal.frameHighlight,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = PixelArcadeFont,
                 fontWeight = FontWeight.Black,
                 fontSize = 11.sp,
                 maxLines = 1,
@@ -894,7 +897,7 @@ private fun PixelVideoTransportButton(
         Text(
             text = label,
             color = if (isPrimary) Color(0xFF3A1E04) else pal.textBright,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = PixelArcadeFont,
             fontWeight = FontWeight.Black,
             fontSize = 8.sp,
             maxLines = 1
@@ -1127,7 +1130,36 @@ private fun PixelArcadeConcertCanvas(
     pal: PixelPalette,
     modifier: Modifier = Modifier
 ) {
+    val assets = rememberPixelPlatformerAssets()
     Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val concertBmp = assets.concertStageBg
+        if (concertBmp != null) {
+            drawImage(
+                image = concertBmp,
+                dstOffset = IntOffset.Zero,
+                dstSize = IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1)),
+                filterQuality = FilterQuality.None
+            )
+            // Live animated beat-sweeping spotlights over HD 16-bit concert artwork
+            val spotColors = listOf(Color(0x3338BDF8), Color(0x33F472B6), Color(0x33FFE07D))
+            spotColors.forEachIndexed { idx, col ->
+                val originX = w * (0.28f + idx * 0.22f)
+                val sway = if (isPlaying) sin(animPhase * 1.2f + idx * 1.5f) * w * 0.10f else 0f
+                val beam = Path().apply {
+                    moveTo(originX, h * 0.08f)
+                    lineTo(originX - w * 0.12f + sway, h * 0.82f)
+                    lineTo(originX + w * 0.12f + sway, h * 0.82f)
+                    close()
+                }
+                drawPath(beam, col)
+            }
+            if (isPlaying && bassEnergy > 0.35f) {
+                drawRect(Color(0x18FFE07D).copy(alpha = (bassEnergy * 0.22f).coerceIn(0f, 0.22f)))
+            }
+            return@Canvas
+        }
         val w = size.width
         val h = size.height
         val beatBounce = if (isPlaying) (bassEnergy * 10f).coerceIn(0f, 12f) else 0f
