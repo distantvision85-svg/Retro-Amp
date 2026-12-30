@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.media3.common.Player
 import com.retroamp.player.data.Track
 import com.retroamp.player.service.AudioVisAnalyzer
 import kotlinx.coroutines.delay
@@ -148,7 +149,8 @@ fun UltraAmpFullSkinPlayer(
     onMoveSelectedUp: () -> Unit = {},
     onMoveSelectedDown: () -> Unit = {},
     onDeleteSelected: () -> Unit = {},
-    onOpenThemeEditor: () -> Unit = {}
+    onOpenThemeEditor: () -> Unit = {},
+    player: Player? = null
 ) {
     val activeTrack = tracks.getOrNull(currentIndex)
     val safeDuration = durationMs.coerceAtLeast(1L)
@@ -363,7 +365,8 @@ fun UltraAmpFullSkinPlayer(
             onMoveSelectedUp = onMoveSelectedUp,
             onMoveSelectedDown = onMoveSelectedDown,
             onDeleteSelected = onDeleteSelected,
-            onOpenThemeEditor = onOpenThemeEditor
+            onOpenThemeEditor = onOpenThemeEditor,
+            player = player
         )
         FullSkinMode.NONE -> Unit
     }

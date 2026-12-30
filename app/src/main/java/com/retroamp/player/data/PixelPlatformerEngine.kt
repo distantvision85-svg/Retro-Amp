@@ -583,4 +583,12 @@ object PixelPlatformerPanelLogic {
         val nextIdx = ((idx + delta) % availableIds.size + availableIds.size) % availableIds.size
         return availableIds[nextIdx]
     }
+
+    fun seekRelativeMs(positionMs: Long, durationMs: Long, deltaMs: Long): Long {
+        val safeMax = durationMs.coerceAtLeast(0L)
+        return (positionMs + deltaMs).coerceIn(0L, safeMax)
+    }
+
+    fun shouldAutoHideHud(isPlaying: Boolean, idleSeconds: Float, timeoutSeconds: Float = 3.5f): Boolean =
+        isPlaying && idleSeconds >= timeoutSeconds
 }

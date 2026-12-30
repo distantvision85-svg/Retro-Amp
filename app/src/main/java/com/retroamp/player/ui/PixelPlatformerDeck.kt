@@ -68,6 +68,7 @@ import com.retroamp.player.data.PixelPlatformerSettings
 import com.retroamp.player.data.PixelPlatformerStageEngine
 import com.retroamp.player.data.PixelStageEvent
 import com.retroamp.player.data.PixelVisMode
+import androidx.media3.common.Player
 import com.retroamp.player.data.Track
 import com.retroamp.player.service.PixelChiptuneSfx
 import kotlin.math.PI
@@ -81,10 +82,14 @@ private enum class PixelDeckRoute {
     LIBRARY,
     PLAYLIST,
     FX_EQ,
-    SETTINGS
+    SETTINGS,
+    VISUALIZER_EXPANDED,
+    VISUALIZER_FULLSCREEN,
+    VIDEO_EXPANDED,
+    VIDEO_FULLSCREEN
 }
 
-private data class PixelPalette(
+internal data class PixelPalette(
     val panelBg: Color = Color(0xFF1B3554),
     val panelBgDeep: Color = Color(0xFF112238),
     val framePrimary: Color = Color(0xFFE5B749),
@@ -100,7 +105,7 @@ private data class PixelPalette(
     val textBright: Color = Color(0xFFF8FAFC)
 )
 
-private fun formatPixelTime(ms: Long): String {
+internal fun formatPixelTime(ms: Long): String {
     val totalSec = (ms / 1000L).coerceAtLeast(0L)
     return "%02d:%02d".format(totalSec / 60L, totalSec % 60L)
 }
@@ -186,7 +191,8 @@ fun PixelPlatformerDeck(
     onMoveSelectedUp: () -> Unit = {},
     onMoveSelectedDown: () -> Unit = {},
     onDeleteSelected: () -> Unit = {},
-    onOpenThemeEditor: () -> Unit = {}
+    onOpenThemeEditor: () -> Unit = {},
+    player: Player? = null
 ) {
     // Bind directly to UltraAmpColors so live Theme Editor changes reflect automatically
     val pal = remember(UltraAmpColors.ChassisDark, UltraAmpColors.TitleBarGold, UltraAmpColors.NeonGreen) {
@@ -259,6 +265,82 @@ fun PixelPlatformerDeck(
         activeRoute = if (activeRoute == target) PixelDeckRoute.DECK else target
     }
 
+    if (activeRoute == PixelDeckRoute.VISUALIZER_FULLSCREEN) {
+        PixelVisualizerFullscreenView(
+            bpm = engine.bpm.toInt(),
+            trackTitle = activeTrack?.title?.uppercase() ?: "01 ARCADE GROOVE",
+            isPlaying = isPlaying,
+            progress = progress,
+            liveBands = liveBands,
+            animPhase = animPhase,
+            visMode = compactVisMode,
+            pal = pal,
+            onCycleVisMode = {
+                clickSfx()
+                compactVisMode = compactVisMode.next()
+            },
+            onExitFullscreen = {
+                clickSfx()
+                activeRoute = PixelDeckRoute.VISUALIZER_EXPANDED
+            },
+            onSeekFraction = { frac ->
+                onSeekMs((frac.coerceIn(0f, 1f) * safeDuration).toLong())
+            },
+            onPrev = {
+                clickSfx()
+                if (positionMs > 3000L) onSeekMs(0L) else onPrev()
+            },
+            onPlayPause = {
+                clickSfx()
+                onPlayPause()
+            },
+            onNext = {
+                clickSfx()
+                onNext()
+            }
+        )
+        return
+    }
+
+    if (activeRoute == PixelDeckRoute.VIDEO_FULLSCREEN) {
+        PixelVideoFullscreenView(
+            bpm = engine.bpm.toInt(),
+            activeTrack = activeTrack,
+            player = player,
+            isPlaying = isPlaying,
+            positionMs = positionMs,
+            durationMs = safeDuration,
+            progress = progress,
+            volume = volume,
+            bassEnergy = engine.bassEnergy,
+            animPhase = animPhase,
+            pal = pal,
+            onSwitchToVisFullscreen = {
+                clickSfx()
+                activeRoute = PixelDeckRoute.VISUALIZER_FULLSCREEN
+            },
+            onExitFullscreen = {
+                clickSfx()
+                activeRoute = PixelDeckRoute.VIDEO_EXPANDED
+            },
+            onSeekMs = onSeekMs,
+            onVolumeChange = onVolumeChange,
+            onPrev = {
+                clickSfx()
+                if (positionMs > 3000L) onSeekMs(0L) else onPrev()
+            },
+            onPlayPause = {
+                clickSfx()
+                onPlayPause()
+            },
+            onNext = {
+                clickSfx()
+                onNext()
+            }
+        )
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -294,11 +376,11 @@ fun PixelPlatformerDeck(
                     onStageTap = { nx, ny -> triggerSfx(engine.handleStageTap(nx, ny)) },
                     onTapVis = {
                         clickSfx()
-                        onOpenFullscreenVis()
+                        activeRoute = PixelDeckRoute.VISUALIZER_EXPANDED
                     },
                     onTapVideo = {
                         clickSfx()
-                        onOpenFullscreenVis()
+                        activeRoute = PixelDeckRoute.VIDEO_EXPANDED
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -435,7 +517,7 @@ fun PixelPlatformerDeck(
                     },
                     onExpandVis = {
                         clickSfx()
-                        onOpenFullscreenVis()
+                        activeRoute = PixelDeckRoute.VISUALIZER_EXPANDED
                     },
                     onToggleEq = {
                         clickSfx()
@@ -489,6 +571,77 @@ fun PixelPlatformerDeck(
                     modifier = Modifier.fillMaxWidth().weight(1f)
                 )
             }
+
+            PixelDeckRoute.VISUALIZER_EXPANDED -> {
+                PixelVisualizerExpandedView(
+                    trackTitle = activeTrack?.title?.uppercase() ?: "01 ARCADE GROOVE",
+                    isPlaying = isPlaying,
+                    progress = progress,
+                    liveBands = liveBands,
+                    animPhase = animPhase,
+                    visMode = compactVisMode,
+                    pal = pal,
+                    onSelectVisMode = { mode ->
+                        clickSfx()
+                        compactVisMode = mode
+                    },
+                    onEnterFullscreen = {
+                        clickSfx()
+                        activeRoute = PixelDeckRoute.VISUALIZER_FULLSCREEN
+                    },
+                    onSeekFraction = { frac ->
+                        onSeekMs((frac.coerceIn(0f, 1f) * safeDuration).toLong())
+                    },
+                    onPrev = {
+                        clickSfx()
+                        if (positionMs > 3000L) onSeekMs(0L) else onPrev()
+                    },
+                    onPlayPause = {
+                        clickSfx()
+                        onPlayPause()
+                    },
+                    onNext = {
+                        clickSfx()
+                        onNext()
+                    },
+                    modifier = Modifier.fillMaxWidth().weight(1f)
+                )
+            }
+
+            PixelDeckRoute.VIDEO_EXPANDED -> {
+                PixelVideoExpandedView(
+                    activeTrack = activeTrack,
+                    player = player,
+                    isPlaying = isPlaying,
+                    positionMs = positionMs,
+                    durationMs = safeDuration,
+                    progress = progress,
+                    bassEnergy = engine.bassEnergy,
+                    animPhase = animPhase,
+                    pal = pal,
+                    onEnterFullscreen = {
+                        clickSfx()
+                        activeRoute = PixelDeckRoute.VIDEO_FULLSCREEN
+                    },
+                    onSeekMs = onSeekMs,
+                    onPrev = {
+                        clickSfx()
+                        if (positionMs > 3000L) onSeekMs(0L) else onPrev()
+                    },
+                    onPlayPause = {
+                        clickSfx()
+                        onPlayPause()
+                    },
+                    onNext = {
+                        clickSfx()
+                        onNext()
+                    },
+                    modifier = Modifier.fillMaxWidth().weight(1f)
+                )
+            }
+
+            PixelDeckRoute.VISUALIZER_FULLSCREEN,
+            PixelDeckRoute.VIDEO_FULLSCREEN -> Unit
         }
 
         // 3. BOTTOM 4-TAB NAVIGATION DOCK (LIBRARY | PLAYLIST | FX/EQ | SETTINGS)
@@ -653,7 +806,7 @@ private fun PixelStageViewportCard(
 }
 
 @Composable
-private fun PixelRailChip(
+internal fun PixelRailChip(
     label: String,
     pal: PixelPalette,
     onClick: () -> Unit
@@ -904,7 +1057,7 @@ private fun DrawScope.drawPixelDancer(engine: PixelPlatformerStageEngine, sx: Fl
 }
 
 @Composable
-private fun PixelTrackScrubberPanel(
+internal fun PixelTrackScrubberPanel(
     trackTitle: String,
     isFavorite: Boolean,
     positionMs: Long,
@@ -1276,7 +1429,7 @@ private fun PixelBottomNavDock(
 // ============================================================================
 
 @Composable
-private fun PixelStonePanelFrame(
+internal fun PixelStonePanelFrame(
     pal: PixelPalette,
     modifier: Modifier = Modifier,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit

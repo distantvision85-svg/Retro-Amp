@@ -580,7 +580,8 @@ fun UltraAmpScreen(
             onMoveSelectedUp = onMoveSelectedUp,
             onMoveSelectedDown = onMoveSelectedDown,
             onDeleteSelected = onDeleteSelected,
-            onOpenThemeEditor = { showThemePaintEditor = true }
+            onOpenThemeEditor = { showThemePaintEditor = true },
+            player = player
         )
         if (showChat && communityEnabled) {
             Box(

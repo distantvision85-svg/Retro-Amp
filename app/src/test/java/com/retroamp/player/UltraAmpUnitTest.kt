@@ -1066,4 +1066,16 @@ class UltraAmpUnitTest {
         assertEquals(9, com.retroamp.player.data.PixelPlatformerPanelLogic.cycleStyleId(10, ids, -1))
         assertEquals(10, com.retroamp.player.data.PixelPlatformerPanelLogic.cycleStyleId(0, ids, -1))
     }
+
+    @Test
+    fun pixelPlatformerPhase3SeekClampingAndHudTimeoutWorkCleanly() {
+        assertEquals(0L, com.retroamp.player.data.PixelPlatformerPanelLogic.seekRelativeMs(4000L, 180000L, -10000L))
+        assertEquals(74000L, com.retroamp.player.data.PixelPlatformerPanelLogic.seekRelativeMs(84000L, 180000L, -10000L))
+        assertEquals(180000L, com.retroamp.player.data.PixelPlatformerPanelLogic.seekRelativeMs(175000L, 180000L, 10000L))
+        assertEquals(94000L, com.retroamp.player.data.PixelPlatformerPanelLogic.seekRelativeMs(84000L, 180000L, 10000L))
+
+        assertFalse(com.retroamp.player.data.PixelPlatformerPanelLogic.shouldAutoHideHud(isPlaying = false, idleSeconds = 10f))
+        assertFalse(com.retroamp.player.data.PixelPlatformerPanelLogic.shouldAutoHideHud(isPlaying = true, idleSeconds = 2.0f))
+        assertTrue(com.retroamp.player.data.PixelPlatformerPanelLogic.shouldAutoHideHud(isPlaying = true, idleSeconds = 3.5f))
+    }
 }
