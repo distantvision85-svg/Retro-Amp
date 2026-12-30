@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.retroamp.player.data.BundledDeckLoader
 import com.retroamp.player.data.InstalledRemotePack
 import com.retroamp.player.data.RemotePlayerPackManager
 import androidx.compose.ui.platform.LocalContext
@@ -328,10 +329,13 @@ fun RemotePlayerDeckPlayer(
                 showChat = showChat,
                 communityEnabled = UltraAmpPrefs.getCommunityEnabled(context),
                 inlineToolsDock = sharedToolsDock,
-                cutoutAssets = buildMap {
-                    mascotBmp?.let { put("mascot", it) }
-                    crestBmp?.let { put("crest", it) }
-                    putAll(nativeAssets)
+                cutoutAssets = remember(spec.slug, mascotBmp, crestBmp, nativeAssets) {
+                    buildMap {
+                        putAll(BundledDeckLoader.loadBundledCutoutAssets(context, spec.slug))
+                        mascotBmp?.let { put("mascot", it) }
+                        crestBmp?.let { put("crest", it) }
+                        putAll(nativeAssets)
+                    }
                 },
                 playlistListState = playlistListState,
                 onToggleToolsDock = { showToolsDock = !showToolsDock },

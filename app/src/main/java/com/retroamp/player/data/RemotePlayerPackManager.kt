@@ -193,16 +193,18 @@ data class RemotePackPalette(
 
         fun fromJson(obj: JSONObject?): RemotePackPalette {
             if (obj == null) return defaultDark()
+            val shellBg = obj.optString("shellBg")
+            val panelBg = obj.optString("panelBg")
             return RemotePackPalette(
-                shellTop = parseHex(obj.optString("shellTop"), 0xFF1A1426L),
-                shellMid = parseHex(obj.optString("shellMid"), 0xFF120E1CL),
-                shellBottom = parseHex(obj.optString("shellBottom"), 0xFF0B0812L),
-                borderAccent = parseHex(obj.optString("borderAccent"), 0xFF8C52FFL),
-                primaryAccent = parseHex(obj.optString("primaryAccent"), 0xFFFF3DA5L),
-                secondaryAccent = parseHex(obj.optString("secondaryAccent"), 0xFF00E5FFL),
+                shellTop = parseHex(obj.optString("shellTop").ifBlank { shellBg }, 0xFF1A1426L),
+                shellMid = parseHex(obj.optString("shellMid").ifBlank { panelBg.ifBlank { shellBg } }, 0xFF120E1CL),
+                shellBottom = parseHex(obj.optString("shellBottom").ifBlank { shellBg }, 0xFF0B0812L),
+                borderAccent = parseHex(obj.optString("borderAccent").ifBlank { obj.optString("accent2") }, 0xFF8C52FFL),
+                primaryAccent = parseHex(obj.optString("primaryAccent").ifBlank { obj.optString("accent") }, 0xFFFF3DA5L),
+                secondaryAccent = parseHex(obj.optString("secondaryAccent").ifBlank { obj.optString("accent2") }, 0xFF00E5FFL),
                 screenBg = parseHex(obj.optString("screenBg"), 0xFF090710L),
                 textPrimary = parseHex(obj.optString("textPrimary"), 0xFFFFFFFFL),
-                textSecondary = parseHex(obj.optString("textSecondary"), 0xFFB8A6D9L),
+                textSecondary = parseHex(obj.optString("textSecondary").ifBlank { obj.optString("textMuted") }, 0xFFB8A6D9L),
                 lightMode = obj.optBoolean("lightMode", false)
             )
         }

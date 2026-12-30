@@ -52,6 +52,7 @@ import com.retroamp.player.data.Playlist
 import com.retroamp.player.data.AppUpdateChecker
 import com.retroamp.player.data.PlayUpdateHelper
 import com.retroamp.player.data.ReadyUpdateApk
+import com.retroamp.player.data.BundledDeckLoader
 import com.retroamp.player.data.InstalledRemotePack
 import com.retroamp.player.data.RemotePlayerPackManager
 import com.retroamp.player.data.CustomPaintThemeStore
@@ -259,8 +260,13 @@ class MainActivity : ComponentActivity() {
 
         skinId = UltraAmpPrefs.getSkinId(this)
         playerStyleId = UltraAmpPrefs.getPlayerStyleId(this)
-        activeRemotePackSlug = ""
-        UltraAmpPrefs.setActiveRemotePackSlug(this, "")
+        val savedPackSlug = UltraAmpPrefs.getActiveRemotePackSlug(this).trim()
+        if (savedPackSlug.isNotEmpty() && BundledDeckLoader.loadBundledDeck(this, savedPackSlug) != null) {
+            activeRemotePackSlug = savedPackSlug
+        } else {
+            activeRemotePackSlug = ""
+            UltraAmpPrefs.setActiveRemotePackSlug(this, "")
+        }
         customPrimaryHue = UltraAmpPrefs.getCustomPrimaryHue(this)
         customAccentHue = UltraAmpPrefs.getCustomAccentHue(this)
         customSaturation = UltraAmpPrefs.getCustomSaturation(this)
@@ -1066,7 +1072,12 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(activeRemotePackSlug) {
             val slug = activeRemotePackSlug
             activeRemotePack = if (slug.isBlank()) null else withContext(Dispatchers.IO) {
-                val existing = RemotePlayerPackManager.loadInstalledPack(applicationContext, slug)
+                val bundled = BundledDeckLoader.loadBundledDeck(applicationContext, slug)
+                val existing = if (bundled != null) {
+                    InstalledRemotePack(spec = bundled, localAssets = emptyMap())
+                } else {
+                    RemotePlayerPackManager.loadInstalledPack(applicationContext, slug)
+                }
                 if (existing != null) {
                     existing
                 } else {

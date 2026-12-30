@@ -859,7 +859,7 @@ def discover_repo_decks(repo_root: Path) -> List[Path]:
         if not base.exists():
             continue
         for p in sorted(base.rglob("*.json")):
-            if p.name == "manifest.json":
+            if p.name in ("manifest.json", "checksums.json"):
                 continue
             found.append(p)
     return found

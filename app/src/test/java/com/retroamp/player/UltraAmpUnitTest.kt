@@ -845,4 +845,22 @@ class UltraAmpUnitTest {
         assertEquals("test-bundled-v5", parsed!!.slug)
         assertEquals("POND_RIPPLE_GL", parsed.blueprintV4!!.motionRig!!.shaders.first().preset)
     }
+
+    @Test
+    fun bundledNeonPulseV5DeckAssetPassesContractEndToEnd() {
+        val candidates = listOf(
+            File("src/main/assets/decks/neon-pulse-v5/deck.json"),
+            File("app/src/main/assets/decks/neon-pulse-v5/deck.json")
+        )
+        val deckFile = candidates.firstOrNull { it.exists() }
+        assertNotNull("Expected bundled neon-pulse-v5/deck.json asset", deckFile)
+        val parsed = com.retroamp.player.data.BundledDeckLoader.parseDeckJson(deckFile!!.readText())
+        assertNotNull("Bundled neon-pulse-v5 deck must pass BlueprintV4/V5 contract", parsed)
+        assertEquals("neon-pulse-v5", parsed!!.slug)
+        assertEquals("BLUEPRINT_V5", parsed.archetype)
+        assertNotNull(parsed.blueprintV4?.motionRig)
+        assertTrue(parsed.blueprintV4!!.motionRig!!.shaders.isNotEmpty())
+        assertTrue(parsed.blueprintV4!!.motionRig!!.emitters.isNotEmpty())
+        assertTrue(parsed.blueprintV4!!.motionRig!!.actors.isNotEmpty())
+    }
 }

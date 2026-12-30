@@ -47,6 +47,7 @@ import com.retroamp.player.data.AppUpdateChecker
 import com.retroamp.player.data.InstalledRemotePack
 import com.retroamp.player.data.CustomPaintThemeStore
 import com.retroamp.player.data.RemotePlayerPackManager
+import com.retroamp.player.data.BundledDeckLoader
 import com.retroamp.player.data.RemotePlayerPackSpec
 import com.retroamp.player.data.toComposeColor
 import com.retroamp.player.data.ReleaseUpdateInfo
@@ -555,7 +556,12 @@ fun PrefsDialog(
                     }
                 }
 
+                val bundledDecks = remember { BundledDeckLoader.listBundledDecks(context) }
+                val activeBundledDeck = bundledDecks.firstOrNull {
+                    activeRemotePackSlug.isNotBlank() && it.slug.equals(activeRemotePackSlug, ignoreCase = true)
+                }
                 val activeDeckSpec = PlayerDeckCatalog.findById(playerStyleId)
+                val activeDeckLabel = activeBundledDeck?.name ?: activeDeckSpec.displayName
 
                 Text(
                     text = "PLAYER DECK",
@@ -565,8 +571,8 @@ fun PrefsDialog(
                     fontSize = 9.sp
                 )
                 UltraAmpButton(
-                    label = "${activeDeckSpec.displayName.uppercase()}  ${if (playerDropdownExpanded) "▲" else "▼"}",
-                    active = playerDropdownExpanded || playerStyleId != FullSkinMode.NONE.styleId,
+                    label = "${activeDeckLabel.uppercase()}  ${if (playerDropdownExpanded) "▲" else "▼"}",
+                    active = playerDropdownExpanded || playerStyleId != FullSkinMode.NONE.styleId || activeBundledDeck != null,
                     onClick = { playerDropdownExpanded = !playerDropdownExpanded },
                     modifier = Modifier.fillMaxWidth(),
                     fontSize = 8.5.sp
@@ -582,7 +588,7 @@ fun PrefsDialog(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         PlayerDeckCatalog.specs.forEach { spec ->
-                            val isActive = playerStyleId == spec.id
+                            val isActive = activeBundledDeck == null && playerStyleId == spec.id
                             val swatchColor = when (spec.mode) {
                                 FullSkinMode.KEROPPI_POND -> Color(0xFF4ADE80)
                                 FullSkinMode.WARP_CORE_ENGINEERING -> Color(0xFF38BDF8)
@@ -625,6 +631,50 @@ fun PrefsDialog(
                                     active = isActive,
                                     onClick = {
                                         onSelectPlayerStyle(spec.id)
+                                        playerDropdownExpanded = false
+                                    },
+                                    fontSize = 7.5.sp
+                                )
+                            }
+                        }
+                        bundledDecks.forEach { bSpec ->
+                            val isActive = activeBundledDeck?.slug == bSpec.slug
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(if (isActive) Color(0xFF25324A) else Color(0xFF141824))
+                                    .padding(horizontal = 6.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .background(bSpec.palette.primaryAccent.toComposeColor())
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = bSpec.name,
+                                        color = Color.White,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 8.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${bSpec.category} · V5 ANIMATED",
+                                        color = Color(0xFF9FB0CC),
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 7.5.sp,
+                                        maxLines = 1
+                                    )
+                                }
+                                UltraAmpButton(
+                                    label = if (isActive) "ACTIVE" else "USE",
+                                    active = isActive,
+                                    onClick = {
+                                        onSelectRemotePack(bSpec.slug)
                                         playerDropdownExpanded = false
                                     },
                                     fontSize = 7.5.sp
