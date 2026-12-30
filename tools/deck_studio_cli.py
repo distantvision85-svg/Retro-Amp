@@ -15,6 +15,7 @@ Subcommands:
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import html
 import json
@@ -245,6 +246,13 @@ def validate_deck_spec(
                         errors.append(f"{source_label}: actor '{aid}' unknown defaultState '{state}'")
                     if not str(ac.get("assetKey", "")).strip():
                         errors.append(f"{source_label}: actor '{aid}' missing assetKey")
+                    scols = int(ac.get("spriteColumns", 1))
+                    srows = int(ac.get("spriteRows", 1))
+                    fcount = int(ac.get("frameCount", 1))
+                    if scols < 1 or scols > 32 or srows < 1 or srows > 32:
+                        errors.append(f"{source_label}: actor '{aid}' sprite grid {scols}x{srows} out of 1..32")
+                    if fcount < 1 or fcount > scols * srows:
+                        errors.append(f"{source_label}: actor '{aid}' frameCount {fcount} exceeds grid {scols * srows}")
 
     # Tree traversal & contract checks
     containers = set(contract["containerTypes"])
@@ -296,6 +304,33 @@ def validate_deck_spec(
             variant = str(node.get("variant", "DEFAULT")).upper()
             if variant and variant not in valid_vis:
                 errors.append(f"{source_label}: VISUALIZER_WELL '{nid}' unknown variant '{variant}'")
+
+        if ntype == "ANCHORED_STAGE":
+            ar = node.get("aspectRatio")
+            if ar is not None:
+                try:
+                    ar_val = float(ar)
+                    if ar_val < 0.35 or ar_val > 2.5:
+                        errors.append(f"{source_label}: ANCHORED_STAGE '{nid}' aspectRatio {ar_val} out of 0.35..2.5")
+                except (TypeError, ValueError):
+                    errors.append(f"{source_label}: ANCHORED_STAGE '{nid}' invalid aspectRatio '{ar}'")
+
+        arect = node.get("anchorRect")
+        if arect is not None:
+            if not isinstance(arect, dict):
+                errors.append(f"{source_label}: node '{nid}' anchorRect must be an object")
+            else:
+                try:
+                    rx = float(arect["x"])
+                    ry = float(arect["y"])
+                    rw = float(arect["w"])
+                    rh = float(arect["h"])
+                    if rx < 0 or ry < 0 or rw <= 0 or rh <= 0 or (rx + rw) > 1.001 or (ry + rh) > 1.001:
+                        errors.append(
+                            f"{source_label}: node '{nid}' anchorRect ({rx}, {ry}, {rw}, {rh}) out of 0..1 bounds"
+                        )
+                except (KeyError, TypeError, ValueError):
+                    errors.append(f"{source_label}: node '{nid}' anchorRect must define numeric x, y, w, h")
 
         if ntype == "PARTICLE_EMITTER":
             eid = str(node.get("emitterId", "")).strip()
@@ -561,6 +596,26 @@ def analyze_buttons_and_actions(
                     warnings.append(f"{source_label}: duplicate action '{act}' in TRANSPORT_DECK '{nid}'")
                 row_actions.add(act)
                 found_actions.add(act)
+        if ntype == "ANCHORED_STAGE":
+            ar_val = float(node.get("aspectRatio") or 0.72)
+            stage_w = compact_avail_w
+            stage_h = stage_w / max(0.35, ar_val)
+            for child in (node.get("children") or []):
+                if not isinstance(child, dict):
+                    continue
+                ctype = str(child.get("type", "")).upper()
+                cid = str(child.get("id", "")).strip() or ctype
+                crect = child.get("anchorRect")
+                if ctype in ("ROTARY_KNOB", "TRANSPORT_DECK") and isinstance(crect, dict):
+                    try:
+                        cw = float(crect.get("w", 0)) * stage_w
+                        ch = float(crect.get("h", 0)) * stage_h
+                        if cw < 44.0 or ch < 44.0:
+                            errors.append(
+                                f"{source_label}: anchored interactive node '{cid}' is {cw:.1f}x{ch:.1f}dp on 360dp screen (< 44dp min)"
+                            )
+                    except (TypeError, ValueError):
+                        pass
         for child in (node.get("children") or []):
             inspect_btns(child)
 
@@ -762,6 +817,55 @@ def build_scaffold_deck(
                 },
             ],
         }
+    elif layout_style.upper() == "ANCHORED_HD":
+        # ANCHORED_HD: aspect-locked 1:1 concept-art chassis with normalized anchorRect overlays
+        stage_node = {
+            "type": "ANCHORED_STAGE",
+            "id": f"{slug}_anchored_stage",
+            "weight": 1.0,
+            "aspectRatio": 1.28,
+            "baseAssetKey": "chassis_hd",
+            "children": [
+                {
+                    "type": "SHADER_STAGE",
+                    "id": f"{slug}_shader_bg",
+                    "shaderId": "stage_shader_bg",
+                },
+                {
+                    "type": "VISUALIZER_WELL",
+                    "id": f"{slug}_vis",
+                    "variant": cfg["visVariant"],
+                    "beatReactive": True,
+                    "anchorRect": {"x": 0.24, "y": 0.08, "w": 0.52, "h": 0.54},
+                },
+                {
+                    "type": "ROTARY_KNOB",
+                    "id": f"{slug}_vol_knob",
+                    "title": "GAIN",
+                    "baseAssetKey": "knob_base",
+                    "capAssetKey": "knob_cap",
+                    "anchorRect": {"x": 0.03, "y": 0.16, "w": 0.18, "h": 0.42},
+                },
+                {
+                    "type": "ANALOG_VU",
+                    "id": f"{slug}_vu",
+                    "variant": "STACKED",
+                    "baseAssetKey": "vu_faceplate",
+                    "anchorRect": {"x": 0.79, "y": 0.12, "w": 0.18, "h": 0.48},
+                },
+                {
+                    "type": "PARTICLE_EMITTER",
+                    "id": f"{slug}_particles",
+                    "emitterId": "beat_particles",
+                },
+                {
+                    "type": "ACTOR_RIG",
+                    "id": f"{slug}_actor",
+                    "actorId": "mascot_actor",
+                    "anchorRect": {"x": 0.74, "y": 0.64, "w": 0.22, "h": 0.30},
+                },
+            ],
+        }
     else:
         # SPLIT_GAUGE_STAGE: unobstructed Gain/Volume knob on left, animated visualizer center, VU meter right
         stage_node = {
@@ -909,9 +1013,26 @@ def build_scaffold_deck(
     }
 
 
-def render_preview_html(spec: Dict[str, Any]) -> str:
+def _collect_preview_assets(asset_dir: Optional[Path]) -> Dict[str, str]:
+    assets: Dict[str, str] = {}
+    if not asset_dir or not asset_dir.is_dir():
+        return assets
+    for f in sorted(asset_dir.iterdir()):
+        if not f.is_file():
+            continue
+        ext = f.suffix.lower()
+        if ext not in (".webp", ".png"):
+            continue
+        mime = "image/webp" if ext == ".webp" else "image/png"
+        b64 = base64.b64encode(f.read_bytes()).decode("ascii")
+        assets[f.stem.lower()] = f"data:{mime};base64,{b64}"
+    return assets
+
+
+def render_preview_html(spec: Dict[str, Any], asset_dir: Optional[Path] = None) -> str:
     """Generate a 4-panel interactive HTML5/Canvas workbench (Main Deck + Hitbox Wireframe, Pro EQ, Queue, Prefs)."""
     deck_json = json.dumps(spec).replace("</", "<\/")
+    assets_json = json.dumps(_collect_preview_assets(asset_dir)).replace("</", "<\/")
     title = html.escape(str(spec.get("name", spec.get("slug", "Ultra-Amp Deck"))))
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -995,6 +1116,7 @@ def render_preview_html(spec: Dict[str, Any]) -> str:
 
 <script>
 const DECK = {deck_json};
+const ASSETS = {assets_json};
 const pal = DECK.palette || {{}};
 const bp = DECK.blueprintV4 || {{}};
 const rig = bp.motionRig || {{}};
@@ -1235,7 +1357,7 @@ def cmd_preview(args: argparse.Namespace, contract: Dict[str, Any]) -> int:
             print(f"ERROR: {e}", file=sys.stderr)
         return 1
     out_path = Path(args.out).resolve() if args.out else deck_path.with_suffix(".preview.html")
-    out_path.write_text(render_preview_html(spec), encoding="utf-8")
+    out_path.write_text(render_preview_html(spec, asset_dir=deck_path.parent / "assets"), encoding="utf-8")
     print(f"Generated interactive Deck Studio preview: {out_path}")
     return 0
 
@@ -1286,6 +1408,104 @@ def cmd_pack(args: argparse.Namespace, contract: Dict[str, Any]) -> int:
     return 0
 
 
+
+def slice_concept_art(
+    image_path: Path,
+    regions: List[Dict[str, Any]],
+    out_dir: Path,
+    contract: Dict[str, Any],
+    quality: int = 88,
+) -> List[Path]:
+    """
+    Slice normalized (0..1) regions from an HD concept-art image into clean,
+    resolution-budgeted transparent WebP assets inside `<out_dir>/assets/`.
+    Supports masks: 'none', 'circle', 'rounded'.
+    """
+    try:
+        from PIL import Image, ImageChops, ImageDraw
+    except ImportError as exc:
+        raise RuntimeError("Pillow (PIL) is required for 'slice'. Install with: pip install Pillow") from exc
+
+    img = Image.open(image_path).convert("RGBA")
+    img_w, img_h = img.size
+    assets_dir = out_dir / "assets"
+    assets_dir.mkdir(parents=True, exist_ok=True)
+    max_sprite_px = int(contract.get("maxSpriteFramePx", 512))
+    max_chassis_px = int(contract.get("maxChassisDimPx", 1440))
+    written: List[Path] = []
+
+    for reg in regions:
+        key = str(reg.get("key", "")).strip().lower()
+        if not key or not re.match(r"^[a-z0-9][a-z0-9_-]{0,63}$", key):
+            raise ValueError(f"Invalid asset key '{key}'")
+        rx = float(reg.get("x", 0.0))
+        ry = float(reg.get("y", 0.0))
+        rw = float(reg.get("w", 1.0))
+        rh = float(reg.get("h", 1.0))
+        if rx < 0 or ry < 0 or rw <= 0 or rh <= 0 or rx + rw > 1.001 or ry + rh > 1.001:
+            raise ValueError(f"Region '{key}' rect ({rx}, {ry}, {rw}, {rh}) out of 0..1 bounds")
+
+        x0 = max(0, int(round(rx * img_w)))
+        y0 = max(0, int(round(ry * img_h)))
+        x1 = min(img_w, max(x0 + 1, int(round((rx + rw) * img_w))))
+        y1 = min(img_h, max(y0 + 1, int(round((ry + rh) * img_h))))
+        crop = img.crop((x0, y0, x1, y1))
+
+        default_cap = max_chassis_px if "chassis" in key or "backdrop" in key else max_sprite_px
+        max_px = int(reg.get("maxPx", default_cap))
+        if crop.width > max_px or crop.height > max_px:
+            crop.thumbnail((max_px, max_px), Image.Resampling.LANCZOS)
+
+        mask_mode = str(reg.get("mask", "none")).strip().lower()
+        if mask_mode in ("circle", "rounded"):
+            scale = 4
+            mw, mh = crop.width * scale, crop.height * scale
+            mask = Image.new("L", (mw, mh), 0)
+            draw = ImageDraw.Draw(mask)
+            if mask_mode == "circle":
+                draw.ellipse((0, 0, mw - 1, mh - 1), fill=255)
+            else:
+                rad = max(4, int(min(mw, mh) * float(reg.get("cornerFraction", 0.18))))
+                draw.rounded_rectangle((0, 0, mw - 1, mh - 1), radius=rad, fill=255)
+            mask = mask.resize((crop.width, crop.height), Image.Resampling.LANCZOS)
+            r_ch, g_ch, b_ch, a_ch = crop.split()
+            merged_alpha = ImageChops.multiply(a_ch, mask)
+            crop = Image.merge("RGBA", (r_ch, g_ch, b_ch, merged_alpha))
+
+        out_path = assets_dir / f"{key}.webp"
+        crop.save(out_path, format="WEBP", quality=quality, method=6)
+        written.append(out_path)
+
+    checksums: Dict[str, str] = {}
+    for f in sorted(out_dir.rglob("*")):
+        if f.is_file() and f.name != "checksums.json":
+            rel = f.relative_to(out_dir).as_posix()
+            checksums[rel] = hashlib.sha256(f.read_bytes()).hexdigest()
+    (out_dir / "checksums.json").write_text(json.dumps(checksums, indent=2) + "\n", encoding="utf-8")
+    return written
+
+
+def cmd_slice(args: argparse.Namespace, contract: Dict[str, Any]) -> int:
+    image_path = Path(args.image)
+    regions_path = Path(args.regions)
+    out_dir = Path(args.out_dir)
+    if not image_path.is_file():
+        print(f"ERROR: Concept art image not found: {image_path}", file=sys.stderr)
+        return 1
+    if not regions_path.is_file():
+        print(f"ERROR: Regions JSON not found: {regions_path}", file=sys.stderr)
+        return 1
+    raw_regions = json.loads(regions_path.read_text(encoding="utf-8"))
+    regions = raw_regions.get("regions", raw_regions) if isinstance(raw_regions, dict) else raw_regions
+    if not isinstance(regions, list) or not regions:
+        print("ERROR: Regions JSON must contain a non-empty list of region objects", file=sys.stderr)
+        return 1
+    written = slice_concept_art(image_path, regions, out_dir, contract, quality=int(args.quality))
+    total_kb = sum(w.stat().st_size for w in written) / 1024.0
+    print(f"Sliced {len(written)} HD WebP asset(s) ({total_kb:.1f} KB total) -> {out_dir / 'assets'}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Ultra-Amp Deck Studio CLI (BLUEPRINT_V5)")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1301,7 +1521,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument(
         "--layout",
         default="SPLIT_GAUGE_STAGE",
-        choices=["SPLIT_GAUGE_STAGE", "HERO_VIS_TOP", "COMPACT_CONSOLE"],
+        choices=["SPLIT_GAUGE_STAGE", "HERO_VIS_TOP", "COMPACT_CONSOLE", "ANCHORED_HD"],
     )
     p_init.add_argument("--out", default="", help="Optional output directory")
 
@@ -1318,6 +1538,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_pack.add_argument("--target", choices=["bundled", "remote"], default="bundled")
     p_pack.add_argument("--repo-root", default="", help="Optional repo root override")
 
+    p_slice = sub.add_parser("slice", help="Slice HD concept art into transparent WebP deck assets")
+    p_slice.add_argument("--image", required=True, help="Path to source concept-art PNG/JPG/WebP")
+    p_slice.add_argument("--regions", required=True, help="Path to JSON list of normalized crop regions")
+    p_slice.add_argument("--out-dir", required=True, help="Target deck workspace directory")
+    p_slice.add_argument("--quality", type=int, default=88, help="WebP quality (1-100, default 88)")
+
     return parser
 
 
@@ -1333,6 +1559,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_preview(args, contract)
     if args.command == "pack":
         return cmd_pack(args, contract)
+    if args.command == "slice":
+        return cmd_slice(args, contract)
     return 1
 
 

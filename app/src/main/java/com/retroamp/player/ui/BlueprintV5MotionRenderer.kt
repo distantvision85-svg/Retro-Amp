@@ -11,6 +11,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.ImageBitmap
@@ -43,7 +45,9 @@ import com.retroamp.player.data.BlueprintV5ActorRigSpec
 import com.retroamp.player.data.BlueprintV5ParticleEmitterSpec
 import com.retroamp.player.data.BlueprintV5ShaderStageSpec
 import com.retroamp.player.data.DeckSignalSnapshot
+import com.retroamp.player.data.resolveV5ActorAssetKey
 import com.retroamp.player.data.resolveV5ActorState
+import com.retroamp.player.data.resolveV5SpriteFrameIndex
 import com.retroamp.player.data.V5Particle
 import com.retroamp.player.data.V5ParticleField
 import kotlinx.coroutines.delay
@@ -565,7 +569,8 @@ fun V5ActorRigLeaf(
     )
     val density = LocalDensity.current.density
     val interactionSource = remember { MutableInteractionSource() }
-    val bitmap = cutoutAssets[spec.assetKey.lowercase()]
+    val activeKey = resolveV5ActorAssetKey(spec, state)
+    val bitmap = cutoutAssets[activeKey] ?: cutoutAssets[spec.assetKey.lowercase()]
 
     Box(
         modifier = modifier
@@ -599,12 +604,34 @@ fun V5ActorRigLeaf(
             }
         }
         if (bitmap != null) {
-            Image(
-                bitmap = bitmap,
-                contentDescription = spec.id,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize()
-            )
+            val isSpriteSheet = spec.spriteColumns > 1 || spec.spriteRows > 1 || spec.frameCount > 1
+            if (isSpriteSheet) {
+                val frameIdx = resolveV5SpriteFrameIndex(spec, snapshot, snapshot.ambientPhase)
+                val cols = spec.spriteColumns.coerceAtLeast(1)
+                val rows = spec.spriteRows.coerceAtLeast(1)
+                val col = frameIdx % cols
+                val row = (frameIdx / cols).coerceAtMost(rows - 1)
+                val cellW = (bitmap.width / cols).coerceAtLeast(1)
+                val cellH = (bitmap.height / rows).coerceAtLeast(1)
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val dstW = size.width.toInt().coerceAtLeast(1)
+                    val dstH = size.height.toInt().coerceAtLeast(1)
+                    drawImage(
+                        image = bitmap,
+                        srcOffset = IntOffset(col * cellW, row * cellH),
+                        srcSize = IntSize(cellW, cellH),
+                        dstOffset = IntOffset.Zero,
+                        dstSize = IntSize(dstW, dstH)
+                    )
+                }
+            } else {
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = spec.id,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         } else {
             // Fallback emblem pulse when external WebP cutout is not yet bundled
             Canvas(modifier = Modifier.fillMaxSize()) {

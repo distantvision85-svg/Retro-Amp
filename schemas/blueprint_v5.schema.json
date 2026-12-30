@@ -26,7 +26,8 @@
       "ROW",
       "OVERLAY",
       "SPLIT_STAGE",
-      "OVERLAY_HOST"
+      "OVERLAY_HOST",
+      "ANCHORED_STAGE"
     ],
     "leafTypes": [
       "BULKHEAD_HEADER",
@@ -156,7 +157,8 @@
     ],
     "minButtonWidthDp": 52,
     "minButtonHeightDp": 48,
-    "minInteractiveSpacingDp": 6
+    "minInteractiveSpacingDp": 6,
+    "maxChassisDimPx": 1440
   },
   "required": [
     "slug",
@@ -521,6 +523,37 @@
             "TAP"
           ],
           "default": "IDLE"
+        },
+        "spriteColumns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32,
+          "default": 1
+        },
+        "spriteRows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32,
+          "default": 1
+        },
+        "frameCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128,
+          "default": 1
+        },
+        "fps": {
+          "type": "number",
+          "minimum": 1.0,
+          "maximum": 60.0,
+          "default": 8.0
+        },
+        "stateAssets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
@@ -597,6 +630,22 @@
           "type": "string"
         },
         "accentHex": {
+          "type": "string"
+        },
+        "subLabel": {
+          "type": "string"
+        },
+        "accentRole": {
+          "type": "string"
+        },
+        "weight": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "idleAssetKey": {
+          "type": "string"
+        },
+        "activeAssetKey": {
           "type": "string"
         }
       }
@@ -681,6 +730,20 @@
           "items": {
             "$ref": "#/$defs/LayoutNode"
           }
+        },
+        "baseAssetKey": {
+          "type": "string"
+        },
+        "capAssetKey": {
+          "type": "string"
+        },
+        "aspectRatio": {
+          "type": "number",
+          "minimum": 0.35,
+          "maximum": 2.5
+        },
+        "anchorRect": {
+          "$ref": "#/$defs/AnchorRect"
         }
       }
     },
@@ -710,6 +773,37 @@
         },
         "chassisTexture": {
           "type": "string"
+        }
+      }
+    },
+    "AnchorRect": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "w": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0
+        },
+        "h": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0
         }
       }
     }

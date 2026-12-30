@@ -899,4 +899,95 @@ class UltraAmpUnitTest {
         assertEquals(jsonSet("actorPlayModes"), com.retroamp.player.data.BlueprintV5MotionContract.VALID_ACTOR_MODES)
         assertEquals(jsonSet("actorStateTags"), com.retroamp.player.data.BlueprintV5MotionContract.VALID_ACTOR_STATES)
     }
+
+    @Test
+    fun anchoredStageAssetControlsAndSpriteSheetActorValidateCleanly() {
+        val rect = com.retroamp.player.data.BlueprintV4AnchorRect(0.1f, 0.2f, 0.4f, 0.3f)
+        assertTrue(rect.isValid())
+        val rectDecoded = com.retroamp.player.data.BlueprintV4AnchorRect.fromJson(rect.toJson())
+        assertNotNull(rectDecoded)
+        assertEquals(0.1f, rectDecoded!!.x, 0.001f)
+        assertFalse(com.retroamp.player.data.BlueprintV4AnchorRect(0.8f, 0.2f, 0.4f, 0.3f).isValid())
+
+        val ctrl = com.retroamp.player.data.BlueprintV4ControlBinding(
+            id = "play_hd",
+            label = "PLAY",
+            action = "PLAY_PAUSE",
+            idleAssetKey = "btn_play_idle",
+            activeAssetKey = "btn_play_active"
+        )
+        val ctrlDecoded = com.retroamp.player.data.BlueprintV4ControlBinding.fromJson(ctrl.toJson())
+        assertEquals("btn_play_idle", ctrlDecoded.idleAssetKey)
+        assertEquals("btn_play_active", ctrlDecoded.activeAssetKey)
+
+        val actor = com.retroamp.player.data.BlueprintV5ActorRigSpec(
+            id = "hero_sheet",
+            assetKey = "hero_idle",
+            playMode = "PING_PONG",
+            spriteColumns = 4,
+            spriteRows = 1,
+            frameCount = 4,
+            fps = 8f,
+            stateAssets = mapOf("BEAT" to "hero_beat", "TAP" to "hero_tap")
+        )
+        val actorDecoded = com.retroamp.player.data.BlueprintV5ActorRigSpec.fromJson(actor.toJson())!!
+        assertEquals(4, actorDecoded.spriteColumns)
+        assertEquals(4, actorDecoded.frameCount)
+        assertEquals("hero_beat", com.retroamp.player.data.resolveV5ActorAssetKey(actorDecoded, "BEAT"))
+        assertEquals("hero_idle", com.retroamp.player.data.resolveV5ActorAssetKey(actorDecoded, "IDLE"))
+
+        val playingSnap = com.retroamp.player.data.DeckSignalSnapshot(isPlaying = true, beatImpulse = 1f, bass = 1f, ambientPhase = 0.5f)
+        val pausedSnap = com.retroamp.player.data.DeckSignalSnapshot(isPlaying = false, ambientPhase = 0.5f)
+        assertEquals(0, com.retroamp.player.data.resolveV5SpriteFrameIndex(actorDecoded, pausedSnap))
+        assertEquals(2, com.retroamp.player.data.resolveV5SpriteFrameIndex(actorDecoded, playingSnap, ambientPhase = 0.5f))
+        val beatActor = actorDecoded.copy(playMode = "BEAT_REACTIVE")
+        assertEquals(3, com.retroamp.player.data.resolveV5SpriteFrameIndex(beatActor, playingSnap))
+
+        // ANCHORED_STAGE with valid bounds passes contract; out-of-bounds rect fails contract
+        val anchoredNode = com.retroamp.player.data.BlueprintV4LayoutNode(
+            type = "ANCHORED_STAGE",
+            id = "hd_stage",
+            aspectRatio = 1.25f,
+            baseAssetKey = "chassis_hd",
+            children = listOf(
+                com.retroamp.player.data.BlueprintV4LayoutNode(
+                    type = "ROTARY_KNOB",
+                    id = "hd_knob",
+                    baseAssetKey = "knob_base",
+                    capAssetKey = "knob_cap",
+                    anchorRect = rect
+                )
+            )
+        )
+        val nodeDecoded = com.retroamp.player.data.BlueprintV4LayoutNode.fromJson(anchoredNode.toJson())
+        assertEquals("chassis_hd", nodeDecoded.baseAssetKey)
+        assertEquals(1.25f, nodeDecoded.aspectRatio, 0.001f)
+        assertEquals("knob_cap", nodeDecoded.children.first().capAssetKey)
+        assertEquals(0.4f, nodeDecoded.children.first().anchorRect!!.w, 0.001f)
+
+        val badSpec = com.retroamp.player.data.BlueprintV4Spec(
+            schemaVersion = 5,
+            root = com.retroamp.player.data.BlueprintV4LayoutNode(
+                type = "COLUMN",
+                id = "r_bad",
+                children = listOf(
+                    com.retroamp.player.data.BlueprintV4LayoutNode(
+                        type = "ANCHORED_STAGE",
+                        id = "bad_stage",
+                        aspectRatio = 0.2f,
+                        children = listOf(
+                            com.retroamp.player.data.BlueprintV4LayoutNode(
+                                type = "ROTARY_KNOB",
+                                id = "bad_knob",
+                                anchorRect = com.retroamp.player.data.BlueprintV4AnchorRect(0.9f, 0.1f, 0.3f, 0.2f)
+                            )
+                        )
+                    )
+                )
+            )
+        )
+        val errs = com.retroamp.player.data.BlueprintV4Contract.validate(badSpec)
+        assertTrue(errs.any { it.contains("aspectRatio") })
+        assertTrue(errs.any { it.contains("anchorRect") })
+    }
 }

@@ -9,7 +9,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -658,6 +662,52 @@ private fun V4RenderNode(
                 }
             }
         }
+        "ANCHORED_STAGE" -> {
+            val stageBase = cutoutAssets[node.baseAssetKey] ?: cutoutAssets[node.cutoutAssetKey]
+            Box(
+                modifier = modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                val stageMod = if (node.aspectRatio > 0f) {
+                    Modifier.fillMaxWidth().aspectRatio(node.aspectRatio)
+                } else {
+                    Modifier.fillMaxSize()
+                }
+                BoxWithConstraints(modifier = stageMod) {
+                    val stageW = maxWidth
+                    val stageH = maxHeight
+                    if (stageBase != null) {
+                        Image(
+                            bitmap = stageBase,
+                            contentDescription = node.title.ifBlank { node.id },
+                            contentScale = ContentScale.FillBounds,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    node.children.forEach { child ->
+                        val rect = child.anchorRect
+                        if (rect != null && rect.isValid()) {
+                            val isInteractive = child.type == "TRANSPORT_DECK" || child.type == "ROTARY_KNOB"
+                            val minTouch = if (isInteractive) 44.dp else 8.dp
+                            val childW = maxOf(stageW * rect.w, minTouch).coerceAtMost(stageW)
+                            val childH = maxOf(stageH * rect.h, minTouch).coerceAtMost(stageH)
+                            val childX = (stageW * rect.x).coerceIn(0.dp, (stageW - childW).coerceAtLeast(0.dp))
+                            val childY = (stageH * rect.y).coerceIn(0.dp, (stageH - childH).coerceAtLeast(0.dp))
+                            V4RenderNode(
+                                node = child,
+                                ctx = ctx,
+                                modifier = Modifier
+                                    .offset(x = childX, y = childY)
+                                    .width(childW)
+                                    .height(childH)
+                            )
+                        } else {
+                            V4RenderNode(child, ctx, Modifier.fillMaxSize())
+                        }
+                    }
+                }
+            }
+        }
         "SPLIT_STAGE" -> {
             V4MaterialSurface(
                 lighting = blueprintV4.lighting,
@@ -778,6 +828,8 @@ private fun V4RenderNode(
                 borderCol = borderCol,
                 textSecondary = screenTextSecondary,
                 onValueChange = onVolumeChange,
+                baseBitmap = cutoutAssets[node.baseAssetKey],
+                capBitmap = cutoutAssets[node.capAssetKey],
                 modifier = modifier
             )
         }
@@ -791,6 +843,7 @@ private fun V4RenderNode(
                 borderCol = borderCol,
                 textSecondary = screenTextSecondary,
                 stacked = node.variant == "STACKED",
+                faceplateBitmap = cutoutAssets[node.baseAssetKey],
                 modifier = modifier
             )
         }
@@ -998,24 +1051,43 @@ private fun V4RenderNode(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
+                        val btnBitmap = (if (active && ctrl.activeAssetKey.isNotBlank()) cutoutAssets[ctrl.activeAssetKey] else null)
+                            ?: cutoutAssets[ctrl.idleAssetKey]
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(if (node.variant == "PRIMARY_PILLS") 48.dp else 44.dp)
                                 .clip(RoundedCornerShape(18.dp))
-                                .background(if (active || ctrl.accentRole == "HERO") rim.copy(alpha = 0.22f) else shellMid)
-                                .border(1.4.dp, rim, RoundedCornerShape(18.dp))
+                                .background(
+                                    if (btnBitmap != null) Color.Transparent
+                                    else if (active || ctrl.accentRole == "HERO") rim.copy(alpha = 0.22f)
+                                    else shellMid
+                                )
+                                .border(
+                                    width = if (btnBitmap != null && !active) 0.dp else 1.4.dp,
+                                    color = if (btnBitmap != null && !active) Color.Transparent else rim,
+                                    shape = RoundedCornerShape(18.dp)
+                                )
                                 .clickable { dispatchAction(ctrl.action) }
-                                .padding(horizontal = 4.dp),
+                                .padding(horizontal = if (btnBitmap != null) 2.dp else 4.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = ctrl.label,
-                                color = if (active || ctrl.accentRole == "HERO") textPrimary else secondary,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = if (node.variant == "PRIMARY_PILLS") 11.sp else 9.5.sp,
-                                maxLines = 1
-                            )
+                            if (btnBitmap != null) {
+                                Image(
+                                    bitmap = btnBitmap,
+                                    contentDescription = ctrl.label,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Text(
+                                    text = ctrl.label,
+                                    color = if (active || ctrl.accentRole == "HERO") textPrimary else secondary,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = if (node.variant == "PRIMARY_PILLS") 11.sp else 9.5.sp,
+                                    maxLines = 1
+                                )
+                            }
                         }
                         if (ctrl.subLabel.isNotBlank()) {
                             Text(
@@ -1518,26 +1590,64 @@ private fun V4RotaryKnobLeaf(
     borderCol: Color,
     textSecondary: Color,
     onValueChange: (Float) -> Unit,
+    baseBitmap: ImageBitmap? = null,
+    capBitmap: ImageBitmap? = null,
     modifier: Modifier = Modifier
 ) {
     val latestVal by rememberUpdatedState(value)
     val latestChange by rememberUpdatedState(onValueChange)
+    val dragMod = Modifier
+        .size(52.dp)
+        .pointerInput(Unit) {
+            detectDragGestures { change, dragAmount ->
+                change.consume()
+                val delta = (-dragAmount.y + dragAmount.x) * 0.0045f
+                latestChange((latestVal + delta).coerceIn(0f, 1f))
+            }
+        }
     Column(
         modifier = modifier.padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Canvas(
-            modifier = Modifier
-                .size(52.dp)
-                .pointerInput(Unit) {
-                    detectDragGestures { change, dragAmount ->
-                        change.consume()
-                        val delta = (-dragAmount.y + dragAmount.x) * 0.0045f
-                        latestChange((latestVal + delta).coerceIn(0f, 1f))
+        if (baseBitmap != null || capBitmap != null) {
+            Box(modifier = dragMod, contentAlignment = Alignment.Center) {
+                if (baseBitmap != null) {
+                    Image(
+                        bitmap = baseBitmap,
+                        contentDescription = "$title base",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val r = size.minDimension * 0.46f
+                        val c = Offset(size.width * 0.5f, size.height * 0.5f)
+                        drawArc(
+                            color = primary,
+                            startAngle = 135f,
+                            sweepAngle = 270f * value.coerceIn(0f, 1f),
+                            useCenter = false,
+                            topLeft = Offset(c.x - r, c.y - r),
+                            size = Size(r * 2f, r * 2f),
+                            style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
+                        )
                     }
                 }
-        ) {
+                if (capBitmap != null) {
+                    val rotDeg = -135f + 270f * value.coerceIn(0f, 1f)
+                    Image(
+                        bitmap = capBitmap,
+                        contentDescription = "$title knob",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize(0.84f)
+                            .graphicsLayer { rotationZ = rotDeg }
+                    )
+                }
+            }
+        } else {
+        Canvas(modifier = dragMod) {
             val r = size.minDimension * 0.44f
             val c = Offset(size.width * 0.5f, size.height * 0.5f)
             // 270-degree calibrated arc
@@ -1575,6 +1685,7 @@ private fun V4RotaryKnobLeaf(
                 cap = StrokeCap.Round
             )
         }
+        }
         Text(
             text = "$title ${(value * 100).toInt()}%",
             color = textSecondary,
@@ -1595,6 +1706,7 @@ private fun V4AnalogVuMeterCard(
     secondary: Color,
     borderCol: Color,
     textSecondary: Color,
+    faceplateBitmap: ImageBitmap? = null,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -1602,8 +1714,16 @@ private fun V4AnalogVuMeterCard(
             .clip(RoundedCornerShape(8.dp))
             .background(screenBg)
             .border(1.dp, borderCol.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
-            .padding(4.dp)
+            .padding(if (faceplateBitmap != null) 0.dp else 4.dp)
     ) {
+        if (faceplateBitmap != null) {
+            Image(
+                bitmap = faceplateBitmap,
+                contentDescription = "$label faceplate",
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
         Canvas(modifier = Modifier.fillMaxSize()) {
             val cx = size.width * 0.5f
             val pivotY = size.height * 0.94f
@@ -1657,6 +1777,7 @@ private fun V4AnalogVuLeaf(
     borderCol: Color,
     textSecondary: Color,
     stacked: Boolean = false,
+    faceplateBitmap: ImageBitmap? = null,
     modifier: Modifier = Modifier
 ) {
     if (stacked) {
@@ -1664,16 +1785,16 @@ private fun V4AnalogVuLeaf(
             modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            V4AnalogVuMeterCard("VU L", vuLeft, screenBg, primary, secondary, borderCol, textSecondary, Modifier.fillMaxWidth().weight(1f))
-            V4AnalogVuMeterCard("VU R", vuRight, screenBg, primary, secondary, borderCol, textSecondary, Modifier.fillMaxWidth().weight(1f))
+            V4AnalogVuMeterCard("VU L", vuLeft, screenBg, primary, secondary, borderCol, textSecondary, faceplateBitmap, Modifier.fillMaxWidth().weight(1f))
+            V4AnalogVuMeterCard("VU R", vuRight, screenBg, primary, secondary, borderCol, textSecondary, faceplateBitmap, Modifier.fillMaxWidth().weight(1f))
         }
     } else {
         Row(
             modifier = modifier.fillMaxWidth().height(56.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            V4AnalogVuMeterCard("VU L", vuLeft, screenBg, primary, secondary, borderCol, textSecondary, Modifier.weight(1f).fillMaxHeight())
-            V4AnalogVuMeterCard("VU R", vuRight, screenBg, primary, secondary, borderCol, textSecondary, Modifier.weight(1f).fillMaxHeight())
+            V4AnalogVuMeterCard("VU L", vuLeft, screenBg, primary, secondary, borderCol, textSecondary, faceplateBitmap, Modifier.weight(1f).fillMaxHeight())
+            V4AnalogVuMeterCard("VU R", vuRight, screenBg, primary, secondary, borderCol, textSecondary, faceplateBitmap, Modifier.weight(1f).fillMaxHeight())
         }
     }
 }

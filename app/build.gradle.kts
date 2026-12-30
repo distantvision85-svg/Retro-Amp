@@ -12,8 +12,8 @@ android {
         applicationId = "com.ultraamp.player"
         minSdk = 26
         targetSdk = 36
-        versionCode = 139
-        versionName = "2.43.0"
+        versionCode = 140
+        versionName = "2.44.0"
     }
 
     flavorDimensions += "distribution"

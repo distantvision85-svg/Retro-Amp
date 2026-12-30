@@ -137,5 +137,54 @@ class DeckStudioCliTest(unittest.TestCase):
             self.assertEqual(warnings, [], f"{layout} warnings: {warnings}")
 
 
+
+    def test_anchored_hd_layout_scaffolds_validates_and_catches_bad_bounds(self):
+        spec = cli.build_scaffold_deck("brass-hd-v5", "Brass HD", "ANALOG_HIFI", layout_style="ANCHORED_HD")
+        errors, _ = cli.validate_deck_spec(spec, self.contract, "brass-hd-v5")
+        self.assertEqual(errors, [])
+
+        # Preview embeds ASSETS and renders cleanly
+        html_out = cli.render_preview_html(spec)
+        self.assertIn("const ASSETS =", html_out)
+
+        # Out-of-bounds anchorRect and sub-44dp anchored knob must fail validation
+        stage = spec["blueprintV4"]["root"]["children"][1]
+        self.assertEqual(stage["type"], "ANCHORED_STAGE")
+        stage["children"][2]["anchorRect"] = {"x": 0.05, "y": 0.05, "w": 0.05, "h": 0.05}
+        errs_small, _ = cli.validate_deck_spec(spec, self.contract, "brass-hd-small")
+        self.assertTrue(any("< 44dp min" in e for e in errs_small))
+
+        stage["children"][2]["anchorRect"] = {"x": 0.9, "y": 0.1, "w": 0.3, "h": 0.2}
+        errs_oob, _ = cli.validate_deck_spec(spec, self.contract, "brass-hd-oob")
+        self.assertTrue(any("out of 0..1 bounds" in e for e in errs_oob))
+
+    def test_slice_concept_art_exports_transparent_webp_and_checksums(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow not installed in this environment")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            src_img = tmp_dir / "concept.png"
+            Image.new("RGBA", (800, 600), (40, 120, 220, 255)).save(src_img)
+            deck_dir = tmp_dir / "my-hd-deck"
+            regions = [
+                {"key": "chassis_hd", "x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0, "mask": "none"},
+                {"key": "knob_cap", "x": 0.1, "y": 0.2, "w": 0.2, "h": 0.25, "mask": "circle"},
+                {"key": "btn_play_idle", "x": 0.4, "y": 0.7, "w": 0.2, "h": 0.15, "mask": "rounded"},
+            ]
+            written = cli.slice_concept_art(src_img, regions, deck_dir, self.contract)
+            self.assertEqual(len(written), 3)
+            for w in written:
+                self.assertTrue(w.is_file())
+                self.assertEqual(w.suffix, ".webp")
+            # Circle mask corners should be transparent (alpha == 0)
+            knob_img = Image.open(deck_dir / "assets" / "knob_cap.webp").convert("RGBA")
+            self.assertEqual(knob_img.getpixel((0, 0))[3], 0)
+            checksums = json.loads((deck_dir / "checksums.json").read_text(encoding="utf-8"))
+            self.assertIn("assets/chassis_hd.webp", checksums)
+            self.assertIn("assets/knob_cap.webp", checksums)
+
 if __name__ == "__main__":
     unittest.main()

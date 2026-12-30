@@ -49,13 +49,47 @@ data class BlueprintV4LightingRig(
     }
 }
 
+data class BlueprintV4AnchorRect(
+    val x: Float,
+    val y: Float,
+    val w: Float,
+    val h: Float
+) {
+    fun isValid(): Boolean =
+        x.isFinite() && y.isFinite() && w.isFinite() && h.isFinite() &&
+            x in 0f..1f && y in 0f..1f && w > 0f && h > 0f &&
+            (x + w) <= 1.001f && (y + h) <= 1.001f
+
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("x", x.toDouble())
+        put("y", y.toDouble())
+        put("w", w.toDouble())
+        put("h", h.toDouble())
+    }
+
+    companion object {
+        fun fromJson(obj: JSONObject?): BlueprintV4AnchorRect? {
+            if (obj == null) return null
+            if (!obj.has("x") || !obj.has("y") || !obj.has("w") || !obj.has("h")) return null
+            return BlueprintV4AnchorRect(
+                x = obj.optDouble("x", 0.0).toFloat(),
+                y = obj.optDouble("y", 0.0).toFloat(),
+                w = obj.optDouble("w", 0.0).toFloat(),
+                h = obj.optDouble("h", 0.0).toFloat()
+            )
+        }
+    }
+}
+
 data class BlueprintV4ControlBinding(
     val id: String,
     val label: String,
     val subLabel: String = "",
     val action: String,                               // e.g. PLAY_PAUSE, PREV, NEXT, STOP_STANDBY, SHUFFLE, REPEAT, CYCLE_EQ_PRESET, CYCLE_SPEED, TOGGLE_DRAWER:AUDIO_COIL
     val accentRole: String = "SECONDARY",             // PRIMARY, SECONDARY, HERO, DANGER
-    val weight: Float = 1f
+    val weight: Float = 1f,
+    val idleAssetKey: String = "",                    // optional HD transparent WebP/PNG button sprite (idle state)
+    val activeAssetKey: String = ""                   // optional HD transparent WebP/PNG button sprite (active/playing state)
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -64,6 +98,8 @@ data class BlueprintV4ControlBinding(
         put("action", action)
         put("accentRole", accentRole)
         put("weight", weight.toDouble())
+        if (idleAssetKey.isNotBlank()) put("idleAssetKey", idleAssetKey)
+        if (activeAssetKey.isNotBlank()) put("activeAssetKey", activeAssetKey)
     }
 
     companion object {
@@ -73,7 +109,9 @@ data class BlueprintV4ControlBinding(
             subLabel = obj.optString("subLabel", "").trim(),
             action = obj.optString("action", "PLAY_PAUSE").trim().uppercase(),
             accentRole = obj.optString("accentRole", "SECONDARY").trim().uppercase().ifBlank { "SECONDARY" },
-            weight = obj.optDouble("weight", 1.0).toFloat().coerceIn(0.4f, 4f)
+            weight = obj.optDouble("weight", 1.0).toFloat().coerceIn(0.4f, 4f),
+            idleAssetKey = obj.optString("idleAssetKey", "").trim().lowercase(),
+            activeAssetKey = obj.optString("activeAssetKey", "").trim().lowercase()
         )
     }
 }
@@ -87,6 +125,10 @@ data class BlueprintV4LayoutNode(
     val variant: String = "DEFAULT",                  // Visualizer: WARP_PLASMA, MIRROR_LED_10, RADIAL_RING, CRT_WAVE, OSCILLOSCOPE, SPECTRUM_BARS | Transport: PRIMARY_PILLS, SECONDARY_PILLS | Overlay alignment: CENTER, TOP_START, TOP_END, BOTTOM_START, BOTTOM_END
     val drawerId: String = "",                        // target drawer ID for OVERLAY_HOST or ENGINEERING_BEZEL
     val cutoutAssetKey: String = "",                  // optional clean transparent WebP mascot/emblem slot inside VISUALIZER_WELL
+    val baseAssetKey: String = "",                    // optional HD chassis backdrop, knob base, or VU faceplate WebP/PNG
+    val capAssetKey: String = "",                     // optional HD rotating knob cap WebP/PNG
+    val aspectRatio: Float = 0f,                      // optional width/height ratio lock for ANCHORED_STAGE (e.g. 0.5625f)
+    val anchorRect: BlueprintV4AnchorRect? = null,    // optional normalized (0..1) placement rect inside ANCHORED_STAGE
     val beatReactive: Boolean = false,                // pulses cutoutAssetKey or accent glow with live bass energy
     val telemetryKeys: List<String> = emptyList(),    // CORE_STABILITY, RESONANCE, AUDIO_FLUX, DB_GAIN, BITRATE, WARP_SPEED
     val emitterId: String = "",
@@ -105,6 +147,10 @@ data class BlueprintV4LayoutNode(
         if (variant.isNotBlank() && variant != "DEFAULT") put("variant", variant)
         if (drawerId.isNotBlank()) put("drawerId", drawerId)
         if (cutoutAssetKey.isNotBlank()) put("cutoutAssetKey", cutoutAssetKey)
+        if (baseAssetKey.isNotBlank()) put("baseAssetKey", baseAssetKey)
+        if (capAssetKey.isNotBlank()) put("capAssetKey", capAssetKey)
+        if (aspectRatio > 0f) put("aspectRatio", aspectRatio.toDouble())
+        if (anchorRect != null) put("anchorRect", anchorRect.toJson())
         if (beatReactive) put("beatReactive", true)
         if (emitterId.isNotBlank()) put("emitterId", emitterId)
         if (shaderId.isNotBlank()) put("shaderId", shaderId)
@@ -163,6 +209,10 @@ data class BlueprintV4LayoutNode(
                 variant = obj.optString("variant", "DEFAULT").trim().uppercase().ifBlank { "DEFAULT" },
                 drawerId = obj.optString("drawerId", "").trim().uppercase(),
                 cutoutAssetKey = obj.optString("cutoutAssetKey", "").trim().lowercase(),
+                baseAssetKey = obj.optString("baseAssetKey", "").trim().lowercase(),
+                capAssetKey = obj.optString("capAssetKey", "").trim().lowercase(),
+                aspectRatio = obj.optDouble("aspectRatio", 0.0).toFloat().coerceAtLeast(0f),
+                anchorRect = BlueprintV4AnchorRect.fromJson(obj.optJSONObject("anchorRect")),
                 beatReactive = obj.optBoolean("beatReactive", false),
                 emitterId = obj.optString("emitterId", "").trim(),
                 shaderId = obj.optString("shaderId", "").trim(),
@@ -311,7 +361,7 @@ object BlueprintV4Contract {
         "CHAMFERED_BULKHEAD", "LCARS_ELBOW", "ROUNDED_PORCELAIN",
         "RIVETED_INDUSTRIAL", "TWIN_RACK", "CIRCULAR_PLINTH"
     )
-    val VALID_CONTAINERS = setOf("COLUMN", "ROW", "OVERLAY", "SPLIT_STAGE", "OVERLAY_HOST")
+    val VALID_CONTAINERS = setOf("COLUMN", "ROW", "OVERLAY", "SPLIT_STAGE", "OVERLAY_HOST", "ANCHORED_STAGE")
     val VALID_LEAVES = setOf(
         "BULKHEAD_HEADER", "VISUALIZER_WELL", "TELEMETRY_CLUSTER",
         "NOW_PLAYING_CONSOLE", "TRANSPORT_DECK", "AUDIO_COIL_MATRIX",
@@ -388,6 +438,14 @@ object BlueprintV4Contract {
             }
             if (node.type == "TRANSPORT_DECK" && node.controls.size > MAX_TRANSPORT_CONTROLS_PER_ROW) {
                 errors.add("TRANSPORT_DECK exceeds max $MAX_TRANSPORT_CONTROLS_PER_ROW controls (${node.controls.size}) at $path")
+            }
+            if (node.type == "ANCHORED_STAGE" && node.aspectRatio > 0f && (node.aspectRatio < 0.35f || node.aspectRatio > 2.5f)) {
+                errors.add("ANCHORED_STAGE aspectRatio must be in 0.35..2.5 (got ${node.aspectRatio}) at $path")
+            }
+            node.anchorRect?.let { rect ->
+                if (!rect.isValid()) {
+                    errors.add("Invalid anchorRect (${rect.x}, ${rect.y}, ${rect.w}, ${rect.h}) out of 0..1 bounds at $path")
+                }
             }
             node.telemetryKeys.forEach { key ->
                 if (key !in VALID_TELEMETRY_KEYS) {

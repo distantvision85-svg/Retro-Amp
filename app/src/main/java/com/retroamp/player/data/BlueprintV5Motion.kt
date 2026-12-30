@@ -141,7 +141,12 @@ data class BlueprintV5ActorRigSpec(
     val beatTilt: Boolean = true,
     val tapJump: Boolean = true,
     val sparkleHalo: Boolean = true,
-    val defaultState: String = "IDLE"
+    val defaultState: String = "IDLE",
+    val spriteColumns: Int = 1,
+    val spriteRows: Int = 1,
+    val frameCount: Int = 1,
+    val fps: Float = 8f,
+    val stateAssets: Map<String, String> = emptyMap()
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -153,11 +158,33 @@ data class BlueprintV5ActorRigSpec(
         put("tapJump", tapJump)
         put("sparkleHalo", sparkleHalo)
         put("defaultState", defaultState)
+        if (spriteColumns > 1) put("spriteColumns", spriteColumns)
+        if (spriteRows > 1) put("spriteRows", spriteRows)
+        if (frameCount > 1) put("frameCount", frameCount)
+        if (fps != 8f) put("fps", fps.toDouble())
+        if (stateAssets.isNotEmpty()) {
+            val sObj = JSONObject()
+            stateAssets.forEach { (k, v) -> sObj.put(k, v) }
+            put("stateAssets", sObj)
+        }
     }
 
     companion object {
         fun fromJson(obj: JSONObject?): BlueprintV5ActorRigSpec? {
             if (obj == null) return null
+            val stMap = linkedMapOf<String, String>()
+            obj.optJSONObject("stateAssets")?.let { sObj ->
+                val keys = sObj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next().trim().uppercase()
+                    val v = sObj.optString(k, sObj.optString(k.lowercase(), "")).trim().lowercase()
+                    if (k.isNotBlank() && v.isNotBlank()) stMap[k] = v
+                }
+            }
+            val cols = obj.optInt("spriteColumns", 1).coerceIn(1, 32)
+            val rows = obj.optInt("spriteRows", 1).coerceIn(1, 32)
+            val maxFrames = (cols * rows).coerceAtLeast(1)
+            val rawFrames = obj.optInt("frameCount", maxFrames)
             return BlueprintV5ActorRigSpec(
                 id = obj.optString("id", "").trim(),
                 assetKey = obj.optString("assetKey", "").trim(),
@@ -167,7 +194,12 @@ data class BlueprintV5ActorRigSpec(
                 beatTilt = obj.optBoolean("beatTilt", true),
                 tapJump = obj.optBoolean("tapJump", true),
                 sparkleHalo = obj.optBoolean("sparkleHalo", true),
-                defaultState = obj.optString("defaultState", "IDLE").trim().uppercase()
+                defaultState = obj.optString("defaultState", "IDLE").trim().uppercase(),
+                spriteColumns = cols,
+                spriteRows = rows,
+                frameCount = rawFrames.coerceIn(1, maxFrames),
+                fps = obj.optDouble("fps", 8.0).toFloat().coerceIn(1f, 60f),
+                stateAssets = stMap
             )
         }
     }
@@ -542,4 +574,44 @@ fun resolveV5ActorState(
     val normBlink = (blinkCycle % 1f + 1f) % 1f
     if (normBlink >= 0.94f) return "BLINK"
     return spec.defaultState.ifBlank { "IDLE" }.uppercase()
+}
+
+/**
+ * Resolves the active lowercase asset key for an `ACTOR_RIG`, preferring a
+ * state-specific sprite in `stateAssets` (e.g. `BEAT`, `TAP`, `BLINK`) before
+ * falling back to `spec.assetKey`.
+ */
+fun resolveV5ActorAssetKey(spec: BlueprintV5ActorRigSpec, state: String): String {
+    val stateKey = spec.stateAssets[state.trim().uppercase()]?.trim()?.lowercase()
+    return if (!stateKey.isNullOrBlank()) stateKey else spec.assetKey.trim().lowercase()
+}
+
+/**
+ * Pure-Kotlin frame index resolver for multi-frame sprite-sheet `ACTOR_RIG` assets.
+ * Supports `LOOP`, `PING_PONG`, `BEAT_REACTIVE`, and `STATE_DRIVEN` play modes.
+ */
+fun resolveV5SpriteFrameIndex(
+    spec: BlueprintV5ActorRigSpec,
+    snapshot: DeckSignalSnapshot,
+    ambientPhase: Float = snapshot.ambientPhase
+): Int {
+    val gridCap = (spec.spriteColumns.coerceAtLeast(1) * spec.spriteRows.coerceAtLeast(1)).coerceAtLeast(1)
+    val total = spec.frameCount.coerceIn(1, gridCap)
+    if (total <= 1 || !snapshot.isPlaying) return 0
+    val safePhase = if (ambientPhase.isFinite()) ambientPhase else 0f
+    return when (spec.playMode.uppercase()) {
+        "PING_PONG" -> {
+            val cycle = (total - 1) * 2
+            val step = ((safePhase * spec.fps).toInt() % cycle + cycle) % cycle
+            if (step < total) step else cycle - step
+        }
+        "BEAT_REACTIVE" -> {
+            val energy = (snapshot.beatImpulse * 0.65f + snapshot.bass * 0.35f).coerceIn(0f, 1f)
+            (energy * (total - 1)).toInt().coerceIn(0, total - 1)
+        }
+        else -> {
+            val raw = (safePhase * spec.fps).toInt()
+            ((raw % total) + total) % total
+        }
+    }
 }
