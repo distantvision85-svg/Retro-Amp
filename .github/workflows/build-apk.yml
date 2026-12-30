@@ -93,7 +93,7 @@ jobs:
           fi
 
       - name: Upload APK & AAB Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Ultra-Amp-v${{ steps.meta.outputs.version }}-Release
           path: |
@@ -101,7 +101,7 @@ jobs:
             Ultra-Amp-v*.aab
 
       - name: Upload R8 Mapping Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Ultra-Amp-v${{ steps.meta.outputs.version }}-R8-Mapping
           path: |
