@@ -142,7 +142,13 @@ fun UltraAmpFullSkinPlayer(
     onCloseApp: () -> Unit,
     playbackSpeed: Float = 1.0f,
     onSelectSpeed: ((Float) -> Unit)? = null,
-    onStop: (() -> Unit)? = null
+    onStop: (() -> Unit)? = null,
+    onToggleFavorite: (Track) -> Unit = {},
+    onSelectPlayerStyle: (Int) -> Unit = {},
+    onMoveSelectedUp: () -> Unit = {},
+    onMoveSelectedDown: () -> Unit = {},
+    onDeleteSelected: () -> Unit = {},
+    onOpenThemeEditor: () -> Unit = {}
 ) {
     val activeTrack = tracks.getOrNull(currentIndex)
     val safeDuration = durationMs.coerceAtLeast(1L)
@@ -351,7 +357,13 @@ fun UltraAmpFullSkinPlayer(
             onOpenPrefs = onOpenPrefs,
             onAddFiles = onAddFiles,
             onOpenDeviceScanner = onOpenDeviceScanner,
-            onOpenPlaylistDialog = onOpenPlaylistDialog
+            onOpenPlaylistDialog = onOpenPlaylistDialog,
+            onToggleFavorite = onToggleFavorite,
+            onSelectPlayerStyle = onSelectPlayerStyle,
+            onMoveSelectedUp = onMoveSelectedUp,
+            onMoveSelectedDown = onMoveSelectedDown,
+            onDeleteSelected = onDeleteSelected,
+            onOpenThemeEditor = onOpenThemeEditor
         )
         FullSkinMode.NONE -> Unit
     }

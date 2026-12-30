@@ -28,8 +28,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import android.content.Context
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -55,14 +60,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.retroamp.player.data.PixelBeatSyncMode
+import com.retroamp.player.data.PixelEqPreset
 import com.retroamp.player.data.PixelFlowerTube
+import com.retroamp.player.data.PixelLibraryFilter
+import com.retroamp.player.data.PixelPlatformerPanelLogic
 import com.retroamp.player.data.PixelPlatformerSettings
 import com.retroamp.player.data.PixelPlatformerStageEngine
 import com.retroamp.player.data.PixelStageEvent
+import com.retroamp.player.data.PixelVisMode
 import com.retroamp.player.data.Track
 import com.retroamp.player.service.PixelChiptuneSfx
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private enum class PixelDeckRoute {
@@ -108,6 +119,31 @@ private fun formatPixelTime(ms: Long): String {
  * - 4-tab Bottom Navigation Dock (LIBRARY, PLAYLIST, FX/EQ, SETTINGS) with zero-interruption routing
  *   and native AudioTrack procedural 16-bit chiptune SFX.
  */
+private const val PIXEL_PREFS_NAME = "ultra_amp_pixel_platformer_prefs"
+
+private fun loadPixelSettings(context: Context): PixelPlatformerSettings {
+    val prefs = context.getSharedPreferences(PIXEL_PREFS_NAME, Context.MODE_PRIVATE)
+    val modeName = prefs.getString("beat_sync_mode", PixelBeatSyncMode.NORMAL.name)
+    val mode = PixelBeatSyncMode.entries.firstOrNull { it.name == modeName } ?: PixelBeatSyncMode.NORMAL
+    return PixelPlatformerSettings(
+        uiSfxEnabled = prefs.getBoolean("ui_sfx_enabled", true),
+        uiSfxVolume = prefs.getFloat("ui_sfx_volume", 0.72f).coerceIn(0f, 1f),
+        beatSyncMode = mode,
+        autoFlowerPops = prefs.getBoolean("auto_flower_pops", true),
+        reducedMotion = prefs.getBoolean("reduced_motion", false)
+    )
+}
+
+private fun savePixelSettings(context: Context, settings: PixelPlatformerSettings) {
+    context.getSharedPreferences(PIXEL_PREFS_NAME, Context.MODE_PRIVATE).edit()
+        .putBoolean("ui_sfx_enabled", settings.uiSfxEnabled)
+        .putFloat("ui_sfx_volume", settings.uiSfxVolume.coerceIn(0f, 1f))
+        .putString("beat_sync_mode", settings.beatSyncMode.name)
+        .putBoolean("auto_flower_pops", settings.autoFlowerPops)
+        .putBoolean("reduced_motion", settings.reducedMotion)
+        .apply()
+}
+
 @Composable
 fun PixelPlatformerDeck(
     activeTrack: Track?,
@@ -144,7 +180,13 @@ fun PixelPlatformerDeck(
     onOpenPrefs: () -> Unit,
     onAddFiles: () -> Unit,
     onOpenDeviceScanner: () -> Unit,
-    onOpenPlaylistDialog: () -> Unit
+    onOpenPlaylistDialog: () -> Unit,
+    onToggleFavorite: (Track) -> Unit = {},
+    onSelectPlayerStyle: (Int) -> Unit = {},
+    onMoveSelectedUp: () -> Unit = {},
+    onMoveSelectedDown: () -> Unit = {},
+    onDeleteSelected: () -> Unit = {},
+    onOpenThemeEditor: () -> Unit = {}
 ) {
     // Bind directly to UltraAmpColors so live Theme Editor changes reflect automatically
     val pal = remember(UltraAmpColors.ChassisDark, UltraAmpColors.TitleBarGold, UltraAmpColors.NeonGreen) {
@@ -164,8 +206,14 @@ fun PixelPlatformerDeck(
         )
     }
 
+    val context = LocalContext.current
     var activeRoute by remember { mutableStateOf(PixelDeckRoute.DECK) }
-    var settings by remember { mutableStateOf(PixelPlatformerSettings()) }
+    var settings by remember { mutableStateOf(loadPixelSettings(context)) }
+    var compactVisMode by remember { mutableStateOf(PixelVisMode.BARS) }
+    fun updateSettings(next: PixelPlatformerSettings) {
+        settings = next
+        savePixelSettings(context, next)
+    }
     val engine = remember { PixelPlatformerStageEngine() }
     var frameTick by remember { mutableLongStateOf(0L) }
 
@@ -307,12 +355,17 @@ fun PixelPlatformerDeck(
                 PixelEmbeddedLibraryPanel(
                     indexedTracks = indexedTracks,
                     currentIndex = currentIndex,
+                    bpm = engine.bpm.toInt(),
                     playlistListState = playlistListState,
                     pal = pal,
                     onPlayTrack = { idx ->
                         clickSfx()
                         onSelectTrack(idx)
                         onPlayTrack(idx)
+                    },
+                    onToggleFavorite = { track ->
+                        if (settings.uiSfxEnabled) PixelChiptuneSfx.playStarChime(settings.uiSfxVolume)
+                        onToggleFavorite(track)
                     },
                     onAddAudio = {
                         clickSfx()
@@ -331,6 +384,7 @@ fun PixelPlatformerDeck(
                     activeTrack = activeTrack,
                     indexedTracks = indexedTracks,
                     currentIndex = currentIndex,
+                    shuffleEnabled = shuffleEnabled,
                     liveBands = liveBands,
                     pal = pal,
                     onShuffle = {
@@ -346,6 +400,21 @@ fun PixelPlatformerDeck(
                         onSelectTrack(idx)
                         onPlayTrack(idx)
                     },
+                    onMoveTrackUp = { idx ->
+                        clickSfx()
+                        onSelectTrack(idx)
+                        onMoveSelectedUp()
+                    },
+                    onMoveTrackDown = { idx ->
+                        clickSfx()
+                        onSelectTrack(idx)
+                        onMoveSelectedDown()
+                    },
+                    onRemoveTrack = { idx ->
+                        clickSfx()
+                        onSelectTrack(idx)
+                        onDeleteSelected()
+                    },
                     modifier = Modifier.fillMaxWidth().weight(1f)
                 )
             }
@@ -353,11 +422,17 @@ fun PixelPlatformerDeck(
             PixelDeckRoute.FX_EQ -> {
                 PixelEmbeddedFxEqPanel(
                     liveBands = liveBands,
+                    animPhase = animPhase,
+                    visMode = compactVisMode,
                     eqEnabled = eqEnabled,
                     eqPresetName = eqPresetName,
                     eqBandLabels = eqBandLabels,
                     eqBandLevels = eqBandLevels,
                     pal = pal,
+                    onCycleVisMode = {
+                        clickSfx()
+                        compactVisMode = compactVisMode.next()
+                    },
                     onExpandVis = {
                         clickSfx()
                         onOpenFullscreenVis()
@@ -366,7 +441,14 @@ fun PixelPlatformerDeck(
                         clickSfx()
                         onToggleEqEnabled()
                     },
-                    onCyclePreset = {
+                    onApplyPixelPreset = { preset ->
+                        clickSfx()
+                        if (!eqEnabled) onToggleEqEnabled()
+                        preset.bands.forEachIndexed { idx, lvl ->
+                            onEqBandChange(idx, lvl)
+                        }
+                    },
+                    onCycleHostPreset = {
                         clickSfx()
                         onCycleEqPreset()
                     },
@@ -379,11 +461,28 @@ fun PixelPlatformerDeck(
                 PixelEmbeddedSettingsPanel(
                     settings = settings,
                     pal = pal,
-                    onSettingsChange = { updated ->
-                        settings = updated
-                        if (updated.uiSfxEnabled) PixelChiptuneSfx.playButtonClick(updated.uiSfxVolume)
+                    onSettingsChange = { next ->
+                        clickSfx()
+                        updateSettings(next)
                     },
-                    onOpenHostThemeSettings = {
+                    onPreviewSfxVolume = { vol ->
+                        if (settings.uiSfxEnabled) PixelChiptuneSfx.playCoinChime(vol)
+                    },
+                    onCycleActiveTheme = { delta ->
+                        clickSfx()
+                        val ids = FullSkinMode.allPlayerStyles.map { it.styleId }
+                        val nextId = PixelPlatformerPanelLogic.cycleStyleId(
+                            FullSkinMode.PIXEL_PLATFORMER_16BIT.styleId,
+                            ids,
+                            delta
+                        )
+                        onSelectPlayerStyle(nextId)
+                    },
+                    onOpenThemeEditor = {
+                        clickSfx()
+                        onOpenThemeEditor()
+                    },
+                    onOpenHostPrefs = {
                         clickSfx()
                         onOpenPrefs()
                     },
@@ -1173,68 +1272,278 @@ private fun PixelBottomNavDock(
 }
 
 // ============================================================================
-// EMBEDDED 16-BIT MENU PANELS (ZERO-INTERRUPTION IN-DECK NAVIGATION)
+// EMBEDDED 16-BIT MENU PANELS (PHASE 2 — FULL-FIDELITY 02..05 CONCEPT ART)
 // ============================================================================
+
+@Composable
+private fun PixelStonePanelFrame(
+    pal: PixelPalette,
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(pal.stageFrame)
+            .border(2.dp, pal.stageFrameDark, RoundedCornerShape(8.dp))
+            .padding(5.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(5.dp))
+                .background(pal.panelBg)
+                .border(2.dp, pal.frameShadow, RoundedCornerShape(5.dp))
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content
+        )
+    }
+}
 
 @Composable
 private fun PixelEmbeddedLibraryPanel(
     indexedTracks: List<Pair<Int, Track>>,
     currentIndex: Int,
+    bpm: Int,
     playlistListState: LazyListState,
     pal: PixelPalette,
     onPlayTrack: (Int) -> Unit,
+    onToggleFavorite: (Track) -> Unit,
     onAddAudio: () -> Unit,
     onScanDevice: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(pal.panelBg)
-            .border(3.dp, pal.stageFrame, RoundedCornerShape(8.dp))
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    var activeFilter by remember { mutableStateOf(PixelLibraryFilter.ALL) }
+    var burstTrackHash by remember { mutableStateOf<String?>(null) }
+    var burstProgress by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(burstTrackHash) {
+        if (burstTrackHash != null) {
+            val start = System.nanoTime()
+            while (true) {
+                var done = false
+                withFrameNanos { now ->
+                    val elapsed = (now - start) / 1_000_000_000f
+                    burstProgress = (elapsed / 0.36f).coerceIn(0f, 1f)
+                    if (elapsed >= 0.36f) done = true
+                }
+                if (done) break
+            }
+            burstTrackHash = null
+            burstProgress = 0f
+        }
+    }
+
+    val filtered = remember(indexedTracks, activeFilter) {
+        PixelPlatformerPanelLogic.filterTracks(indexedTracks, activeFilter)
+    }
+
+    PixelStonePanelFrame(pal = pal, modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("LIBRARY", color = pal.frameHighlight, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, fontSize = 16.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = "LIBRARY",
+                color = pal.frameHighlight,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Black,
+                fontSize = 17.sp
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 PixelRailChip("SCAN", pal, onScanDevice)
-                PixelRailChip("+ ADD AUDIO", pal, onAddAudio)
-            }
-        }
-        LazyColumn(state = playlistListState, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-            items(indexedTracks, key = { it.first }) { (idx, track) ->
-                val active = idx == currentIndex
-                Row(
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (active) pal.framePrimary else pal.panelBgDeep)
-                        .border(1.8.dp, if (active) pal.frameHighlight else pal.framePrimary, RoundedCornerShape(6.dp))
-                        .clickable { onPlayTrack(idx) }
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(Brush.verticalGradient(listOf(pal.frameHighlight, pal.framePrimary)))
+                        .border(2.dp, Color.White, RoundedCornerShape(5.dp))
+                        .clickable { onAddAudio() }
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = "♪ %02d %s".format(idx + 1, track.title.uppercase()),
-                        color = if (active) Color(0xFF2B1603) else pal.textBright,
+                        text = "+ ADD AUDIO",
+                        color = Color(0xFF3A1E04),
                         fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        fontWeight = FontWeight.Black,
+                        fontSize = 11.sp
                     )
+                }
+            }
+        }
+
+        // ALL | FAVORITES | LOCAL segmented filter bar
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            PixelLibraryFilter.entries.forEach { filter ->
+                val selected = activeFilter == filter
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(
+                            if (selected) Brush.verticalGradient(listOf(pal.frameHighlight, pal.framePrimary))
+                            else Brush.verticalGradient(listOf(Color(0xFF284A73), pal.panelBgDeep))
+                        )
+                        .border(
+                            width = 2.dp,
+                            color = if (selected) Color.White else pal.framePrimary.copy(alpha = 0.7f),
+                            shape = RoundedCornerShape(5.dp)
+                        )
+                        .clickable { activeFilter = filter },
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
-                        text = if (track.isFavorite) "★" else "☆",
-                        color = if (track.isFavorite) pal.frameHighlight else Color(0xFF64748B),
-                        fontSize = 16.sp
+                        text = filter.label,
+                        color = if (selected) Color(0xFF3A1E04) else pal.textBright,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 11.sp
                     )
+                }
+            }
+        }
+
+        if (filtered.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (activeFilter == PixelLibraryFilter.FAVORITES) {
+                        "NO FAVORITES YET\nTAP ★ ON ANY TRACK TO STAR IT"
+                    } else {
+                        "NO TRACKS LOADED\nTAP + ADD AUDIO OR SCAN"
+                    },
+                    color = pal.frameHighlight.copy(alpha = 0.85f),
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+        } else {
+            LazyColumn(
+                state = playlistListState,
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                items(filtered, key = { "${it.first}_${it.second.sha256}" }) { (idx, track) ->
+                    val active = idx == currentIndex
+                    val showBurst = burstTrackHash == track.sha256 && burstProgress > 0f
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(
+                                if (active) Brush.verticalGradient(listOf(pal.frameHighlight, pal.framePrimary))
+                                else Brush.verticalGradient(listOf(Color(0xFF213F63), pal.panelBgDeep))
+                            )
+                            .border(
+                                width = 2.dp,
+                                color = if (active) Color.White else pal.framePrimary,
+                                shape = RoundedCornerShape(6.dp)
+                            )
+                            .clickable { onPlayTrack(idx) }
+                            .padding(horizontal = 9.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "♫",
+                            color = if (active) Color(0xFF422204) else pal.frameHighlight,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "%02d %s".format(idx + 1, track.title.uppercase()),
+                                color = if (active) Color(0xFF2B1603) else pal.textBright,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(if (active) Color(0xFF8E6334) else pal.panelBg)
+                                        .border(1.dp, pal.frameHighlight.copy(alpha = 0.7f), RoundedCornerShape(3.dp))
+                                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                                ) {
+                                    Text(
+                                        text = if (track.isStream) "LIVE" else "$bpm BPM",
+                                        color = pal.frameHighlight,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.sp
+                                    )
+                                }
+                                Text(
+                                    text = "◷ ${formatPixelTime(track.durationMs)}",
+                                    color = if (active) Color(0xFF422204) else Color(0xFFCBD5E1),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp
+                                )
+                            }
+                        }
+
+                        // Interactive Gold Star Favorite button with 6-pixel sparkle burst
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(
+                                    if (track.isFavorite) Brush.verticalGradient(listOf(pal.frameHighlight, pal.framePrimary))
+                                    else Brush.verticalGradient(listOf(Color(0xFF1F3B5C), pal.panelBgDeep))
+                                )
+                                .border(
+                                    width = 1.8.dp,
+                                    color = if (track.isFavorite) Color.White else pal.framePrimary.copy(alpha = 0.65f),
+                                    shape = RoundedCornerShape(5.dp)
+                                )
+                                .clickable {
+                                    if (!track.isFavorite) burstTrackHash = track.sha256
+                                    onToggleFavorite(track)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (showBurst) {
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    val cx = size.width * 0.5f
+                                    val cy = size.height * 0.5f
+                                    val r = (size.minDimension * 0.44f) * burstProgress
+                                    val alpha = (1f - burstProgress).coerceIn(0f, 1f)
+                                    for (k in 0 until 6) {
+                                        val ang = (k * 60.0) * PI / 180.0
+                                        val px = cx + (cos(ang) * r).toFloat()
+                                        val py = cy + (sin(ang) * r).toFloat()
+                                        drawRect(
+                                            color = Color(0xFFFFF7B2).copy(alpha = alpha),
+                                            topLeft = Offset(px - 2f, py - 2f),
+                                            size = Size(4f, 4f)
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = if (track.isFavorite) "★" else "☆",
+                                color = if (track.isFavorite) Color(0xFF422204) else Color(0xFF94A3B8),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -1246,44 +1555,106 @@ private fun PixelEmbeddedPlaylistPanel(
     activeTrack: Track?,
     indexedTracks: List<Pair<Int, Track>>,
     currentIndex: Int,
+    shuffleEnabled: Boolean,
     liveBands: List<Float>,
     pal: PixelPalette,
     onShuffle: () -> Unit,
     onManagePlaylists: () -> Unit,
     onPlayTrack: (Int) -> Unit,
+    onMoveTrackUp: (Int) -> Unit,
+    onMoveTrackDown: (Int) -> Unit,
+    onRemoveTrack: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(pal.panelBg)
-            .border(3.dp, pal.stageFrame, RoundedCornerShape(8.dp))
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    PixelStonePanelFrame(pal = pal, modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("PLAYLIST", color = pal.frameHighlight, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, fontSize = 16.sp)
+            Text(
+                text = "PLAYLIST",
+                color = pal.frameHighlight,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Black,
+                fontSize = 17.sp
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PixelRailChip("SHUFFLE", pal, onShuffle)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(
+                            if (shuffleEnabled) Brush.verticalGradient(listOf(pal.frameHighlight, pal.framePrimary))
+                            else Brush.verticalGradient(listOf(Color(0xFF284A73), pal.panelBgDeep))
+                        )
+                        .border(1.8.dp, if (shuffleEnabled) Color.White else pal.framePrimary, RoundedCornerShape(5.dp))
+                        .clickable { onShuffle() }
+                        .padding(horizontal = 9.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        text = "SHUFFLE",
+                        color = if (shuffleEnabled) Color(0xFF3A1E04) else pal.frameHighlight,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 10.sp
+                    )
+                }
                 PixelRailChip("LISTS", pal, onManagePlaylists)
             }
         }
-        // NOW PLAYING gold card
+
+        // NOW PLAYING gold glowing card + live 7-bar animated emerald pixel mini-EQ
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(6.dp))
                 .background(Brush.verticalGradient(listOf(pal.frameHighlight, pal.framePrimary)))
                 .border(2.dp, Color.White, RoundedCornerShape(6.dp))
-                .padding(10.dp)
+                .padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text("NOW PLAYING", color = Color(0xFF422204), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, fontSize = 10.sp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "NOW PLAYING",
+                    color = Color(0xFF422204),
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 11.sp
+                )
+                Canvas(modifier = Modifier.width(64.dp).height(18.dp)) {
+                    val bars = 7
+                    val step = size.width / bars
+                    val bw = step * 0.68f
+                    for (i in 0 until bars) {
+                        val lvl = liveBands.getOrElse(i * 2) { 0.25f }.coerceIn(0.15f, 1f)
+                        val bh = size.height * lvl
+                        drawRect(
+                            color = Color(0xFF14532D),
+                            topLeft = Offset(i * step + 1f, size.height - bh + 1f),
+                            size = Size(bw, bh)
+                        )
+                        drawRect(
+                            color = Color(0xFF4ADE80),
+                            topLeft = Offset(i * step, size.height - bh),
+                            size = Size(bw, bh)
+                        )
+                    }
+                }
+            }
             Text(
-                text = activeTrack?.title?.uppercase() ?: "NO TRACK LOADED",
+                text = if (activeTrack != null) {
+                    "%02d %s - %s".format(
+                        (currentIndex + 1).coerceAtLeast(1),
+                        activeTrack.title.uppercase(),
+                        formatPixelTime(activeTrack.durationMs)
+                    )
+                } else {
+                    "NO TRACK LOADED"
+                },
                 color = Color(0xFF2B1603),
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Black,
@@ -1292,24 +1663,73 @@ private fun PixelEmbeddedPlaylistPanel(
                 overflow = TextOverflow.Ellipsis
             )
         }
+
+        // —✦ UP NEXT ✦— decorative banner
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(4.dp))
+                .background(pal.panelBgDeep)
+                .border(1.5.dp, pal.framePrimary.copy(alpha = 0.8f), RoundedCornerShape(4.dp))
+                .padding(vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "—✦ UP NEXT ✦—",
+                color = pal.frameHighlight,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Black,
+                fontSize = 11.sp
+            )
+        }
+
+        // Reorderable UP NEXT rows with ▲/▼ handles + beveled crimson X remove button
+        val upNext = remember(indexedTracks, currentIndex) {
+            indexedTracks.filter { it.first != currentIndex }
+        }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-            items(indexedTracks.filter { it.first != currentIndex }, key = { it.first }) { (idx, track) ->
+            items(upNext, key = { "${it.first}_${it.second.sha256}" }) { (idx, track) ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(6.dp))
                         .background(pal.panelBgDeep)
-                        .border(1.5.dp, pal.framePrimary, RoundedCornerShape(6.dp))
+                        .border(1.8.dp, pal.framePrimary, RoundedCornerShape(6.dp))
                         .clickable { onPlayTrack(idx) }
-                        .padding(horizontal = 10.dp, vertical = 9.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                        .padding(horizontal = 8.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        Text(
+                            text = "▲",
+                            color = pal.frameHighlight,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(3.dp))
+                                .clickable { onMoveTrackUp(idx) }
+                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                        )
+                        Text(
+                            text = "▼",
+                            color = pal.frameHighlight.copy(alpha = 0.85f),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(3.dp))
+                                .clickable { onMoveTrackDown(idx) }
+                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                        )
+                    }
                     Text(
-                        text = "≡ %02d %s".format(idx + 1, track.title.uppercase()),
+                        text = "%02d %s".format(idx + 1, track.title.uppercase()),
                         color = pal.textBright,
                         fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1319,8 +1739,25 @@ private fun PixelEmbeddedPlaylistPanel(
                         text = formatPixelTime(track.durationMs),
                         color = Color(0xFF94A3B8),
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp
                     )
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFFEF4444), pal.accentDanger)))
+                            .border(1.5.dp, Color(0xFFFCA5A5), RoundedCornerShape(4.dp))
+                            .clickable { onRemoveTrack(idx) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "✕",
+                            color = Color.White,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 12.sp
+                        )
+                    }
                 }
             }
         }
@@ -1330,103 +1767,261 @@ private fun PixelEmbeddedPlaylistPanel(
 @Composable
 private fun PixelEmbeddedFxEqPanel(
     liveBands: List<Float>,
+    animPhase: Float,
+    visMode: PixelVisMode,
     eqEnabled: Boolean,
     eqPresetName: String,
     eqBandLabels: List<String>,
     eqBandLevels: List<Float>,
     pal: PixelPalette,
+    onCycleVisMode: () -> Unit,
     onExpandVis: () -> Unit,
     onToggleEq: () -> Unit,
-    onCyclePreset: () -> Unit,
+    onApplyPixelPreset: (PixelEqPreset) -> Unit,
+    onCycleHostPreset: () -> Unit,
     onEqBandChange: (Int, Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val peaks = remember { mutableStateListOf<Float>().apply { repeat(12) { add(0.15f) } } }
+    LaunchedEffect(liveBands.toList()) {
+        for (i in 0 until 12) {
+            val v = liveBands.getOrElse(i) { 0.1f }.coerceIn(0.08f, 1f)
+            if (v >= peaks[i]) peaks[i] = v else peaks[i] = (peaks[i] - 0.025f).coerceAtLeast(v)
+        }
+    }
+    val matchedPreset = remember(eqBandLevels) {
+        PixelPlatformerPanelLogic.detectMatchingEqPreset(eqBandLevels)
+    }
+
     Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(pal.panelBg)
-            .border(3.dp, pal.stageFrame, RoundedCornerShape(8.dp))
-            .padding(10.dp),
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("VISUALIZER & 5-BAND EQ", color = pal.frameHighlight, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, fontSize = 13.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PixelRailChip(if (eqEnabled) "EQ: ON" else "EQ: OFF", pal, onToggleEq)
-                PixelRailChip("EXPAND", pal, onExpandVis)
-            }
-        }
-        // Compact 12-band segmented pixel spectrum
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(96.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(pal.panelBgDeep)
-                .clickable { onExpandVis() }
-                .padding(6.dp)
-        ) {
-            val cols = 12
-            val pitch = size.width / cols
-            val bw = pitch * 0.72f
-            for (i in 0 until cols) {
-                val lvl = liveBands.getOrElse(i) { 0.1f }.coerceIn(0.08f, 1f)
-                val segs = (lvl * 12).toInt().coerceIn(1, 12)
-                val segH = size.height / 14f
-                for (s in 0 until segs) {
-                    val col = when {
-                        s >= 9 -> Color(0xFFD9468F)
-                        s >= 5 -> pal.frameHighlight
-                        else -> pal.accentToggleOn
-                    }
-                    drawRect(
-                        color = col,
-                        topLeft = Offset(i * pitch + (pitch - bw) * 0.5f, size.height - (s + 1) * segH),
-                        size = Size(bw, segH * 0.76f)
-                    )
+        // TOP: Stone-and-wood riveted VISUALIZER frame (matching 04_fxeq)
+        PixelStonePanelFrame(pal = pal, modifier = Modifier.fillMaxWidth().height(178.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "VISUALIZER",
+                    color = pal.frameHighlight,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 15.sp
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PixelRailChip("MODE: ${visMode.label}", pal, onCycleVisMode)
+                    PixelRailChip("⤢", pal, onExpandVis)
                 }
             }
-        }
-        // 5-Band EQ Faders
-        Row(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            val labels = listOf("60", "230", "910", "3.6K", "14K")
-            for (i in 0 until 5) {
-                val lvl = eqBandLevels.getOrElse(i) { 0f }.coerceIn(-1f, 1f)
-                Column(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("%+.0f".format(lvl * 12f), color = pal.frameHighlight, fontFamily = FontFamily.Monospace, fontSize = 9.sp)
-                    DeckVerticalEqFaderBox(
-                        bandIndex = i,
-                        eqEnabled = eqEnabled,
-                        onToggleEqEnabled = onToggleEq,
-                        onEqBandChange = onEqBandChange,
-                        modifier = Modifier.weight(1f).fillMaxWidth()
-                    ) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val cx = size.width * 0.5f
-                            val pad = 10.dp.toPx()
-                            val th = (size.height - pad * 2f).coerceAtLeast(10f)
-                            val ty = pad + (1f - (lvl + 1f) * 0.5f) * th
-                            drawRoundRect(pal.panelBgDeep, Offset(cx - 3.dp.toPx(), pad), Size(6.dp.toPx(), th), CornerRadius(3.dp.toPx(), 3.dp.toPx()))
-                            drawCircle(pal.frameShadow, 9.dp.toPx(), Offset(cx, ty))
-                            drawCircle(pal.frameHighlight, 7.5.dp.toPx(), Offset(cx, ty))
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(pal.panelBgDeep)
+                    .clickable { onExpandVis() }
+            ) {
+                val grassH = 16.dp.toPx()
+                val visH = (size.height - grassH).coerceAtLeast(24f)
+
+                val stars = listOf(0.12f to 0.18f, 0.34f to 0.10f, 0.62f to 0.22f, 0.84f to 0.14f, 0.50f to 0.30f)
+                stars.forEach { (sx, sy) ->
+                    drawRect(Color(0xFFE0F2FE), Offset(size.width * sx, visH * sy), Size(3f, 3f))
+                }
+
+                when (visMode) {
+                    PixelVisMode.BARS -> {
+                        val cols = 12
+                        val pitch = size.width / cols
+                        val bw = pitch * 0.72f
+                        val segCount = 14
+                        val segH = visH / (segCount + 1)
+                        for (i in 0 until cols) {
+                            val lvl = liveBands.getOrElse(i) { 0.12f }.coerceIn(0.08f, 1f)
+                            val segs = (lvl * segCount).roundToInt().coerceIn(1, segCount)
+                            val x = i * pitch + (pitch - bw) * 0.5f
+                            for (s in 0 until segs) {
+                                val col = when {
+                                    s >= 10 -> Color(0xFFE843B8)
+                                    s >= 5 -> pal.frameHighlight
+                                    else -> pal.accentToggleOn
+                                }
+                                drawRect(
+                                    color = col,
+                                    topLeft = Offset(x, visH - (s + 1) * segH),
+                                    size = Size(bw, segH * 0.76f)
+                                )
+                            }
+                            val peakSeg = (peaks[i] * segCount).roundToInt().coerceIn(segs, segCount)
+                            drawRect(
+                                color = Color(0xFFFF55D8),
+                                topLeft = Offset(x, (visH - (peakSeg + 1) * segH).coerceAtLeast(2f)),
+                                size = Size(bw, segH * 0.68f)
+                            )
                         }
                     }
-                    Text(eqBandLabels.getOrElse(i) { labels[i] }, color = pal.textBright, fontFamily = FontFamily.Monospace, fontSize = 9.sp)
+
+                    PixelVisMode.WAVE -> {
+                        val steps = 36
+                        val dx = size.width / steps
+                        for (s in 0 until steps) {
+                            val t = s.toFloat() / steps
+                            val band = liveBands.getOrElse((t * 11).toInt()) { 0.25f }
+                            val y1 = visH * 0.52f + sin(t * 12f + animPhase * 1.4f) * visH * 0.34f * (0.4f + band)
+                            val y2 = visH * 0.52f + cos(t * 9f - animPhase * 1.1f) * visH * 0.28f * (0.35f + band)
+                            drawRect(Color(0xFF38BDF8), Offset(s * dx, y1), Size(dx * 0.85f, 5f))
+                            drawRect(Color(0xFFF472B6), Offset(s * dx, y2), Size(dx * 0.85f, 5f))
+                        }
+                    }
+
+                    PixelVisMode.TUBES -> {
+                        val pipes = 6
+                        val pitch = size.width / pipes
+                        val pw = pitch * 0.62f
+                        for (i in 0 until pipes) {
+                            val lvl = liveBands.getOrElse(i * 2) { 0.15f }.coerceIn(0.15f, 1f)
+                            val ph = (visH * 0.82f * lvl).coerceAtLeast(18f)
+                            val x = i * pitch + (pitch - pw) * 0.5f
+                            val y = visH - ph
+                            drawRect(Color(0xFF1F7A2E), Offset(x, y + 8f), Size(pw, ph - 8f))
+                            drawRect(Color(0xFF47B84F), Offset(x + 3f, y + 8f), Size(pw * 0.55f, ph - 8f))
+                            drawRect(Color(0xFF2FA33D), Offset(x - 3f, y), Size(pw + 6f, 9f))
+                            drawRect(Color(0xFF86EFAC), Offset(x, y + 2f), Size(pw * 0.4f, 4f))
+                        }
+                    }
+                }
+
+                // Checkered emerald grass strip at bottom of visualizer
+                val tile = 8.dp.toPx()
+                val cols = (size.width / tile).toInt() + 1
+                for (c in 0 until cols) {
+                    val x = c * tile
+                    drawRect(if (c % 2 == 0) Color(0xFF56C94F) else Color(0xFF3CA33B), Offset(x, visH), Size(tile, grassH * 0.5f))
+                    drawRect(if (c % 2 == 0) Color(0xFF267D2C) else Color(0xFF1B5E20), Offset(x, visH + grassH * 0.5f), Size(tile, grassH * 0.5f))
                 }
             }
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            PixelRailChip("PRESET: ${eqPresetName.uppercase()}", pal, onCyclePreset)
+
+        // BOTTOM: Riveted Navy 5-BAND EQ panel (matching 04_fxeq)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .clip(RoundedCornerShape(8.dp))
+                .background(pal.panelBg)
+                .border(2.5.dp, pal.framePrimary, RoundedCornerShape(8.dp))
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "5-BAND EQ",
+                    color = pal.frameHighlight,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 15.sp
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PixelRailChip(if (eqEnabled) "EQ: ON" else "EQ: OFF", pal, onToggleEq)
+                    PixelRailChip(eqPresetName.uppercase().take(8), pal, onCycleHostPreset)
+                }
+            }
+
+            // 5 Vertical Golden-Orb Faders with dual-side tick marks
+            Row(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                val labels = listOf("60", "230", "910", "3.6K", "14K")
+                for (i in 0 until 5) {
+                    val lvl = eqBandLevels.getOrElse(i) { 0f }.coerceIn(-1f, 1f)
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        DeckVerticalEqFaderBox(
+                            bandIndex = i,
+                            eqEnabled = eqEnabled,
+                            onToggleEqEnabled = onToggleEq,
+                            onEqBandChange = onEqBandChange,
+                            modifier = Modifier.weight(1f).fillMaxWidth()
+                        ) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val cx = size.width * 0.5f
+                                val pad = 12.dp.toPx()
+                                val th = (size.height - pad * 2f).coerceAtLeast(16f)
+                                val ty = pad + (1f - (lvl + 1f) * 0.5f) * th
+
+                                for (t in 0..8) {
+                                    val y = pad + (t / 8f) * th
+                                    val tw = if (t == 4) 7.dp.toPx() else 4.dp.toPx()
+                                    drawLine(Color(0xFF64748B), Offset(cx - 12.dp.toPx(), y), Offset(cx - 12.dp.toPx() + tw, y), 1.5f)
+                                    drawLine(Color(0xFF64748B), Offset(cx + 12.dp.toPx() - tw, y), Offset(cx + 12.dp.toPx(), y), 1.5f)
+                                }
+                                drawRoundRect(
+                                    color = pal.panelBgDeep,
+                                    topLeft = Offset(cx - 3.5.dp.toPx(), pad),
+                                    size = Size(7.dp.toPx(), th),
+                                    cornerRadius = CornerRadius(3.5.dp.toPx(), 3.5.dp.toPx())
+                                )
+                                drawCircle(pal.frameShadow, 11.dp.toPx(), Offset(cx, ty))
+                                drawCircle(pal.framePrimary, 9.5.dp.toPx(), Offset(cx, ty))
+                                drawCircle(pal.frameHighlight, 7.dp.toPx(), Offset(cx - 1.dp.toPx(), ty - 1.dp.toPx()))
+                                drawCircle(Color.White, 2.5.dp.toPx(), Offset(cx - 3.dp.toPx(), ty - 3.dp.toPx()))
+                            }
+                        }
+                        Text(
+                            text = eqBandLabels.getOrElse(i) { labels[i] },
+                            color = pal.textBright,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+
+            // 4-Button Preset Bar: FLAT | BASS | CHIP | VOCAL
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                PixelEqPreset.entries.forEach { preset ->
+                    val active = matchedPreset == preset
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(
+                                if (active) Brush.verticalGradient(listOf(pal.frameHighlight, pal.framePrimary))
+                                else Brush.verticalGradient(listOf(Color(0xFF284A73), pal.panelBgDeep))
+                            )
+                            .border(
+                                width = 2.dp,
+                                color = if (active) Color.White else pal.framePrimary,
+                                shape = RoundedCornerShape(5.dp)
+                            )
+                            .clickable { onApplyPixelPreset(preset) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = preset.label,
+                            color = if (active) Color(0xFF3A1E04) else pal.frameHighlight,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -1436,47 +2031,136 @@ private fun PixelEmbeddedSettingsPanel(
     settings: PixelPlatformerSettings,
     pal: PixelPalette,
     onSettingsChange: (PixelPlatformerSettings) -> Unit,
-    onOpenHostThemeSettings: () -> Unit,
+    onPreviewSfxVolume: (Float) -> Unit,
+    onCycleActiveTheme: (Int) -> Unit,
+    onOpenThemeEditor: () -> Unit,
+    onOpenHostPrefs: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(pal.panelBg)
-            .border(3.dp, pal.stageFrame, RoundedCornerShape(8.dp))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
+    PixelStonePanelFrame(pal = pal, modifier = modifier) {
         Text(
             text = "—< SETTINGS >—",
             color = pal.frameHighlight,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Black,
-            fontSize = 16.sp,
+            fontSize = 17.sp,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
         )
 
-        // Active Theme Row (ONLY place theme title is displayed!)
-        PixelSettingRow("ACTIVE THEME", pal) {
-            PixelRailChip("< 16-BIT PLATFORMER >", pal, onOpenHostThemeSettings)
-        }
-
-        PixelSettingRow("UI SOUND FX", pal) {
-            PixelTogglePill(settings.uiSfxEnabled, pal) {
-                onSettingsChange(settings.copy(uiSfxEnabled = !settings.uiSfxEnabled))
+        // Row 1: ACTIVE THEME live bidirectional carousel (ONLY place theme title appears!)
+        PixelSettingRow("🎨 ACTIVE THEME", pal) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PixelCarouselArrow("<", pal) { onCycleActiveTheme(-1) }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(pal.panelBg)
+                        .border(1.5.dp, pal.framePrimary, RoundedCornerShape(4.dp))
+                        .clickable { onOpenHostPrefs() }
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "16-BIT PLATFORMER",
+                        color = pal.frameHighlight,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 9.sp,
+                        maxLines = 1
+                    )
+                }
+                PixelCarouselArrow(">", pal) { onCycleActiveTheme(+1) }
             }
         }
 
-        PixelSettingRow("BEAT-SYNC", pal) {
+        // Row 2: UI SOUND FX toggle + interactive 7-bar step meter & golden orb volume slider
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(6.dp))
+                .background(pal.panelBgDeep)
+                .border(1.5.dp, pal.framePrimary.copy(alpha = 0.7f), RoundedCornerShape(6.dp))
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "🔊 UI SOUND FX",
+                    color = pal.frameHighlight,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 11.sp
+                )
+                PixelTogglePill(settings.uiSfxEnabled, pal) {
+                    onSettingsChange(settings.copy(uiSfxEnabled = !settings.uiSfxEnabled))
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .pointerInput(settings) {
+                        detectTapGestures { pos ->
+                            val v = (pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                            onSettingsChange(settings.copy(uiSfxVolume = v))
+                            onPreviewSfxVolume(v)
+                        }
+                    }
+                    .pointerInput(settings) {
+                        detectHorizontalDragGestures(
+                            onDragEnd = { onPreviewSfxVolume(settings.uiSfxVolume) }
+                        ) { change, _ ->
+                            val v = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                            onSettingsChange(settings.copy(uiSfxVolume = v))
+                        }
+                    }
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val bars = 7
+                    val step = size.width / bars
+                    val bw = step * 0.65f
+                    val activeBars = (settings.uiSfxVolume * bars).roundToInt()
+                    for (i in 0 until bars) {
+                        val hFrac = 0.25f + (i / (bars - 1f)) * 0.65f
+                        val bh = size.height * 0.58f * hFrac
+                        val filled = settings.uiSfxEnabled && i < activeBars
+                        drawRect(
+                            color = if (filled) pal.frameHighlight else Color(0xFF334155),
+                            topLeft = Offset(i * step + (step - bw) * 0.5f, size.height * 0.60f - bh),
+                            size = Size(bw, bh)
+                        )
+                    }
+                    val trackY = size.height * 0.80f
+                    drawLine(Color(0xFF334155), Offset(6f, trackY), Offset(size.width - 6f, trackY), 4f)
+                    val orbX = 6f + (size.width - 12f) * settings.uiSfxVolume
+                    drawLine(pal.framePrimary, Offset(6f, trackY), Offset(orbX, trackY), 4f)
+                    drawCircle(pal.frameShadow, 6.dp.toPx(), Offset(orbX, trackY))
+                    drawCircle(pal.frameHighlight, 4.5.dp.toPx(), Offset(orbX, trackY))
+                }
+            }
+        }
+
+        // Row 3: BEAT-SYNC (LOW | NORMAL | TURBO)
+        PixelSettingRow("⏱ BEAT-SYNC", pal) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 PixelBeatSyncMode.entries.forEach { m ->
                     val active = settings.beatSyncMode == m
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
-                            .background(if (active) pal.framePrimary else pal.panelBgDeep)
-                            .border(1.5.dp, if (active) pal.frameHighlight else pal.framePrimary, RoundedCornerShape(4.dp))
+                            .background(
+                                if (active) Brush.verticalGradient(listOf(pal.frameHighlight, pal.framePrimary))
+                                else Brush.verticalGradient(listOf(Color(0xFF284A73), pal.panelBg))
+                            )
+                            .border(1.5.dp, if (active) Color.White else pal.framePrimary, RoundedCornerShape(4.dp))
                             .clickable { onSettingsChange(settings.copy(beatSyncMode = m)) }
                             .padding(horizontal = 7.dp, vertical = 4.dp)
                     ) {
@@ -1492,13 +2176,15 @@ private fun PixelEmbeddedSettingsPanel(
             }
         }
 
-        PixelSettingRow("AUTO FLOWER POPS", pal) {
+        // Row 4: AUTO FLOWER POPS
+        PixelSettingRow("🌺 AUTO FLOWER POPS", pal) {
             PixelTogglePill(settings.autoFlowerPops, pal) {
                 onSettingsChange(settings.copy(autoFlowerPops = !settings.autoFlowerPops))
             }
         }
 
-        PixelSettingRow("REDUCED MOTION", pal) {
+        // Row 5: REDUCED MOTION
+        PixelSettingRow("⏩ REDUCED MOTION", pal) {
             PixelTogglePill(settings.reducedMotion, pal) {
                 onSettingsChange(settings.copy(reducedMotion = !settings.reducedMotion))
             }
@@ -1506,6 +2192,7 @@ private fun PixelEmbeddedSettingsPanel(
 
         Spacer(modifier = Modifier.weight(1f))
 
+        // Bottom CTA: OPEN THEME EDITOR (launches built-in Theme Paint Editor!)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1513,17 +2200,42 @@ private fun PixelEmbeddedSettingsPanel(
                 .clip(RoundedCornerShape(6.dp))
                 .background(Brush.verticalGradient(listOf(pal.frameHighlight, pal.framePrimary)))
                 .border(2.dp, Color.White, RoundedCornerShape(6.dp))
-                .clickable { onOpenHostThemeSettings() },
+                .clickable { onOpenThemeEditor() },
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "🎨 OPEN THEME EDITOR & DECKS",
+                text = "🎨 OPEN THEME EDITOR",
                 color = Color(0xFF3A1E04),
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Black,
-                fontSize = 12.sp
+                fontSize = 13.sp
             )
         }
+    }
+}
+
+@Composable
+private fun PixelCarouselArrow(
+    symbol: String,
+    pal: PixelPalette,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(26.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF284A73), pal.panelBg)))
+            .border(1.5.dp, pal.framePrimary, RoundedCornerShape(4.dp))
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = symbol,
+            color = pal.frameHighlight,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Black,
+            fontSize = 12.sp
+        )
     }
 }
 

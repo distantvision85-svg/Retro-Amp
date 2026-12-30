@@ -532,3 +532,55 @@ class PixelPlatformerStageEngine {
     fun activeParticleCount(): Int = particles.count { it.active }
     fun activeCoinCount(): Int = coins.count { it.active }
 }
+
+enum class PixelLibraryFilter(val label: String) {
+    ALL("ALL"),
+    FAVORITES("FAVORITES"),
+    LOCAL("LOCAL")
+}
+
+enum class PixelVisMode(val label: String) {
+    BARS("BARS"),
+    WAVE("WAVE"),
+    TUBES("TUBES");
+
+    fun next(): PixelVisMode = when (this) {
+        BARS -> WAVE
+        WAVE -> TUBES
+        TUBES -> BARS
+    }
+}
+
+enum class PixelEqPreset(val label: String, val bands: List<Float>) {
+    FLAT("FLAT", listOf(0.0f, 0.0f, 0.0f, 0.0f, 0.0f)),
+    BASS("BASS", listOf(0.75f, 0.45f, 0.0f, -0.10f, 0.15f)),
+    CHIP("CHIP", listOf(0.35f, -0.25f, 0.20f, 0.65f, 0.45f)),
+    VOCAL("VOCAL", listOf(-0.20f, 0.10f, 0.55f, 0.45f, -0.10f))
+}
+
+object PixelPlatformerPanelLogic {
+    fun filterTracks(
+        indexedTracks: List<Pair<Int, Track>>,
+        filter: PixelLibraryFilter
+    ): List<Pair<Int, Track>> = when (filter) {
+        PixelLibraryFilter.ALL -> indexedTracks
+        PixelLibraryFilter.FAVORITES -> indexedTracks.filter { it.second.isFavorite }
+        PixelLibraryFilter.LOCAL -> indexedTracks.filter { !it.second.isStream }
+    }
+
+    fun detectMatchingEqPreset(levels: List<Float>, tolerance: Float = 0.08f): PixelEqPreset? {
+        if (levels.size < 5) return null
+        return PixelEqPreset.entries.firstOrNull { preset ->
+            preset.bands.indices.all { i ->
+                abs(levels[i] - preset.bands[i]) <= tolerance
+            }
+        }
+    }
+
+    fun cycleStyleId(currentId: Int, availableIds: List<Int>, delta: Int): Int {
+        if (availableIds.isEmpty()) return currentId
+        val idx = availableIds.indexOf(currentId).let { if (it < 0) 0 else it }
+        val nextIdx = ((idx + delta) % availableIds.size + availableIds.size) % availableIds.size
+        return availableIds[nextIdx]
+    }
+}

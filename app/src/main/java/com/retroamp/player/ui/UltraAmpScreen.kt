@@ -574,7 +574,13 @@ fun UltraAmpScreen(
             onCloseApp = onCloseApp,
             playbackSpeed = playbackSpeed,
             onSelectSpeed = onSelectSpeed,
-            onStop = onStop
+            onStop = onStop,
+            onToggleFavorite = onToggleFavorite,
+            onSelectPlayerStyle = onSelectPlayerStyle,
+            onMoveSelectedUp = onMoveSelectedUp,
+            onMoveSelectedDown = onMoveSelectedDown,
+            onDeleteSelected = onDeleteSelected,
+            onOpenThemeEditor = { showThemePaintEditor = true }
         )
         if (showChat && communityEnabled) {
             Box(

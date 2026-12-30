@@ -1033,4 +1033,37 @@ class UltraAmpUnitTest {
         val bpm = engine.registerTapTempo(1500L)
         assertEquals(120f, bpm, 1f)
     }
+
+    @Test
+    fun pixelPlatformerPhase2FiltersEqPresetsAndThemeCycleWorkCleanly() {
+        val t1 = Track("h1", "Arcade Groove", "Chip", 222000L, "/a.mp3", "audio/mpeg", false, 320, 44, 1L, isStream = false, isFavorite = true)
+        val t2 = Track("h2", "Pixel Dash", "Chip", 178000L, "/b.mp3", "audio/mpeg", false, 320, 44, 2L, isStream = false, isFavorite = false)
+        val t3 = Track("h3", "Arcade Radio", "Stream", 0L, "https://stream.test", "audio/mpeg", false, 128, 44, 3L, isStream = true, isFavorite = true)
+        val indexed = listOf(0 to t1, 1 to t2, 2 to t3)
+
+        assertEquals(3, com.retroamp.player.data.PixelPlatformerPanelLogic.filterTracks(indexed, com.retroamp.player.data.PixelLibraryFilter.ALL).size)
+        assertEquals(2, com.retroamp.player.data.PixelPlatformerPanelLogic.filterTracks(indexed, com.retroamp.player.data.PixelLibraryFilter.FAVORITES).size)
+        assertEquals(2, com.retroamp.player.data.PixelPlatformerPanelLogic.filterTracks(indexed, com.retroamp.player.data.PixelLibraryFilter.LOCAL).size)
+
+        // EQ preset matching
+        assertEquals(
+            com.retroamp.player.data.PixelEqPreset.CHIP,
+            com.retroamp.player.data.PixelPlatformerPanelLogic.detectMatchingEqPreset(com.retroamp.player.data.PixelEqPreset.CHIP.bands)
+        )
+        assertEquals(
+            com.retroamp.player.data.PixelEqPreset.FLAT,
+            com.retroamp.player.data.PixelPlatformerPanelLogic.detectMatchingEqPreset(listOf(0.01f, -0.02f, 0f, 0.02f, 0f))
+        )
+
+        // Visualizer mode cycling
+        assertEquals(com.retroamp.player.data.PixelVisMode.WAVE, com.retroamp.player.data.PixelVisMode.BARS.next())
+        assertEquals(com.retroamp.player.data.PixelVisMode.TUBES, com.retroamp.player.data.PixelVisMode.WAVE.next())
+        assertEquals(com.retroamp.player.data.PixelVisMode.BARS, com.retroamp.player.data.PixelVisMode.TUBES.next())
+
+        // Bidirectional theme carousel wrap
+        val ids = listOf(0, 7, 8, 9, 10)
+        assertEquals(0, com.retroamp.player.data.PixelPlatformerPanelLogic.cycleStyleId(10, ids, +1))
+        assertEquals(9, com.retroamp.player.data.PixelPlatformerPanelLogic.cycleStyleId(10, ids, -1))
+        assertEquals(10, com.retroamp.player.data.PixelPlatformerPanelLogic.cycleStyleId(0, ids, -1))
+    }
 }
