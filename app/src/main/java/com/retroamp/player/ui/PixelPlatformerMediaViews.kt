@@ -1160,8 +1160,6 @@ private fun PixelArcadeConcertCanvas(
             }
             return@Canvas
         }
-        val w = size.width
-        val h = size.height
         val beatBounce = if (isPlaying) (bassEnergy * 10f).coerceIn(0f, 12f) else 0f
 
         // Night cityscape sky + crescent moon
