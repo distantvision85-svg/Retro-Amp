@@ -10,6 +10,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -567,6 +569,7 @@ fun V5ActorRigLeaf(
 
     Box(
         modifier = modifier
+            .size(84.dp)
             .clickable(interactionSource = interactionSource, indication = null) { onTapActor() }
             .graphicsLayer {
                 scaleX = animScale

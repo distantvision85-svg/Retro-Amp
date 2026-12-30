@@ -328,7 +328,7 @@ fun RemotePlayerDeckPlayer(
                 showToolsDock = showToolsDock,
                 showChat = showChat,
                 communityEnabled = UltraAmpPrefs.getCommunityEnabled(context),
-                inlineToolsDock = sharedToolsDock,
+                inlineToolsDock = null,
                 cutoutAssets = remember(spec.slug, mascotBmp, crestBmp, nativeAssets) {
                     buildMap {
                         putAll(BundledDeckLoader.loadBundledCutoutAssets(context, spec.slug))
@@ -357,6 +357,7 @@ fun RemotePlayerDeckPlayer(
                 onEqBandChange = onEqBandChange,
                 onSelectSpeed = onSelectSpeed,
                 onOpenFullscreenVis = onOpenFullscreenVis,
+                onOpenProEq = { showProEqModal = true },
                 onOpenPrefs = onOpenPrefs,
                 onToggleChat = onToggleChat,
                 onAddFiles = onAddFiles,

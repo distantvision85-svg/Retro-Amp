@@ -135,6 +135,7 @@ fun BlueprintV4PlayerDeck(
     onEqBandChange: (Int, Float) -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onOpenFullscreenVis: () -> Unit,
+    onOpenProEq: () -> Unit = {},
     onOpenPrefs: () -> Unit,
     onToggleChat: () -> Unit,
     onAddFiles: () -> Unit,
@@ -353,6 +354,7 @@ fun BlueprintV4PlayerDeck(
                 onSelectSpeed(speedSteps[nextIdx])
             }
             action == "OPEN_FULLSCREEN_VIS" -> onOpenFullscreenVis()
+            action == "OPEN_PRO_EQ" -> onOpenProEq()
             action == "OPEN_PREFS" -> onOpenPrefs()
             action == "OPEN_SCANNER" -> onOpenDeviceScanner()
             action == "TOGGLE_TOOLS_DOCK" -> onToggleToolsDock()
@@ -456,6 +458,10 @@ fun BlueprintV4PlayerDeck(
         onCloseApp = onCloseApp
     )
 
+    fun hasOverlayHost(n: BlueprintV4LayoutNode): Boolean =
+        n.type == "OVERLAY_HOST" || n.children.any { hasOverlayHost(it) }
+    val treeHasOverlayHost = remember(blueprintV4.root) { hasOverlayHost(blueprintV4.root) }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -464,6 +470,50 @@ fun BlueprintV4PlayerDeck(
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
         V4RenderNode(blueprintV4.root, renderCtx, Modifier.fillMaxSize())
+
+        // Fallback modal sheet when a deck defines drawers without an inline OVERLAY_HOST
+        val modalDrawer = if (!treeHasOverlayHost && activeDrawer.isNotBlank()) blueprintV4.drawers[activeDrawer] else null
+        if (modalDrawer != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.68f))
+                    .clickable { activeDrawer = "" }
+                    .padding(10.dp),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(0.68f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(shellMid)
+                        .border(1.2.dp, primary.copy(alpha = 0.8f), RoundedCornerShape(14.dp))
+                        .clickable(enabled = false) {}
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = modalDrawer.title.ifBlank { activeDrawer.replace("_", " ") },
+                            color = primary,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 11.sp,
+                            maxLines = 1
+                        )
+                        V4ActionChip("✕ CLOSE", true, secondary, isLight, shellTop) { activeDrawer = "" }
+                    }
+                    Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        V4RenderNode(modalDrawer, renderCtx, Modifier.fillMaxSize())
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -776,7 +826,6 @@ private fun V4RenderNode(
                             modifier = Modifier.clickable { onSetActiveDrawer("") }
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            V4ActionChip(if (showToolsDock) "DOCK" else "SYS", showToolsDock, primary, isLight, shellTop) { onToggleToolsDock() }
                             if (!readyUpdateTag.isNullOrBlank()) {
                                 V4ActionChip("UPD", true, secondary, isLight, shellTop) { onInstallReadyUpdate() }
                             }
@@ -952,7 +1001,7 @@ private fun V4RenderNode(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(if (node.variant == "PRIMARY_PILLS") 36.dp else 28.dp)
+                                .height(if (node.variant == "PRIMARY_PILLS") 48.dp else 44.dp)
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(if (active || ctrl.accentRole == "HERO") rim.copy(alpha = 0.22f) else shellMid)
                                 .border(1.4.dp, rim, RoundedCornerShape(18.dp))
@@ -964,7 +1013,7 @@ private fun V4RenderNode(
                                 text = ctrl.label,
                                 color = if (active || ctrl.accentRole == "HERO") textPrimary else secondary,
                                 fontWeight = FontWeight.ExtraBold,
-                                fontSize = if (node.variant == "PRIMARY_PILLS") 11.sp else 8.sp,
+                                fontSize = if (node.variant == "PRIMARY_PILLS") 11.sp else 9.5.sp,
                                 maxLines = 1
                             )
                         }

@@ -1,7 +1,9 @@
 {
   "slug": "neon-pulse-v5",
-  "name": "Neon Pulse V5",
-  "description": "Animated BLUEPRINT_V5 CYBER_SYNTH deck scaffolded by Ultra-Amp Deck Studio.",
+  "name": "Neon Pulse",
+  "shortLabel": "NEON PULSE",
+  "category": "CYBER SYNTH",
+  "description": "Neon Pulse \u2014 SYNTHWAVE DECK.",
   "archetype": "BLUEPRINT_V5",
   "schemaVersion": "5.0",
   "palette": {
@@ -68,89 +70,89 @@
     "root": {
       "type": "COLUMN",
       "id": "neon-pulse-v5_root",
-      "spacingDp": 10,
-      "paddingDp": 12,
+      "spacingDp": 8,
+      "paddingDp": 10,
       "children": [
         {
           "type": "BULKHEAD_HEADER",
           "id": "neon-pulse-v5_header",
-          "title": "NEON PULSE V5",
-          "subtitle": "ULTRA-AMP V5 ANIMATED DECK",
+          "title": "NEON PULSE",
+          "subtitle": "SYNTHWAVE DECK",
           "telemetryKeys": [
             "BITRATE",
             "RESONANCE"
           ]
         },
         {
-          "type": "OVERLAY",
+          "type": "ROW",
           "id": "neon-pulse-v5_hero_stage",
-          "weight": 1.4,
+          "weight": 1.0,
+          "spacingDp": 8,
           "children": [
             {
-              "type": "SHADER_STAGE",
-              "id": "neon-pulse-v5_shader",
-              "shaderId": "stage_shader_bg"
+              "type": "ROTARY_KNOB",
+              "id": "neon-pulse-v5_vol_knob",
+              "title": "VOLUME",
+              "weight": 0.7
             },
             {
-              "type": "ROW",
-              "id": "neon-pulse-v5_stage_row",
-              "spacingDp": 8,
+              "type": "OVERLAY",
+              "id": "neon-pulse-v5_vis_overlay",
+              "weight": 1.6,
               "children": [
                 {
-                  "type": "ROTARY_KNOB",
-                  "id": "neon-pulse-v5_vol_knob",
-                  "title": "GAIN",
-                  "weight": 0.75
+                  "type": "SHADER_STAGE",
+                  "id": "neon-pulse-v5_shader",
+                  "shaderId": "stage_shader_bg"
                 },
                 {
                   "type": "VISUALIZER_WELL",
                   "id": "neon-pulse-v5_vis_well",
                   "variant": "SPECTRUM_BARS",
                   "beatReactive": true,
-                  "weight": 1.5,
                   "motion": [
                     {
                       "property": "SCALE",
                       "signal": "SUB_BASS",
                       "curve": "SPRING_BOUNCY",
                       "minValue": 1.0,
-                      "maxValue": 1.06
+                      "maxValue": 1.04
                     },
                     {
                       "property": "GLOW_ALPHA",
                       "signal": "RMS",
                       "curve": "EASE_OUT",
-                      "minValue": 0.35,
+                      "minValue": 0.45,
                       "maxValue": 1.0
                     }
                   ]
                 },
                 {
-                  "type": "ANALOG_VU",
-                  "id": "neon-pulse-v5_vu",
-                  "variant": "STACKED",
-                  "weight": 0.75
-                }
-              ]
-            },
-            {
-              "type": "PARTICLE_EMITTER",
-              "id": "neon-pulse-v5_emitter_overlay",
-              "emitterId": "beat_particles"
-            },
-            {
-              "type": "ACTOR_RIG",
-              "id": "neon-pulse-v5_actor_overlay",
-              "actorId": "mascot_actor",
-              "motion": [
+                  "type": "PARTICLE_EMITTER",
+                  "id": "neon-pulse-v5_emitter_overlay",
+                  "emitterId": "beat_particles"
+                },
                 {
-                  "property": "TRANSLATE_Y_DP",
-                  "signal": "BEAT_IMPULSE",
-                  "curve": "SPRING_BOUNCY",
-                  "minValue": 0.0,
-                  "maxValue": -10.0
+                  "type": "ACTOR_RIG",
+                  "id": "neon-pulse-v5_actor_overlay",
+                  "actorId": "mascot_actor",
+                  "motion": [
+                    {
+                      "property": "TRANSLATE_Y_DP",
+                      "signal": "BEAT_IMPULSE",
+                      "curve": "SPRING_BOUNCY",
+                      "minValue": 0.0,
+                      "maxValue": -8.0
+                    }
+                  ]
                 }
               ]
+            },
+            {
+              "type": "ANALOG_VU",
+              "id": "neon-pulse-v5_vu",
+              "variant": "STACKED",
+              "weight": 0.7
             }
           ]
         },
@@ -160,56 +162,71 @@
         },
         {
           "type": "TRANSPORT_DECK",
-          "id": "neon-pulse-v5_transport",
+          "id": "neon-pulse-v5_transport_primary",
+          "variant": "PRIMARY_PILLS",
           "controls": [
+            {
+              "id": "ctrl_shuf",
+              "label": "SHUF",
+              "action": "SHUFFLE"
+            },
             {
               "id": "ctrl_prev",
               "label": "PREV",
-              "code": "01",
               "action": "PREV"
             },
             {
               "id": "ctrl_play",
               "label": "PLAY",
-              "code": "02",
               "action": "PLAY_PAUSE",
               "style": "HERO"
             },
             {
               "id": "ctrl_next",
               "label": "NEXT",
-              "code": "03",
               "action": "NEXT"
             },
             {
+              "id": "ctrl_rep",
+              "label": "REP",
+              "action": "REPEAT"
+            }
+          ]
+        },
+        {
+          "type": "TRANSPORT_DECK",
+          "id": "neon-pulse-v5_feature_bar",
+          "controls": [
+            {
               "id": "ctrl_eq",
-              "label": "EQ",
-              "code": "04",
-              "action": "TOGGLE_DRAWER:EQ_DRAWER"
+              "label": "PRO EQ",
+              "action": "OPEN_PRO_EQ"
+            },
+            {
+              "id": "ctrl_vis",
+              "label": "VIS",
+              "action": "OPEN_FULLSCREEN_VIS"
             },
             {
               "id": "ctrl_queue",
               "label": "QUEUE",
-              "code": "05",
               "action": "TOGGLE_DRAWER:QUEUE_DRAWER"
+            },
+            {
+              "id": "ctrl_prefs",
+              "label": "PREFS",
+              "action": "OPEN_PREFS"
             }
           ]
         }
       ]
     },
     "drawers": {
-      "EQ_DRAWER": {
-        "type": "AUDIO_COIL_MATRIX",
-        "id": "neon-pulse-v5_eq_drawer",
-        "title": "5-BAND EQUALIZER"
-      },
       "QUEUE_DRAWER": {
         "type": "QUEUE_DRAWER",
         "id": "neon-pulse-v5_queue_drawer",
-        "title": "UP NEXT QUEUE"
+        "title": "PLAYLIST QUEUE"
       }
     }
-  },
-  "shortLabel": "NEON V5",
-  "category": "CYBER SYNTH"
+  }
 }

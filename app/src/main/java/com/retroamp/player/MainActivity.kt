@@ -1538,6 +1538,9 @@ class MainActivity : ComponentActivity() {
         val activeId = c.currentMediaItem?.mediaId
         val matched = tracks.indexOfFirst { it.sha256 == activeId }
         currentIndex = matched
+        if (matched in tracks.indices) {
+            selectedIndex = matched
+        }
         if (autoOpenVideo && matched in tracks.indices && !fullscreenVis && !showVis && !fullscreenVideo) {
             val isVid = tracks[matched].isVideo
             showVideo = isVid

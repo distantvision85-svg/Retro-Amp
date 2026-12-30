@@ -6,7 +6,7 @@
   "type": "object",
   "x-ultraamp-contract": {
     "maxTreeDepth": 6,
-    "maxControlsPerTransportDeck": 6,
+    "maxControlsPerTransportDeck": 5,
     "maxParticleEmitters": 3,
     "maxTotalParticles": 96,
     "maxShaderStages": 2,
@@ -60,7 +60,8 @@
       "TOGGLE_TOOLS_DOCK",
       "TOGGLE_CHAT",
       "CLOSE_DRAWER",
-      "CLOSE_APP"
+      "CLOSE_APP",
+      "OPEN_PRO_EQ"
     ],
     "materials": [
       "OBSIDIAN_STEEL",
@@ -152,7 +153,10 @@
       "BLINK",
       "PAUSED",
       "TAP"
-    ]
+    ],
+    "minButtonWidthDp": 52,
+    "minButtonHeightDp": 48,
+    "minInteractiveSpacingDp": 6
   },
   "required": [
     "slug",

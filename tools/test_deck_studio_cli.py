@@ -54,8 +54,8 @@ class DeckStudioCliTest(unittest.TestCase):
             "id": "orphan_node",
         }
         # Break emitterId and add a dead action
-        hero_children = spec["blueprintV4"]["root"]["children"][1]["children"]
-        hero_children[2]["emitterId"] = "nonexistent_emitter"
+        vis_overlay = spec["blueprintV4"]["root"]["children"][1]["children"][1]
+        vis_overlay["children"][2]["emitterId"] = "nonexistent_emitter"
         transport = spec["blueprintV4"]["root"]["children"][3]
         transport["controls"].append({"id": "bad_ctrl", "label": "X", "action": "FAKE_ACTION"})
         errors, _ = cli.validate_deck_spec(spec, self.contract)
@@ -89,6 +89,49 @@ class DeckStudioCliTest(unittest.TestCase):
             self.assertTrue((bundled / "deck.json").exists())
             checksums = json.loads((bundled / "checksums.json").read_text(encoding="utf-8"))
             self.assertIn("deck.json", checksums)
+
+
+
+    def test_spatial_occlusion_and_engine_branding_are_blocked(self) -> None:
+        spec = cli.build_scaffold_deck("occluded-deck", "Occluded", "CYBER_SYNTH")
+        spec["blueprintV4"]["root"]["children"][0]["subtitle"] = "ULTRA-AMP V5 ANIMATED DECK"
+        # Place ACTOR_RIG on top of ROTARY_KNOB inside an OVERLAY
+        spec["blueprintV4"]["root"]["children"][1] = {
+            "type": "OVERLAY",
+            "id": "bad_overlay",
+            "weight": 1.0,
+            "children": [
+                {"type": "ROTARY_KNOB", "id": "knob_blocked", "title": "VOL"},
+                {"type": "ACTOR_RIG", "id": "actor_blocker", "actorId": "mascot_actor"},
+            ],
+        }
+        errors, _ = cli.validate_deck_spec(spec, self.contract)
+        self.assertTrue(any("occludes touch/drag" in e for e in errors), errors)
+        self.assertTrue(any("internal engine label" in e for e in errors), errors)
+
+    def test_crowded_buttons_and_missing_core_features_are_blocked(self) -> None:
+        spec = cli.build_scaffold_deck("crowded-deck", "Crowded", "ANALOG_HIFI")
+        # Crowd 7 buttons into one TRANSPORT_DECK row (drops width < 52dp on 360dp phone)
+        spec["blueprintV4"]["root"]["children"][3]["controls"].extend([
+            {"id": "c6", "label": "MUTE", "action": "TOGGLE_MUTE"},
+            {"id": "c7", "label": "STOP", "action": "STOP_STANDBY"},
+        ])
+        # Drop PRO EQ and VIS from feature bar
+        spec["blueprintV4"]["root"]["children"][4]["controls"] = [
+            {"id": "ctrl_queue", "label": "QUEUE", "action": "TOGGLE_DRAWER:QUEUE_DRAWER"},
+            {"id": "ctrl_prefs", "label": "PREFS", "action": "OPEN_PREFS"},
+        ]
+        errors, _ = cli.validate_deck_spec(spec, self.contract)
+        self.assertTrue(any("wide on 360dp screen" in e for e in errors), errors)
+        self.assertTrue(any("OPEN_PRO_EQ" in e for e in errors), errors)
+        self.assertTrue(any("OPEN_FULLSCREEN_VIS" in e for e in errors), errors)
+
+    def test_all_layout_styles_pass_spatial_and_button_gates(self) -> None:
+        for layout in ("SPLIT_GAUGE_STAGE", "HERO_VIS_TOP", "COMPACT_CONSOLE"):
+            spec = cli.build_scaffold_deck(f"lay-{layout.lower()}", f"Deck {layout}", "SCIFI_CONSOLE", layout)
+            errors, warnings = cli.validate_deck_spec(spec, self.contract, source_label=layout)
+            self.assertEqual(errors, [], f"{layout} errors: {errors}")
+            self.assertEqual(warnings, [], f"{layout} warnings: {warnings}")
 
 
 if __name__ == "__main__":

@@ -862,5 +862,7 @@ class UltraAmpUnitTest {
         assertTrue(parsed.blueprintV4!!.motionRig!!.shaders.isNotEmpty())
         assertTrue(parsed.blueprintV4!!.motionRig!!.emitters.isNotEmpty())
         assertTrue(parsed.blueprintV4!!.motionRig!!.actors.isNotEmpty())
+        assertTrue(com.retroamp.player.data.BlueprintV4Contract.isValidAction("OPEN_PRO_EQ", emptySet()))
+        assertFalse(deckFile.readText().contains("ULTRA-AMP V5 ANIMATED DECK"))
     }
 }

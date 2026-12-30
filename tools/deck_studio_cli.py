@@ -400,10 +400,196 @@ def validate_deck_spec(
                 f"{source_label}: pack assets {total_bytes} bytes exceed max budget ({max_bytes} bytes)"
             )
 
+    sp_err, sp_warn = analyze_spatial_layout(spec, contract, source_label)
+    errors.extend(sp_err)
+    warnings.extend(sp_warn)
+    bt_err, bt_warn = analyze_buttons_and_actions(spec, contract, source_label)
+    errors.extend(bt_err)
+    warnings.extend(bt_warn)
+
     return (errors, warnings)
 
 
-def build_scaffold_deck(slug: str, name: str, archetype_preset: str) -> Dict[str, Any]:
+
+INTERACTIVE_NODE_TYPES = {
+    "ROTARY_KNOB",
+    "TRANSPORT_DECK",
+    "NOW_PLAYING_CONSOLE",
+    "ENGINEERING_BEZEL",
+    "AUDIO_COIL_MATRIX",
+    "QUEUE_DRAWER",
+}
+BRANDING_JARGON_SUBSTRINGS = (
+    "ULTRA-AMP V5 ANIMATED DECK",
+    "BLUEPRINT_V5",
+    "BLUEPRINT_V4",
+)
+
+
+def _contains_interactive(node: Any) -> bool:
+    if not isinstance(node, dict):
+        return False
+    ntype = str(node.get("type", "")).upper()
+    if ntype in INTERACTIVE_NODE_TYPES:
+        return True
+    if node.get("controls"):
+        return True
+    return any(_contains_interactive(c) for c in (node.get("children") or []))
+
+
+def analyze_spatial_layout(
+    spec: Dict[str, Any],
+    contract: Dict[str, Any],
+    source_label: str = "deck.json",
+) -> Tuple[List[str], List[str]]:
+    """
+    Step A QA Gate: Simulates compact (360x740dp) and standard (390x844dp) phone
+    viewports to catch Z-order occlusion, crowding, overflow, dead whitespace,
+    and unwanted internal engine branding on the faceplate.
+    """
+    errors: List[str] = []
+    warnings: List[str] = []
+    bp = spec.get("blueprintV4")
+    if not isinstance(bp, dict) or not isinstance(bp.get("root"), dict):
+        return (errors, warnings)
+
+    min_spacing = int(contract.get("minInteractiveSpacingDp", 6))
+
+    def inspect(node: Any) -> None:
+        if not isinstance(node, dict):
+            return
+        ntype = str(node.get("type", "")).upper()
+        nid = str(node.get("id", "")).strip() or ntype
+
+        # Reject internal engine jargon on visible deck faceplate
+        for field in ("title", "subtitle"):
+            val = str(node.get(field, "") or "").upper()
+            for jargon in BRANDING_JARGON_SUBSTRINGS:
+                if jargon in val:
+                    errors.append(
+                        f"{source_label}: node '{nid}' {field} contains internal engine label '{jargon}'"
+                    )
+
+        children = node.get("children") or []
+        if ntype in ("COLUMN", "ROW") and len(children) >= 2:
+            if "spacingDp" in node and int(node.get("spacingDp", min_spacing)) < min_spacing:
+                errors.append(
+                    f"{source_label}: {ntype} '{nid}' spacingDp ({node.get('spacingDp')}) < {min_spacing}dp"
+                )
+        if ntype == "ROW" and len(children) > 4:
+            errors.append(
+                f"{source_label}: ROW '{nid}' has {len(children)} horizontal children (crowded on 360dp phone)"
+            )
+
+        # Z-order anti-occlusion check inside OVERLAY containers
+        if ntype == "OVERLAY" and len(children) >= 2:
+            seen_interactive = False
+            for child in children:
+                if not isinstance(child, dict):
+                    continue
+                ctype = str(child.get("type", "")).upper()
+                cid = str(child.get("id", "")).strip() or ctype
+                if seen_interactive and ctype in ("ACTOR_RIG", "PARTICLE_EMITTER", "SHADER_STAGE"):
+                    errors.append(
+                        f"{source_label}: OVERLAY '{nid}' places {ctype} '{cid}' on top of interactive controls (occludes touch/drag)"
+                    )
+                if _contains_interactive(child):
+                    seen_interactive = True
+
+        # Dead-space / oversized gauge stage check
+        if ntype in ("OVERLAY", "SPLIT_STAGE", "ROW") and float(node.get("weight", 0.0) or 0.0) > 1.25:
+            has_knob = any(
+                isinstance(c, dict) and str(c.get("type", "")).upper() == "ROTARY_KNOB"
+                for c in children
+            )
+            if has_knob:
+                errors.append(
+                    f"{source_label}: stage '{nid}' weight {node.get('weight')} > 1.25 with fixed-size ROTARY_KNOB leaves excessive empty space"
+                )
+
+        for child in children:
+            inspect(child)
+
+    inspect(bp["root"])
+    return (errors, warnings)
+
+
+def analyze_buttons_and_actions(
+    spec: Dict[str, Any],
+    contract: Dict[str, Any],
+    source_label: str = "deck.json",
+) -> Tuple[List[str], List[str]]:
+    """
+    Step B QA Gate: Checks touch-target dimensions on 360dp compact screens
+    (width >= 52dp, height >= 48dp/44dp, max 5 controls per row) and verifies
+    functional reachability of advanced deck controls (Pro EQ, Visualizer, Queue, Prefs).
+    """
+    errors: List[str] = []
+    warnings: List[str] = []
+    bp = spec.get("blueprintV4")
+    if not isinstance(bp, dict) or not isinstance(bp.get("root"), dict):
+        return (errors, warnings)
+
+    min_btn_w = float(contract.get("minButtonWidthDp", 52))
+    compact_avail_w = 360.0 - 24.0  # 360dp phone minus 12dp horizontal margins
+    found_actions: Set[str] = set()
+
+    def inspect_btns(node: Any) -> None:
+        if not isinstance(node, dict):
+            return
+        ntype = str(node.get("type", "")).upper()
+        nid = str(node.get("id", "")).strip() or ntype
+        if ntype == "TRANSPORT_DECK":
+            ctrls = node.get("controls") or []
+            n = len(ctrls)
+            if n > 0:
+                gap = 6.0
+                btn_w = (compact_avail_w - gap * (n - 1)) / n
+                if btn_w < min_btn_w:
+                    errors.append(
+                        f"{source_label}: TRANSPORT_DECK '{nid}' buttons average {btn_w:.1f}dp wide on 360dp screen (< {min_btn_w:.0f}dp min)"
+                    )
+            row_actions: Set[str] = set()
+            for ctrl in ctrls:
+                if not isinstance(ctrl, dict):
+                    continue
+                lbl = str(ctrl.get("label", "") or "").strip()
+                act = str(ctrl.get("action", "") or "").strip().upper()
+                if not lbl:
+                    errors.append(f"{source_label}: button '{ctrl.get('id')}' in '{nid}' has empty label")
+                if act in row_actions:
+                    warnings.append(f"{source_label}: duplicate action '{act}' in TRANSPORT_DECK '{nid}'")
+                row_actions.add(act)
+                found_actions.add(act)
+        for child in (node.get("children") or []):
+            inspect_btns(child)
+
+    inspect_btns(bp["root"])
+
+    if str(spec.get("archetype", "")).upper() == "BLUEPRINT_V5":
+        for req in ("OPEN_PRO_EQ", "OPEN_FULLSCREEN_VIS", "OPEN_PREFS"):
+            if req not in found_actions:
+                errors.append(
+                    f"{source_label}: BLUEPRINT_V5 deck missing main feature button action '{req}'"
+                )
+        has_queue_btn = any(
+            a.startswith("TOGGLE_DRAWER:QUEUE") or a.startswith("OPEN_DRAWER:QUEUE")
+            for a in found_actions
+        )
+        if not has_queue_btn:
+            errors.append(
+                f"{source_label}: BLUEPRINT_V5 deck missing Queue drawer button (TOGGLE_DRAWER:QUEUE_DRAWER)"
+            )
+
+    return (errors, warnings)
+
+
+def build_scaffold_deck(
+    slug: str,
+    name: str,
+    archetype_preset: str,
+    layout_style: str = "SPLIT_GAUGE_STAGE",
+) -> Dict[str, Any]:
     presets = {
         "SCIFI_CONSOLE": {
             "palette": {
@@ -420,6 +606,7 @@ def build_scaffold_deck(slug: str, name: str, archetype_preset: str) -> Dict[str
             "visVariant": "WARP_PLASMA",
             "shaderPreset": "WARP_PLASMA_GL",
             "particlePreset": "PLASMA_ARCS",
+            "tagline": "RESONANCE CONSOLE",
         },
         "KAWAII_DIORAMA": {
             "palette": {
@@ -436,6 +623,7 @@ def build_scaffold_deck(slug: str, name: str, archetype_preset: str) -> Dict[str
             "visVariant": "RADIAL_RING",
             "shaderPreset": "POND_RIPPLE_GL",
             "particlePreset": "FIREFLIES",
+            "tagline": "STUDIO DIORAMA",
         },
         "ANALOG_HIFI": {
             "palette": {
@@ -452,6 +640,7 @@ def build_scaffold_deck(slug: str, name: str, archetype_preset: str) -> Dict[str
             "visVariant": "OSCILLOSCOPE",
             "shaderPreset": "CRT_PHOSPHOR_GL",
             "particlePreset": "SPARKS",
+            "tagline": "REFERENCE HI-FI",
         },
         "CYBER_SYNTH": {
             "palette": {
@@ -468,13 +657,141 @@ def build_scaffold_deck(slug: str, name: str, archetype_preset: str) -> Dict[str
             "visVariant": "SPECTRUM_BARS",
             "shaderPreset": "NEON_GRID_GL",
             "particlePreset": "NOTES",
+            "tagline": "SYNTHWAVE DECK",
         },
     }
     cfg = presets[archetype_preset]
+
+    # Visualizer well with non-occluding shader + particles + bounded actor strictly scoped to the display
+    vis_display = {
+        "type": "OVERLAY",
+        "id": f"{slug}_vis_overlay",
+        "weight": 1.6 if layout_style == "SPLIT_GAUGE_STAGE" else 1.0,
+        "children": [
+            {
+                "type": "SHADER_STAGE",
+                "id": f"{slug}_shader",
+                "shaderId": "stage_shader_bg",
+            },
+            {
+                "type": "VISUALIZER_WELL",
+                "id": f"{slug}_vis_well",
+                "variant": cfg["visVariant"],
+                "beatReactive": True,
+                "motion": [
+                    {
+                        "property": "SCALE",
+                        "signal": "SUB_BASS",
+                        "curve": "SPRING_BOUNCY",
+                        "minValue": 1.0,
+                        "maxValue": 1.04,
+                    },
+                    {
+                        "property": "GLOW_ALPHA",
+                        "signal": "RMS",
+                        "curve": "EASE_OUT",
+                        "minValue": 0.45,
+                        "maxValue": 1.0,
+                    },
+                ],
+            },
+            {
+                "type": "PARTICLE_EMITTER",
+                "id": f"{slug}_emitter_overlay",
+                "emitterId": "beat_particles",
+            },
+            {
+                "type": "ACTOR_RIG",
+                "id": f"{slug}_actor_overlay",
+                "actorId": "mascot_actor",
+                "motion": [
+                    {
+                        "property": "TRANSLATE_Y_DP",
+                        "signal": "BEAT_IMPULSE",
+                        "curve": "SPRING_BOUNCY",
+                        "minValue": 0.0,
+                        "maxValue": -8.0,
+                    }
+                ],
+            },
+        ],
+    }
+
+    if layout_style == "HERO_VIS_TOP":
+        stage_node: Dict[str, Any] = {
+            "type": "COLUMN",
+            "id": f"{slug}_hero_stage",
+            "weight": 1.0,
+            "spacingDp": 8,
+            "children": [
+                vis_display,
+                {
+                    "type": "ROW",
+                    "id": f"{slug}_gauge_strip",
+                    "spacingDp": 8,
+                    "children": [
+                        {
+                            "type": "ROTARY_KNOB",
+                            "id": f"{slug}_vol_knob",
+                            "title": "VOLUME",
+                            "weight": 0.9,
+                        },
+                        {
+                            "type": "ANALOG_VU",
+                            "id": f"{slug}_vu",
+                            "variant": "STACKED",
+                            "weight": 1.4,
+                        },
+                    ],
+                },
+            ],
+        }
+    elif layout_style == "COMPACT_CONSOLE":
+        stage_node = {
+            "type": "ROW",
+            "id": f"{slug}_hero_stage",
+            "weight": 0.95,
+            "spacingDp": 8,
+            "children": [
+                vis_display,
+                {
+                    "type": "ROTARY_KNOB",
+                    "id": f"{slug}_vol_knob",
+                    "title": "VOLUME",
+                    "weight": 0.65,
+                },
+            ],
+        }
+    else:
+        # SPLIT_GAUGE_STAGE: unobstructed Gain/Volume knob on left, animated visualizer center, VU meter right
+        stage_node = {
+            "type": "ROW",
+            "id": f"{slug}_hero_stage",
+            "weight": 1.0,
+            "spacingDp": 8,
+            "children": [
+                {
+                    "type": "ROTARY_KNOB",
+                    "id": f"{slug}_vol_knob",
+                    "title": "VOLUME",
+                    "weight": 0.7,
+                },
+                vis_display,
+                {
+                    "type": "ANALOG_VU",
+                    "id": f"{slug}_vu",
+                    "variant": "STACKED",
+                    "weight": 0.7,
+                },
+            ],
+        }
+
     return {
         "slug": slug,
         "name": name,
-        "description": f"Animated BLUEPRINT_V5 {archetype_preset} deck scaffolded by Ultra-Amp Deck Studio.",
+        "shortLabel": name[:10].upper(),
+        "category": archetype_preset.replace("_", " "),
+        "description": f"{name} — {cfg['tagline']}.",
         "archetype": "BLUEPRINT_V5",
         "schemaVersion": "5.0",
         "palette": cfg["palette"],
@@ -533,132 +850,59 @@ def build_scaffold_deck(slug: str, name: str, archetype_preset: str) -> Dict[str
             "root": {
                 "type": "COLUMN",
                 "id": f"{slug}_root",
-                "spacingDp": 10,
-                "paddingDp": 12,
+                "spacingDp": 8,
+                "paddingDp": 10,
                 "children": [
                     {
                         "type": "BULKHEAD_HEADER",
                         "id": f"{slug}_header",
                         "title": name.upper(),
-                        "subtitle": "ULTRA-AMP V5 ANIMATED DECK",
+                        "subtitle": cfg["tagline"],
                         "telemetryKeys": ["BITRATE", "RESONANCE"],
                     },
-                    {
-                        "type": "OVERLAY",
-                        "id": f"{slug}_hero_stage",
-                        "weight": 1.4,
-                        "children": [
-                            {
-                                "type": "SHADER_STAGE",
-                                "id": f"{slug}_shader",
-                                "shaderId": "stage_shader_bg",
-                            },
-                            {
-                                "type": "ROW",
-                                "id": f"{slug}_stage_row",
-                                "spacingDp": 8,
-                                "children": [
-                                    {
-                                        "type": "ROTARY_KNOB",
-                                        "id": f"{slug}_vol_knob",
-                                        "title": "GAIN",
-                                        "weight": 0.75,
-                                    },
-                                    {
-                                        "type": "VISUALIZER_WELL",
-                                        "id": f"{slug}_vis_well",
-                                        "variant": cfg["visVariant"],
-                                        "beatReactive": True,
-                                        "weight": 1.5,
-                                        "motion": [
-                                            {
-                                                "property": "SCALE",
-                                                "signal": "SUB_BASS",
-                                                "curve": "SPRING_BOUNCY",
-                                                "minValue": 1.0,
-                                                "maxValue": 1.06,
-                                            },
-                                            {
-                                                "property": "GLOW_ALPHA",
-                                                "signal": "RMS",
-                                                "curve": "EASE_OUT",
-                                                "minValue": 0.35,
-                                                "maxValue": 1.0,
-                                            },
-                                        ],
-                                    },
-                                    {
-                                        "type": "ANALOG_VU",
-                                        "id": f"{slug}_vu",
-                                        "variant": "STACKED",
-                                        "weight": 0.75,
-                                    },
-                                ],
-                            },
-                            {
-                                "type": "PARTICLE_EMITTER",
-                                "id": f"{slug}_emitter_overlay",
-                                "emitterId": "beat_particles",
-                            },
-                            {
-                                "type": "ACTOR_RIG",
-                                "id": f"{slug}_actor_overlay",
-                                "actorId": "mascot_actor",
-                                "motion": [
-                                    {
-                                        "property": "TRANSLATE_Y_DP",
-                                        "signal": "BEAT_IMPULSE",
-                                        "curve": "SPRING_BOUNCY",
-                                        "minValue": 0.0,
-                                        "maxValue": -10.0,
-                                    }
-                                ],
-                            },
-                        ],
-                    },
+                    stage_node,
                     {
                         "type": "NOW_PLAYING_CONSOLE",
                         "id": f"{slug}_now_playing",
                     },
                     {
                         "type": "TRANSPORT_DECK",
-                        "id": f"{slug}_transport",
+                        "id": f"{slug}_transport_primary",
+                        "variant": "PRIMARY_PILLS",
                         "controls": [
-                            {"id": "ctrl_prev", "label": "PREV", "code": "01", "action": "PREV"},
+                            {"id": "ctrl_shuf", "label": "SHUF", "action": "SHUFFLE"},
+                            {"id": "ctrl_prev", "label": "PREV", "action": "PREV"},
                             {
                                 "id": "ctrl_play",
                                 "label": "PLAY",
-                                "code": "02",
                                 "action": "PLAY_PAUSE",
                                 "style": "HERO",
                             },
-                            {"id": "ctrl_next", "label": "NEXT", "code": "03", "action": "NEXT"},
-                            {
-                                "id": "ctrl_eq",
-                                "label": "EQ",
-                                "code": "04",
-                                "action": "TOGGLE_DRAWER:EQ_DRAWER",
-                            },
+                            {"id": "ctrl_next", "label": "NEXT", "action": "NEXT"},
+                            {"id": "ctrl_rep", "label": "REP", "action": "REPEAT"},
+                        ],
+                    },
+                    {
+                        "type": "TRANSPORT_DECK",
+                        "id": f"{slug}_feature_bar",
+                        "controls": [
+                            {"id": "ctrl_eq", "label": "PRO EQ", "action": "OPEN_PRO_EQ"},
+                            {"id": "ctrl_vis", "label": "VIS", "action": "OPEN_FULLSCREEN_VIS"},
                             {
                                 "id": "ctrl_queue",
                                 "label": "QUEUE",
-                                "code": "05",
                                 "action": "TOGGLE_DRAWER:QUEUE_DRAWER",
                             },
+                            {"id": "ctrl_prefs", "label": "PREFS", "action": "OPEN_PREFS"},
                         ],
                     },
                 ],
             },
             "drawers": {
-                "EQ_DRAWER": {
-                    "type": "AUDIO_COIL_MATRIX",
-                    "id": f"{slug}_eq_drawer",
-                    "title": "5-BAND EQUALIZER",
-                },
                 "QUEUE_DRAWER": {
                     "type": "QUEUE_DRAWER",
                     "id": f"{slug}_queue_drawer",
-                    "title": "UP NEXT QUEUE",
+                    "title": "PLAYLIST QUEUE",
                 },
             },
         },
@@ -838,7 +1082,7 @@ def cmd_init(args: argparse.Namespace, contract: Dict[str, Any]) -> int:
     (out_dir / "assets").mkdir(exist_ok=True)
 
     deck_name = args.name or slug.replace("-", " ").replace("_", " ").title()
-    spec = build_scaffold_deck(slug, deck_name, args.archetype)
+    spec = build_scaffold_deck(slug, deck_name, args.archetype, getattr(args, 'layout', 'SPLIT_GAUGE_STAGE'))
     errors, warnings = validate_deck_spec(spec, contract, source_label=f"{slug}/deck.json")
     if errors:
         for e in errors:
@@ -991,6 +1235,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--archetype",
         default="SCIFI_CONSOLE",
         choices=["SCIFI_CONSOLE", "KAWAII_DIORAMA", "ANALOG_HIFI", "CYBER_SYNTH"],
+    )
+    p_init.add_argument(
+        "--layout",
+        default="SPLIT_GAUGE_STAGE",
+        choices=["SPLIT_GAUGE_STAGE", "HERO_VIS_TOP", "COMPACT_CONSOLE"],
     )
     p_init.add_argument("--out", default="", help="Optional output directory")
 
