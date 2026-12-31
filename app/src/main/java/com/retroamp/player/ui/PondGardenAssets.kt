@@ -51,7 +51,9 @@ internal data class PondGardenAssetPack(
     val miniFrog: ImageBitmap? = null,
     val miniFrogDaisy: ImageBitmap? = null,
     val frogSwinging: ImageBitmap? = null,
-    val lilyPadFloat: ImageBitmap? = null
+    val lilyPadFloat: ImageBitmap? = null,
+    val pondWillowFrame: ImageBitmap? = null,
+    val pondMossLog: ImageBitmap? = null
 ) {
     fun frogForOutfit(outfitIndex: Int): ImageBitmap? = when (outfitIndex.coerceIn(0, POND_OUTFIT_NAMES.lastIndex)) {
         1 -> frogRainy ?: frogClassic
@@ -89,7 +91,9 @@ private object PondGardenAssetCache {
             miniFrog = decodeAsset(appCtx, "mini_frog.webp"),
             miniFrogDaisy = decodeAsset(appCtx, "mini_frog_daisy.webp"),
             frogSwinging = decodeAsset(appCtx, "frog_swinging.webp"),
-            lilyPadFloat = decodeAsset(appCtx, "lily_pad_float.webp")
+            lilyPadFloat = decodeAsset(appCtx, "lily_pad_float.webp"),
+            pondWillowFrame = decodeAsset(appCtx, "pond_willow_frame.webp"),
+            pondMossLog = decodeAsset(appCtx, "pond_moss_log.webp")
         )
         cached = pack
         return pack

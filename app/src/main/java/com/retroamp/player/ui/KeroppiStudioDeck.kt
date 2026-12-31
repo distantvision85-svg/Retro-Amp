@@ -162,6 +162,34 @@ fun KeroppiStudioDeck(
     var swingTriggerId by remember { mutableIntStateOf(0) }
     var swingPhase by remember { mutableFloatStateOf(1f) }
 
+    // Middle frog water dive state (0f..1f)
+    var mainDiveTriggerId by remember { mutableIntStateOf(0) }
+    var mainDivePhase by remember { mutableFloatStateOf(1f) }
+
+    // Right side frog fishing catch state (0f..1f)
+    var fishCatchTriggerId by remember { mutableIntStateOf(0) }
+    var fishCatchPhase by remember { mutableFloatStateOf(1f) }
+
+    // Interactive jumping fish state
+    var fishJumpTriggerId by remember { mutableIntStateOf(0) }
+    var fishJumpPhase by remember { mutableFloatStateOf(1f) }
+    var fishJumpStartNx by remember { mutableFloatStateOf(0.38f) }
+
+    // Interactive pond flower bloom state (0 = left lotus, 1 = right lotus, 2 = foreground lotus)
+    var flowerBurstIdx by remember { mutableIntStateOf(-1) }
+    var flowerBurstTriggerId by remember { mutableIntStateOf(0) }
+    var flowerBurstPhase by remember { mutableFloatStateOf(1f) }
+
+    // Frog tongue shooting out to catch buzzing fly particles
+    var tongueFrogIdx by remember { mutableIntStateOf(-1) } // 0=left, 1=center, 2=right
+    var tongueTargetNx by remember { mutableFloatStateOf(0.5f) }
+    var tongueTargetNy by remember { mutableFloatStateOf(0.36f) }
+    var tonguePhase by remember { mutableFloatStateOf(1f) }
+    var tongueTriggerId by remember { mutableIntStateOf(0) }
+
+    // Swap lower module between 5-Band Insect EQ and inline Pond Playlist
+    var lowerCardShowsPlaylist by remember { mutableStateOf(false) }
+
     LaunchedEffect(mainFrogTapBoost) {
         if (mainFrogTapBoost > 0.01f) {
             kotlinx.coroutines.delay(240L)
@@ -208,6 +236,72 @@ fun KeroppiStudioDeck(
                 kotlinx.coroutines.delay(22L)
             }
             swingSide = 0
+        }
+    }
+    LaunchedEffect(mainDiveTriggerId) {
+        if (mainDiveTriggerId > 0) {
+            mainDivePhase = 0f
+            while (mainDivePhase < 1f) {
+                mainDivePhase = (mainDivePhase + 0.020f).coerceAtMost(1f)
+                kotlinx.coroutines.delay(22L)
+            }
+        }
+    }
+    LaunchedEffect(fishCatchTriggerId) {
+        if (fishCatchTriggerId > 0) {
+            fishCatchPhase = 0f
+            while (fishCatchPhase < 1f) {
+                fishCatchPhase = (fishCatchPhase + 0.022f).coerceAtMost(1f)
+                kotlinx.coroutines.delay(22L)
+            }
+        }
+    }
+    LaunchedEffect(fishJumpTriggerId) {
+        if (fishJumpTriggerId > 0) {
+            fishJumpPhase = 0f
+            while (fishJumpPhase < 1f) {
+                fishJumpPhase = (fishJumpPhase + 0.026f).coerceAtMost(1f)
+                kotlinx.coroutines.delay(20L)
+            }
+        }
+    }
+    LaunchedEffect(flowerBurstTriggerId) {
+        if (flowerBurstTriggerId > 0) {
+            flowerBurstPhase = 0f
+            while (flowerBurstPhase < 1f) {
+                flowerBurstPhase = (flowerBurstPhase + 0.028f).coerceAtMost(1f)
+                kotlinx.coroutines.delay(20L)
+            }
+            flowerBurstIdx = -1
+        }
+    }
+    LaunchedEffect(tongueTriggerId) {
+        if (tongueTriggerId > 0) {
+            tonguePhase = 0f
+            while (tonguePhase < 1f) {
+                tonguePhase = (tonguePhase + 0.075f).coerceAtMost(1f)
+                kotlinx.coroutines.delay(18L)
+            }
+            tongueFrogIdx = -1
+        }
+    }
+    // Periodic lively frog tongue zap at drifting fly particles
+    LaunchedEffect(isPlaying) {
+        var tick = 0
+        while (true) {
+            kotlinx.coroutines.delay(if (isPlaying) 2800L else 5200L)
+            if (mainDivePhase >= 1f && tonguePhase >= 1f) {
+                val fIdx = tick % 3
+                tongueFrogIdx = fIdx
+                tongueTargetNx = when (fIdx) {
+                    0 -> 0.29f + ((tick * 17) % 10) * 0.012f
+                    2 -> 0.65f - ((tick * 13) % 10) * 0.012f
+                    else -> 0.42f + ((tick * 19) % 12) * 0.014f
+                }
+                tongueTargetNy = 0.26f + ((tick * 11) % 8) * 0.022f
+                tongueTriggerId += 1
+                tick += 1
+            }
         }
     }
 
@@ -539,56 +633,91 @@ fun KeroppiStudioDeck(
                             label = "rightTapAnim"
                         )
 
-                        // Outer container: Wider & taller Bamboo Frame wraps cleanly OUTSIDE the animated pond display!
+                        // Outer container: Expanded Deeper Pond framed by Weeping Willow (top/sides) & Mossy Mushroom Log (bottom)!
                         BoxWithConstraints(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(1.06f)
+                                .weight(1.42f)
                         ) {
-                            // Match measured inner opening of pond_bamboo_frame.webp (10.3% H, 13.0% V)
-                            // with a 1.6% bleed tucked behind the inner rail edges so there is zero seam
-                            val railInsetH = maxWidth * 0.086f
-                            val railInsetV = maxHeight * 0.106f
+                            val outerW = maxWidth
+                            val outerH = maxHeight
 
-                            // Inner Animated Pond Display seated cleanly INSIDE the bamboo rails
+                            // Inner Animated Pond Display expanded wide & deep into the illuminated underwater zone
                             BoxWithConstraints(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(horizontal = railInsetH, vertical = railInsetV)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .padding(start = 5.dp, end = 5.dp, top = 4.dp, bottom = 14.dp)
+                                    .clip(RoundedCornerShape(16.dp))
                                     .pointerInput(Unit) {
                                         detectTapGestures { offset ->
                                             val nx = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
                                             val ny = (offset.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
                                             tapRipplePos = offset
                                             when {
-                                                // Tapping LEFT edge launches Rope Swing Frog from top-left!
-                                                nx < 0.16f -> {
+                                                // Interactive Pond Flowers (3 lotus blooms)
+                                                (nx in 0.06f..0.22f && ny in 0.52f..0.68f) -> {
+                                                    flowerBurstIdx = 0
+                                                    flowerBurstTriggerId += 1
+                                                    sparkleBurstPos = offset
+                                                }
+                                                (nx in 0.78f..0.95f && ny in 0.44f..0.60f) -> {
+                                                    flowerBurstIdx = 1
+                                                    flowerBurstTriggerId += 1
+                                                    sparkleBurstPos = offset
+                                                }
+                                                (nx in 0.58f..0.76f && ny in 0.60f..0.77f) -> {
+                                                    flowerBurstIdx = 2
+                                                    flowerBurstTriggerId += 1
+                                                    sparkleBurstPos = offset
+                                                }
+                                                // Deep underwater zone -> make a fish jump out of the water!
+                                                ny > 0.77f -> {
+                                                    fishJumpStartNx = nx.coerceIn(0.18f, 0.82f)
+                                                    fishJumpTriggerId += 1
+                                                    sparkleBurstPos = offset
+                                                }
+                                                // Left edge -> Rope Swing Frog from top-left!
+                                                nx < 0.14f -> {
                                                     swingSide = -1
                                                     swingTriggerId += 1
                                                 }
-                                                // Tapping RIGHT edge launches Rope Swing Frog from top-right!
-                                                nx > 0.84f -> {
+                                                // Right edge -> Rope Swing Frog from top-right!
+                                                nx > 0.86f -> {
                                                     swingSide = 1
                                                     swingTriggerId += 1
                                                 }
-                                                // Center main frog zone
-                                                nx in 0.32f..0.64f && ny in 0.36f..0.94f -> {
+                                                // Middle Main Frog -> Dives into the water with big splash!
+                                                nx in 0.32f..0.60f && ny in 0.34f..0.76f -> {
                                                     mainFrogTapBoost = 1f
+                                                    mainDiveTriggerId += 1
                                                     sparkleBurstPos = offset
                                                 }
-                                                // Left chorus frog (Daisy) zone
-                                                nx in 0.16f..0.34f && ny in 0.28f..0.78f -> {
-                                                    leftMiniTapBoost = 1f
-                                                    sparkleBurstPos = offset
-                                                }
-                                                // Right chorus frog (Lotus) zone
-                                                nx in 0.62f..0.84f && ny in 0.22f..0.74f -> {
+                                                // Right Fishing Frog -> Yanks fishing rod & catches a fish!
+                                                nx in 0.62f..0.86f && ny in 0.22f..0.56f -> {
                                                     rightMiniTapBoost = 1f
+                                                    fishCatchTriggerId += 1
                                                     sparkleBurstPos = offset
                                                 }
+                                                // Left Chorus Frog (Daisy) -> Happy hop + shoots tongue at a fly!
+                                                nx in 0.14f..0.34f && ny in 0.24f..0.56f -> {
+                                                    leftMiniTapBoost = 1f
+                                                    tongueFrogIdx = 0
+                                                    tongueTargetNx = (nx + 0.14f).coerceIn(0.25f, 0.75f)
+                                                    tongueTargetNy = (ny - 0.08f).coerceIn(0.16f, 0.45f)
+                                                    tongueTriggerId += 1
+                                                    sparkleBurstPos = offset
+                                                }
+                                                // Tapping upper pond shoots nearest frog's tongue out to catch a fly there!
                                                 else -> {
-                                                    mainFrogTapBoost = 0.45f
+                                                    tongueFrogIdx = when {
+                                                        nx < 0.35f -> 0
+                                                        nx > 0.65f -> 2
+                                                        else -> 1
+                                                    }
+                                                    tongueTargetNx = nx
+                                                    tongueTargetNy = ny
+                                                    tongueTriggerId += 1
+                                                    sparkleBurstPos = offset
                                                 }
                                             }
                                         }
@@ -597,55 +726,120 @@ fun KeroppiStudioDeck(
                                 val innerW = maxWidth
                                 val innerH = maxHeight
 
-                                // Layer 1: Borderless Sunlit Pond Water & Cattails Backdrop
-                                pondAssets.pondStageScene?.let { sceneImg ->
-                                    Image(
-                                        bitmap = sceneImg,
-                                        contentDescription = null,
-                                        contentScale = ContentScale.FillBounds,
-                                        modifier = Modifier.fillMaxSize()
+                                // Layer 1: Expanded Pond Backdrop (Upper sunlit pond + Deep Underwater Reef below!)
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    pondAssets.pondStageScene?.let { sceneImg ->
+                                        Image(
+                                            bitmap = sceneImg,
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .fillMaxHeight(0.76f)
+                                                .align(Alignment.TopCenter)
+                                        )
+                                    }
+                                    // Seamless deep emerald-teal underwater gradient extending lower below the pond surface
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .fillMaxHeight(0.42f)
+                                            .align(Alignment.BottomCenter)
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    listOf(
+                                                        Color.Transparent,
+                                                        Color(0xD8134E57),
+                                                        Color(0xF50B333B),
+                                                        Color(0xFF072329)
+                                                    )
+                                                )
+                                            )
                                     )
-                                } ?: Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(Brush.verticalGradient(listOf(Color(0xFF1F6E75), Color(0xFF103F46))))
-                                )
+                                }
 
-                                // Layer 2: Swimming Koi Silhouette, Water Caustics, Floating Lotus Petals, Ripples & Rope Swing Splash (NO sound bars!)
+                                // Layer 2: Penetrating Underwater Light Shafts, Illuminated Fish, Jumping Fish,
+                                //          Caustics, Drifting Petals, Buzzing Flies, Fishing Line & Splash FX!
                                 Canvas(modifier = Modifier.fillMaxSize()) {
                                     val w = size.width
                                     val h = size.height
 
-                                    // 2.1 Gentle swimming golden koi silhouette gliding beneath the water surface
-                                    val koiT = animPhase * (if (isPlaying) 0.32f else 0.14f)
-                                    val koiX = w * (0.50f + 0.34f * sin(koiT))
-                                    val koiY = h * (0.64f + 0.11f * sin(koiT * 2f))
-                                    val koiDx = 0.34f * cos(koiT)
-                                    val koiDy = 0.22f * cos(koiT * 2f)
-                                    val koiAngleDeg = (kotlin.math.atan2(koiDy, koiDx) * 180.0 / PI).toFloat()
-                                    withTransform({
-                                        rotate(degrees = koiAngleDeg, pivot = Offset(koiX, koiY))
-                                    }) {
-                                        drawOval(
-                                            color = Color(0x55FF8A4C),
-                                            topLeft = Offset(koiX - 16f, koiY - 5.5f),
-                                            size = Size(28f, 11f)
-                                        )
-                                        val tailWag = sin(animPhase * 4.5f) * 3.5f
-                                        val tailPath = Path().apply {
-                                            moveTo(koiX - 14f, koiY)
-                                            lineTo(koiX - 24f, koiY - 6f + tailWag)
-                                            lineTo(koiX - 24f, koiY + 6f + tailWag)
+                                    // 2.1 Volumetric Sunbeams penetrating down through the water into the deep zone!
+                                    val shaftBaseAlpha = if (isPlaying) 0.22f + bassEnergy * 0.10f else 0.14f
+                                    for (s in 0 until 4) {
+                                        val topX = w * (0.18f + s * 0.21f) + sin(animPhase * 0.35f + s) * 14f
+                                        val botX = topX - w * 0.10f + sin(animPhase * 0.45f + s * 1.3f) * 10f
+                                        val shaftW = w * (0.08f + (s % 2) * 0.03f)
+                                        val shaftPath = Path().apply {
+                                            moveTo(topX, h * 0.04f)
+                                            lineTo(topX + shaftW, h * 0.04f)
+                                            lineTo(botX + shaftW * 1.7f, h * 0.96f)
+                                            lineTo(botX - shaftW * 0.3f, h * 0.96f)
                                             close()
                                         }
-                                        drawPath(tailPath, Color(0x4DFF9E5E))
+                                        drawPath(
+                                            path = shaftPath,
+                                            brush = Brush.verticalGradient(
+                                                listOf(
+                                                    Color(0xFFFFF8C9).copy(alpha = shaftBaseAlpha * 0.7f),
+                                                    Color(0xFF99F6E4).copy(alpha = shaftBaseAlpha),
+                                                    Color(0xFF2DD4BF).copy(alpha = shaftBaseAlpha * 0.55f),
+                                                    Color.Transparent
+                                                ),
+                                                startY = h * 0.04f,
+                                                endY = h * 0.96f
+                                            )
+                                        )
                                     }
 
-                                    // 2.2 Drifting sunlit water caustic shimmer ribbons
+                                    // 2.2 Three Illuminated Underwater Pond Fish gliding in the sunlit depths!
+                                    val fishSpeed = if (isPlaying) 0.36f else 0.18f
+                                    val fishConfigs = listOf(
+                                        Triple(0.84f, Color(0xFFFF8C42), Color(0xFFFFD166)), // Golden Koi
+                                        Triple(0.90f, Color(0xFFFF5E78), Color(0xFFFFB5A7)), // Ruby Goldfish
+                                        Triple(0.79f, Color(0xFF5EEAD4), Color(0xFFE0F2FE))  // Jade Minnow
+                                    )
+                                    fishConfigs.forEachIndexed { idx, (baseY, bodyCol, finCol) ->
+                                        val t = animPhase * fishSpeed * (1f + idx * 0.18f) + idx * 2.1f
+                                        val fx = w * (0.50f + (0.36f - idx * 0.03f) * sin(t))
+                                        val fy = h * baseY + sin(t * 2.1f) * 8f
+                                        val vx = cos(t)
+                                        val vy = 0.25f * cos(t * 2.1f)
+                                        val ang = (kotlin.math.atan2(vy, vx) * 180.0 / PI).toFloat()
+                                        // Soft sunlit glow halo around illuminated fish
+                                        drawCircle(
+                                            color = finCol.copy(alpha = 0.22f),
+                                            radius = 22f,
+                                            center = Offset(fx, fy)
+                                        )
+                                        drawKpPondFish(
+                                            center = Offset(fx, fy),
+                                            scale = if (idx == 0) 1.15f else 0.92f,
+                                            angleDeg = ang,
+                                            tailWag = sin(animPhase * 6.5f + idx * 2f) * 4.5f,
+                                            bodyColor = bodyCol,
+                                            finColor = finCol
+                                        )
+                                    }
+
+                                    // Rising underwater oxygen bubbles in the deep zone
+                                    for (b in 0 until 6) {
+                                        val bp = ((animPhase * 0.16f + b * 0.17f) % 1f)
+                                        val bx = w * (0.14f + b * 0.14f) + sin(animPhase * 1.4f + b) * 5f
+                                        val by = h * (0.96f - bp * 0.30f)
+                                        drawCircle(
+                                            color = Color(0x99CCFBF1).copy(alpha = (1f - bp) * 0.75f),
+                                            radius = 2.2f + (b % 3) * 0.9f,
+                                            center = Offset(bx, by),
+                                            style = Stroke(width = 1.2f)
+                                        )
+                                    }
+
+                                    // 2.3 Drifting sunlit water caustic shimmer ribbons
                                     val causticAlpha = if (isPlaying) 0.18f + bassEnergy * 0.08f else 0.10f
                                     for (c in 0 until 5) {
                                         val cx = w * (0.15f + c * 0.18f) + sin(animPhase * 0.55f + c * 1.4f) * 18f
-                                        val cy = h * (0.40f + (c % 3) * 0.16f) + cos(animPhase * 0.40f + c) * 5f
+                                        val cy = h * (0.42f + (c % 3) * 0.15f) + cos(animPhase * 0.40f + c) * 5f
                                         val rw = w * (0.13f + (c % 2) * 0.05f)
                                         drawOval(
                                             color = Color(0xFFFFF9D6).copy(alpha = causticAlpha),
@@ -654,92 +848,179 @@ fun KeroppiStudioDeck(
                                         )
                                     }
 
-                                    // 2.3 Drifting pink lotus petals gliding gently across the pond
-                                    for (p in 0 until 4) {
-                                        val progressP = ((animPhase * (if (isPlaying) 0.045f else 0.015f) + p * 0.27f) % 1f)
-                                        val px = w * (0.06f + progressP * 0.88f)
-                                        val py = h * (0.48f + (p % 3) * 0.14f) + sin(animPhase * 0.8f + p * 2f) * 6f
-                                        withTransform({
-                                            rotate(degrees = sin(animPhase * 0.7f + p) * 24f, pivot = Offset(px, py))
-                                        }) {
+                                    // 2.4 Interactive Jumping Fish Leap Arc & Splash (when underwater zone is tapped!)
+                                    if (fishJumpPhase < 1f) {
+                                        val jt = fishJumpPhase
+                                        val startX = w * fishJumpStartNx
+                                        val endX = w * (if (fishJumpStartNx < 0.5f) fishJumpStartNx + 0.22f else fishJumpStartNx - 0.22f)
+                                        val curX = startX + (endX - startX) * jt
+                                        val curY = h * 0.80f - sin(jt * PI.toFloat()) * (h * 0.44f)
+                                        val slopeX = endX - startX
+                                        val slopeY = -cos(jt * PI.toFloat()) * (h * 0.44f) * PI.toFloat()
+                                        val jumpAng = (kotlin.math.atan2(slopeY, slopeX) * 180.0 / PI).toFloat()
+                                        drawKpPondFish(
+                                            center = Offset(curX, curY),
+                                            scale = 1.25f,
+                                            angleDeg = jumpAng,
+                                            tailWag = sin(jt * 28f) * 5f,
+                                            bodyColor = Color(0xFFFF9F1C),
+                                            finColor = Color(0xFFFFF3B0)
+                                        )
+                                        // Takeoff & landing splash droplets
+                                        if (jt < 0.28f || jt > 0.72f) {
+                                            val sX = if (jt < 0.5f) startX else endX
+                                            val localS = if (jt < 0.5f) jt / 0.28f else (jt - 0.72f) / 0.28f
+                                            val rr = 10f + localS * 32f
                                             drawOval(
-                                                color = Color(0xCCFFB3C6),
-                                                topLeft = Offset(px - 6f, py - 3f),
-                                                size = Size(12f, 6f)
+                                                color = Color(0xFFE0F7FA).copy(alpha = (1f - localS) * 0.85f),
+                                                topLeft = Offset(sX - rr, h * 0.78f - rr * 0.35f),
+                                                size = Size(rr * 2f, rr * 0.70f),
+                                                style = Stroke(width = 2.4f)
                                             )
+                                            for (d in -3..3) {
+                                                drawCircle(
+                                                    color = Color(0xFFF0FDFA).copy(alpha = (1f - localS)),
+                                                    radius = 3.0f,
+                                                    center = Offset(sX + d * (6f + localS * 10f), h * 0.78f - sin(localS * PI.toFloat()) * 26f)
+                                                )
+                                            }
                                         }
                                     }
 
-                                    // 2.4 Locked splash ripples + upward water droplets under left & right lily pads
-                                    val leftSplash = Offset(w * 0.21f, h * 0.59f)
-                                    val rightSplash = Offset(w * 0.75f, h * 0.51f)
-                                    val leftActive = (miniFrogEmerge + leftTapAnim * 0.7f).coerceIn(0f, 1.4f)
-                                    val rightActive = (miniFrogEmerge + rightTapAnim * 0.7f).coerceIn(0f, 1.4f)
-
-                                    if (leftActive > 0.08f) {
-                                        val r1 = (13f + abs(sin(animPhase * 1.2f)) * 16f + leftTapAnim * 12f) * leftActive.coerceAtMost(1f)
-                                        drawOval(
-                                            color = Color(0xDDE0F7FA).copy(alpha = 0.65f * leftActive.coerceAtMost(1f)),
-                                            topLeft = Offset(leftSplash.x - r1, leftSplash.y - r1 * 0.38f),
-                                            size = Size(r1 * 2f, r1 * 0.76f),
-                                            style = Stroke(width = 2.0f)
-                                        )
-                                        val dropLift = abs(sin(animPhase * 1.45f)) * 14f + leftTapAnim * 18f
-                                        for (d in -1..1 step 2) {
-                                            drawCircle(
-                                                Color(0xDDE0F7FA).copy(alpha = 0.75f * leftActive.coerceAtMost(1f)),
-                                                radius = 2.6f,
-                                                center = Offset(leftSplash.x + d * (14f + dropLift * 0.5f), leftSplash.y - 6f - dropLift)
-                                            )
-                                        }
-                                    }
-                                    if (rightActive > 0.08f) {
-                                        val r2 = (13f + abs(sin(animPhase * 1.2f + 1.5f)) * 16f + rightTapAnim * 12f) * rightActive.coerceAtMost(1f)
-                                        drawOval(
-                                            color = Color(0xDDE0F7FA).copy(alpha = 0.65f * rightActive.coerceAtMost(1f)),
-                                            topLeft = Offset(rightSplash.x - r2, rightSplash.y - r2 * 0.38f),
-                                            size = Size(r2 * 2f, r2 * 0.76f),
-                                            style = Stroke(width = 2.0f)
-                                        )
-                                        val dropLift = abs(sin(animPhase * 1.45f + 1.57f)) * 14f + rightTapAnim * 18f
-                                        for (d in -1..1 step 2) {
-                                            drawCircle(
-                                                Color(0xDDE0F7FA).copy(alpha = 0.75f * rightActive.coerceAtMost(1f)),
-                                                radius = 2.4f,
-                                                center = Offset(rightSplash.x + d * (13f + dropLift * 0.5f), rightSplash.y - 6f - dropLift)
-                                            )
+                                    // 2.5 Middle Frog Dive Splash Crown & Underwater Bubbles!
+                                    if (mainDivePhase < 1f) {
+                                        val diveX = w * 0.46f
+                                        val diveY = h * 0.68f
+                                        if (mainDivePhase in 0.32f..0.72f) {
+                                            val spT = ((mainDivePhase - 0.32f) / 0.40f).coerceIn(0f, 1f)
+                                            for (ring in 0 until 3) {
+                                                val rL = (spT - ring * 0.12f).coerceIn(0f, 1f)
+                                                if (rL > 0f) {
+                                                    val rr = 14f + rL * (w * 0.26f)
+                                                    drawOval(
+                                                        color = Color(0xFFE0F7FA).copy(alpha = (1f - rL) * 0.9f),
+                                                        topLeft = Offset(diveX - rr, diveY - rr * 0.36f),
+                                                        size = Size(rr * 2f, rr * 0.72f),
+                                                        style = Stroke(width = 3.0f - ring * 0.5f)
+                                                    )
+                                                }
+                                            }
+                                            for (d in -4..4) {
+                                                val dx = d * (8f + spT * 15f)
+                                                val dy = -(1f - abs(d) * 0.14f) * (40f * sin(spT * PI.toFloat()))
+                                                drawCircle(
+                                                    color = Color(0xFFF0FDFA).copy(alpha = (1f - spT)),
+                                                    radius = 3.8f * (1f - spT * 0.3f),
+                                                    center = Offset(diveX + dx, diveY + dy)
+                                                )
+                                            }
                                         }
                                     }
 
-                                    // 2.5 Beat-synced double ripple ring around foreground center lily pad
-                                    if (isPlaying || mainTapAnim > 0.05f) {
-                                        val centerPad = Offset(w * 0.46f, h * 0.80f)
-                                        val rip1 = w * (0.19f + ((animPhase * 0.16f) % 0.14f)) + mainTapAnim * 14f
-                                        val rip2 = w * (0.14f + (((animPhase * 0.16f) + 0.07f) % 0.14f)) + mainTapAnim * 8f
-                                        drawOval(
-                                            color = Color(0x88E6FFFA),
-                                            topLeft = Offset(centerPad.x - rip1, centerPad.y - rip1 * 0.31f),
-                                            size = Size(rip1 * 2f, rip1 * 0.62f),
-                                            style = Stroke(width = 2.0f)
+                                    // 2.6 Right Frog's Bamboo Fishing Rod, Bobbing Line & Catch Animation!
+                                    val rodBase = Offset(w * 0.74f, h * 0.38f)
+                                    val yankDeg = if (fishCatchPhase < 1f) sin(fishCatchPhase * PI.toFloat()) * 42f else 0f
+                                    val rodTip = Offset(
+                                        x = rodBase.x - w * 0.13f + yankDeg * 0.9f,
+                                        y = rodBase.y - h * 0.11f - yankDeg * 1.1f
+                                    )
+                                    drawLine(Color(0xFF7A4B24), rodBase, rodTip, strokeWidth = 3.2f, cap = StrokeCap.Round)
+                                    drawLine(Color(0xFFD6AC72), rodBase, rodTip, strokeWidth = 1.2f, cap = StrokeCap.Round)
+                                    val bobberY = h * 0.62f + sin(animPhase * 2.4f) * 3.5f - (if (fishCatchPhase < 1f) sin(fishCatchPhase * PI.toFloat()) * (h * 0.30f) else 0f)
+                                    val bobberX = rodTip.x - w * 0.03f
+                                    drawLine(Color(0xBBF8FAFC), rodTip, Offset(bobberX, bobberY), strokeWidth = 1.3f)
+                                    // Red-and-white bobber float
+                                    drawCircle(Color(0xFFEF4444), 4.5f, Offset(bobberX, bobberY - 2f))
+                                    drawCircle(Color(0xFFFFFFFF), 4.5f, Offset(bobberX, bobberY + 2f))
+                                    drawCircle(Color(0xFF451A03), 4.8f, Offset(bobberX, bobberY), style = Stroke(1.1f))
+                                    // Caught wriggling silver-gold fish when fishing frog is tapped!
+                                    if (fishCatchPhase < 1f) {
+                                        val catchY = bobberY + 12f
+                                        drawKpPondFish(
+                                            center = Offset(bobberX, catchY),
+                                            scale = 1.05f,
+                                            angleDeg = -85f + sin(fishCatchPhase * 26f) * 20f,
+                                            tailWag = sin(fishCatchPhase * 34f) * 5f,
+                                            bodyColor = Color(0xFF38BDF8),
+                                            finColor = Color(0xFFFDE047)
                                         )
+                                        val spR = 10f + fishCatchPhase * 28f
                                         drawOval(
-                                            color = Color(0x55FFF8DC),
-                                            topLeft = Offset(centerPad.x - rip2, centerPad.y - rip2 * 0.31f),
-                                            size = Size(rip2 * 2f, rip2 * 0.62f),
-                                            style = Stroke(width = 1.4f)
+                                            color = Color(0xFFE0F7FA).copy(alpha = (1f - fishCatchPhase) * 0.85f),
+                                            topLeft = Offset(bobberX - spR, h * 0.63f - spR * 0.35f),
+                                            size = Size(spR * 2f, spR * 0.70f),
+                                            style = Stroke(2.2f)
                                         )
                                     }
 
-                                    // 2.6 ROPE SWING LINE + BIG SPLASH WATER FAN (when edge is tapped!)
+                                    // 2.7 Animated & Interactive Pond Lotus Flowers (3 blooms!)
+                                    val flowers = listOf(
+                                        Triple(Offset(w * 0.14f, h * 0.61f), 19f, Color(0xFFFF8FAB)),
+                                        Triple(Offset(w * 0.86f, h * 0.52f), 17f, Color(0xFFFFB3C6)),
+                                        Triple(Offset(w * 0.67f, h * 0.69f), 22f, Color(0xFFFF758F))
+                                    )
+                                    flowers.forEachIndexed { fIdx, (pos, baseR, col) ->
+                                        val swayX = sin(animPhase * 0.9f + fIdx * 1.7f) * 3.5f
+                                        val swayY = cos(animPhase * 0.85f + fIdx) * 2.5f
+                                        val burst = if (flowerBurstIdx == fIdx && flowerBurstPhase < 1f) sin(flowerBurstPhase * PI.toFloat()) else 0f
+                                        val curPos = Offset(pos.x + swayX, pos.y + swayY)
+                                        drawKpPondFlower(
+                                            center = curPos,
+                                            radius = baseR * (1f + sin(animPhase * 1.1f + fIdx) * 0.06f + burst * 0.42f),
+                                            petalColor = col,
+                                            rotationDeg = sin(animPhase * 0.6f + fIdx) * 8f + burst * 75f
+                                        )
+                                        if (flowerBurstIdx == fIdx && flowerBurstPhase < 1f) {
+                                            val pA = (1f - flowerBurstPhase).coerceIn(0f, 1f)
+                                            for (k in 0 until 8) {
+                                                val ang = (k * PI / 4.0).toFloat() + flowerBurstPhase * 1.2f
+                                                val dist = 14f + flowerBurstPhase * 46f
+                                                drawCircle(
+                                                    color = (if (k % 2 == 0) Color(0xFFFFE066) else Color(0xFFFFB3C6)).copy(alpha = pA),
+                                                    radius = 3.8f * pA + 1.2f,
+                                                    center = Offset(curPos.x + cos(ang) * dist, curPos.y + sin(ang) * dist - flowerBurstPhase * 16f)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    // 2.8 Buzzing Golden-Winged Fly Particles + Frog Tongue Catch!
+                                    for (fl in 0 until 4) {
+                                        val fx = w * (0.24f + fl * 0.17f) + sin(animPhase * (1.8f + fl * 0.35f) + fl * 1.9f) * 26f
+                                        val fy = h * (0.22f + (fl % 2) * 0.14f) + cos(animPhase * (2.3f + fl * 0.25f) + fl) * 14f
+                                        val wingFlap = sin(animPhase * 22f + fl * 3f) * 3.5f
+                                        // Translucent fluttering fly wings
+                                        drawOval(Color(0xBBFFFBEB), Offset(fx - 6f, fy - 5f + wingFlap * 0.4f), Size(5f, 3.2f))
+                                        drawOval(Color(0xBBFFFBEB), Offset(fx + 1f, fy - 5f - wingFlap * 0.4f), Size(5f, 3.2f))
+                                        drawCircle(Color(0xFF1E293B), 2.5f, Offset(fx, fy))
+                                        drawCircle(Color(0xFFFDE047), 1.3f, Offset(fx + 1.5f, fy + 0.5f))
+                                    }
+                                    if (tongueFrogIdx >= 0 && tonguePhase < 1f) {
+                                        val mouthPos = when (tongueFrogIdx) {
+                                            0 -> Offset(w * 0.21f, h * 0.47f)
+                                            2 -> Offset(w * 0.76f, h * 0.40f)
+                                            else -> Offset(w * 0.46f, h * 0.57f)
+                                        }
+                                        val targetPos = Offset(w * tongueTargetNx, h * tongueTargetNy)
+                                        val ext = sin(tonguePhase * PI.toFloat()).coerceIn(0f, 1f)
+                                        val tip = Offset(
+                                            mouthPos.x + (targetPos.x - mouthPos.x) * ext,
+                                            mouthPos.y + (targetPos.y - mouthPos.y) * ext
+                                        )
+                                        drawLine(Color(0xFFFF5C8A), mouthPos, tip, strokeWidth = 4.2f, cap = StrokeCap.Round)
+                                        drawCircle(Color(0xFFFF85A1), 4.8f, tip)
+                                        if (tonguePhase in 0.40f..0.68f) {
+                                            drawKpSparkleStar(targetPos, 7.5f, Color(0xFFFDE047))
+                                        }
+                                    }
+
+                                    // 2.9 Rope Swing Line + Big Splash Water Fan (when edge is tapped!)
                                     if (swingSide != 0 && swingPhase < 1f) {
                                         val anchorX = if (swingSide < 0) w * 0.03f else w * 0.97f
                                         val anchor = Offset(anchorX, 0f)
-                                        val ropeLen = h * 0.46f
-
-                                        // Rope pendulum angle: swings out from edge toward center, then swings gently back after release
+                                        val ropeLen = h * 0.44f
                                         val ropeT = (swingPhase / 0.56f).coerceIn(0f, 1f)
                                         val swingAng = if (swingPhase <= 0.56f) {
-                                            // -62 deg -> +26 deg (mirrored for right side)
                                             val deg = -62f + ropeT * 88f
                                             (if (swingSide < 0) deg else -deg) * (PI / 180.0).toFloat()
                                         } else {
@@ -747,33 +1028,15 @@ fun KeroppiStudioDeck(
                                             val deg = 26f * cos(retT * PI.toFloat() * 1.5f) * (1f - retT * 0.5f)
                                             (if (swingSide < 0) deg else -deg) * (PI / 180.0).toFloat()
                                         }
-                                        val ropeEnd = Offset(
-                                            x = anchor.x + sin(swingAng) * ropeLen,
-                                            y = anchor.y + cos(swingAng) * ropeLen
-                                        )
-                                        drawLine(
-                                            color = Color(0xFF7A4B24),
-                                            start = anchor,
-                                            end = ropeEnd,
-                                            strokeWidth = 4.2f,
-                                            cap = StrokeCap.Round
-                                        )
-                                        drawLine(
-                                            color = Color(0xFFD6AC72),
-                                            start = anchor,
-                                            end = ropeEnd,
-                                            strokeWidth = 1.6f,
-                                            cap = StrokeCap.Round
-                                        )
+                                        val ropeEnd = Offset(anchor.x + sin(swingAng) * ropeLen, anchor.y + cos(swingAng) * ropeLen)
+                                        drawLine(Color(0xFF7A4B24), anchor, ropeEnd, strokeWidth = 4.2f, cap = StrokeCap.Round)
+                                        drawLine(Color(0xFFD6AC72), anchor, ropeEnd, strokeWidth = 1.6f, cap = StrokeCap.Round)
 
-                                        // Splash down impact at phase 0.78 -> 1.00!
                                         if (swingPhase >= 0.76f) {
                                             val spT = ((swingPhase - 0.76f) / 0.24f).coerceIn(0f, 1f)
                                             val splashX = if (swingSide < 0) w * 0.36f else w * 0.64f
-                                            val splashY = h * 0.68f
+                                            val splashY = h * 0.66f
                                             val spAlpha = (1f - spT).coerceIn(0f, 1f)
-
-                                            // 3 wide expanding splash rings
                                             for (ring in 0 until 3) {
                                                 val rLocal = (spT - ring * 0.14f).coerceIn(0f, 1f)
                                                 if (rLocal > 0f) {
@@ -786,7 +1049,6 @@ fun KeroppiStudioDeck(
                                                     )
                                                 }
                                             }
-                                            // Towering fan of 9 glistening water droplets!
                                             for (d in -4..4) {
                                                 val dx = d * (7f + spT * 14f)
                                                 val dy = -(1f - abs(d) * 0.16f) * (36f * sin(spT * PI.toFloat()))
@@ -799,57 +1061,47 @@ fun KeroppiStudioDeck(
                                         }
                                     }
 
-                                    // 2.7 Interactive 3-ring staggered fingertip water tap ripple
+                                    // 2.10 Fingertip Water Tap Ripples, Sparkles & Warm Fireflies
                                     tapRipplePos?.let { tap ->
                                         for (ring in 0 until 3) {
                                             val localP = (tapRipplePhase - ring * 0.14f).coerceIn(0f, 1f)
                                             if (localP > 0f && localP < 1f) {
-                                                val r = 8f + localP * (w * 0.28f)
+                                                val r = 8f + localP * (w * 0.26f)
                                                 val alpha = (1f - localP) * (0.85f - ring * 0.18f)
                                                 drawOval(
                                                     color = Color(0xFFFFFBE6).copy(alpha = alpha.coerceIn(0f, 1f)),
-                                                    topLeft = Offset(tap.x - r, tap.y - r * 0.48f),
-                                                    size = Size(r * 2f, r * 0.96f),
-                                                    style = Stroke(width = 2.4f - ring * 0.5f)
+                                                    topLeft = Offset(tap.x - r, tap.y - r * 0.46f),
+                                                    size = Size(r * 2f, r * 0.92f),
+                                                    style = Stroke(width = 2.2f - ring * 0.4f)
                                                 )
                                             }
                                         }
                                     }
-
-                                    // 2.8 Joyful sparkle burst when tapping any frog
                                     sparkleBurstPos?.let { sp ->
                                         if (sparkleBurstPhase < 1f) {
                                             val a = (1f - sparkleBurstPhase).coerceIn(0f, 1f)
                                             for (k in 0 until 6) {
                                                 val ang = (k * PI / 3.0).toFloat() + sparkleBurstPhase * 0.6f
                                                 val dist = 12f + sparkleBurstPhase * 42f
-                                                val sx = sp.x + cos(ang) * dist
-                                                val sy = sp.y + sin(ang) * dist - sparkleBurstPhase * 14f
                                                 drawKpSparkleStar(
-                                                    Offset(sx, sy),
+                                                    Offset(sp.x + cos(ang) * dist, sp.y + sin(ang) * dist - sparkleBurstPhase * 14f),
                                                     4.8f * a + 1.5f,
                                                     if (k % 2 == 0) Color(0xFFFDE047).copy(alpha = a) else Color(0xFFFFB3C6).copy(alpha = a)
                                                 )
                                             }
                                         }
                                     }
-
-                                    // 2.9 Warm golden fireflies with soft glow halo reacting to bass
-                                    val fireflyAlpha = if (isPlaying) 0.92f else 0.45f
-                                    for (fIdx in 0 until 7) {
-                                        val fx = w * (0.10f + fIdx * 0.135f) + sin(animPhase * 0.58f + fIdx * 1.1f) * 14f
-                                        val fy = h * (0.16f + (fIdx % 3) * 0.15f) + cos(animPhase * 0.48f + fIdx) * 10f
-                                        val pulse = 3.4f + bassEnergy * 2.8f + abs(sin(animPhase * 0.9f + fIdx)) * 1.2f
-                                        drawCircle(
-                                            color = Color(0xFFFDE047).copy(alpha = fireflyAlpha * 0.25f),
-                                            radius = pulse * 2.4f,
-                                            center = Offset(fx, fy)
-                                        )
+                                    val fireflyAlpha = if (isPlaying) 0.92f else 0.48f
+                                    for (fIdx in 0 until 6) {
+                                        val fx = w * (0.12f + fIdx * 0.15f) + sin(animPhase * 0.58f + fIdx * 1.1f) * 14f
+                                        val fy = h * (0.14f + (fIdx % 3) * 0.12f) + cos(animPhase * 0.48f + fIdx) * 10f
+                                        val pulse = 3.2f + bassEnergy * 2.6f + abs(sin(animPhase * 0.9f + fIdx)) * 1.2f
+                                        drawCircle(Color(0xFFFDE047).copy(alpha = fireflyAlpha * 0.25f), pulse * 2.4f, Offset(fx, fy))
                                         drawKpSparkleStar(Offset(fx, fy), pulse, Color(0xFFFFF59D).copy(alpha = fireflyAlpha))
                                     }
                                 }
 
-                                // Layer 3: THREE ANIMATED BOBBING & DIPPING LILY PADS (synced with water & frog leaps!)
+                                // Layer 3: THREE ANIMATED BOBBING LILY PADS (positioned above the deep underwater zone!)
                                 val padBobRate = if (isPlaying) 1.0f else 0.45f
                                 val leftPadBob = sin(animPhase * 0.95f * padBobRate) * 3.5f + leftTapAnim * 5f
                                 val rightPadBob = cos(animPhase * 0.90f * padBobRate + 1.2f) * 3.2f + rightTapAnim * 5f
@@ -861,57 +1113,45 @@ fun KeroppiStudioDeck(
                                 val rightHop = (rightWave * 13f) + (rightTapAnim * 24f)
                                 val beatWave = if (isPlaying) abs(sin(animPhase * 1.15f)) else 0f
                                 val beatBounce = -beatWave * (7f + bassEnergy * 12f)
-                                val tapJump = -mainTapAnim * 26f
+                                val tapJump = -mainTapAnim * 14f
 
                                 pondAssets.lilyPadFloat?.let { padImg ->
-                                    val leftPadW = (innerW * 0.26f).coerceIn(60.dp, 92.dp)
-                                    val rightPadW = (innerW * 0.23f).coerceIn(54.dp, 82.dp)
-                                    val centerPadW = (innerW * 0.46f).coerceIn(112.dp, 168.dp)
+                                    val leftPadW = (innerW * 0.24f).coerceIn(58.dp, 88.dp)
+                                    val rightPadW = (innerW * 0.22f).coerceIn(52.dp, 80.dp)
+                                    val centerPadW = (innerW * 0.42f).coerceIn(106.dp, 158.dp)
 
-                                    // Left animated lily pad
                                     Image(
                                         bitmap = padImg,
                                         contentDescription = null,
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .size(width = leftPadW, height = leftPadW * 0.56f)
-                                            .offset(
-                                                x = (innerW * 0.21f) - (leftPadW * 0.5f),
-                                                y = (innerH * 0.59f) - (leftPadW * 0.28f)
-                                            )
+                                            .offset(x = (innerW * 0.21f) - (leftPadW * 0.5f), y = (innerH * 0.51f) - (leftPadW * 0.28f))
                                             .graphicsLayer {
                                                 translationY = leftPadBob
                                                 rotationZ = sin(animPhase * 0.7f * padBobRate) * 3.2f
                                             }
                                     )
-                                    // Right animated lily pad
                                     Image(
                                         bitmap = padImg,
                                         contentDescription = null,
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .size(width = rightPadW, height = rightPadW * 0.56f)
-                                            .offset(
-                                                x = (innerW * 0.76f) - (rightPadW * 0.5f),
-                                                y = (innerH * 0.51f) - (rightPadW * 0.28f)
-                                            )
+                                            .offset(x = (innerW * 0.76f) - (rightPadW * 0.5f), y = (innerH * 0.44f) - (rightPadW * 0.28f))
                                             .graphicsLayer {
                                                 translationY = rightPadBob
                                                 scaleX = -1f
                                                 rotationZ = -cos(animPhase * 0.68f * padBobRate) * 3.0f
                                             }
                                     )
-                                    // Center foreground animated lily pad
                                     Image(
                                         bitmap = padImg,
                                         contentDescription = null,
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .size(width = centerPadW, height = centerPadW * 0.56f)
-                                            .offset(
-                                                x = (innerW * 0.46f) - (centerPadW * 0.5f),
-                                                y = (innerH * 0.81f) - (centerPadW * 0.28f)
-                                            )
+                                            .offset(x = (innerW * 0.46f) - (centerPadW * 0.5f), y = (innerH * 0.67f) - (centerPadW * 0.28f))
                                             .graphicsLayer {
                                                 translationY = centerPadBob
                                                 rotationZ = sin(animPhase * 0.60f * padBobRate + 0.8f) * 2.4f
@@ -919,50 +1159,38 @@ fun KeroppiStudioDeck(
                                     )
                                 }
 
-                                // Soft contact shadows on the lily pads (shrink & soften dynamically when frogs hop!)
+                                // Soft contact shadows under all 3 frogs
                                 Canvas(modifier = Modifier.fillMaxSize()) {
                                     val w = size.width
                                     val h = size.height
                                     val shadowCol = Color(0xFF0E3524)
-
                                     val leftVis = (miniFrogEmerge + leftTapAnim).coerceIn(0f, 1f)
                                     if (leftVis > 0.1f) {
                                         val s = (1f - (leftHop / 48f)).coerceIn(0.45f, 1f)
-                                        val rw = w * 0.085f * s
+                                        val rw = w * 0.082f * s
                                         val rh = rw * 0.34f
-                                        drawOval(
-                                            color = shadowCol.copy(alpha = 0.34f * leftVis * s),
-                                            topLeft = Offset(w * 0.21f - rw, h * 0.58f + leftPadBob - rh),
-                                            size = Size(rw * 2f, rh * 2f)
-                                        )
+                                        drawOval(shadowCol.copy(alpha = 0.34f * leftVis * s), Offset(w * 0.21f - rw, h * 0.50f + leftPadBob - rh), Size(rw * 2f, rh * 2f))
                                     }
                                     val rightVis = (miniFrogEmerge + rightTapAnim).coerceIn(0f, 1f)
                                     if (rightVis > 0.1f) {
                                         val s = (1f - (rightHop / 48f)).coerceIn(0.45f, 1f)
                                         val rw = w * 0.075f * s
                                         val rh = rw * 0.34f
-                                        drawOval(
-                                            color = shadowCol.copy(alpha = 0.32f * rightVis * s),
-                                            topLeft = Offset(w * 0.76f - rw, h * 0.50f + rightPadBob - rh),
-                                            size = Size(rw * 2f, rh * 2f)
-                                        )
+                                        drawOval(shadowCol.copy(alpha = 0.32f * rightVis * s), Offset(w * 0.76f - rw, h * 0.43f + rightPadBob - rh), Size(rw * 2f, rh * 2f))
                                     }
-                                    val mainLift = abs(beatBounce + tapJump)
-                                    val ms = (1f - (mainLift / 56f)).coerceIn(0.50f, 1f)
-                                    val mrw = w * 0.145f * ms
-                                    val mrh = mrw * 0.30f
-                                    drawOval(
-                                        color = shadowCol.copy(alpha = 0.38f * ms),
-                                        topLeft = Offset(w * 0.46f - mrw, h * 0.81f + centerPadBob - mrh),
-                                        size = Size(mrw * 2f, mrh * 2f)
-                                    )
+                                    if (mainDivePhase >= 1f || mainDivePhase < 0.30f || mainDivePhase > 0.78f) {
+                                        val ms = (1f - (abs(beatBounce) / 56f)).coerceIn(0.50f, 1f)
+                                        val mrw = w * 0.135f * ms
+                                        val mrh = mrw * 0.30f
+                                        drawOval(shadowCol.copy(alpha = 0.38f * ms), Offset(w * 0.46f - mrw, h * 0.67f + centerPadBob - mrh), Size(mrw * 2f, mrh * 2f))
+                                    }
                                 }
 
-                                // Layer 4: TWO DISTINCT CHORUS FROGS (Left = Upgraded Daisy+Blue Bandana, Right = Lotus Bud+Red Stripe!)
+                                // Layer 4: TWO DISTINCT CHORUS FROGS (Left = Upgraded Daisy Frog, Right = Fishing Lotus Frog!)
                                 val leftChorusImg = pondAssets.miniFrogDaisy ?: pondAssets.miniFrog
                                 val rightChorusImg = pondAssets.miniFrog
-                                val leftSize = (innerH * 0.31f).coerceIn(46.dp, 68.dp)
-                                val rightSize = (innerH * 0.28f).coerceIn(42.dp, 62.dp)
+                                val leftSize = (innerH * 0.26f).coerceIn(44.dp, 66.dp)
+                                val rightSize = (innerH * 0.24f).coerceIn(40.dp, 60.dp)
                                 val leftStretch = (leftWave * 0.09f) + (leftTapAnim * 0.15f)
                                 val rightStretch = (rightWave * 0.09f) + (rightTapAnim * 0.15f)
                                 val chorusIdleBreath = sin(animPhase * 0.65f) * 0.020f
@@ -974,15 +1202,12 @@ fun KeroppiStudioDeck(
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .size(leftSize)
-                                            .offset(
-                                                x = (innerW * 0.21f) - (leftSize * 0.5f),
-                                                y = (innerH * 0.59f) - (leftSize * 0.82f)
-                                            )
+                                            .offset(x = (innerW * 0.21f) - (leftSize * 0.5f), y = (innerH * 0.51f) - (leftSize * 0.82f))
                                             .graphicsLayer {
                                                 val vis = (miniFrogEmerge + leftTapAnim).coerceIn(0f, 1f)
-                                                alpha = (0.18f + vis * 0.82f).coerceIn(0f, 1f)
-                                                translationY = leftPadBob + (1f - vis) * 34f - leftHop
-                                                val base = 0.68f + vis * 0.32f
+                                                alpha = (0.20f + vis * 0.80f).coerceIn(0f, 1f)
+                                                translationY = leftPadBob + (1f - vis) * 28f - leftHop
+                                                val base = 0.72f + vis * 0.28f
                                                 scaleX = base * (1f - leftStretch * 0.60f + chorusIdleBreath)
                                                 scaleY = base * (1f + leftStretch - chorusIdleBreath * 0.5f)
                                                 rotationZ = if (isPlaying || leftTapAnim > 0.05f) sin(animPhase * 1.30f) * 8.5f - leftTapAnim * 10f else sin(animPhase * 0.45f) * 2.0f
@@ -991,35 +1216,53 @@ fun KeroppiStudioDeck(
                                 }
 
                                 rightChorusImg?.let { img ->
+                                    val fishYankTilt = if (fishCatchPhase < 1f) sin(fishCatchPhase * PI.toFloat()) * 18f else 0f
                                     Image(
                                         bitmap = img,
-                                        contentDescription = "Lotus Pond Frog",
+                                        contentDescription = "Fishing Pond Frog",
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .size(rightSize)
-                                            .offset(
-                                                x = (innerW * 0.76f) - (rightSize * 0.5f),
-                                                y = (innerH * 0.51f) - (rightSize * 0.82f)
-                                            )
+                                            .offset(x = (innerW * 0.76f) - (rightSize * 0.5f), y = (innerH * 0.44f) - (rightSize * 0.82f))
                                             .graphicsLayer {
                                                 val vis = (miniFrogEmerge + rightTapAnim).coerceIn(0f, 1f)
-                                                alpha = (0.18f + vis * 0.82f).coerceIn(0f, 1f)
-                                                translationY = rightPadBob + (1f - vis) * 34f - rightHop
-                                                val base = 0.68f + vis * 0.32f
+                                                alpha = (0.25f + vis * 0.75f).coerceIn(0f, 1f)
+                                                translationY = rightPadBob + (1f - vis) * 26f - rightHop
+                                                val base = 0.72f + vis * 0.28f
                                                 scaleX = -(base * (1f - rightStretch * 0.60f + chorusIdleBreath))
                                                 scaleY = base * (1f + rightStretch - chorusIdleBreath * 0.5f)
-                                                rotationZ = if (isPlaying || rightTapAnim > 0.05f) -sin(animPhase * 1.30f + 1.2f) * 8.5f + rightTapAnim * 10f else -sin(animPhase * 0.45f + 1.0f) * 2.0f
+                                                rotationZ = fishYankTilt + (if (isPlaying || rightTapAnim > 0.05f) -sin(animPhase * 1.30f + 1.2f) * 8f else -sin(animPhase * 0.45f + 1.0f) * 2f)
                                             }
                                     )
                                 }
 
-                                // Layer 5: MAIN POND FROG MASCOT (Persistent Menu-Selected Outfit + Squash-and-Stretch)
+                                // Layer 5: MAIN POND FROG MASCOT (Dives head-first into the water when tapped!)
                                 val mainFrogImg = pondAssets.frogForOutfit(activeOutfitIdx)
                                 if (mainFrogImg != null) {
-                                    val mainSize = (innerH * 0.57f).coerceIn(84.dp, 142.dp)
+                                    val mainSize = (innerH * 0.46f).coerceIn(76.dp, 126.dp)
                                     val idleBreath = sin(animPhase * 0.58f) * 0.022f
-                                    val stretch = (beatWave * (0.045f + bassEnergy * 0.065f)) + (mainTapAnim * 0.14f)
+                                    val stretch = (beatWave * (0.045f + bassEnergy * 0.065f))
                                     val swayDeg = if (isPlaying) sin(animPhase * 0.80f) * 4.8f else sin(animPhase * 0.38f) * 1.6f
+
+                                    val (diveTy, diveRot, diveAlpha, diveScale) = when {
+                                        mainDivePhase >= 1f -> Quad4(0f, 0f, 1f, 1f)
+                                        mainDivePhase < 0.34f -> {
+                                            val t = mainDivePhase / 0.34f
+                                            Quad4(-sin(t * PI.toFloat()) * 64f + t * 18f, t * 195f, 1f, 1f - t * 0.12f)
+                                        }
+                                        mainDivePhase < 0.52f -> {
+                                            val t = (mainDivePhase - 0.34f) / 0.18f
+                                            Quad4(18f + t * 52f, 195f + t * 35f, (1f - t).coerceIn(0f, 1f), 0.88f - t * 0.25f)
+                                        }
+                                        mainDivePhase < 0.74f -> {
+                                            Quad4(70f, 0f, 0f, 0.65f)
+                                        }
+                                        else -> {
+                                            val t = (mainDivePhase - 0.74f) / 0.26f
+                                            val pop = sin(t * PI.toFloat()) * 24f
+                                            Quad4((1f - t) * 48f - pop, (1f - t) * -12f, t.coerceIn(0f, 1f), 0.75f + t * 0.25f)
+                                        }
+                                    }
 
                                     Image(
                                         bitmap = mainFrogImg,
@@ -1027,15 +1270,13 @@ fun KeroppiStudioDeck(
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .size(mainSize)
-                                            .offset(
-                                                x = (innerW * 0.46f) - (mainSize * 0.5f),
-                                                y = (innerH * 0.85f) - (mainSize * 0.90f)
-                                            )
+                                            .offset(x = (innerW * 0.46f) - (mainSize * 0.5f), y = (innerH * 0.70f) - (mainSize * 0.90f))
                                             .graphicsLayer {
-                                                scaleX = (1f - stretch * 0.55f) + idleBreath
-                                                scaleY = (1f + stretch) - idleBreath * 0.5f
-                                                translationY = centerPadBob + beatBounce + tapJump
-                                                rotationZ = swayDeg
+                                                alpha = diveAlpha
+                                                scaleX = ((1f - stretch * 0.55f) + idleBreath) * diveScale
+                                                scaleY = ((1f + stretch) - idleBreath * 0.5f) * diveScale
+                                                translationY = centerPadBob + beatBounce + tapJump + diveTy
+                                                rotationZ = swayDeg + diveRot
                                             }
                                     )
                                 }
@@ -1044,23 +1285,22 @@ fun KeroppiStudioDeck(
                                 if (swingSide != 0 && swingPhase < 0.82f) {
                                     val swingerImg = pondAssets.frogSwinging ?: pondAssets.miniFrogDaisy
                                     if (swingerImg != null) {
-                                        val swingerSize = (innerH * 0.27f).coerceIn(42.dp, 64.dp)
+                                        val swingerSize = (innerH * 0.24f).coerceIn(40.dp, 60.dp)
                                         val (normX, normY, rotDeg, fadeAlpha) = if (swingPhase <= 0.56f) {
                                             val ropeT = (swingPhase / 0.56f).coerceIn(0f, 1f)
                                             val deg = -62f + ropeT * 88f
                                             val rad = ((if (swingSide < 0) deg else -deg) * PI / 180.0).toFloat()
                                             val anchorNx = if (swingSide < 0) 0.03f else 0.97f
                                             val nx = anchorNx + sin(rad) * 0.42f
-                                            val ny = cos(rad) * 0.46f
+                                            val ny = cos(rad) * 0.44f
                                             val rot = if (swingSide < 0) -deg * 0.55f else deg * 0.55f
                                             Quad4(nx, ny, rot, 1f)
                                         } else {
-                                            // Freefall parabolic dive into water!
                                             val diveT = ((swingPhase - 0.56f) / 0.26f).coerceIn(0f, 1f)
                                             val startNx = if (swingSide < 0) 0.22f else 0.78f
                                             val endNx = if (swingSide < 0) 0.36f else 0.64f
                                             val nx = startNx + (endNx - startNx) * diveT
-                                            val ny = 0.41f - sin(diveT * PI.toFloat()) * 0.10f + diveT * 0.27f
+                                            val ny = 0.40f - sin(diveT * PI.toFloat()) * 0.10f + diveT * 0.26f
                                             val rot = (if (swingSide < 0) 1f else -1f) * (15f + diveT * 45f)
                                             val alpha = if (diveT > 0.75f) ((1f - diveT) / 0.25f).coerceIn(0f, 1f) else 1f
                                             Quad4(nx, ny, rot, alpha)
@@ -1071,10 +1311,7 @@ fun KeroppiStudioDeck(
                                             contentScale = ContentScale.Fit,
                                             modifier = Modifier
                                                 .size(swingerSize)
-                                                .offset(
-                                                    x = (innerW * normX) - (swingerSize * 0.5f),
-                                                    y = (innerH * normY) - (swingerSize * 0.25f)
-                                                )
+                                                .offset(x = (innerW * normX) - (swingerSize * 0.5f), y = (innerH * normY) - (swingerSize * 0.25f))
                                                 .graphicsLayer {
                                                     alpha = fadeAlpha
                                                     scaleX = if (swingSide < 0) 1f else -1f
@@ -1089,19 +1326,19 @@ fun KeroppiStudioDeck(
                                     Box(
                                         modifier = Modifier
                                             .align(Alignment.TopEnd)
-                                            .padding(6.dp)
-                                            .size(28.dp)
+                                            .padding(8.dp)
+                                            .size(26.dp)
                                             .clip(CircleShape)
                                             .background(Color(0xD93A2312))
                                             .border(
-                                                1.4.dp,
+                                                1.3.dp,
                                                 if (activeTrack.isFavorite) lotusRose else Color(0xFFE7D4A8),
                                                 CircleShape
                                             )
                                             .clickable { onToggleFavorite(activeTrack) },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Canvas(modifier = Modifier.size(14.dp)) {
+                                        Canvas(modifier = Modifier.size(13.dp)) {
                                             drawKpHeart(
                                                 center = Offset(size.width / 2f, size.height / 2f),
                                                 radius = size.minDimension * 0.44f,
@@ -1113,43 +1350,53 @@ fun KeroppiStudioDeck(
                                 }
                             }
 
-                            // Outer Bamboo, Ivy & Lotus Frame drawn ON TOP wrapping cleanly around the animated pond!
-                            pondAssets.pondBambooFrame?.let { frameImg ->
+                            // Swaying Weeping Willow Draping Frame replacing top & side bamboo!
+                            pondAssets.pondWillowFrame?.let { willowImg ->
                                 Image(
-                                    bitmap = frameImg,
+                                    bitmap = willowImg,
                                     contentDescription = null,
                                     contentScale = ContentScale.FillBounds,
-                                    modifier = Modifier.fillMaxSize()
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .fillMaxHeight(0.86f)
+                                        .align(Alignment.TopCenter)
+                                        .graphicsLayer {
+                                            translationX = sin(animPhase * 0.45f * breezeSpeed) * 2.5f
+                                        }
+                                )
+                            }
+
+                            // Old Moss-Covered Log with Growing Mushrooms replacing the bottom bamboo!
+                            pondAssets.pondMossLog?.let { logImg ->
+                                Image(
+                                    bitmap = logImg,
+                                    contentDescription = "Mossy Mushroom Pond Log",
+                                    contentScale = ContentScale.FillWidth,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height((outerH * 0.22f).coerceIn(44.dp, 72.dp))
+                                        .align(Alignment.BottomCenter)
+                                        .offset(y = 6.dp)
                                 )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(3.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
 
-                        // 2B. COMPACT STORYBOOK NOW PLAYING HUD + CARVED WOOD & LOTUS SCRUB BAR
+                        // 2B. ULTRA-COMPACT TRACK HUD + HOPPING FROG PATH SCRUB BAR
                         Column(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                            verticalArrangement = Arrangement.spacedBy(0.dp)
                         ) {
-                            Text(
-                                text = when {
-                                    activeTrack == null -> "POND GARDEN • READY"
-                                    isPlaying -> "NOW PLAYING"
-                                    else -> "PAUSED"
-                                },
-                                color = inkSecondary,
-                                fontFamily = PondGardenFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 9.sp,
-                                letterSpacing = 1.4.sp
-                            )
                             Text(
                                 text = (activeTrack?.title ?: "ULTRA-AMP").uppercase(),
                                 color = inkPrimary,
                                 fontFamily = PondGardenFont,
                                 fontWeight = FontWeight.Black,
-                                fontSize = 15.5.sp,
+                                fontSize = 13.5.sp,
                                 maxLines = 1,
                                 modifier = Modifier.basicMarquee()
                             )
@@ -1157,15 +1404,15 @@ fun KeroppiStudioDeck(
                                 ?: activeTrack?.let {
                                     val artist = it.artist.ifBlank { "ULTRA-AMP" }
                                     val extra = if (it.bitrateKbps > 0) "${it.bitrateKbps}KBPS" else "HI-FI"
-                                    "$artist • $extra"
+                                    "${if (isPlaying) "NOW PLAYING" else "PAUSED"} • $artist • $extra"
                                 }
-                                ?: "TAP POND EDGE FOR ROPE SWING • QUEUE BELOW"
+                                ?: "TAP FROGS, FLOWERS & FISH TO PLAY"
                             Text(
                                 text = subtitleText.uppercase(),
                                 color = lotusRose,
                                 fontFamily = PondGardenFont,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 9.5.sp,
+                                fontSize = 8.5.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1173,100 +1420,121 @@ fun KeroppiStudioDeck(
                             val latestDuration by rememberUpdatedState(safeDuration)
                             val latestOnSeek by rememberUpdatedState(onSeekMs)
                             val isStream = activeTrack?.isStream == true
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(22.dp)
-                                    .pointerInput(isStream) {
-                                        if (!isStream) {
-                                            detectTapGestures { pos ->
-                                                val frac = (pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                                latestOnSeek((frac * latestDuration).toLong())
-                                            }
-                                        }
-                                    }
-                                    .pointerInput(isStream) {
-                                        if (!isStream) {
-                                            detectHorizontalDragGestures { change, _ ->
-                                                change.consume()
-                                                val frac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                                latestOnSeek((frac * latestDuration).toLong())
-                                            }
-                                        }
-                                    }
-                            ) {
-                                Canvas(modifier = Modifier.fillMaxSize()) {
-                                    val cy = size.height / 2f
-                                    val padX = 12f
-                                    val trackW = (size.width - padX * 2f).coerceAtLeast(1f)
-                                    val thumbX = padX + trackW * progress.coerceIn(0f, 1f)
-
-                                    drawLine(woodGroove, Offset(padX, cy), Offset(size.width - padX, cy), 7.5f, StrokeCap.Round)
-                                    drawLine(
-                                        brush = Brush.horizontalGradient(listOf(pondAqua, leafPrimary, leafBright)),
-                                        start = Offset(padX, cy),
-                                        end = Offset(thumbX, cy),
-                                        strokeWidth = 6.5f,
-                                        cap = StrokeCap.Round
-                                    )
-                                    drawCircle(lotusRose.copy(alpha = 0.25f), 12.5f, Offset(thumbX, cy))
-                                    drawKpLotusThumb(Offset(thumbX, cy), 8.0f, lotusRose, Color(0xFFFFE082), woodDark)
-                                }
-                            }
-
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 4.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
                                     text = if (isStream) "LIVE" else formatKpTime(positionMs),
                                     color = inkSecondary,
                                     fontFamily = PondGardenFont,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 9.5.sp
+                                    fontSize = 8.5.sp
                                 )
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(20.dp)
+                                        .pointerInput(isStream) {
+                                            if (!isStream) {
+                                                detectTapGestures { pos ->
+                                                    val frac = (pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                                    latestOnSeek((frac * latestDuration).toLong())
+                                                }
+                                            }
+                                        }
+                                        .pointerInput(isStream) {
+                                            if (!isStream) {
+                                                detectHorizontalDragGestures { change, _ ->
+                                                    change.consume()
+                                                    val frac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                                    latestOnSeek((frac * latestDuration).toLong())
+                                                }
+                                            }
+                                        }
+                                ) {
+                                    Canvas(modifier = Modifier.fillMaxSize()) {
+                                        val cy = size.height * 0.62f
+                                        val padX = 11f
+                                        val trackW = (size.width - padX * 2f).coerceAtLeast(1f)
+                                        val thumbX = padX + trackW * progress.coerceIn(0f, 1f)
+
+                                        // Mossy stepping-stone pond path
+                                        drawLine(woodGroove, Offset(padX, cy), Offset(size.width - padX, cy), 5.5f, StrokeCap.Round)
+                                        val stoneCount = 12
+                                        for (st in 0..stoneCount) {
+                                            val sx = padX + trackW * (st.toFloat() / stoneCount)
+                                            val passed = sx <= thumbX
+                                            drawOval(
+                                                color = if (passed) leafBright else Color(0xFFD8C7A4),
+                                                topLeft = Offset(sx - 4.2f, cy - 2.6f),
+                                                size = Size(8.4f, 5.2f)
+                                            )
+                                        }
+                                        drawLine(
+                                            brush = Brush.horizontalGradient(listOf(pondAqua, leafPrimary, leafBright)),
+                                            start = Offset(padX, cy),
+                                            end = Offset(thumbX, cy),
+                                            strokeWidth = 3.2f,
+                                            cap = StrokeCap.Round
+                                        )
+                                        // Little green frog hopping along the path!
+                                        val hopLift = if (isPlaying) abs(sin(animPhase * 2.8f)) * 5.2f else 0f
+                                        drawKpHoppingFrogThumb(Offset(thumbX, cy - 2.5f - hopLift), hopLift)
+                                    }
+                                }
                                 val remMs = (durationMs - positionMs).coerceAtLeast(0L)
                                 Text(
-                                    text = if (isStream) "STREAM" else "-${formatKpTime(remMs)}",
+                                    text = if (isStream) "STRM" else "-${formatKpTime(remMs)}",
                                     color = inkSecondary,
                                     fontFamily = PondGardenFont,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 9.5.sp
+                                    fontSize = 8.5.sp
                                 )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(2.dp))
-
-                        // 2C. TACTILE CARVED-WOOD & EMERALD-JADE ILLUSTRATED TRANSPORT CONTROLS
+                        // 2C. COMPACT POND-THEMED ANIMAL & INSECT TRANSPORT CONTROLS
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            KpTransportButton(38.dp, pondAssets.btnWoodRound, shuffleEnabled, false, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onToggleShuffle) { drawKpShuffleIcon(it) }
-                            KpTransportButton(44.dp, pondAssets.btnWoodRound, false, false, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onPrev) { drawKpPrevIcon(it) }
-                            KpTransportButton(56.dp, pondAssets.btnPlayLeaf, isPlaying, true, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onPlayPause) {
+                            // Shuffle -> Swirling Butterfly
+                            KpTransportButton(34.dp, pondAssets.btnWoodRound, shuffleEnabled, false, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onToggleShuffle) {
+                                drawKpPondButterflyIcon(it, shuffleEnabled)
+                            }
+                            // Previous -> Left-swimming Pond Turtle
+                            KpTransportButton(38.dp, pondAssets.btnWoodRound, false, false, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onPrev) {
+                                drawKpPondTurtleIcon(it, pointingRight = false)
+                            }
+                            // Play/Pause -> Frog-Leaf Medallion
+                            KpTransportButton(46.dp, pondAssets.btnPlayLeaf, isPlaying, true, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onPlayPause) {
                                 if (isPlaying) drawKpPauseIcon(it) else drawKpPlayIcon(it)
                             }
-                            KpTransportButton(44.dp, pondAssets.btnWoodRound, false, false, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onNext) { drawKpNextIcon(it) }
-                            KpTransportButton(38.dp, pondAssets.btnWoodRound, repeatOneEnabled, false, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onToggleRepeat) { drawKpRepeatIcon(it, repeatOneEnabled) }
+                            // Next -> Right-swimming Pond Turtle
+                            KpTransportButton(38.dp, pondAssets.btnWoodRound, false, false, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onNext) {
+                                drawKpPondTurtleIcon(it, pointingRight = true)
+                            }
+                            // Repeat -> Curling Garden Snail
+                            KpTransportButton(34.dp, pondAssets.btnWoodRound, repeatOneEnabled, false, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onToggleRepeat) {
+                                drawKpPondSnailIcon(it, repeatOneEnabled)
+                            }
                         }
 
-                        // 2D. CARVED-WOOD INTEGRATED VOLUME BAR
+                        // 2D. COMPACT DRAGONFLY VOLUME SLIDER
                         val latestVolChange by rememberUpdatedState(onVolumeChange)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(22.dp)
+                                    .size(20.dp)
                                     .clip(CircleShape)
                                     .clickable {
                                         if (onToggleMute != null) {
@@ -1277,7 +1545,7 @@ fun KeroppiStudioDeck(
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Canvas(modifier = Modifier.size(15.dp)) {
+                                Canvas(modifier = Modifier.size(14.dp)) {
                                     drawKpSpeakerIcon(if (volume <= 0.01f) lotusRose else inkPrimary, volume <= 0.01f)
                                 }
                             }
@@ -1300,13 +1568,14 @@ fun KeroppiStudioDeck(
                             ) {
                                 Canvas(modifier = Modifier.fillMaxSize()) {
                                     val cy = size.height / 2f
-                                    val padX = 7f
+                                    val padX = 10f
                                     val trackW = (size.width - padX * 2f).coerceAtLeast(1f)
                                     val tx = padX + trackW * volume.coerceIn(0f, 1f)
-                                    drawLine(woodGroove, Offset(padX, cy), Offset(size.width - padX, cy), 5.2f, StrokeCap.Round)
-                                    drawLine(Brush.horizontalGradient(listOf(pondAqua, leafPrimary)), Offset(padX, cy), Offset(tx, cy), 5.2f, StrokeCap.Round)
-                                    drawCircle(creamText, 6.0f, Offset(tx, cy))
-                                    drawCircle(woodBorder, 6.0f, Offset(tx, cy), style = Stroke(2.2f))
+                                    drawLine(woodGroove, Offset(padX, cy), Offset(size.width - padX, cy), 4.6f, StrokeCap.Round)
+                                    drawLine(Brush.horizontalGradient(listOf(pondAqua, leafPrimary)), Offset(padX, cy), Offset(tx, cy), 4.6f, StrokeCap.Round)
+                                    // Iridescent Dragonfly volume knob!
+                                    val wingFlap = sin(animPhase * 16f) * 2.2f
+                                    drawKpDragonflyThumb(Offset(tx, cy), wingFlap)
                                 }
                             }
 
@@ -1315,19 +1584,19 @@ fun KeroppiStudioDeck(
                                 color = inkPrimary,
                                 fontFamily = PondGardenFont,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 9.5.sp,
-                                modifier = Modifier.width(34.dp),
+                                fontSize = 9.sp,
+                                modifier = Modifier.width(32.dp),
                                 textAlign = TextAlign.End
                             )
                         }
                     }
                 }
 
-                // 3. COMPACT ROUNDED PARCHMENT & CARVED-WOOD 5-BAND EQUALIZER MODULE
+                // 3. SWAPPABLE INSECT 5-BAND EQUALIZER <-> INLINE POND PLAYLIST MODULE
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(134.dp)
+                        .height(118.dp)
                         .clip(RoundedCornerShape(24.dp))
                         .background(Brush.verticalGradient(listOf(parchmentTop, parchmentBot)))
                         .border(2.dp, woodBorder, RoundedCornerShape(24.dp))
@@ -1343,120 +1612,216 @@ fun KeroppiStudioDeck(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(if (eqEnabled) leafPrimary else Color(0xFFDFD2B5))
-                                    .border(1.3.dp, woodDark, RoundedCornerShape(14.dp))
-                                    .clickable { onToggleEqEnabled() }
-                                    .padding(horizontal = 11.dp, vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(if (eqEnabled) Color(0xFFBEF264) else inkSecondary)
-                                )
-                                Text(
-                                    text = if (eqEnabled) "5-BAND EQUALIZER" else "5-BAND EQ (OFF)",
-                                    color = if (eqEnabled) creamText else inkPrimary,
-                                    fontFamily = PondGardenFont,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 9.5.sp,
-                                    letterSpacing = 1.0.sp
-                                )
-                            }
-
-                            if (onCycleEqPreset != null && eqPresetName.isNotBlank()) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(creamText)
-                                        .border(1.2.dp, lotusRose, RoundedCornerShape(12.dp))
-                                        .clickable { onCycleEqPreset() }
-                                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                                ) {
+                                if (!lowerCardShowsPlaylist) {
+                                    Row(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(if (eqEnabled) leafPrimary else Color(0xFFDFD2B5))
+                                            .border(1.2.dp, woodDark, RoundedCornerShape(14.dp))
+                                            .clickable { onToggleEqEnabled() }
+                                            .padding(horizontal = 9.dp, vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(6.dp)
+                                                .clip(CircleShape)
+                                                .background(if (eqEnabled) Color(0xFFBEF264) else inkSecondary)
+                                        )
+                                        Text(
+                                            text = if (eqEnabled) "5-BAND EQ" else "EQ (OFF)",
+                                            color = if (eqEnabled) creamText else inkPrimary,
+                                            fontFamily = PondGardenFont,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 9.sp,
+                                            letterSpacing = 0.8.sp
+                                        )
+                                    }
+                                    if (onCycleEqPreset != null && eqPresetName.isNotBlank()) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(creamText)
+                                                .border(1.1.dp, lotusRose, RoundedCornerShape(12.dp))
+                                                .clickable { onCycleEqPreset() }
+                                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = eqPresetName.uppercase(),
+                                                color = lotusRose,
+                                                fontFamily = PondGardenFont,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 8.sp,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                } else {
                                     Text(
-                                        text = eqPresetName.uppercase(),
-                                        color = lotusRose,
+                                        text = "POND PLAYLIST (${indexedTracks.size})",
+                                        color = inkPrimary,
                                         fontFamily = PondGardenFont,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 8.5.sp,
-                                        maxLines = 1
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 9.5.sp,
+                                        letterSpacing = 0.8.sp
                                     )
                                 }
+                            }
+
+                            // Swap button: toggles lower panel between 5-Band Insect EQ and Playlist!
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (lowerCardShowsPlaylist) leafPrimary else Color(0xFFE7D3A8))
+                                    .border(1.2.dp, woodDark, RoundedCornerShape(12.dp))
+                                    .clickable { lowerCardShowsPlaylist = !lowerCardShowsPlaylist }
+                                    .padding(horizontal = 9.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = if (lowerCardShowsPlaylist) "⇄ EQ" else "⇄ PLAYLIST",
+                                    color = if (lowerCardShowsPlaylist) creamText else inkPrimary,
+                                    fontFamily = PondGardenFont,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 8.5.sp
+                                )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(3.dp))
+                        Spacer(modifier = Modifier.height(2.dp))
 
-                        val defaultLabels = listOf("60Hz", "230Hz", "910Hz", "4kHz", "14kHz")
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .width(30.dp)
-                                    .fillMaxHeight()
-                                    .padding(top = 15.dp, bottom = 4.dp),
-                                verticalArrangement = Arrangement.SpaceBetween,
-                                horizontalAlignment = Alignment.End
-                            ) {
-                                Text("+12dB", color = inkSecondary, fontSize = 7.5.sp, fontWeight = FontWeight.Bold, fontFamily = PondGardenFont)
-                                Text("0dB", color = inkSecondary, fontSize = 7.5.sp, fontWeight = FontWeight.Bold, fontFamily = PondGardenFont)
-                                Text("-12dB", color = inkSecondary, fontSize = 7.5.sp, fontWeight = FontWeight.Bold, fontFamily = PondGardenFont)
-                            }
-
-                            Row(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
-                                horizontalArrangement = Arrangement.SpaceEvenly
-                            ) {
-                                for (bandIdx in 0 until 5) {
-                                    val label = eqBandLabels.getOrElse(bandIdx) { defaultLabels[bandIdx] }
-                                    val level = eqBandLevels.getOrElse(bandIdx) { 0.5f }.coerceIn(0f, 1f)
-                                    KpEqSliderColumn(
-                                        label = label,
-                                        level = level,
-                                        enabled = eqEnabled,
-                                        leafPrimary = leafPrimary,
-                                        leafBright = leafBright,
-                                        lotusRose = lotusRose,
-                                        woodBorder = woodBorder,
-                                        woodGroove = woodGroove,
-                                        ink = inkPrimary,
-                                        onChange = { newVal -> onEqBandChange(bandIdx, newVal) },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxHeight()
+                        if (lowerCardShowsPlaylist) {
+                            if (indexedTracks.isEmpty()) {
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "NO TRACKS IN QUEUE — TAP + TO ADD",
+                                        color = inkSecondary,
+                                        fontFamily = PondGardenFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.5.sp
                                     )
                                 }
+                            } else {
+                                LazyColumn(
+                                    state = playlistListState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    items(indexedTracks, key = { it.first }) { (idx, track) ->
+                                        val isCur = idx == currentIndex
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(if (isCur) leafPrimary.copy(alpha = 0.22f) else Color.Transparent)
+                                                .border(
+                                                    width = if (isCur) 1.dp else 0.dp,
+                                                    color = if (isCur) leafPrimary else Color.Transparent,
+                                                    shape = RoundedCornerShape(10.dp)
+                                                )
+                                                .clickable {
+                                                    onSelectTrack(idx)
+                                                    onPlayTrack(idx)
+                                                }
+                                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = "${idx + 1}. ${track.title}",
+                                                color = if (isCur) leafPrimary else inkPrimary,
+                                                fontFamily = PondGardenFont,
+                                                fontWeight = if (isCur) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                                fontSize = 9.5.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Text(
+                                                text = if (track.isStream) "LIVE" else formatKpTime(track.durationMs),
+                                                color = inkSecondary,
+                                                fontFamily = PondGardenFont,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 8.5.sp
+                                            )
+                                        }
+                                    }
+                                }
                             }
-
-                            Column(
+                        } else {
+                            val defaultLabels = listOf("60Hz", "230Hz", "910Hz", "4kHz", "14kHz")
+                            Row(
                                 modifier = Modifier
-                                    .width(30.dp)
-                                    .fillMaxHeight()
-                                    .padding(top = 15.dp, bottom = 4.dp),
-                                verticalArrangement = Arrangement.SpaceBetween,
-                                horizontalAlignment = Alignment.Start
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("+12dB", color = inkSecondary, fontSize = 7.5.sp, fontWeight = FontWeight.Bold, fontFamily = PondGardenFont)
-                                Text("0dB", color = inkSecondary, fontSize = 7.5.sp, fontWeight = FontWeight.Bold, fontFamily = PondGardenFont)
-                                Text("-12dB", color = inkSecondary, fontSize = 7.5.sp, fontWeight = FontWeight.Bold, fontFamily = PondGardenFont)
+                                Column(
+                                    modifier = Modifier
+                                        .width(28.dp)
+                                        .fillMaxHeight()
+                                        .padding(top = 13.dp, bottom = 3.dp),
+                                    verticalArrangement = Arrangement.SpaceBetween,
+                                    horizontalAlignment = Alignment.End
+                                ) {
+                                    Text("+12dB", color = inkSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold, fontFamily = PondGardenFont)
+                                    Text("0dB", color = inkSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold, fontFamily = PondGardenFont)
+                                    Text("-12dB", color = inkSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold, fontFamily = PondGardenFont)
+                                }
+
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight(),
+                                    horizontalArrangement = Arrangement.SpaceEvenly
+                                ) {
+                                    for (bandIdx in 0 until 5) {
+                                        val label = eqBandLabels.getOrElse(bandIdx) { defaultLabels[bandIdx] }
+                                        val level = eqBandLevels.getOrElse(bandIdx) { 0.5f }.coerceIn(0f, 1f)
+                                        KpEqSliderColumn(
+                                            label = label,
+                                            bandIndex = bandIdx,
+                                            animPhase = animPhase,
+                                            level = level,
+                                            enabled = eqEnabled,
+                                            leafPrimary = leafPrimary,
+                                            leafBright = leafBright,
+                                            lotusRose = lotusRose,
+                                            woodBorder = woodBorder,
+                                            woodGroove = woodGroove,
+                                            ink = inkPrimary,
+                                            onChange = { newVal -> onEqBandChange(bandIdx, newVal) },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight()
+                                        )
+                                    }
+                                }
+
+                                Column(
+                                    modifier = Modifier
+                                        .width(28.dp)
+                                        .fillMaxHeight()
+                                        .padding(top = 13.dp, bottom = 3.dp),
+                                    verticalArrangement = Arrangement.SpaceBetween,
+                                    horizontalAlignment = Alignment.Start
+                                ) {
+                                    Text("+12dB", color = inkSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold, fontFamily = PondGardenFont)
+                                    Text("0dB", color = inkSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold, fontFamily = PondGardenFont)
+                                    Text("-12dB", color = inkSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold, fontFamily = PondGardenFont)
+                                }
                             }
                         }
                     }
@@ -1545,6 +1910,8 @@ private fun DrawScope.drawAnimatedBotanicalFrond(
 @Composable
 private fun KpEqSliderColumn(
     label: String,
+    bandIndex: Int,
+    animPhase: Float,
     level: Float,
     enabled: Boolean,
     leafPrimary: Color,
@@ -1601,23 +1968,12 @@ private fun KpEqSliderColumn(
                     drawLine(tickCol, Offset(cx + 8f, ty), Offset(cx + 8f + tw, ty), 1.2f)
                 }
 
-                drawRoundRect(woodGroove, Offset(cx - 4.2f, trackTop), Size(8.4f, trackH), CornerRadius(4.2f, 4.2f))
-                drawRoundRect(woodBorder, Offset(cx - 4.2f, trackTop), Size(8.4f, trackH), CornerRadius(4.2f, 4.2f), style = Stroke(1.0f))
-
-                val fillH = (trackBottom - thumbY).coerceAtLeast(2f)
-                val fillColors = if (enabled) listOf(leafBright, leafPrimary) else listOf(Color(0xFFA09585), Color(0xFF7A7063))
-                drawRoundRect(Brush.verticalGradient(fillColors, startY = thumbY, endY = trackBottom), Offset(cx - 3.0f, thumbY), Size(6.0f, fillH), CornerRadius(3.0f, 3.0f))
-
-                val capW = 22f
-                val capH = 11f
-                drawRoundRect(
-                    Brush.verticalGradient(listOf(Color(0xFFFDF3DC), Color(0xFFD6AC72)), startY = thumbY - capH / 2f, endY = thumbY + capH / 2f),
-                    Offset(cx - capW / 2f, thumbY - capH / 2f),
-                    Size(capW, capH),
-                    CornerRadius(5.5f, 5.5f)
+                drawKpInsectThumb(
+                    center = Offset(cx, thumbY),
+                    insectKind = bandIndex,
+                    wingFlap = sin(animPhase * 15f + bandIndex * 1.4f) * 2.2f,
+                    enabled = enabled
                 )
-                drawRoundRect(if (enabled) woodBorder else Color(0xFF7A7063), Offset(cx - capW / 2f, thumbY - capH / 2f), Size(capW, capH), CornerRadius(5.5f, 5.5f), style = Stroke(1.6f))
-                drawLine(if (enabled) lotusRose else Color(0xFF8A7D6D), Offset(cx - capW * 0.26f, thumbY), Offset(cx + capW * 0.26f, thumbY), 2.2f, StrokeCap.Round)
             }
         }
     }
@@ -2143,4 +2499,217 @@ private fun DrawScope.drawKpSlidersNavIcon(color: Color) {
         drawLine(color, Offset(x, size.height * 0.14f), Offset(x, size.height * 0.86f), 2f, StrokeCap.Round)
         drawCircle(color, 3.2f, Offset(x, size.height * ys[i]))
     }
+}
+
+
+// =========================================================================
+// POND GARDEN CRITTER, INSECT, FLOWER & FISH CANVAS HELPERS (v2.58.0)
+// =========================================================================
+
+private fun DrawScope.drawKpPondFish(
+    center: Offset,
+    scale: Float,
+    angleDeg: Float,
+    tailWag: Float,
+    bodyColor: Color,
+    finColor: Color
+) {
+    withTransform({
+        rotate(degrees = angleDeg, pivot = center)
+    }) {
+        val bw = 24f * scale
+        val bh = 10.5f * scale
+        // Flowing tail fin
+        val tail = Path().apply {
+            moveTo(center.x - bw * 0.45f, center.y)
+            lineTo(center.x - bw * 0.92f, center.y - bh * 0.65f + tailWag)
+            lineTo(center.x - bw * 0.72f, center.y + tailWag * 0.3f)
+            lineTo(center.x - bw * 0.92f, center.y + bh * 0.65f + tailWag)
+            close()
+        }
+        drawPath(tail, finColor.copy(alpha = 0.88f))
+        // Side fins
+        drawOval(finColor.copy(alpha = 0.75f), Offset(center.x - 2f * scale, center.y - bh * 0.82f), Size(7f * scale, 4f * scale))
+        drawOval(finColor.copy(alpha = 0.75f), Offset(center.x - 2f * scale, center.y + bh * 0.42f), Size(7f * scale, 4f * scale))
+        // Streamlined body
+        drawOval(bodyColor, Offset(center.x - bw * 0.5f, center.y - bh * 0.5f), Size(bw, bh))
+        drawOval(finColor.copy(alpha = 0.45f), Offset(center.x - bw * 0.25f, center.y - bh * 0.35f), Size(bw * 0.55f, bh * 0.42f))
+        // Bright eye
+        drawCircle(Color(0xFF1E293B), 1.9f * scale, Offset(center.x + bw * 0.28f, center.y - bh * 0.12f))
+        drawCircle(Color.White, 0.8f * scale, Offset(center.x + bw * 0.31f, center.y - bh * 0.16f))
+    }
+}
+
+private fun DrawScope.drawKpPondFlower(
+    center: Offset,
+    radius: Float,
+    petalColor: Color,
+    rotationDeg: Float
+) {
+    withTransform({
+        rotate(degrees = rotationDeg, pivot = center)
+    }) {
+        // Tiny green pad base
+        drawCircle(Color(0xAA2E6F3A), radius * 1.05f, center)
+        // Outer petals (6)
+        for (i in 0 until 6) {
+            val ang = i * 60f
+            withTransform({ rotate(degrees = ang, pivot = center) }) {
+                drawOval(
+                    color = petalColor,
+                    topLeft = Offset(center.x - radius * 0.28f, center.y - radius * 0.96f),
+                    size = Size(radius * 0.56f, radius * 0.96f)
+                )
+            }
+        }
+        // Inner bright petals (6 offset)
+        for (i in 0 until 6) {
+            val ang = i * 60f + 30f
+            withTransform({ rotate(degrees = ang, pivot = center) }) {
+                drawOval(
+                    color = Color(0xFFFFD6E0),
+                    topLeft = Offset(center.x - radius * 0.20f, center.y - radius * 0.68f),
+                    size = Size(radius * 0.40f, radius * 0.68f)
+                )
+            }
+        }
+        drawCircle(Color(0xFFFDE047), radius * 0.26f, center)
+        drawCircle(Color(0xFFF59E0B), radius * 0.12f, center)
+    }
+}
+
+private fun DrawScope.drawKpHoppingFrogThumb(center: Offset, hopLift: Float) {
+    // Tiny shadow on path below frog
+    drawOval(
+        color = Color(0x552A1E14),
+        topLeft = Offset(center.x - 6.5f, center.y + 4.5f + hopLift * 0.7f),
+        size = Size(13f, 3.6f)
+    )
+    // Back legs
+    drawOval(Color(0xFF2E7D32), Offset(center.x - 8.5f, center.y - 1f), Size(5.5f, 6f))
+    drawOval(Color(0xFF2E7D32), Offset(center.x + 3.0f, center.y - 1f), Size(5.5f, 6f))
+    // Chubby green frog body
+    drawOval(Color(0xFF4CAF50), Offset(center.x - 7f, center.y - 5.5f), Size(14f, 11f))
+    drawOval(Color(0xFFC8E6C9), Offset(center.x - 4.2f, center.y - 1.5f), Size(8.4f, 6.2f))
+    // Cute bulging eyes
+    drawCircle(Color(0xFF4CAF50), 3.3f, Offset(center.x - 4f, center.y - 5.5f))
+    drawCircle(Color(0xFF4CAF50), 3.3f, Offset(center.x + 4f, center.y - 5.5f))
+    drawCircle(Color.White, 2.2f, Offset(center.x - 4f, center.y - 5.5f))
+    drawCircle(Color.White, 2.2f, Offset(center.x + 4f, center.y - 5.5f))
+    drawCircle(Color(0xFF1B1B1B), 1.2f, Offset(center.x - 3.6f, center.y - 5.5f))
+    drawCircle(Color(0xFF1B1B1B), 1.2f, Offset(center.x + 4.4f, center.y - 5.5f))
+}
+
+private fun DrawScope.drawKpDragonflyThumb(center: Offset, wingFlap: Float) {
+    // 4 shimmering translucent dragonfly wings
+    val wingCol = Color(0xCC7DD3FC)
+    val wingEdge = Color(0xFF0284C7)
+    withTransform({ rotate(degrees = -18f + wingFlap, pivot = center) }) {
+        drawOval(wingCol, Offset(center.x - 12f, center.y - 6.5f), Size(11f, 4.4f))
+        drawOval(wingEdge, Offset(center.x - 12f, center.y - 6.5f), Size(11f, 4.4f), style = Stroke(0.9f))
+    }
+    withTransform({ rotate(degrees = 18f - wingFlap, pivot = center) }) {
+        drawOval(wingCol, Offset(center.x + 1f, center.y - 6.5f), Size(11f, 4.4f))
+        drawOval(wingEdge, Offset(center.x + 1f, center.y - 6.5f), Size(11f, 4.4f), style = Stroke(0.9f))
+    }
+    withTransform({ rotate(degrees = 14f - wingFlap * 0.7f, pivot = center) }) {
+        drawOval(wingCol, Offset(center.x - 10.5f, center.y + 1.5f), Size(9.5f, 3.8f))
+    }
+    withTransform({ rotate(degrees = -14f + wingFlap * 0.7f, pivot = center) }) {
+        drawOval(wingCol, Offset(center.x + 1f, center.y + 1.5f), Size(9.5f, 3.8f))
+    }
+    // Iridescent slender tail & thorax
+    drawLine(Color(0xFF0F766E), Offset(center.x, center.y - 5f), Offset(center.x, center.y + 8.5f), 2.8f, StrokeCap.Round)
+    drawCircle(Color(0xFF14B8A6), 3.0f, Offset(center.x, center.y - 3.2f))
+    drawCircle(Color(0xFFFDE047), 1.2f, Offset(center.x - 1.5f, center.y - 4.2f))
+    drawCircle(Color(0xFFFDE047), 1.2f, Offset(center.x + 1.5f, center.y - 4.2f))
+}
+
+private fun DrawScope.drawKpInsectThumb(
+    center: Offset,
+    insectKind: Int,
+    wingFlap: Float,
+    enabled: Boolean
+) {
+    val alphaScale = if (enabled) 1f else 0.52f
+    when (insectKind % 5) {
+        0 -> { // Band 1: Buzzing Pond Fly
+            drawOval(Color(0xDDE0F2FE).copy(alpha = alphaScale), Offset(center.x - 11f, center.y - 6f + wingFlap * 0.5f), Size(9.5f, 5.5f))
+            drawOval(Color(0xDDE0F2FE).copy(alpha = alphaScale), Offset(center.x + 1.5f, center.y - 6f - wingFlap * 0.5f), Size(9.5f, 5.5f))
+            drawOval(Color(0xFF334155).copy(alpha = alphaScale), Offset(center.x - 5.2f, center.y - 5.8f), Size(10.4f, 11.6f))
+            drawCircle(Color(0xFFEF4444).copy(alpha = alphaScale), 2.0f, Offset(center.x - 2.3f, center.y - 4.5f))
+            drawCircle(Color(0xFFEF4444).copy(alpha = alphaScale), 2.0f, Offset(center.x + 2.3f, center.y - 4.5f))
+        }
+        1 -> { // Band 2: Bumblebee
+            drawOval(Color(0xDDE0F2FE).copy(alpha = alphaScale), Offset(center.x - 11f, center.y - 5f + wingFlap * 0.5f), Size(8.5f, 5.2f))
+            drawOval(Color(0xDDE0F2FE).copy(alpha = alphaScale), Offset(center.x + 2.5f, center.y - 5f - wingFlap * 0.5f), Size(8.5f, 5.2f))
+            drawOval(Color(0xFFFACC15).copy(alpha = alphaScale), Offset(center.x - 6f, center.y - 6.5f), Size(12f, 13f))
+            drawLine(Color(0xFF1C1917).copy(alpha = alphaScale), Offset(center.x - 5.2f, center.y - 1.5f), Offset(center.x + 5.2f, center.y - 1.5f), 2.2f)
+            drawLine(Color(0xFF1C1917).copy(alpha = alphaScale), Offset(center.x - 4.6f, center.y + 2.8f), Offset(center.x + 4.6f, center.y + 2.8f), 2.2f)
+            drawCircle(Color(0xFF1C1917).copy(alpha = alphaScale), 2.4f, Offset(center.x, center.y - 6.2f))
+        }
+        2 -> { // Band 3: Ladybug
+            drawCircle(Color(0xFFDC2626).copy(alpha = alphaScale), 7.2f, center)
+            drawCircle(Color(0xFF1C1917).copy(alpha = alphaScale), 3.4f, Offset(center.x, center.y - 6.0f))
+            drawLine(Color(0xFF1C1917).copy(alpha = alphaScale), Offset(center.x, center.y - 3.5f), Offset(center.x, center.y + 7.0f), 1.4f)
+            drawCircle(Color(0xFF1C1917).copy(alpha = alphaScale), 1.6f, Offset(center.x - 3.2f, center.y - 1.0f))
+            drawCircle(Color(0xFF1C1917).copy(alpha = alphaScale), 1.6f, Offset(center.x + 3.2f, center.y - 1.0f))
+            drawCircle(Color(0xFF1C1917).copy(alpha = alphaScale), 1.5f, Offset(center.x - 2.6f, center.y + 3.2f))
+            drawCircle(Color(0xFF1C1917).copy(alpha = alphaScale), 1.5f, Offset(center.x + 2.6f, center.y + 3.2f))
+        }
+        3 -> { // Band 4: Dragonfly
+            drawKpDragonflyThumb(center, wingFlap)
+        }
+        else -> { // Band 5: Glowing Firefly
+            drawOval(Color(0xDDFEF9C3).copy(alpha = alphaScale), Offset(center.x - 10.5f, center.y - 5.5f + wingFlap * 0.5f), Size(8.5f, 4.8f))
+            drawOval(Color(0xDDFEF9C3).copy(alpha = alphaScale), Offset(center.x + 2.0f, center.y - 5.5f - wingFlap * 0.5f), Size(8.5f, 4.8f))
+            drawOval(Color(0xFF3F2E21).copy(alpha = alphaScale), Offset(center.x - 4.8f, center.y - 6.2f), Size(9.6f, 12.4f))
+            drawCircle(Color(0xFFFDE047).copy(alpha = alphaScale * 0.45f), 7.5f, Offset(center.x, center.y + 4.5f))
+            drawCircle(Color(0xFFFEF08A).copy(alpha = alphaScale), 3.6f, Offset(center.x, center.y + 4.0f))
+        }
+    }
+}
+
+private fun DrawScope.drawKpPondButterflyIcon(color: Color, active: Boolean) {
+    val cx = size.width / 2f
+    val cy = size.height / 2f
+    val wingCol = if (active) Color(0xFFD94B6A) else color
+    drawOval(wingCol, Offset(cx - size.width * 0.42f, cy - size.height * 0.36f), Size(size.width * 0.38f, size.height * 0.34f))
+    drawOval(wingCol, Offset(cx + size.width * 0.04f, cy - size.height * 0.36f), Size(size.width * 0.38f, size.height * 0.34f))
+    drawOval(wingCol.copy(alpha = 0.85f), Offset(cx - size.width * 0.34f, cy + size.height * 0.02f), Size(size.width * 0.30f, size.height * 0.30f))
+    drawOval(wingCol.copy(alpha = 0.85f), Offset(cx + size.width * 0.04f, cy + size.height * 0.02f), Size(size.width * 0.30f, size.height * 0.30f))
+    drawLine(Color(0xFF2A1E14), Offset(cx, cy - size.height * 0.32f), Offset(cx, cy + size.height * 0.32f), 2.2f, StrokeCap.Round)
+}
+
+private fun DrawScope.drawKpPondTurtleIcon(color: Color, pointingRight: Boolean) {
+    val cx = size.width / 2f
+    val cy = size.height / 2f
+    val dir = if (pointingRight) 1f else -1f
+    // Rounded turtle shell
+    drawOval(color, Offset(cx - size.width * 0.30f, cy - size.height * 0.24f), Size(size.width * 0.60f, size.height * 0.48f))
+    // Head pointing in playback direction
+    drawCircle(color, size.minDimension * 0.16f, Offset(cx + dir * size.width * 0.34f, cy - size.height * 0.04f))
+    // Tiny legs
+    drawCircle(color, size.minDimension * 0.09f, Offset(cx - size.width * 0.16f, cy + size.height * 0.26f))
+    drawCircle(color, size.minDimension * 0.09f, Offset(cx + size.width * 0.16f, cy + size.height * 0.26f))
+    // Crisp directional chevron on shell so Prev/Next is unmistakable
+    val chev = Path().apply {
+        moveTo(cx - dir * size.width * 0.08f, cy - size.height * 0.12f)
+        lineTo(cx + dir * size.width * 0.10f, cy)
+        lineTo(cx - dir * size.width * 0.08f, cy + size.height * 0.12f)
+    }
+    drawPath(chev, Color(0xFFFFF8E7), style = Stroke(width = 2.0f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+private fun DrawScope.drawKpPondSnailIcon(color: Color, active: Boolean) {
+    val cx = size.width / 2f
+    val cy = size.height / 2f
+    val c = if (active) Color(0xFFD94B6A) else color
+    // Snail foot
+    drawLine(c, Offset(cx - size.width * 0.36f, cy + size.height * 0.28f), Offset(cx + size.width * 0.34f, cy + size.height * 0.28f), 3.0f, StrokeCap.Round)
+    // Spiral repeat shell
+    drawCircle(c, size.minDimension * 0.28f, Offset(cx - size.width * 0.04f, cy), style = Stroke(width = 2.2f))
+    drawCircle(c, size.minDimension * 0.12f, Offset(cx - size.width * 0.04f, cy), style = Stroke(width = 1.6f))
+    // Antennae
+    drawLine(c, Offset(cx + size.width * 0.24f, cy + size.height * 0.22f), Offset(cx + size.width * 0.34f, cy - size.height * 0.12f), 1.6f, StrokeCap.Round)
 }

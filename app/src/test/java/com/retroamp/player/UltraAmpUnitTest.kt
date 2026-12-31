@@ -1183,7 +1183,9 @@ class UltraAmpUnitTest {
             "mini_frog.webp",
             "mini_frog_daisy.webp",
             "frog_swinging.webp",
-            "lily_pad_float.webp"
+            "lily_pad_float.webp",
+            "pond_willow_frame.webp",
+            "pond_moss_log.webp"
         )
         for (name in requiredAssets) {
             val f = java.io.File(baseDir, name)
