@@ -111,8 +111,8 @@ class UltraAmpUnitTest {
 
     @Test
     fun visCustomConfigSupportsIndependentProfilesAndFiveThemeScapesEach() {
-        assertEquals(18, VisCustomConfig.themeScapesByPreset.size)
-        for (i in 0 until 18) {
+        assertEquals(24, VisCustomConfig.themeScapesByPreset.size)
+        for (i in 0 until 24) {
             val scapes = VisCustomConfig.themeScapesFor(i)
             assertEquals("Preset $i should have 5 tailored theme-scapes", 5, scapes.size)
             assertEquals("Preset $i theme-scapes should be distinct", 5, scapes.toSet().size)
@@ -150,12 +150,12 @@ class UltraAmpUnitTest {
         assertEquals(0, reset15.profileFor(15).themeScape)
         assertEquals(4, reset15.profileFor(12).themeScape)
 
-        val copied = updated.copyProfileToAll(15, 18)
+        val copied = updated.copyProfileToAll(15, 24)
         assertEquals(2, copied.profileFor(0).themeScape)
-        assertEquals(1.35f, copied.profileFor(17).effectSize, 0.001f)
+        assertEquals(1.35f, copied.profileFor(23).effectSize, 0.001f)
 
-        assertEquals(18, VisCustomConfig.themeScapeSwatchesByPreset.size)
-        for (i in 0 until 18) {
+        assertEquals(24, VisCustomConfig.themeScapeSwatchesByPreset.size)
+        for (i in 0 until 24) {
             assertEquals(5, VisCustomConfig.themeScapeSwatchesFor(i).size)
         }
         val neonCfg = updated
