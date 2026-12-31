@@ -111,7 +111,7 @@ class UltraAmpUnitTest {
 
     @Test
     fun visCustomConfigSupportsIndependentProfilesAndFiveThemeScapesEach() {
-        assertEquals(24, VisCustomConfig.themeScapesByPreset.size)
+        assertEquals(27, VisCustomConfig.themeScapesByPreset.size)
         for (i in 0 until 24) {
             val scapes = VisCustomConfig.themeScapesFor(i)
             assertEquals("Preset $i should have 5 tailored theme-scapes", 5, scapes.size)
@@ -154,7 +154,7 @@ class UltraAmpUnitTest {
         assertEquals(2, copied.profileFor(0).themeScape)
         assertEquals(1.35f, copied.profileFor(23).effectSize, 0.001f)
 
-        assertEquals(24, VisCustomConfig.themeScapeSwatchesByPreset.size)
+        assertEquals(27, VisCustomConfig.themeScapeSwatchesByPreset.size)
         for (i in 0 until 24) {
             assertEquals(5, VisCustomConfig.themeScapeSwatchesFor(i).size)
         }
@@ -1105,7 +1105,7 @@ class UltraAmpUnitTest {
 
     @Test
     fun unifiedVisualizerIncludesSixteenBitAndWarpCorePresetsAcrossAllDecks() {
-        assertEquals(24, com.retroamp.player.ui.VIS_PRESET_NAMES.size)
+        assertEquals(27, com.retroamp.player.ui.VIS_PRESET_NAMES.size)
         assertEquals("16-BIT BARS", com.retroamp.player.ui.VIS_PRESET_NAMES[com.retroamp.player.ui.VIS_PRESET_16BIT_BARS])
         assertEquals("16-BIT WAVE", com.retroamp.player.ui.VIS_PRESET_NAMES[com.retroamp.player.ui.VIS_PRESET_16BIT_WAVE])
         assertEquals("16-BIT PIPES", com.retroamp.player.ui.VIS_PRESET_NAMES[com.retroamp.player.ui.VIS_PRESET_16BIT_PIPES])
@@ -1124,6 +1124,12 @@ class UltraAmpUnitTest {
         assertEquals(com.retroamp.player.ui.WarpVisMode.PLASMA, com.retroamp.player.ui.warpVisModeForPreset(21))
         assertEquals(com.retroamp.player.ui.WarpVisMode.SPECTRUM, com.retroamp.player.ui.warpVisModeForPreset(22))
         assertEquals(com.retroamp.player.ui.WarpVisMode.HARMONICS, com.retroamp.player.ui.warpVisModeForPreset(23))
+        assertEquals("POND RIPPLES", com.retroamp.player.ui.VIS_PRESET_NAMES[com.retroamp.player.ui.VIS_PRESET_POND_RIPPLES])
+        assertEquals("LILY BARS", com.retroamp.player.ui.VIS_PRESET_NAMES[com.retroamp.player.ui.VIS_PRESET_LILY_BARS])
+        assertEquals("FIREFLY DRIFT", com.retroamp.player.ui.VIS_PRESET_NAMES[com.retroamp.player.ui.VIS_PRESET_FIREFLY_DRIFT])
+        assertEquals(com.retroamp.player.ui.PondVisMode.RIPPLES, com.retroamp.player.ui.pondVisModeForPreset(24))
+        assertEquals(com.retroamp.player.ui.PondVisMode.LILY_BARS, com.retroamp.player.ui.pondVisModeForPreset(25))
+        assertEquals(com.retroamp.player.ui.PondVisMode.FIREFLIES, com.retroamp.player.ui.pondVisModeForPreset(26))
 
         // Enforce 1:1 parity between VIS_PRESET_NAMES and VisCustomConfig Theme-Scapes/Swatches
         assertEquals(
@@ -1155,5 +1161,28 @@ class UltraAmpUnitTest {
         val fontFile = java.io.File("src/main/res/font/warp_core_bold.ttf").takeIf { it.exists() }
             ?: java.io.File("app/src/main/res/font/warp_core_bold.ttf")
         assertTrue("Missing Warp Core sci-fi font", fontFile.exists() && fontFile.length() > 10_000L)
+    }
+
+    @Test
+    fun pondGardenAssetPackOutfitsAndFontExist() {
+        assertEquals(4, com.retroamp.player.ui.POND_OUTFIT_NAMES.size)
+        val baseDir = java.io.File("src/main/assets/skins/pond_garden").takeIf { it.exists() }
+            ?: java.io.File("app/src/main/assets/skins/pond_garden")
+        val requiredAssets = listOf(
+            "pond_stage_bg.webp",
+            "wood_header_plate.webp",
+            "frog_classic.webp",
+            "frog_rainy.webp",
+            "frog_dj.webp",
+            "frog_kimono.webp",
+            "mini_frog.webp"
+        )
+        for (name in requiredAssets) {
+            val f = java.io.File(baseDir, name)
+            assertTrue("Missing Pond Garden HD asset: $name", f.exists() && f.length() > 1000L)
+        }
+        val fontFile = java.io.File("src/main/res/font/pond_garden_bold.ttf").takeIf { it.exists() }
+            ?: java.io.File("app/src/main/res/font/pond_garden_bold.ttf")
+        assertTrue("Missing Pond Garden font", fontFile.exists() && fontFile.length() > 10_000L)
     }
 }

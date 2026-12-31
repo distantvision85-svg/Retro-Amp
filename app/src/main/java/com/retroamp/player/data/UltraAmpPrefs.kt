@@ -123,6 +123,11 @@ object UltraAmpPrefs {
         prefs(context).edit().putInt("vis_preset_index", idx.coerceAtLeast(0)).apply()
     }
 
+    fun getPondOutfitIndex(context: Context): Int = prefs(context).getInt("pond_outfit_index", 0).coerceIn(0, 3)
+    fun setPondOutfitIndex(context: Context, idx: Int) {
+        prefs(context).edit().putInt("pond_outfit_index", idx.coerceIn(0, 3)).apply()
+    }
+
     fun getVisAutoCycle(context: Context): Boolean = prefs(context).getBoolean("vis_auto_cycle", false)
     fun setVisAutoCycle(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean("vis_auto_cycle", enabled).apply()

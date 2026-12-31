@@ -280,9 +280,6 @@ fun WarpCoreEngineeringDeck(
                     overlayMode = if (overlayMode == WarpOverlayMode.VISUALIZER) {
                         WarpOverlayMode.NONE
                     } else {
-                        if (warpVisModeForPreset(visState.presetIndex) == null) {
-                            onSelectVisPreset(VIS_PRESET_WARP_PLASMA)
-                        }
                         WarpOverlayMode.VISUALIZER
                     }
                 },
@@ -325,9 +322,6 @@ fun WarpCoreEngineeringDeck(
                             steelRib = steelRib,
                             telemetrySlate = telemetrySlate,
                             onTapCore = {
-                                if (warpVisModeForPreset(visState.presetIndex) == null) {
-                                    onSelectVisPreset(VIS_PRESET_WARP_PLASMA)
-                                }
                                 overlayMode = WarpOverlayMode.VISUALIZER
                             },
                             onTapSpectrum = { overlayMode = WarpOverlayMode.AUDIO_COIL },

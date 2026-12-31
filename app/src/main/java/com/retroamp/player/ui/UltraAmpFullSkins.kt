@@ -239,7 +239,11 @@ fun UltraAmpFullSkinPlayer(
             onOpenDeviceScanner = onOpenDeviceScanner,
             onOpenUrlDialog = onOpenUrlDialog,
             onOpenPlaylistDialog = onOpenPlaylistDialog,
-            onCloseApp = onCloseApp
+            onCloseApp = onCloseApp,
+            visState = visState,
+            onPrevVisPreset = onPrevVisPreset,
+            onCycleVisPreset = onCycleVisPreset,
+            onSelectVisPreset = onSelectVisPreset
         )
         FullSkinMode.WARP_CORE_ENGINEERING -> WarpCoreEngineeringDeck(
             activeTrack = activeTrack,

@@ -96,7 +96,10 @@ val VIS_PRESET_NAMES = listOf(
     "16-BIT PIPES",
     "WARP PLASMA",
     "WARP SPECTRUM",
-    "WARP HARMONICS"
+    "WARP HARMONICS",
+    "POND RIPPLES",
+    "LILY BARS",
+    "FIREFLY DRIFT"
 )
 
 const val VIS_PRESET_16BIT_BARS = 18
@@ -120,6 +123,19 @@ fun warpVisModeForPreset(presetIndex: Int): WarpVisMode? = when (presetIndex) {
     VIS_PRESET_WARP_PLASMA -> WarpVisMode.PLASMA
     VIS_PRESET_WARP_SPECTRUM -> WarpVisMode.SPECTRUM
     VIS_PRESET_WARP_HARMONICS -> WarpVisMode.HARMONICS
+    else -> null
+}
+
+const val VIS_PRESET_POND_RIPPLES = 24
+const val VIS_PRESET_LILY_BARS = 25
+const val VIS_PRESET_FIREFLY_DRIFT = 26
+
+enum class PondVisMode { RIPPLES, LILY_BARS, FIREFLIES }
+
+fun pondVisModeForPreset(presetIndex: Int): PondVisMode? = when (presetIndex) {
+    VIS_PRESET_POND_RIPPLES -> PondVisMode.RIPPLES
+    VIS_PRESET_LILY_BARS -> PondVisMode.LILY_BARS
+    VIS_PRESET_FIREFLY_DRIFT -> PondVisMode.FIREFLIES
     else -> null
 }
 
@@ -502,6 +518,24 @@ fun UltraAmpGlVisualizer(
             isPlaying = isPlaying,
             presetIndex = presetIndex,
             warpMode = warpMode,
+            sensitivity = sensitivity,
+            ecoFps = ecoFps,
+            brightness = brightness,
+            speedScale = speedScale,
+            trailLevel = trailLevel,
+            customConfig = customConfig,
+            enableClick = enableClick,
+            onTap = onTap,
+            modifier = modifier
+        )
+        return
+    }
+    val pondMode = pondVisModeForPreset(presetIndex)
+    if (pondMode != null) {
+        UltraAmpPondLiveVisualizer(
+            isPlaying = isPlaying,
+            presetIndex = presetIndex,
+            pondMode = pondMode,
             sensitivity = sensitivity,
             ecoFps = ecoFps,
             brightness = brightness,
@@ -1055,6 +1089,194 @@ private fun UltraAmpWarpCoreLiveVisualizer(
                         path = wavePath,
                         color = if (waveIdx == 0) primaryCol else secondaryCol,
                         style = Stroke(width = if (waveIdx == 0) 3.4f else 2.2f, cap = StrokeCap.Round)
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun UltraAmpPondLiveVisualizer(
+    isPlaying: Boolean,
+    presetIndex: Int,
+    pondMode: PondVisMode,
+    sensitivity: Float,
+    ecoFps: Boolean,
+    brightness: Float,
+    speedScale: Float,
+    trailLevel: Float,
+    customConfig: VisCustomConfig,
+    enableClick: Boolean,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val bands = remember { mutableStateListOf<Float>().apply { repeat(16) { add(0.10f) } } }
+    var phase by remember { mutableFloatStateOf(0f) }
+    var bassEnergy by remember { mutableFloatStateOf(0.14f) }
+
+    val profile = customConfig.profileFor(presetIndex)
+    val swatches = VisCustomConfig.themeScapeSwatchesFor(presetIndex)
+    val scapeIdx = profile.themeScape.coerceIn(0, swatches.lastIndex)
+    val (primaryHex, secondaryHex) = swatches[scapeIdx]
+    val primaryCol = remember(primaryHex) { Color(primaryHex) }
+    val secondaryCol = remember(secondaryHex) { Color(secondaryHex) }
+    val brightScale = brightness.coerceIn(0.6f, 1.4f)
+    val smoothKeep = (0.42f + trailLevel.coerceIn(0f, 1.5f) * 0.28f).coerceIn(0.42f, 0.86f)
+    val frameDelayMs = if (ecoFps) 50L else 33L
+
+    LaunchedEffect(isPlaying, sensitivity, speedScale, brightScale, smoothKeep, frameDelayMs) {
+        while (true) {
+            val frame = AudioVisAnalyzer.latestFrame
+            if (isPlaying) {
+                phase += 0.09f * speedScale.coerceIn(0.4f, 2.2f)
+                val gain = sensitivity.coerceIn(0.5f, 2.0f) * brightScale
+                var bassSum = 0f
+                for (i in 0 until 16) {
+                    val raw = (frame.bands.getOrElse(i) { 0.12f } * gain).coerceIn(0.06f, 1f)
+                    bands[i] = bands[i] * smoothKeep + raw * (1f - smoothKeep)
+                    if (i < 4) bassSum += bands[i]
+                }
+                bassEnergy = bassEnergy * 0.68f + (bassSum / 4f) * 0.32f
+            } else {
+                phase += 0.02f
+                bassEnergy = (bassEnergy * 0.92f).coerceAtLeast(0.08f)
+                for (i in 0 until 16) {
+                    bands[i] = (bands[i] * 0.90f).coerceAtLeast(0.06f)
+                }
+            }
+            kotlinx.coroutines.delay(frameDelayMs)
+        }
+    }
+
+    Canvas(
+        modifier = (if (enableClick) modifier.clickable { onTap() } else modifier)
+            .background(Brush.verticalGradient(listOf(Color(0xFF0A2A2E), Color(0xFF0F3D3E), Color(0xFF071D22))))
+    ) {
+        val w = size.width
+        val h = size.height
+        val cx = w * 0.5f
+        val cy = h * 0.52f
+
+        // Soft sunlit caustic rays across pond water
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(
+                    primaryCol.copy(alpha = (0.24f + bassEnergy * 0.22f).coerceIn(0f, 0.7f)),
+                    secondaryCol.copy(alpha = 0.08f),
+                    Color.Transparent
+                ),
+                center = Offset(cx, cy),
+                radius = minOf(w, h) * 0.68f
+            ),
+            radius = minOf(w, h) * 0.72f,
+            center = Offset(cx, cy)
+        )
+
+        when (pondMode) {
+            PondVisMode.RIPPLES -> {
+                // Concentric luminous water ripples from center & 2 side lily-pad drop points
+                val sources = listOf(
+                    Offset(cx, cy),
+                    Offset(w * 0.24f, h * 0.36f),
+                    Offset(w * 0.76f, h * 0.64f)
+                )
+                sources.forEachIndexed { sIdx, pt ->
+                    val rings = if (sIdx == 0) 6 else 3
+                    for (r in 0 until rings) {
+                        val t = ((phase * (0.28f + sIdx * 0.06f) + r.toFloat() / rings) % 1f)
+                        val band = bands[(sIdx * 4 + r) % 16]
+                        val maxRad = minOf(w, h) * (if (sIdx == 0) 0.52f else 0.28f)
+                        val rad = 10f + t * maxRad * (0.85f + band * 0.35f)
+                        val alpha = ((1f - t) * (0.35f + band * 0.55f)).coerceIn(0f, 0.92f)
+                        drawOval(
+                            color = (if (r % 2 == 0) primaryCol else secondaryCol).copy(alpha = alpha),
+                            topLeft = Offset(pt.x - rad, pt.y - rad * 0.58f),
+                            size = Size(rad * 2f, rad * 1.16f),
+                            style = Stroke(width = 1.8f + (1f - t) * 2.4f)
+                        )
+                    }
+                    // Center dewdrop shimmer
+                    drawCircle(
+                        color = Color.White.copy(alpha = (0.45f + bassEnergy * 0.45f).coerceIn(0f, 1f)),
+                        radius = 3.5f + bassEnergy * 4f,
+                        center = pt
+                    )
+                }
+            }
+
+            PondVisMode.LILY_BARS -> {
+                // Glowing aquatic mint EQ light reeds rising above water line with mirrored reflections below
+                val horizonY = h * 0.62f
+                drawLine(
+                    color = primaryCol.copy(alpha = 0.28f),
+                    start = Offset(0f, horizonY),
+                    end = Offset(w, horizonY),
+                    strokeWidth = 1.5f
+                )
+                val cols = 16
+                val gap = 6f
+                val barW = ((w - gap * (cols + 1)) / cols).coerceAtLeast(4f)
+                val maxUp = h * 0.46f
+                val maxDown = h * 0.26f
+                for (i in 0 until cols) {
+                    val lvl = bands[i].coerceIn(0.06f, 1f)
+                    val upH = lvl * maxUp
+                    val dnH = lvl * maxDown
+                    val bx = gap + i * (barW + gap)
+                    // Rising glowing light reed
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.92f), secondaryCol, primaryCol.copy(alpha = 0.65f)),
+                            startY = horizonY - upH,
+                            endY = horizonY
+                        ),
+                        topLeft = Offset(bx, horizonY - upH),
+                        size = Size(barW, upH),
+                        cornerRadius = CornerRadius(barW * 0.45f, barW * 0.45f)
+                    )
+                    // Soft mirrored pond reflection
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(
+                            listOf(primaryCol.copy(alpha = 0.42f), Color.Transparent),
+                            startY = horizonY + 2f,
+                            endY = horizonY + 2f + dnH
+                        ),
+                        topLeft = Offset(bx, horizonY + 2f),
+                        size = Size(barW, dnH),
+                        cornerRadius = CornerRadius(barW * 0.45f, barW * 0.45f)
+                    )
+                }
+            }
+
+            PondVisMode.FIREFLIES -> {
+                // Swirling golden bioluminescent fireflies + audio-reactive halo blooms
+                val count = 26
+                for (i in 0 until count) {
+                    val band = bands[i % 16]
+                    val speed = 0.55f + (i % 5) * 0.14f
+                    val px = w * (0.08f + 0.84f * (0.5f + 0.5f * sin(phase * speed + i * 1.37f)))
+                    val py = h * (0.12f + 0.76f * (0.5f + 0.5f * cos(phase * (speed * 0.8f) + i * 0.91f)))
+                    val glowR = (8f + band * 22f + bassEnergy * 10f).coerceIn(8f, 44f)
+                    val col = if (i % 3 == 0) secondaryCol else primaryCol
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(
+                                Color.White.copy(alpha = (0.75f + band * 0.25f).coerceIn(0f, 1f)),
+                                col.copy(alpha = (0.45f + band * 0.40f).coerceIn(0f, 0.9f)),
+                                Color.Transparent
+                            ),
+                            center = Offset(px, py),
+                            radius = glowR
+                        ),
+                        radius = glowR,
+                        center = Offset(px, py)
+                    )
+                    drawCircle(
+                        color = Color.White,
+                        radius = 2.2f + band * 2.4f,
+                        center = Offset(px, py)
                     )
                 }
             }

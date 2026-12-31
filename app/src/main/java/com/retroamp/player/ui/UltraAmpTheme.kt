@@ -525,7 +525,7 @@ object UltraAmpColors {
             }
             FullSkinMode.KEROPPI_POND -> {
                 isLiveSkin = false
-                activeDeckFont = FontFamily.Monospace
+                activeDeckFont = PondGardenFont
                 activeDeckName = "Hello Kitty Keroppi Pond"
                 activeDeckCategory = "KAWAII"
                 val chassisDark = Color(0xFFE3F8DA)

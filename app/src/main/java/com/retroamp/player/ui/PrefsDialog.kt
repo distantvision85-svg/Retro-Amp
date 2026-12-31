@@ -685,6 +685,70 @@ fun PrefsDialog(
                     }
                 }
 
+                if (activeBundledDeck == null && playerStyleId == FullSkinMode.KEROPPI_POND.styleId) {
+                    LaunchedEffect(Unit) { PondDeckPrefsState.sync(context) }
+                    var pondOutfitDropdownExpanded by remember { mutableStateOf(false) }
+                    val activeOutfitIdx = PondDeckPrefsState.outfitIndex.coerceIn(0, POND_OUTFIT_NAMES.lastIndex)
+                    val activeOutfitLabel = POND_OUTFIT_NAMES[activeOutfitIdx]
+
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "POND MASCOT OUTFIT",
+                        color = UltraAmpColors.TitleBarGold,
+                        fontFamily = UltraAmpColors.activeDeckFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp
+                    )
+                    UltraAmpButton(
+                        label = "${activeOutfitLabel.uppercase()}  ${if (pondOutfitDropdownExpanded) "▲" else "▼"}",
+                        active = pondOutfitDropdownExpanded,
+                        onClick = { pondOutfitDropdownExpanded = !pondOutfitDropdownExpanded },
+                        modifier = Modifier.fillMaxWidth(),
+                        fontSize = 8.5.sp
+                    )
+                    if (pondOutfitDropdownExpanded) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(UltraAmpColors.LcdBlack)
+                                .ultraAmpBevel(recessed = true)
+                                .padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            POND_OUTFIT_NAMES.forEachIndexed { idx, outfitName ->
+                                val selected = idx == activeOutfitIdx
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(if (selected) UltraAmpColors.PlaylistActiveBg else UltraAmpColors.SurfaceCard)
+                                        .padding(horizontal = 6.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = outfitName,
+                                        color = if (selected) UltraAmpColors.PlaylistActiveText else UltraAmpColors.TextPrimary,
+                                        fontFamily = UltraAmpColors.activeDeckFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 8.5.sp,
+                                        maxLines = 1,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    UltraAmpButton(
+                                        label = if (selected) "ACTIVE" else "WEAR",
+                                        active = selected,
+                                        onClick = {
+                                            PondDeckPrefsState.selectOutfit(context, idx)
+                                            pondOutfitDropdownExpanded = false
+                                        },
+                                        fontSize = 7.5.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // FULL FEATURE THEME CUSTOMIZER & PAINT EDITOR (Replaces Theme Library)
                 val paintRev = CustomPaintThemeStore.revision
                 var paintCfg by remember { mutableStateOf(CustomPaintThemeStore.cachedConfig) }
