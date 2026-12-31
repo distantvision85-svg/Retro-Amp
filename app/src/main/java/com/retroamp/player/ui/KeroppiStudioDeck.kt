@@ -163,9 +163,10 @@ fun KeroppiStudioDeck(
     var swingTriggerId by remember { mutableIntStateOf(0) }
     var swingPhase by remember { mutableFloatStateOf(1f) }
 
-    // Middle frog water dive state (0f..1f)
+    // Middle frog random cute tap reaction state (0=Spin-Dance Sparkles, 1=Musical Croak, 2=Tongue Fly Catch, 3=Sunbeam Petal Shower)
     var mainDiveTriggerId by remember { mutableIntStateOf(0) }
     var mainDivePhase by remember { mutableFloatStateOf(1f) }
+    var mainTapReactionIdx by remember { mutableIntStateOf(0) }
 
     // Right side frog fishing catch state (0f..1f)
     var fishCatchTriggerId by remember { mutableIntStateOf(0) }
@@ -687,10 +688,18 @@ fun KeroppiStudioDeck(
                                                     swingSide = 1
                                                     swingTriggerId += 1
                                                 }
-                                                // Middle Main Frog (further back) -> Dives into the water with big splash!
+                                                // Middle Main Frog -> Cycles randomly through 4 cute non-backflip reactions!
                                                 nx in 0.34f..0.58f && ny in 0.28f..0.66f -> {
+                                                    val nextReaction = (mainTapReactionIdx + kotlin.random.Random.nextInt(1, 4)) % 4
+                                                    mainTapReactionIdx = nextReaction
                                                     mainFrogTapBoost = 1f
                                                     mainDiveTriggerId += 1
+                                                    if (nextReaction == 2) {
+                                                        tongueFrogIdx = 1
+                                                        tongueTargetNx = (0.28f + kotlin.random.Random.nextFloat() * 0.44f)
+                                                        tongueTargetNy = (0.20f + kotlin.random.Random.nextFloat() * 0.22f)
+                                                        tongueTriggerId += 1
+                                                    }
                                                     sparkleBurstPos = offset
                                                 }
                                                 // Right Fishing Frog -> Yanks fishing rod & catches a fish!
@@ -1024,32 +1033,96 @@ fun KeroppiStudioDeck(
                                         }
                                     }
 
-                                    // 2.5 Middle Frog Dive Splash Crown & Underwater Bubbles!
+                                    // 2.5 Middle Frog Random Cute Tap Reaction FX (Sparkle Twirl / Musical Croak / Tongue Pop / Sunbeam Petals!)
                                     if (mainDivePhase < 1f) {
-                                        val diveX = w * 0.46f
-                                        val diveY = h * 0.68f
-                                        if (mainDivePhase in 0.32f..0.72f) {
-                                            val spT = ((mainDivePhase - 0.32f) / 0.40f).coerceIn(0f, 1f)
-                                            for (ring in 0 until 3) {
-                                                val rL = (spT - ring * 0.12f).coerceIn(0f, 1f)
-                                                if (rL > 0f) {
-                                                    val rr = 14f + rL * (w * 0.26f)
-                                                    drawOval(
-                                                        color = Color(0xFFE0F7FA).copy(alpha = (1f - rL) * 0.9f),
-                                                        topLeft = Offset(diveX - rr, diveY - rr * 0.36f),
-                                                        size = Size(rr * 2f, rr * 0.72f),
-                                                        style = Stroke(width = 3.0f - ring * 0.5f)
+                                        val fxX = w * 0.46f
+                                        val fxY = h * 0.48f
+                                        val rt = mainDivePhase
+                                        val fade = (1f - rt).coerceIn(0f, 1f)
+                                        when (mainTapReactionIdx) {
+                                            0 -> { // Spin-Dance Burst with Golden Sparkles & Music Notes
+                                                for (sp in 0 until 8) {
+                                                    val ang = sp * (PI.toFloat() / 4f) + rt * 2.2f
+                                                    val dist = (14f + rt * 66f)
+                                                    val sx = fxX + cos(ang) * dist
+                                                    val sy = fxY + sin(ang) * dist * 0.85f - rt * 18f
+                                                    val spSize = (5.8f - rt * 2.6f).coerceAtLeast(1.8f)
+                                                    drawKpSparkleStar(Offset(sx, sy), spSize, Color(0xFFFEF08A).copy(alpha = fade))
+                                                    if (sp % 2 == 0) {
+                                                        drawKpMusicNote(
+                                                            center = Offset(fxX + cos(ang + 0.35f) * (dist * 0.82f), fxY + sin(ang + 0.35f) * (dist * 0.65f) - rt * 26f),
+                                                            scale = 0.85f + rt * 0.25f,
+                                                            isDouble = sp % 4 == 0,
+                                                            color = Color(0xFFCCFBF1).copy(alpha = fade),
+                                                            outline = Color(0xFF2B1B0E).copy(alpha = fade * 0.7f)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            1 -> { // Big Musical Croak with Expanding Sound-Wave Rings & Notes
+                                                for (ring in 0 until 3) {
+                                                    val rL = (rt - ring * 0.16f).coerceIn(0f, 1f)
+                                                    if (rL > 0f) {
+                                                        val rad = 16f + rL * (w * 0.30f)
+                                                        drawCircle(
+                                                            color = (if (ring % 2 == 0) Color(0xFFFEF08A) else Color(0xFF5EEAD4)).copy(alpha = (1f - rL) * 0.88f),
+                                                            radius = rad,
+                                                            center = Offset(fxX, fxY - 6f),
+                                                            style = Stroke(width = 4.2f - ring * 0.9f)
+                                                        )
+                                                    }
+                                                }
+                                                for (n in 0 until 4) {
+                                                    val na = -2.4f + n * 0.56f
+                                                    val nr = 24f + rt * 64f
+                                                    drawKpMusicNote(
+                                                        center = Offset(fxX + cos(na) * nr, fxY - 12f + sin(na) * nr * 0.8f),
+                                                        scale = 0.95f + sin(rt * PI.toFloat()) * 0.3f,
+                                                        isDouble = n % 2 == 1,
+                                                        color = Color(0xFFFEF08A).copy(alpha = fade),
+                                                        outline = Color(0xFF2B1B0E).copy(alpha = fade * 0.75f)
                                                     )
                                                 }
                                             }
-                                            for (d in -4..4) {
-                                                val dx = d * (8f + spT * 15f)
-                                                val dy = -(1f - abs(d) * 0.14f) * (40f * sin(spT * PI.toFloat()))
-                                                drawCircle(
-                                                    color = Color(0xFFF0FDFA).copy(alpha = (1f - spT)),
-                                                    radius = 3.8f * (1f - spT * 0.3f),
-                                                    center = Offset(diveX + dx, diveY + dy)
+                                            2 -> { // Tongue Fly Catch Celebration Pop
+                                                if (rt in 0.25f..0.85f) {
+                                                    val pt = ((rt - 0.25f) / 0.60f).coerceIn(0f, 1f)
+                                                    val pAlpha = (1f - pt).coerceIn(0f, 1f)
+                                                    drawCircle(
+                                                        color = Color(0xFFFBCFE8).copy(alpha = pAlpha * 0.75f),
+                                                        radius = 8f + pt * 28f,
+                                                        center = Offset(w * tongueTargetNx, h * tongueTargetNy),
+                                                        style = Stroke(width = 2.6f)
+                                                    )
+                                                    drawKpSparkleStar(Offset(w * tongueTargetNx, h * tongueTargetNy), 6.2f * pAlpha + 1.5f, Color(0xFFFEF08A).copy(alpha = pAlpha))
+                                                }
+                                            }
+                                            else -> { // Sunbeam Spotlight & Fluttering Lotus Petal / Leaf Confetti Shower
+                                                val beamAlpha = sin(rt * PI.toFloat()) * 0.36f
+                                                val beamPath = Path().apply {
+                                                    moveTo(fxX - 18f, 0f)
+                                                    lineTo(fxX + 18f, 0f)
+                                                    lineTo(fxX + 74f, h * 0.66f)
+                                                    lineTo(fxX - 74f, h * 0.66f)
+                                                    close()
+                                                }
+                                                drawPath(
+                                                    path = beamPath,
+                                                    brush = Brush.verticalGradient(
+                                                        listOf(Color(0xFFFEF08A).copy(alpha = beamAlpha), Color(0xFFFEF08A).copy(alpha = beamAlpha * 0.35f), Color.Transparent),
+                                                        startY = 0f,
+                                                        endY = h * 0.68f
+                                                    )
                                                 )
+                                                for (p in 0 until 10) {
+                                                    val px = fxX + sin(p * 1.9f + rt * 4.5f) * (24f + (p % 4) * 14f)
+                                                    val py = h * (0.04f + rt * (0.48f + (p % 3) * 0.12f))
+                                                    val pRot = (rt * 320f + p * 45f) * (if (p % 2 == 0) 1f else -1f)
+                                                    val pCol = if (p % 3 == 0) Color(0xFF86EFAC) else if (p % 3 == 1) Color(0xFFF9A8D4) else Color(0xFFFEF08A)
+                                                    withTransform({ rotate(degrees = pRot, pivot = Offset(px, py)) }) {
+                                                        drawOval(pCol.copy(alpha = fade * 0.92f), Offset(px - 6.5f, py - 3.2f), Size(13f, 6.4f))
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -1392,20 +1465,19 @@ fun KeroppiStudioDeck(
                                 val mainJumpFrames = pondAssets.frogFramesForOutfit(activeOutfitIdx)
                                 val mainDanceFrames = pondAssets.frogDanceFramesForOutfit(activeOutfitIdx)
                                 val mainIsDancing = isPlaying && mainDivePhase >= 1f && mainTapAnim < 0.15f && mainDanceFrames.isNotEmpty()
-                                val mainFrogImg = if (mainIsDancing) {
+                                val mainFrogImg = if (mainDivePhase < 1f) {
+                                    when (mainTapReactionIdx) {
+                                        0 -> pondAssets.frameAt(mainDanceFrames, (mainDivePhase * 8f).toInt().and(3), pondAssets.frogForOutfit(activeOutfitIdx))
+                                        1 -> pondAssets.frameAt(mainJumpFrames, if (mainDivePhase in 0.16f..0.72f) 3 else 0, pondAssets.frogForOutfit(activeOutfitIdx))
+                                        2 -> pondAssets.frameAt(mainJumpFrames, if (mainDivePhase in 0.15f..0.60f) 2 else 0, pondAssets.frogForOutfit(activeOutfitIdx))
+                                        else -> pondAssets.frameAt(mainDanceFrames, if (mainDivePhase in 0.20f..0.80f) 3 else 1, pondAssets.frogForOutfit(activeOutfitIdx))
+                                    }
+                                } else if (mainIsDancing) {
                                     // 4-step choreography: 0=Left-Step -> 1=Center Dip -> 2=Right-Step -> 3=Arms-Up Flourish
                                     val danceIdx = (((animPhase * 1.15f) / (PI.toFloat() * 0.5f)).toInt().and(3))
                                     pondAssets.frameAt(mainDanceFrames, danceIdx, pondAssets.frogForOutfit(activeOutfitIdx))
                                 } else {
-                                    val jumpIdx = when {
-                                        mainDivePhase < 0.14f -> 1
-                                        mainDivePhase < 0.30f -> 2
-                                        mainDivePhase < 0.52f -> 1
-                                        mainDivePhase < 0.74f -> 0
-                                        mainDivePhase < 0.88f -> 1
-                                        mainDivePhase < 1.00f -> 3
-                                        else -> kpJumpSequenceFrame(phaseRad = animPhase * 1.35f, isActive = isPlaying, tapBoost = mainTapAnim)
-                                    }
+                                    val jumpIdx = kpJumpSequenceFrame(phaseRad = animPhase * 1.35f, isActive = isPlaying, tapBoost = mainTapAnim)
                                     pondAssets.frameAt(mainJumpFrames, jumpIdx, pondAssets.frogForOutfit(activeOutfitIdx))
                                 }
                                 if (mainFrogImg != null) {
@@ -1417,23 +1489,16 @@ fun KeroppiStudioDeck(
                                     val danceShiftX = if (mainIsDancing) sin(animPhase * 1.15f) * 11.5f else if (isPlaying) sin(animPhase * 0.68f) * 8.0f else 0f
                                     val liftPx = if (mainIsDancing) (danceBounce * (7.5f + bassEnergy * 11f)) else (danceBounce * (16f + bassEnergy * 18f))
 
-                                    val (diveTy, diveRot, diveAlpha, diveScale) = when {
-                                        mainDivePhase >= 1f -> Quad4(0f, 0f, 1f, 1f)
-                                        mainDivePhase < 0.34f -> {
-                                            val t = mainDivePhase / 0.34f
-                                            Quad4(-sin(t * PI.toFloat()) * 64f + t * 18f, t * 195f, 1f, 1f - t * 0.12f)
-                                        }
-                                        mainDivePhase < 0.52f -> {
-                                            val t = (mainDivePhase - 0.34f) / 0.18f
-                                            Quad4(18f + t * 52f, 195f + t * 35f, (1f - t).coerceIn(0f, 1f), 0.88f - t * 0.25f)
-                                        }
-                                        mainDivePhase < 0.74f -> {
-                                            Quad4(70f, 0f, 0f, 0.65f)
-                                        }
-                                        else -> {
-                                            val t = (mainDivePhase - 0.74f) / 0.26f
-                                            val pop = sin(t * PI.toFloat()) * 24f
-                                            Quad4((1f - t) * 48f - pop, (1f - t) * -12f, t.coerceIn(0f, 1f), 0.75f + t * 0.25f)
+                                    val (reactTy, reactRot, reactScaleX, reactScaleY) = if (mainDivePhase >= 1f) {
+                                        Quad4(0f, 0f, 1f, 1f)
+                                    } else {
+                                        val t = mainDivePhase
+                                        val wave = sin(t * PI.toFloat())
+                                        when (mainTapReactionIdx) {
+                                            0 -> Quad4(-wave * 34f, sin(t * PI.toFloat() * 4f) * 14f, 1f + wave * 0.08f, 1f + wave * 0.08f) // Spin-Dance Twirl (no flip!)
+                                            1 -> Quad4(-sin(t * PI.toFloat() * 2f).coerceAtLeast(0f) * 10f, sin(t * PI.toFloat() * 6f) * 3f, 1f + wave * 0.24f, 1f - wave * 0.05f + sin(t * PI.toFloat() * 2f) * 0.12f) // Musical Croak Cheek-Puff
+                                            2 -> Quad4(-wave * 24f, sin(t * PI.toFloat()) * -8f, 1f - wave * 0.05f, 1f + wave * 0.10f) // Tongue Fly Catch Hop
+                                            else -> Quad4(-wave * 22f, sin(t * PI.toFloat() * 3f) * 10f, 1f + wave * 0.09f, 1f + wave * 0.09f) // Sunbeam Celebration
                                         }
                                     }
 
@@ -1445,12 +1510,12 @@ fun KeroppiStudioDeck(
                                             .size(mainSize)
                                             .offset(x = (innerW * 0.46f) - (mainSize * 0.5f), y = (innerH * 0.62f) - (mainSize * 0.90f))
                                             .graphicsLayer {
-                                                alpha = diveAlpha
-                                                scaleX = ((1f - stretch * 0.38f) + idleBreath) * diveScale
-                                                scaleY = ((1f + stretch) - idleBreath * 0.32f) * diveScale
+                                                alpha = 1f
+                                                scaleX = ((1f - stretch * 0.38f) + idleBreath) * reactScaleX
+                                                scaleY = ((1f + stretch) - idleBreath * 0.32f) * reactScaleY
                                                 translationX = danceShiftX
-                                                translationY = centerPadBob - liftPx + tapJump + diveTy
-                                                rotationZ = swayDeg + diveRot
+                                                translationY = centerPadBob - liftPx + tapJump + reactTy
+                                                rotationZ = swayDeg + reactRot
                                             }
                                     )
                                 }
