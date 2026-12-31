@@ -99,7 +99,7 @@ dependencies {
     implementation("androidx.media3:media3-session:$media3Version")
     implementation("androidx.media3:media3-ui:$media3Version")
 
-    implementation("com.google.guava:guava:33.3.1-android")
+    implementation("com.google.guava:guava:33.8.0-android")
     implementation("com.google.android.play:app-update:2.1.0")
     implementation("com.google.android.play:app-update-ktx:2.1.0")
 
