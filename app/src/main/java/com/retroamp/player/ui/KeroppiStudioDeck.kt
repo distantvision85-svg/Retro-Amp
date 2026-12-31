@@ -1355,7 +1355,7 @@ fun KeroppiStudioDeck(
                                             .offset(x = (innerW * 0.21f) - (leftSize * 0.5f), y = (innerH * 0.51f) - (leftSize * 0.86f))
                                             .graphicsLayer {
                                                 val vis = (miniFrogEmerge + leftTapAnim).coerceIn(0f, 1f)
-                                                alpha = (0.20f + vis * 0.80f).coerceIn(0f, 1f)
+                                                alpha = if (vis <= 0.03f) 0f else vis
                                                 translationY = leftPadBob + (1f - vis) * 28f - banjoGrooveY
                                                 val base = 0.72f + vis * 0.28f
                                                 scaleX = base * (1f - leftStretch * 0.40f + chorusIdleBreath)
@@ -1377,7 +1377,7 @@ fun KeroppiStudioDeck(
                                             .offset(x = (innerW * 0.76f) - (rightSize * 0.5f), y = (innerH * 0.44f) - (rightSize * 0.86f))
                                             .graphicsLayer {
                                                 val vis = (miniFrogEmerge + rightTapAnim).coerceIn(0f, 1f)
-                                                alpha = (0.25f + vis * 0.75f).coerceIn(0f, 1f)
+                                                alpha = if (vis <= 0.03f) 0f else vis
                                                 translationY = rightPadBob + (1f - vis) * 26f - fluteGrooveY
                                                 val base = 0.72f + vis * 0.28f
                                                 val flipX = if (rightBandPlaying) 1f else -1f
@@ -1707,7 +1707,7 @@ fun KeroppiStudioDeck(
                                         )
                                         // Little green frog hopping along the path!
                                         val hopLift = if (isPlaying) abs(sin(animPhase * 2.8f)) * 5.2f else 0f
-                                        drawKpHoppingFrogThumb(Offset(thumbX, cy - 2.5f - hopLift), hopLift)
+                                        drawKpHoppingFrogThumb(Offset(thumbX, cy - 4.5f - hopLift), hopLift)
                                     }
                                 }
                                 val remMs = (durationMs - positionMs).coerceAtLeast(0L)
@@ -2175,9 +2175,9 @@ private fun KpEqSliderColumn(
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cx = size.width / 2f
-                val padY = 7f
+                val padY = 16f
                 val trackTop = padY
-                val trackBottom = size.height - padY
+                val trackBottom = size.height - 9f
                 val trackH = (trackBottom - trackTop).coerceAtLeast(1f)
                 val thumbY = trackBottom - trackH * level.coerceIn(0f, 1f)
 
@@ -2944,23 +2944,26 @@ private fun DrawScope.drawKpPondFlower(
 
 private fun DrawScope.drawKpHoppingFrogThumb(center: Offset, hopLift: Float) {
     val ink = Color(0xFF2B1B0E)
-    // Water ripple & soft shadow on path below frog
-    drawOval(Color(0x552A1E14), Offset(center.x - 8.5f, center.y + 6.0f + hopLift * 0.65f), Size(17f, 4.4f))
-    // Back legs with storybook ink outline
-    drawOval(Color(0xFF2E7D32), Offset(center.x - 11.2f, center.y - 0.5f), Size(7.2f, 7.6f))
-    drawOval(ink, Offset(center.x - 11.2f, center.y - 0.5f), Size(7.2f, 7.6f), style = Stroke(1.1f))
-    drawOval(Color(0xFF2E7D32), Offset(center.x + 4.0f, center.y - 0.5f), Size(7.2f, 7.6f))
-    drawOval(ink, Offset(center.x + 4.0f, center.y - 0.5f), Size(7.2f, 7.6f), style = Stroke(1.1f))
-    // Chubby green frog body + cream belly + ink outline
-    drawOval(Color(0xFF56B85B), Offset(center.x - 9.2f, center.y - 6.8f), Size(18.4f, 14.2f))
-    drawOval(Color(0xFFDCEFD8), Offset(center.x - 5.5f, center.y - 1.5f), Size(11f, 7.8f))
-    drawOval(ink, Offset(center.x - 9.2f, center.y - 6.8f), Size(18.4f, 14.2f), style = Stroke(1.3f))
-    // Expressive bulging eyes with ink outline & highlights
-    for (sx in listOf(-5.0f, 5.0f)) {
-        drawCircle(Color(0xFF56B85B), 4.2f, Offset(center.x + sx, center.y - 7.0f))
-        drawCircle(ink, 4.2f, Offset(center.x + sx, center.y - 7.0f), style = Stroke(1.1f))
-        drawCircle(Color.White, 2.8f, Offset(center.x + sx, center.y - 7.0f))
-        drawCircle(ink, 1.5f, Offset(center.x + sx + 0.5f, center.y - 7.0f))
+    withTransform({ scale(scaleX = 1.75f, scaleY = 1.75f, pivot = center) }) {
+        // Water ripple & soft shadow on path below frog
+        drawOval(Color(0x552A1E14), Offset(center.x - 8.5f, center.y + 6.0f + hopLift * 0.45f), Size(17f, 4.4f))
+        // Back legs with storybook ink outline
+        drawOval(Color(0xFF2E7D32), Offset(center.x - 11.2f, center.y - 0.5f), Size(7.2f, 7.6f))
+        drawOval(ink, Offset(center.x - 11.2f, center.y - 0.5f), Size(7.2f, 7.6f), style = Stroke(1.0f))
+        drawOval(Color(0xFF2E7D32), Offset(center.x + 4.0f, center.y - 0.5f), Size(7.2f, 7.6f))
+        drawOval(ink, Offset(center.x + 4.0f, center.y - 0.5f), Size(7.2f, 7.6f), style = Stroke(1.0f))
+        // Chubby green frog body + cream belly + ink outline
+        drawOval(Color(0xFF56B85B), Offset(center.x - 9.2f, center.y - 6.8f), Size(18.4f, 14.2f))
+        drawOval(Color(0xFFDCEFD8), Offset(center.x - 5.5f, center.y - 1.5f), Size(11f, 7.8f))
+        drawOval(ink, Offset(center.x - 9.2f, center.y - 6.8f), Size(18.4f, 14.2f), style = Stroke(1.15f))
+        // Expressive bulging eyes with ink outline & highlights
+        for (sx in listOf(-5.0f, 5.0f)) {
+            drawCircle(Color(0xFF56B85B), 4.2f, Offset(center.x + sx, center.y - 7.0f))
+            drawCircle(ink, 4.2f, Offset(center.x + sx, center.y - 7.0f), style = Stroke(0.95f))
+            drawCircle(Color.White, 2.8f, Offset(center.x + sx, center.y - 7.0f))
+            drawCircle(ink, 1.5f, Offset(center.x + sx + 0.5f, center.y - 7.0f))
+            drawCircle(Color.White, 0.7f, Offset(center.x + sx + 1.0f, center.y - 7.6f))
+        }
     }
 }
 
@@ -3304,9 +3307,9 @@ private fun DrawScope.drawKpBloomingFlowerThumb(
             brush = Brush.radialGradient(
                 listOf(Color(0xFFFEF08A).copy(alpha = haloAlpha), Color.Transparent),
                 center = center,
-                radius = 18f * b
+                radius = 30f * b
             ),
-            radius = 18f * b,
+            radius = 30f * b,
             center = center
         )
     }
@@ -3350,8 +3353,8 @@ private fun DrawScope.drawKpBloomingFlowerThumb(
     }
 
     if (petalT > 0.01f) {
-        val fullRadius = 11.5f
-        val petalLen = 3.2f + petalT * (fullRadius - 3.2f)
+        val fullRadius = 21.5f
+        val petalLen = 5.5f + petalT * (fullRadius - 5.5f)
         val petalW = if (pointed) petalLen * 0.44f else petalLen * 0.68f
         for (i in 0 until petalCount) {
             val targetDeg = (i * (360f / petalCount)) - 90f + gentleSpin
@@ -3384,7 +3387,7 @@ private fun DrawScope.drawKpBloomingFlowerThumb(
             }
         }
         if (innerT > 0.02f) {
-            val inLen = 2.4f + innerT * 5.8f
+            val inLen = 4.2f + innerT * 10.8f
             val inW = inLen * (if (pointed) 0.42f else 0.62f)
             val step = 360f / petalCount
             for (i in 0 until petalCount) {
@@ -3408,7 +3411,7 @@ private fun DrawScope.drawKpBloomingFlowerThumb(
     }
 
     if (centerT > 0.01f) {
-        val coreR = (1.6f + centerT * 3.1f) * (if (flowerKind % 5 == 1) 1.25f else 1.0f)
+        val coreR = (2.8f + centerT * 5.6f) * (if (flowerKind % 5 == 1) 1.25f else 1.0f)
         drawCircle(ink.copy(alpha = 0.75f), coreR + 0.7f, center)
         drawCircle(coreColor, coreR, center)
         if (centerT > 0.45f) {
@@ -3421,16 +3424,16 @@ private fun DrawScope.drawKpBloomingFlowerThumb(
     }
 
     val calyxAlpha = (1f - openT * 0.78f).coerceIn(0.22f, 1f)
-    val budTopY = center.y - (7.8f * (1f - openT * 0.55f))
+    val budTopY = center.y - (13.8f * (1f - openT * 0.55f))
     val sepalSpread = 12f + openT * 62f
     for (s in -1..1) {
         withTransform({
-            rotate(degrees = s * sepalSpread, pivot = Offset(center.x, center.y + 3.2f))
+            rotate(degrees = s * sepalSpread, pivot = Offset(center.x, center.y + 5.8f))
         }) {
             val sepPath = Path().apply {
-                moveTo(center.x, center.y + 3.6f)
-                quadraticTo(center.x - 3.6f, center.y - 1.2f, center.x, budTopY)
-                quadraticTo(center.x + 3.6f, center.y - 1.2f, center.x, center.y + 3.6f)
+                moveTo(center.x, center.y + 6.4f)
+                quadraticTo(center.x - 6.4f, center.y - 2.0f, center.x, budTopY)
+                quadraticTo(center.x + 6.4f, center.y - 2.0f, center.x, center.y + 6.4f)
                 close()
             }
             drawPath(sepPath, (if (s == 0) sepalCol else sepalDark).copy(alpha = calyxAlpha))
@@ -3439,7 +3442,7 @@ private fun DrawScope.drawKpBloomingFlowerThumb(
     }
     if (b < 0.28f) {
         val peekAlpha = ((b / 0.28f) * 0.85f + 0.15f).coerceIn(0f, 1f)
-        drawCircle(outerColor.copy(alpha = peekAlpha), 1.7f + b * 2.5f, Offset(center.x, budTopY + 1.4f))
+        drawCircle(outerColor.copy(alpha = peekAlpha), 3.0f + b * 4.2f, Offset(center.x, budTopY + 2.6f))
     }
 }
 
