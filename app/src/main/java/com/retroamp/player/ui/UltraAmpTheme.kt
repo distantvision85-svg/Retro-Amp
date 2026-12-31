@@ -5,6 +5,9 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -185,6 +188,8 @@ object UltraAmpColors {
         private set
     var activeDeckFont: FontFamily by mutableStateOf(FontFamily.Monospace)
         private set
+    var activeDialogCornerRadius: Dp by mutableStateOf(6.dp)
+        private set
 
     fun shouldRunLiveSkinTicker(skinId: Int, playerStyleId: Int, hasRemotePack: Boolean): Boolean =
         skinId == SKIN_LIVE && playerStyleId == 0 && !hasRemotePack
@@ -239,6 +244,7 @@ object UltraAmpColors {
         activeDeckName = null
         activeDeckCategory = null
         activeDeckFont = FontFamily.Monospace
+        activeDialogCornerRadius = 6.dp
         when (skinId) {
             SKIN_CUSTOM -> {
                 isLiveSkin = false
@@ -526,6 +532,7 @@ object UltraAmpColors {
             FullSkinMode.KEROPPI_POND -> {
                 isLiveSkin = false
                 activeDeckFont = PondGardenFont
+                activeDialogCornerRadius = 26.dp
                 activeDeckName = "Pond Garden"
                 activeDeckCategory = "BOTANICAL"
                 val chassisDark = Color(0xFFEFE6CE)
@@ -705,6 +712,28 @@ fun Modifier.ultraAmpBevel(
     // Bottom & Right
     drawLine(bottomRight, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = w)
     drawLine(bottomRight, Offset(size.width, 0f), Offset(size.width, size.height), strokeWidth = w)
+}
+
+
+fun Modifier.ultraAmpDialogSurface(bg: Color = UltraAmpColors.ChassisMid): Modifier {
+    val r = UltraAmpColors.activeDialogCornerRadius
+    val shape = RoundedCornerShape(r)
+    return if (r >= 14.dp) {
+        this
+            .clip(shape)
+            .background(bg)
+            .border(2.4.dp, UltraAmpColors.BevelLight, shape)
+    } else {
+        this
+            .clip(shape)
+            .background(bg)
+            .ultraAmpBevel(recessed = false)
+    }
+}
+
+fun Modifier.ultraAmpDialogHeaderBar(): Modifier {
+    val r = (UltraAmpColors.activeDialogCornerRadius - 10.dp).coerceAtLeast(4.dp)
+    return this.clip(RoundedCornerShape(r))
 }
 
 object UltraAmpHaptics {

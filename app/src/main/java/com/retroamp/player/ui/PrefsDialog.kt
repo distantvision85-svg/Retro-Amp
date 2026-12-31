@@ -188,14 +188,14 @@ fun PrefsDialog(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(vertical = 12.dp)
-                .background(UltraAmpColors.ChassisMid)
-                .ultraAmpBevel(recessed = false)
-                .padding(6.dp)
+                .ultraAmpDialogSurface(UltraAmpColors.ChassisMid)
+                .padding(if (UltraAmpColors.activeDialogCornerRadius >= 14.dp) 10.dp else 6.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(34.dp)
+                    .height(36.dp)
+                    .ultraAmpDialogHeaderBar()
                     .ultraAmpLiveTitleBackground()
                     .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -217,9 +217,9 @@ fun PrefsDialog(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(if (UltraAmpColors.activeDialogCornerRadius >= 14.dp) 16.dp else 6.dp))
                     .background(UltraAmpColors.SurfaceCard)
-                    .border(1.dp, UltraAmpColors.BevelLight.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
+                    .border(1.dp, UltraAmpColors.BevelLight.copy(alpha = 0.55f), RoundedCornerShape(if (UltraAmpColors.activeDialogCornerRadius >= 14.dp) 16.dp else 6.dp))
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -288,7 +288,7 @@ fun PrefsDialog(
                     .fillMaxWidth()
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(if (UltraAmpColors.activeDialogCornerRadius >= 14.dp) 16.dp else 6.dp))
                     .background(UltraAmpColors.ChassisDark)
                     .ultraAmpBevel(recessed = true)
                     .padding(10.dp),

@@ -199,15 +199,15 @@ fun OnlineBrowserDialog(
             modifier = Modifier
                 .fillMaxWidth(0.96f)
                 .fillMaxHeight(0.88f)
-                .background(UltraAmpColors.ChassisMid)
-                .ultraAmpBevel(recessed = false)
-                .padding(6.dp)
+                .ultraAmpDialogSurface(UltraAmpColors.ChassisMid)
+                .padding(if (UltraAmpColors.activeDialogCornerRadius >= 14.dp) 10.dp else 6.dp)
         ) {
             // Dialog Title Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(26.dp)
+                    .height(30.dp)
+                    .ultraAmpDialogHeaderBar()
                     .background(UltraAmpColors.TitleBarActive)
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
