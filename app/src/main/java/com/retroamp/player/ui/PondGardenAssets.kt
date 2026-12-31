@@ -46,6 +46,7 @@ internal data class PondGardenAssetPack(
     val woodHeaderPlate: ImageBitmap? = null,
     val btnPlayLeaf: ImageBitmap? = null,
     val btnWoodRound: ImageBitmap? = null,
+    val frameCornerVine: ImageBitmap? = null,
     val frogClassic: ImageBitmap? = null,
     val frogRainy: ImageBitmap? = null,
     val frogDj: ImageBitmap? = null,
@@ -57,8 +58,14 @@ internal data class PondGardenAssetPack(
     val frogRainyFrames: List<ImageBitmap> = emptyList(),
     val frogDjFrames: List<ImageBitmap> = emptyList(),
     val frogKimonoFrames: List<ImageBitmap> = emptyList(),
+    val frogClassicDanceFrames: List<ImageBitmap> = emptyList(),
+    val frogRainyDanceFrames: List<ImageBitmap> = emptyList(),
+    val frogDjDanceFrames: List<ImageBitmap> = emptyList(),
+    val frogKimonoDanceFrames: List<ImageBitmap> = emptyList(),
     val miniFrogFrames: List<ImageBitmap> = emptyList(),
     val miniFrogDaisyFrames: List<ImageBitmap> = emptyList(),
+    val bandDaisyBanjoFrames: List<ImageBitmap> = emptyList(),
+    val bandLotusFluteFrames: List<ImageBitmap> = emptyList(),
     val frogSwingingFrames: List<ImageBitmap> = emptyList(),
     val lilyPadFloat: ImageBitmap? = null,
     val pondWillowFrame: ImageBitmap? = null,
@@ -76,6 +83,13 @@ internal data class PondGardenAssetPack(
         2 -> frogDjFrames.ifEmpty { listOfNotNull(frogDj ?: frogClassic) }
         3 -> frogKimonoFrames.ifEmpty { listOfNotNull(frogKimono ?: frogClassic) }
         else -> frogClassicFrames.ifEmpty { listOfNotNull(frogClassic) }
+    }
+
+    fun frogDanceFramesForOutfit(outfitIndex: Int): List<ImageBitmap> = when (outfitIndex.coerceIn(0, POND_OUTFIT_NAMES.lastIndex)) {
+        1 -> frogRainyDanceFrames.ifEmpty { frogFramesForOutfit(outfitIndex) }
+        2 -> frogDjDanceFrames.ifEmpty { frogFramesForOutfit(outfitIndex) }
+        3 -> frogKimonoDanceFrames.ifEmpty { frogFramesForOutfit(outfitIndex) }
+        else -> frogClassicDanceFrames.ifEmpty { frogFramesForOutfit(outfitIndex) }
     }
 
     fun frameAt(frames: List<ImageBitmap>, index: Int, fallback: ImageBitmap? = null): ImageBitmap? {
@@ -102,6 +116,14 @@ private object PondGardenAssetCache {
         return listOf(f0, f1, f2, f3)
     }
 
+    private fun decodeIndexedSequence(context: Context, baseName: String): List<ImageBitmap> {
+        val f0 = decodeAsset(context, "${baseName}_0.webp") ?: return emptyList()
+        val f1 = decodeAsset(context, "${baseName}_1.webp") ?: f0
+        val f2 = decodeAsset(context, "${baseName}_2.webp") ?: f1
+        val f3 = decodeAsset(context, "${baseName}_3.webp") ?: f0
+        return listOf(f0, f1, f2, f3)
+    }
+
     fun load(context: Context): PondGardenAssetPack {
         cached?.let { return it }
         val appCtx = context.applicationContext
@@ -109,8 +131,14 @@ private object PondGardenAssetCache {
         val rainySeq = decodeSequence(appCtx, "frog_rainy")
         val djSeq = decodeSequence(appCtx, "frog_dj")
         val kimonoSeq = decodeSequence(appCtx, "frog_kimono")
+        val classicDance = decodeIndexedSequence(appCtx, "frog_classic_dance")
+        val rainyDance = decodeIndexedSequence(appCtx, "frog_rainy_dance")
+        val djDance = decodeIndexedSequence(appCtx, "frog_dj_dance")
+        val kimonoDance = decodeIndexedSequence(appCtx, "frog_kimono_dance")
         val miniSeq = decodeSequence(appCtx, "mini_frog")
         val miniDaisySeq = decodeSequence(appCtx, "mini_frog_daisy")
+        val banjoSeq = decodeIndexedSequence(appCtx, "band_daisy_banjo")
+        val fluteSeq = decodeIndexedSequence(appCtx, "band_lotus_flute")
         val swingSeq = decodeSequence(appCtx, "frog_swinging")
         val pack = PondGardenAssetPack(
             pondShellBg = decodeAsset(appCtx, "pond_shell_bg.webp"),
@@ -122,6 +150,7 @@ private object PondGardenAssetCache {
             woodHeaderPlate = decodeAsset(appCtx, "wood_header_plate.webp"),
             btnPlayLeaf = decodeAsset(appCtx, "btn_play_leaf.webp"),
             btnWoodRound = decodeAsset(appCtx, "btn_wood_round.webp"),
+            frameCornerVine = decodeAsset(appCtx, "frame_corner_vine.webp"),
             frogClassic = classicSeq.firstOrNull(),
             frogRainy = rainySeq.firstOrNull(),
             frogDj = djSeq.firstOrNull(),
@@ -133,8 +162,14 @@ private object PondGardenAssetCache {
             frogRainyFrames = rainySeq,
             frogDjFrames = djSeq,
             frogKimonoFrames = kimonoSeq,
+            frogClassicDanceFrames = classicDance,
+            frogRainyDanceFrames = rainyDance,
+            frogDjDanceFrames = djDance,
+            frogKimonoDanceFrames = kimonoDance,
             miniFrogFrames = miniSeq,
             miniFrogDaisyFrames = miniDaisySeq,
+            bandDaisyBanjoFrames = banjoSeq,
+            bandLotusFluteFrames = fluteSeq,
             frogSwingingFrames = swingSeq,
             lilyPadFloat = decodeAsset(appCtx, "lily_pad_float.webp"),
             pondWillowFrame = decodeAsset(appCtx, "pond_willow_frame.webp"),

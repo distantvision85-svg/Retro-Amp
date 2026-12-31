@@ -583,7 +583,7 @@ fun KeroppiStudioDeck(
                         .weight(2.05f)
                         .clip(RoundedCornerShape(28.dp))
                         .background(Brush.verticalGradient(listOf(parchmentTop, parchmentBot)))
-                        .kpWovenBranchFrame(28.dp)
+                        .kpWovenBranchFrame(28.dp, pondAssets.frameCornerVine, 52.dp, tier = 2)
                 ) {
                     pondAssets.pondPanelParchment?.let { pTex ->
                         Image(
@@ -841,97 +841,149 @@ fun KeroppiStudioDeck(
                                         )
                                     }
 
-                                    // 2.3 Fluidic Waterline + Underwater Refraction Ripples + Lily-Pad-Driven Horizontal Spectrometric Wave!
+                                    // 2.3 Beat-Matched Fluidic Waterline + Underwater Refraction + High-Impact Spectrographic Ripple Wave!
                                     val waterlineY = h * 0.675f
                                     val hopPulse = if (isPlaying) abs(sin(animPhase * 1.35f)) else 0f
                                     val hopDip = (1f - hopPulse) * (if (isPlaying) 1f else 0.15f)
+                                    val beatKick = if (isPlaying) (bassEnergy * 1.45f).coerceIn(0f, 1f) else 0f
 
-                                    // Fluidic underwater undulating caustic waves across the riverbed zone
+                                    // Fluidic underwater undulating caustic waves synced to bass beat
                                     for (row in 0 until 5) {
                                         val ry = waterlineY + (h * 0.055f) * (row + 1)
                                         val uPath = Path()
-                                        val segs = 28
+                                        val segs = 32
                                         for (i in 0..segs) {
                                             val t = i.toFloat() / segs
                                             val x = w * t
-                                            val wave = sin(t * PI.toFloat() * (4f + row * 0.7f) + animPhase * (1.2f + row * 0.25f) + row) * (3.5f + bassEnergy * 4f) +
-                                                cos(t * PI.toFloat() * 7f - animPhase * 0.9f) * 1.8f
+                                            val bIdx = ((t * 15f).toInt()).coerceIn(0, 15)
+                                            val bEnergy = if (isPlaying) liveBands.getOrElse(bIdx) { 0.08f }.coerceIn(0f, 1f) else 0.03f
+                                            val wave = sin(t * PI.toFloat() * (4f + row * 0.7f) + animPhase * (1.35f + row * 0.25f) + row) * (4.2f + beatKick * 7.2f + bEnergy * 4.5f) +
+                                                cos(t * PI.toFloat() * 7f - animPhase * 1.05f) * (2.0f + beatKick * 2.2f)
                                             if (i == 0) uPath.moveTo(x, ry + wave) else uPath.lineTo(x, ry + wave)
                                         }
                                         drawPath(
                                             path = uPath,
-                                            color = Color(0xFF99F6E4).copy(alpha = (0.16f - row * 0.022f).coerceAtLeast(0.04f) + bassEnergy * 0.06f),
-                                            style = Stroke(width = 2.6f - row * 0.3f, cap = StrokeCap.Round)
+                                            color = Color(0xFF99F6E4).copy(alpha = (0.18f - row * 0.022f).coerceAtLeast(0.05f) + beatKick * 0.12f),
+                                            style = Stroke(width = (2.8f - row * 0.28f) + beatKick * 1.0f, cap = StrokeCap.Round)
                                         )
                                     }
 
-                                    // Concentric water ripples radiating outward from center lily pad as main frog hops & dances!
+                                    // 6 Beat-Driven Concentric Water Ripples radiating outward from center lily pad!
                                     val padOrigin = Offset(w * 0.46f, h * 0.60f)
-                                    val rippleStrength = if (isPlaying) (0.45f + bassEnergy * 0.55f) else 0.22f
-                                    for (rIdx in 0 until 4) {
-                                        val rt = ((animPhase * (if (isPlaying) 0.48f else 0.18f) + rIdx * 0.25f) % 1f)
-                                        val rx = w * (0.11f + rt * 0.36f)
+                                    val rippleStrength = if (isPlaying) (0.55f + beatKick * 0.45f) else 0.22f
+                                    for (rIdx in 0 until 6) {
+                                        val rt = ((animPhase * (if (isPlaying) (0.58f + beatKick * 0.18f) else 0.18f) + rIdx / 6f) % 1f)
+                                        val rx = w * (0.10f + rt * (0.42f + beatKick * 0.08f))
                                         val ry = rx * 0.26f
-                                        val rAlpha = ((1f - rt) * rippleStrength * (0.75f + hopDip * 0.25f)).coerceIn(0f, 0.85f)
+                                        val rAlpha = ((1f - rt) * rippleStrength * (0.72f + hopDip * 0.28f + beatKick * 0.20f)).coerceIn(0f, 0.92f)
                                         drawOval(
                                             color = (if (rIdx % 2 == 0) Color(0xFFE0F7FA) else Color(0xFFFEF08A)).copy(alpha = rAlpha),
                                             topLeft = Offset(padOrigin.x - rx, padOrigin.y - ry),
                                             size = Size(rx * 2f, ry * 2f),
-                                            style = Stroke(width = 2.2f - rt * 1.2f)
+                                            style = Stroke(width = (2.6f + beatKick * 1.8f) * (1f - rt * 0.55f))
                                         )
                                     }
 
-                                    // Horizontal Spectrometric Fluidic Wave Line along the water's edge driven by frog lily-pad ripples + audio spectrum!
-                                    val specSegs = 44
+                                    // High-Impact Beat-Matched Horizontal Spectrographic Wave + Mirrored Underwater Reflection!
+                                    val specSegs = 60
                                     val specPath = Path()
                                     val specGlowPath = Path()
+                                    val specMirrorPath = Path()
                                     val specFillPath = Path()
                                     for (i in 0..specSegs) {
                                         val t = i.toFloat() / specSegs
                                         val x = w * t
                                         val distFromFrog = abs(t - 0.46f)
-                                        val bandIdx = ((t * 15f).toInt()).coerceIn(0, 15)
-                                        val bandVal = if (isPlaying) liveBands.getOrElse(bandIdx) { 0.08f }.coerceIn(0f, 1f) else 0.04f
-                                        // Traveling ripple packet propagating outward from center lily pad + fluidic water swell
-                                        val travelWave = sin(distFromFrog * 18f - animPhase * 3.8f) * (1f - distFromFrog * 0.7f).coerceAtLeast(0.2f)
-                                        val fluidSwell = sin(t * PI.toFloat() * 5f + animPhase * 1.5f) * 2.6f
-                                        val amp = (bandVal * (14f + bassEnergy * 10f) + hopDip * 3.5f) * travelWave + fluidSwell
+                                        val fIdx = t * 15f
+                                        val idx0 = fIdx.toInt().coerceIn(0, 15)
+                                        val idx1 = (idx0 + 1).coerceIn(0, 15)
+                                        val frac = fIdx - idx0
+                                        val bandVal = if (isPlaying) {
+                                            val v0 = liveBands.getOrElse(idx0) { 0.08f }.coerceIn(0f, 1f)
+                                            val v1 = liveBands.getOrElse(idx1) { 0.08f }.coerceIn(0f, 1f)
+                                            (v0 + (v1 - v0) * frac)
+                                        } else 0.04f
+                                        val travelWave = sin(distFromFrog * 22f - animPhase * 4.6f) * (1f - distFromFrog * 0.52f).coerceAtLeast(0.32f)
+                                        val beatPulseWave = cos(distFromFrog * 12f - animPhase * 2.8f) * beatKick
+                                        val fluidSwell = sin(t * PI.toFloat() * 5.5f + animPhase * 1.7f) * (3.0f + beatKick * 3.5f)
+                                        val specCrest = -(bandVal * (14f + beatKick * 14f))
+                                        val rippleDisp = (bandVal * (18f + beatKick * 18f) + hopDip * (5.5f + beatKick * 4f)) * travelWave + beatPulseWave * 6.5f
+                                        val amp = (specCrest * 0.42f + rippleDisp + fluidSwell).coerceIn(-34f, 34f)
                                         val y = waterlineY + amp
+                                        val my = waterlineY - amp * 0.48f + 5f
                                         if (i == 0) {
                                             specPath.moveTo(x, y)
                                             specGlowPath.moveTo(x, y)
-                                            specFillPath.moveTo(x, waterlineY + 18f)
+                                            specMirrorPath.moveTo(x, my)
+                                            specFillPath.moveTo(x, waterlineY + 26f)
                                             specFillPath.lineTo(x, y)
                                         } else {
                                             specPath.lineTo(x, y)
                                             specGlowPath.lineTo(x, y)
+                                            specMirrorPath.lineTo(x, my)
                                             specFillPath.lineTo(x, y)
                                         }
+                                        if (isPlaying && i % 4 == 0 && bandVal > 0.32f) {
+                                            drawCircle(
+                                                color = Color(0xFFFEF08A).copy(alpha = (bandVal * 0.78f).coerceIn(0f, 0.85f)),
+                                                radius = 1.6f + bandVal * 2.2f,
+                                                center = Offset(x, y - 2.5f)
+                                            )
+                                        }
                                     }
-                                    specFillPath.lineTo(w, waterlineY + 18f)
+                                    specFillPath.lineTo(w, waterlineY + 26f)
                                     specFillPath.close()
                                     drawPath(
                                         path = specFillPath,
                                         brush = Brush.verticalGradient(
-                                            listOf(Color(0x555EEAD4), Color.Transparent),
-                                            startY = waterlineY - 12f,
-                                            endY = waterlineY + 18f
+                                            listOf(Color(0x6E5EEAD4), Color(0x282DD4BF), Color.Transparent),
+                                            startY = waterlineY - 22f,
+                                            endY = waterlineY + 28f
                                         )
+                                    )
+                                    drawPath(
+                                        path = specMirrorPath,
+                                        color = Color(0xFF5EEAD4).copy(alpha = 0.28f + beatKick * 0.24f),
+                                        style = Stroke(width = 2.0f + beatKick * 1.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
                                     )
                                     drawPath(
                                         path = specGlowPath,
                                         brush = Brush.horizontalGradient(
-                                            listOf(Color(0x662DD4BF), Color(0xAAFEF08A), Color(0x662DD4BF))
+                                            listOf(Color(0x882DD4BF), Color(0xCCFEF08A), Color(0x882DD4BF))
                                         ),
-                                        style = Stroke(width = 5.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                        style = Stroke(width = 6.5f + beatKick * 4.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
                                     )
                                     drawPath(
                                         path = specPath,
                                         brush = Brush.horizontalGradient(
-                                            listOf(Color(0xFF99F6E4), Color(0xFFFFFBEB), Color(0xFF5EEAD4), Color(0xFFFFFBEB), Color(0xFF99F6E4))
+                                            listOf(Color(0xFF99F6E4), Color(0xFFFFFBEB), Color(0xFFFEF08A), Color(0xFFFFFBEB), Color(0xFF99F6E4))
                                         ),
-                                        style = Stroke(width = 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                        style = Stroke(width = 2.4f + beatKick * 1.0f, cap = StrokeCap.Round, join = StrokeJoin.Round)
                                     )
+
+                                    // 2.35 Floating Hand-Inked Music Notes rising gently from the pond frogs when playing!
+                                    if (isPlaying) {
+                                        val noteOrigins = listOf(0.21f, 0.44f, 0.50f, 0.74f, 0.36f, 0.62f)
+                                        for (nIdx in noteOrigins.indices) {
+                                            val np = ((animPhase * 0.26f + nIdx * 0.173f) % 1f)
+                                            val nx = w * noteOrigins[nIdx] + sin(np * PI.toFloat() * 3.2f + nIdx * 1.4f) * (10f + beatKick * 6f)
+                                            val ny = h * (0.44f - np * 0.36f)
+                                            val nAlpha = when {
+                                                np < 0.15f -> np / 0.15f
+                                                np > 0.72f -> (1f - np) / 0.28f
+                                                else -> 1f
+                                            }.coerceIn(0f, 1f) * (0.72f + beatKick * 0.25f)
+                                            val nScale = (0.75f + np * 0.35f) * (1f + beatKick * 0.18f)
+                                            val nColor = if (nIdx % 2 == 0) Color(0xFFFEF08A) else Color(0xFFCCFBF1)
+                                            drawKpMusicNote(
+                                                center = Offset(nx, ny),
+                                                scale = nScale,
+                                                isDouble = nIdx % 2 == 1,
+                                                color = nColor.copy(alpha = nAlpha),
+                                                outline = Color(0xFF2B1B0E).copy(alpha = nAlpha * 0.75f)
+                                            )
+                                        }
+                                    }
 
                                     // 2.4 Interactive Jumping Fish Leap Arc & Splash (when underwater zone is tapped!)
                                     if (fishJumpPhase < 1f) {
@@ -1003,7 +1055,8 @@ fun KeroppiStudioDeck(
                                     }
 
                                     // 2.6 Right Frog's Bamboo Fishing Rod, Bobbing Line & Catch Animation (strictly tied to right frog presence!)
-                                    val fisherVis = (miniFrogEmerge + rightTapAnim + (if (fishCatchPhase < 1f) 1f else 0f)).coerceIn(0f, 1f)
+                                    val isFluteJamming = isPlaying && fishCatchPhase >= 1f && rightTapAnim < 0.15f && pondAssets.bandLotusFluteFrames.isNotEmpty()
+                                    val fisherVis = if (isFluteJamming) 0f else (miniFrogEmerge + rightTapAnim + (if (fishCatchPhase < 1f) 1f else 0f)).coerceIn(0f, 1f)
                                     if (fisherVis > 0.12f) {
                                         val submergeOffset = (1f - fisherVis) * 26f
                                         val rodBase = Offset(w * 0.74f, h * 0.38f + submergeOffset)
@@ -1256,45 +1309,46 @@ fun KeroppiStudioDeck(
                                     }
                                 }
 
-                                // Layer 4: TWO DISTINCT CHORUS FROGS with 4-frame animated jumping sequences!
-                                val leftFrameIdx = kpJumpSequenceFrame(
-                                    phaseRad = animPhase * 1.45f,
-                                    isActive = isPlaying,
-                                    tapBoost = leftTapAnim
-                                )
-                                val rightFrameIdx = if (fishCatchPhase < 1f) {
-                                    when {
+                                // Layer 4: POND BAND SIDE FROGS (Left = Banjo Daisy Frog, Right = Bamboo Flute Lotus Frog!)
+                                val leftBandPlaying = isPlaying && leftTapAnim < 0.15f && pondAssets.bandDaisyBanjoFrames.isNotEmpty()
+                                val rightBandPlaying = isPlaying && fishCatchPhase >= 1f && rightTapAnim < 0.15f && pondAssets.bandLotusFluteFrames.isNotEmpty()
+                                val bandBeatIdx = (((animPhase * 1.15f) / (PI.toFloat() * 0.5f)).toInt().and(3))
+
+                                val leftFrameIdx = if (leftBandPlaying) {
+                                    bandBeatIdx
+                                } else {
+                                    kpJumpSequenceFrame(phaseRad = animPhase * 1.45f, isActive = isPlaying, tapBoost = leftTapAnim)
+                                }
+                                val rightFrameIdx = when {
+                                    fishCatchPhase < 1f -> when {
                                         fishCatchPhase < 0.30f -> 1
                                         fishCatchPhase < 0.72f -> 2
                                         else -> 3
                                     }
-                                } else {
-                                    kpJumpSequenceFrame(
-                                        phaseRad = animPhase * 1.45f + 1.57f,
-                                        isActive = isPlaying,
-                                        tapBoost = rightTapAnim
-                                    )
+                                    rightBandPlaying -> (bandBeatIdx + 1).and(3)
+                                    else -> kpJumpSequenceFrame(phaseRad = animPhase * 1.45f + 1.57f, isActive = isPlaying, tapBoost = rightTapAnim)
                                 }
-                                val leftChorusImg = pondAssets.frameAt(
-                                    pondAssets.miniFrogDaisyFrames,
-                                    leftFrameIdx,
-                                    pondAssets.miniFrogDaisy ?: pondAssets.miniFrog
-                                )
-                                val rightChorusImg = pondAssets.frameAt(
-                                    pondAssets.miniFrogFrames,
-                                    rightFrameIdx,
-                                    pondAssets.miniFrog
-                                )
-                                val leftSize = (innerH * 0.29f).coerceIn(48.dp, 72.dp)
-                                val rightSize = (innerH * 0.27f).coerceIn(44.dp, 66.dp)
-                                val leftStretch = (leftWave * 0.055f) + (leftTapAnim * 0.08f)
-                                val rightStretch = (rightWave * 0.055f) + (rightTapAnim * 0.08f)
+                                val leftChorusImg = if (leftBandPlaying) {
+                                    pondAssets.frameAt(pondAssets.bandDaisyBanjoFrames, leftFrameIdx, pondAssets.miniFrogDaisy)
+                                } else {
+                                    pondAssets.frameAt(pondAssets.miniFrogDaisyFrames, leftFrameIdx, pondAssets.miniFrogDaisy ?: pondAssets.miniFrog)
+                                }
+                                val rightChorusImg = if (rightBandPlaying) {
+                                    pondAssets.frameAt(pondAssets.bandLotusFluteFrames, rightFrameIdx, pondAssets.miniFrog)
+                                } else {
+                                    pondAssets.frameAt(pondAssets.miniFrogFrames, rightFrameIdx, pondAssets.miniFrog)
+                                }
+                                val leftSize = (innerH * 0.30f).coerceIn(50.dp, 74.dp)
+                                val rightSize = (innerH * 0.28f).coerceIn(46.dp, 68.dp)
+                                val leftStretch = if (leftBandPlaying) (bassEnergy * 0.04f) else ((leftWave * 0.055f) + (leftTapAnim * 0.08f))
+                                val rightStretch = if (rightBandPlaying) (bassEnergy * 0.04f) else ((rightWave * 0.055f) + (rightTapAnim * 0.08f))
                                 val chorusIdleBreath = sin(animPhase * 0.65f) * 0.020f
 
                                 leftChorusImg?.let { img ->
+                                    val banjoGrooveY = if (leftBandPlaying) abs(sin(animPhase * 2.30f)) * (4.5f + bassEnergy * 4.5f) else leftHop
                                     Image(
                                         bitmap = img,
-                                        contentDescription = "Daisy Pond Frog",
+                                        contentDescription = "Daisy Pond Banjo Frog",
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .size(leftSize)
@@ -1302,20 +1356,21 @@ fun KeroppiStudioDeck(
                                             .graphicsLayer {
                                                 val vis = (miniFrogEmerge + leftTapAnim).coerceIn(0f, 1f)
                                                 alpha = (0.20f + vis * 0.80f).coerceIn(0f, 1f)
-                                                translationY = leftPadBob + (1f - vis) * 28f - leftHop
+                                                translationY = leftPadBob + (1f - vis) * 28f - banjoGrooveY
                                                 val base = 0.72f + vis * 0.28f
-                                                scaleX = base * (1f - leftStretch * 0.45f + chorusIdleBreath)
+                                                scaleX = base * (1f - leftStretch * 0.40f + chorusIdleBreath)
                                                 scaleY = base * (1f + leftStretch - chorusIdleBreath * 0.4f)
-                                                rotationZ = if (isPlaying || leftTapAnim > 0.05f) sin(animPhase * 1.30f) * 6.5f - leftTapAnim * 8f else sin(animPhase * 0.45f) * 1.8f
+                                                rotationZ = if (leftBandPlaying) sin(animPhase * 1.15f) * 5.2f else if (isPlaying || leftTapAnim > 0.05f) sin(animPhase * 1.30f) * 6.5f - leftTapAnim * 8f else sin(animPhase * 0.45f) * 1.8f
                                             }
                                     )
                                 }
 
                                 rightChorusImg?.let { img ->
                                     val fishYankTilt = if (fishCatchPhase < 1f) sin(fishCatchPhase * PI.toFloat()) * 14f else 0f
+                                    val fluteGrooveY = if (rightBandPlaying) abs(sin(animPhase * 2.30f + 0.9f)) * (4.0f + bassEnergy * 4.0f) else rightHop
                                     Image(
                                         bitmap = img,
-                                        contentDescription = "Fishing Pond Frog",
+                                        contentDescription = "Lotus Pond Flute Frog",
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .size(rightSize)
@@ -1323,42 +1378,44 @@ fun KeroppiStudioDeck(
                                             .graphicsLayer {
                                                 val vis = (miniFrogEmerge + rightTapAnim).coerceIn(0f, 1f)
                                                 alpha = (0.25f + vis * 0.75f).coerceIn(0f, 1f)
-                                                translationY = rightPadBob + (1f - vis) * 26f - rightHop
+                                                translationY = rightPadBob + (1f - vis) * 26f - fluteGrooveY
                                                 val base = 0.72f + vis * 0.28f
-                                                scaleX = -(base * (1f - rightStretch * 0.45f + chorusIdleBreath))
+                                                val flipX = if (rightBandPlaying) 1f else -1f
+                                                scaleX = flipX * (base * (1f - rightStretch * 0.40f + chorusIdleBreath))
                                                 scaleY = base * (1f + rightStretch - chorusIdleBreath * 0.4f)
-                                                rotationZ = fishYankTilt + (if (isPlaying || rightTapAnim > 0.05f) -sin(animPhase * 1.30f + 1.2f) * 6f else -sin(animPhase * 0.45f + 1.0f) * 1.8f)
+                                                rotationZ = fishYankTilt + (if (rightBandPlaying) sin(animPhase * 1.15f + 0.8f) * 5.5f else if (isPlaying || rightTapAnim > 0.05f) -sin(animPhase * 1.30f + 1.2f) * 6f else -sin(animPhase * 0.45f + 1.0f) * 1.8f)
                                             }
                                     )
                                 }
 
-                                // Layer 5: MAIN POND FROG MASCOT with 4-frame animated jumping & dancing sequence!
-                                val mainFrogFrames = pondAssets.frogFramesForOutfit(activeOutfitIdx)
-                                val mainFrameIdx = when {
-                                    mainDivePhase < 0.14f -> 1
-                                    mainDivePhase < 0.30f -> 2
-                                    mainDivePhase < 0.52f -> 1
-                                    mainDivePhase < 0.74f -> 0
-                                    mainDivePhase < 0.88f -> 1
-                                    mainDivePhase < 1.00f -> 3
-                                    else -> kpJumpSequenceFrame(
-                                        phaseRad = animPhase * 1.35f,
-                                        isActive = isPlaying,
-                                        tapBoost = mainTapAnim
-                                    )
+                                // Layer 5: MAIN POND FROG MASCOT — 4-Frame Beat-Choreographed Dancer (keeps Jump/Dive on taps!)
+                                val mainJumpFrames = pondAssets.frogFramesForOutfit(activeOutfitIdx)
+                                val mainDanceFrames = pondAssets.frogDanceFramesForOutfit(activeOutfitIdx)
+                                val mainIsDancing = isPlaying && mainDivePhase >= 1f && mainTapAnim < 0.15f && mainDanceFrames.isNotEmpty()
+                                val mainFrogImg = if (mainIsDancing) {
+                                    // 4-step choreography: 0=Left-Step -> 1=Center Dip -> 2=Right-Step -> 3=Arms-Up Flourish
+                                    val danceIdx = (((animPhase * 1.15f) / (PI.toFloat() * 0.5f)).toInt().and(3))
+                                    pondAssets.frameAt(mainDanceFrames, danceIdx, pondAssets.frogForOutfit(activeOutfitIdx))
+                                } else {
+                                    val jumpIdx = when {
+                                        mainDivePhase < 0.14f -> 1
+                                        mainDivePhase < 0.30f -> 2
+                                        mainDivePhase < 0.52f -> 1
+                                        mainDivePhase < 0.74f -> 0
+                                        mainDivePhase < 0.88f -> 1
+                                        mainDivePhase < 1.00f -> 3
+                                        else -> kpJumpSequenceFrame(phaseRad = animPhase * 1.35f, isActive = isPlaying, tapBoost = mainTapAnim)
+                                    }
+                                    pondAssets.frameAt(mainJumpFrames, jumpIdx, pondAssets.frogForOutfit(activeOutfitIdx))
                                 }
-                                val mainFrogImg = pondAssets.frameAt(
-                                    mainFrogFrames,
-                                    mainFrameIdx,
-                                    pondAssets.frogForOutfit(activeOutfitIdx)
-                                )
                                 if (mainFrogImg != null) {
                                     val mainSize = (innerH * 0.39f).coerceIn(64.dp, 102.dp)
                                     val idleBreath = sin(animPhase * 0.62f) * 0.022f
-                                    val danceHop = if (isPlaying) abs(sin(animPhase * 1.35f)) else 0f
-                                    val stretch = (danceHop * (0.045f + bassEnergy * 0.055f))
-                                    val swayDeg = if (isPlaying) sin(animPhase * 1.35f) * 6.5f else sin(animPhase * 0.40f) * 1.6f
-                                    val danceShiftX = if (isPlaying) sin(animPhase * 0.68f) * 8.0f else 0f
+                                    val danceBounce = if (mainIsDancing) abs(sin(animPhase * 2.30f)) else if (isPlaying) abs(sin(animPhase * 1.35f)) else 0f
+                                    val stretch = danceBounce * (if (mainIsDancing) (0.035f + bassEnergy * 0.050f) else (0.045f + bassEnergy * 0.055f))
+                                    val swayDeg = if (mainIsDancing) sin(animPhase * 1.15f) * 6.8f else if (isPlaying) sin(animPhase * 1.35f) * 6.5f else sin(animPhase * 0.40f) * 1.6f
+                                    val danceShiftX = if (mainIsDancing) sin(animPhase * 1.15f) * 11.5f else if (isPlaying) sin(animPhase * 0.68f) * 8.0f else 0f
+                                    val liftPx = if (mainIsDancing) (danceBounce * (7.5f + bassEnergy * 11f)) else (danceBounce * (16f + bassEnergy * 18f))
 
                                     val (diveTy, diveRot, diveAlpha, diveScale) = when {
                                         mainDivePhase >= 1f -> Quad4(0f, 0f, 1f, 1f)
@@ -1389,10 +1446,10 @@ fun KeroppiStudioDeck(
                                             .offset(x = (innerW * 0.46f) - (mainSize * 0.5f), y = (innerH * 0.62f) - (mainSize * 0.90f))
                                             .graphicsLayer {
                                                 alpha = diveAlpha
-                                                scaleX = ((1f - stretch * 0.40f) + idleBreath) * diveScale
-                                                scaleY = ((1f + stretch) - idleBreath * 0.35f) * diveScale
+                                                scaleX = ((1f - stretch * 0.38f) + idleBreath) * diveScale
+                                                scaleY = ((1f + stretch) - idleBreath * 0.32f) * diveScale
                                                 translationX = danceShiftX
-                                                translationY = centerPadBob - (danceHop * (16f + bassEnergy * 18f)) + tapJump + diveTy
+                                                translationY = centerPadBob - liftPx + tapJump + diveTy
                                                 rotationZ = swayDeg + diveRot
                                             }
                                     )
@@ -1765,7 +1822,7 @@ fun KeroppiStudioDeck(
                         .height(118.dp)
                         .clip(RoundedCornerShape(24.dp))
                         .background(Brush.verticalGradient(listOf(parchmentTop, parchmentBot)))
-                        .kpWovenBranchFrame(24.dp)
+                        .kpWovenBranchFrame(24.dp, pondAssets.frameCornerVine, 38.dp, tier = 1)
                 ) {
                     pondAssets.pondPanelParchment?.let { pTex ->
                         Image(
@@ -2001,7 +2058,7 @@ fun KeroppiStudioDeck(
                     .height(44.dp)
                     .clip(RoundedCornerShape(22.dp))
                     .background(Brush.verticalGradient(listOf(parchmentTop, parchmentBot)))
-                    .kpWovenBranchFrame(22.dp)
+                    .kpWovenBranchFrame(22.dp, pondAssets.frameCornerVine, 26.dp, tier = 0)
             ) {
                 pondAssets.pondPanelParchment?.let { pTex ->
                     Image(
@@ -2142,51 +2199,82 @@ private fun KpEqSliderColumn(
                     drawLine(tickCol, Offset(cx + 10f, ty), Offset(cx + 10f + tw, ty), 1.1f)
                 }
 
-                // Growing / Shrinking Pond Plant Stem anchored in mossy soil mound!
+                // Improved Organic Botanical Growing Stem with tapered stalk, veined alternating leaves & curling tendrils!
                 val lvl = level.coerceIn(0f, 1f)
+                val stemDark = if (enabled) Color(0xFF1F5E38) else Color(0xFF63765E)
                 val stemCol = if (enabled) leafPrimary else Color(0xFF7A8F73)
-                val leafCol = if (enabled) leafBright else Color(0xFF95A88E)
-                val sway = sin(animPhase * 1.6f + bandIndex * 1.1f) * (1.8f * lvl)
-                val stemPath = Path().apply {
-                    moveTo(cx, trackBottom)
-                    quadraticTo(cx + sway * 1.6f, (trackBottom + thumbY) * 0.5f, cx + sway * 0.5f, thumbY)
-                }
-                drawPath(stemPath, stemCol, style = Stroke(width = 3.6f, cap = StrokeCap.Round))
-
-                // Unfurl paired leaves along the plant proportional to how tall it has grown!
+                val stemHi = if (enabled) leafBright else Color(0xFF9EB397)
+                val outlineCol = Color(0xFF2B1B0E)
+                val sway = sin(animPhase * 1.45f + bandIndex * 1.25f) * (2.2f * lvl)
                 val stemH = (trackBottom - thumbY).coerceAtLeast(0f)
-                val leafPairs = (stemH / 16f).toInt().coerceIn(0, 5)
-                for (lp in 1..leafPairs) {
-                    val frac = lp.toFloat() / (leafPairs + 0.55f)
-                    val ly = trackBottom - stemH * frac
-                    val lx = cx + sway * sin(frac * PI.toFloat())
-                    val leafLen = (8.5f + lvl * 4.5f) * (1.05f - frac * 0.25f)
-                    val leafW = leafLen * 0.48f
-                    for (side in -1..1 step 2) {
-                        withTransform({
-                            rotate(degrees = side * (36f + sin(animPhase * 1.4f + lp) * 4f), pivot = Offset(lx, ly))
-                        }) {
-                            val tl = Offset(if (side > 0) lx else lx - leafLen, ly - leafW * 0.5f)
-                            drawOval(color = leafCol, topLeft = tl, size = Size(leafLen, leafW))
-                            drawOval(color = Color(0xFF2B1B0E), topLeft = tl, size = Size(leafLen, leafW), style = Stroke(0.9f))
-                        }
+
+                if (stemH > 2f) {
+                    val segs = 12
+                    var prevPt = Offset(cx, trackBottom)
+                    for (s in 1..segs) {
+                        val f = s.toFloat() / segs
+                        val curveX = cx + sin(f * PI.toFloat() * 1.15f + bandIndex) * (1.8f * lvl) + sway * f
+                        val curPt = Offset(curveX, trackBottom - stemH * f)
+                        val sw = (4.8f - f * 2.1f).coerceAtLeast(2.2f)
+                        drawLine(outlineCol.copy(alpha = 0.72f), prevPt, curPt, strokeWidth = sw + 1.5f, cap = StrokeCap.Round)
+                        drawLine(stemCol, prevPt, curPt, strokeWidth = sw, cap = StrokeCap.Round)
+                        drawLine(stemHi.copy(alpha = 0.55f), Offset(prevPt.x - 0.6f, prevPt.y), Offset(curPt.x - 0.6f, curPt.y), strokeWidth = sw * 0.35f, cap = StrokeCap.Round)
+                        prevPt = curPt
                     }
                 }
-                // Little mossy soil mound at base of each plant
-                drawOval(Color(0xFF6B421E), Offset(cx - 8.5f, trackBottom - 2.5f), Size(17f, 6f))
-                drawOval(leafPrimary.copy(alpha = 0.85f), Offset(cx - 6.5f, trackBottom - 3.5f), Size(13f, 4.2f))
 
-                // Bloom a tiny pink lotus bud when band is boosted above +6dB!
-                if (enabled && lvl > 0.72f) {
-                    val budCenter = Offset(cx + sway * 0.5f, thumbY - 9f)
-                    drawCircle(lotusRose.copy(alpha = 0.85f), 4.2f, budCenter)
-                    drawCircle(Color(0xFFFFF59D), 1.8f, budCenter)
+                val leafCount = (stemH / 13f).toInt().coerceIn(0, 6)
+                for (li in 1..leafCount) {
+                    val frac = (li.toFloat() / (leafCount + 0.85f)).coerceIn(0.12f, 0.86f)
+                    val ly = trackBottom - stemH * frac
+                    val lx = cx + sin(frac * PI.toFloat() * 1.15f + bandIndex) * (1.8f * lvl) + sway * frac
+                    val side = if ((li + bandIndex) % 2 == 0) 1f else -1f
+                    val growScale = ((stemH - (trackBottom - ly)) / 18f).coerceIn(0.45f, 1f)
+                    val leafLen = (10.5f + lvl * 5.2f) * (1.08f - frac * 0.28f) * growScale
+                    val leafW = leafLen * 0.48f
+                    val angle = side * (34f + frac * 10f + sin(animPhase * 1.3f + li) * 3.5f)
+                    withTransform({
+                        rotate(degrees = angle, pivot = Offset(lx, ly))
+                    }) {
+                        val leafPath = Path().apply {
+                            moveTo(lx, ly)
+                            quadraticTo(lx + side * leafLen * 0.45f, ly - leafW, lx + side * leafLen, ly - leafW * 0.12f)
+                            quadraticTo(lx + side * leafLen * 0.45f, ly + leafW * 0.85f, lx, ly)
+                            close()
+                        }
+                        drawPath(leafPath, if (li % 2 == 0) stemHi else stemCol)
+                        drawPath(leafPath, outlineCol.copy(alpha = 0.78f), style = Stroke(0.95f))
+                        drawLine(
+                            stemDark.copy(alpha = 0.65f),
+                            Offset(lx + side * 1.5f, ly),
+                            Offset(lx + side * leafLen * 0.78f, ly - leafW * 0.08f),
+                            strokeWidth = 0.85f,
+                            cap = StrokeCap.Round
+                        )
+                    }
+                    if (lvl > 0.42f && li == 2) {
+                        val tx = lx - side * 1.5f
+                        val tendril = Path().apply {
+                            moveTo(tx, ly)
+                            quadraticTo(tx - side * 7f, ly - 5f, tx - side * 5.5f, ly - 9.5f)
+                            quadraticTo(tx - side * 3.5f, ly - 11f, tx - side * 3.2f, ly - 8.2f)
+                        }
+                        drawPath(tendril, stemCol.copy(alpha = 0.85f), style = Stroke(1.15f, cap = StrokeCap.Round))
+                    }
                 }
-                // Perched pond insect riding the tip of the growing plant!
-                drawKpInsectThumb(
-                    center = Offset(cx + sway * 0.5f, thumbY),
-                    insectKind = bandIndex,
-                    wingFlap = sin(animPhase * 15f + bandIndex * 1.4f) * 2.5f,
+
+                // Grounded mossy earthen root mound at the base of each flower stem
+                drawOval(Color(0xFF5C3818), Offset(cx - 9.5f, trackBottom - 2.5f), Size(19f, 6.5f))
+                drawOval(stemDark.copy(alpha = 0.90f), Offset(cx - 7.5f, trackBottom - 3.8f), Size(15f, 4.6f))
+                drawOval(stemHi.copy(alpha = 0.65f), Offset(cx - 4.5f, trackBottom - 3.4f), Size(7f, 2.4f))
+
+                // Top EQ Slider Thumb: Varied Smooth-Blooming Flower (0% closed bud at bottom -> 100% full bloom at top!)
+                val tipX = cx + sin(PI.toFloat() * 1.15f + bandIndex) * (1.8f * lvl) + sway
+                drawKpBloomingFlowerThumb(
+                    center = Offset(tipX, thumbY),
+                    flowerKind = bandIndex,
+                    bloom = lvl,
+                    animPhase = animPhase,
                     enabled = enabled
                 )
             }
@@ -3005,76 +3093,137 @@ private fun DrawScope.drawKpPondSnailIcon(color: Color, active: Boolean) {
 }
 
 
-private fun Modifier.kpWovenBranchFrame(cornerRadius: Dp): Modifier = this.drawWithContent {
+private fun Modifier.kpWovenBranchFrame(
+    cornerRadius: Dp,
+    cornerVine: ImageBitmap? = null,
+    cornerVineSize: Dp = 40.dp,
+    tier: Int = 1
+): Modifier = this.drawWithContent {
     drawContent()
     val r = cornerRadius.toPx()
     val cr = CornerRadius(r, r)
-    val darkBark = Color(0xFF4A2B11)
+    val darkBark = Color(0xFF3E220C)
     val midBark = Color(0xFF7B4D25)
-    val lightTwig = Color(0xFFB6874E)
-    val sproutLeaf = Color(0xFF5A9A48)
+    val warmBark = Color(0xFFA6733E)
+    val lightTwig = Color(0xFFD2A466)
+    val mossCol = Color(0xFF5A8F44)
 
-    // Base woven bark ring
-    drawRoundRect(color = darkBark, cornerRadius = cr, style = Stroke(width = 6.2f))
-    drawRoundRect(color = midBark, cornerRadius = cr, style = Stroke(width = 3.4f))
+    val outerStroke = when (tier) {
+        2 -> 8.8f
+        1 -> 7.4f
+        else -> 6.0f
+    }
 
-    // Intertwined sinusoidal twig weave along top & bottom rails
-    val steps = 16
-    val inset = r * 0.65f
+    // 1. Soft inner recessed parchment drop shadow & warm edge bevel
+    val bevelInset = outerStroke * 0.58f
+    drawRoundRect(
+        color = Color(0x2E2B180A),
+        topLeft = Offset(bevelInset, bevelInset),
+        size = Size((size.width - bevelInset * 2f).coerceAtLeast(1f), (size.height - bevelInset * 2f).coerceAtLeast(1f)),
+        cornerRadius = CornerRadius((r - bevelInset).coerceAtLeast(4f), (r - bevelInset).coerceAtLeast(4f)),
+        style = Stroke(width = 4.2f)
+    )
+    drawRoundRect(
+        color = Color(0x44FFF8E7),
+        topLeft = Offset(bevelInset + 1.8f, bevelInset + 1.8f),
+        size = Size((size.width - (bevelInset + 1.8f) * 2f).coerceAtLeast(1f), (size.height - (bevelInset + 1.8f) * 2f).coerceAtLeast(1f)),
+        cornerRadius = CornerRadius((r - bevelInset - 1.8f).coerceAtLeast(4f), (r - bevelInset - 1.8f).coerceAtLeast(4f)),
+        style = Stroke(width = 1.4f)
+    )
+
+    // 2. Layered wooden bark base ring
+    drawRoundRect(color = darkBark, cornerRadius = cr, style = Stroke(width = outerStroke))
+    drawRoundRect(color = midBark, cornerRadius = cr, style = Stroke(width = outerStroke * 0.62f))
+    drawRoundRect(color = warmBark.copy(alpha = 0.72f), cornerRadius = cr, style = Stroke(width = outerStroke * 0.28f))
+
+    // 3. Multi-strand intertwined twig braid along top & bottom rails
+    val steps = 28
+    val inset = r * 0.60f
     val spanX = (size.width - inset * 2f).coerceAtLeast(1f)
+    val braidAmp = if (tier == 2) 2.9f else if (tier == 1) 2.4f else 1.8f
     for (edge in 0..1) {
-        val yBase = if (edge == 0) 2.2f else size.height - 2.2f
+        val yBase = if (edge == 0) 2.6f else size.height - 2.6f
         val pathA = Path()
         val pathB = Path()
+        val pathC = Path()
         for (i in 0..steps) {
             val t = i.toFloat() / steps
             val x = inset + spanX * t
-            val wave = sin(t * PI.toFloat() * 6f + edge * 1.2f) * 2.2f
+            val w1 = sin(t * PI.toFloat() * 9f + edge * 1.3f) * braidAmp
+            val w2 = sin(t * PI.toFloat() * 9f + edge * 1.3f + 2.1f) * braidAmp
             if (i == 0) {
-                pathA.moveTo(x, yBase + wave)
-                pathB.moveTo(x, yBase - wave)
+                pathA.moveTo(x, yBase + w1)
+                pathB.moveTo(x, yBase - w1)
+                pathC.moveTo(x, yBase + w2 * 0.7f)
             } else {
-                pathA.lineTo(x, yBase + wave)
-                pathB.lineTo(x, yBase - wave)
+                pathA.lineTo(x, yBase + w1)
+                pathB.lineTo(x, yBase - w1)
+                pathC.lineTo(x, yBase + w2 * 0.7f)
             }
         }
+        drawPath(pathB, darkBark, style = Stroke(width = 2.0f, cap = StrokeCap.Round))
+        drawPath(pathC, warmBark, style = Stroke(width = 1.8f, cap = StrokeCap.Round))
         drawPath(pathA, lightTwig, style = Stroke(width = 1.5f, cap = StrokeCap.Round))
-        drawPath(pathB, darkBark, style = Stroke(width = 1.3f, cap = StrokeCap.Round))
     }
 
-    // Intertwined twig weave along left & right vertical rails
+    // 4. Multi-strand intertwined twig braid along left & right vertical rails
     val spanY = (size.height - inset * 2f).coerceAtLeast(1f)
-    val vSteps = 12
+    val vSteps = (spanY / 14f).toInt().coerceIn(6, 26)
     for (edge in 0..1) {
-        val xBase = if (edge == 0) 2.2f else size.width - 2.2f
+        val xBase = if (edge == 0) 2.6f else size.width - 2.6f
         val pathA = Path()
+        val pathB = Path()
         for (i in 0..vSteps) {
             val t = i.toFloat() / vSteps
             val y = inset + spanY * t
-            val wave = sin(t * PI.toFloat() * 5f + edge) * 2.0f
-            if (i == 0) pathA.moveTo(xBase + wave, y) else pathA.lineTo(xBase + wave, y)
+            val w1 = sin(t * PI.toFloat() * (vSteps * 0.55f) + edge) * braidAmp
+            if (i == 0) {
+                pathA.moveTo(xBase + w1, y)
+                pathB.moveTo(xBase - w1, y)
+            } else {
+                pathA.lineTo(xBase + w1, y)
+                pathB.lineTo(xBase - w1, y)
+            }
         }
-        drawPath(pathA, lightTwig, style = Stroke(width = 1.4f, cap = StrokeCap.Round))
+        drawPath(pathB, darkBark, style = Stroke(width = 1.8f, cap = StrokeCap.Round))
+        drawPath(pathA, lightTwig, style = Stroke(width = 1.5f, cap = StrokeCap.Round))
     }
 
-    // Subtle sprouting leaf buds tucked at the 4 woven corners
-    val corners = listOf(
-        Triple(Offset(r * 0.55f, 3.5f), -22f, 1f),
-        Triple(Offset(size.width - r * 0.55f, 3.5f), 22f, -1f),
-        Triple(Offset(r * 0.55f, size.height - 3.5f), 22f, 1f),
-        Triple(Offset(size.width - r * 0.55f, size.height - 3.5f), -22f, -1f)
-    )
-    corners.forEach { (pt, deg, _) ->
-        withTransform({ rotate(degrees = deg, pivot = pt) }) {
-            drawOval(sproutLeaf, Offset(pt.x - 6.2f, pt.y - 2.6f), Size(12.4f, 5.2f))
-            drawOval(Color(0xFF2E5C28), Offset(pt.x - 6.2f, pt.y - 2.6f), Size(12.4f, 5.2f), style = Stroke(0.9f))
+    // 5. Hand-Painted Watercolor Braided Corner Vine Ornaments mirrored cleanly onto all 4 corners!
+    if (cornerVine != null) {
+        val cPx = cornerVineSize.toPx().coerceAtMost(size.minDimension * 0.46f).toInt().coerceAtLeast(16)
+        val cSize = androidx.compose.ui.unit.IntSize(cPx, cPx)
+        val padOut = -3
+        // Top-Left (original)
+        drawImage(image = cornerVine, dstOffset = androidx.compose.ui.unit.IntOffset(padOut, padOut), dstSize = cSize)
+        // Top-Right (mirror X)
+        withTransform({ scale(scaleX = -1f, scaleY = 1f, pivot = Offset(size.width * 0.5f, size.height * 0.5f)) }) {
+            drawImage(image = cornerVine, dstOffset = androidx.compose.ui.unit.IntOffset(padOut, padOut), dstSize = cSize)
         }
-        // Tiny woven corner blossom accent
-        drawCircle(Color(0xFFFFB3C6), 2.8f, Offset(pt.x, pt.y))
-        drawCircle(Color(0xFFFDE047), 1.2f, Offset(pt.x, pt.y))
+        // Bottom-Left (mirror Y)
+        withTransform({ scale(scaleX = 1f, scaleY = -1f, pivot = Offset(size.width * 0.5f, size.height * 0.5f)) }) {
+            drawImage(image = cornerVine, dstOffset = androidx.compose.ui.unit.IntOffset(padOut, padOut), dstSize = cSize)
+        }
+        // Bottom-Right (mirror X & Y)
+        withTransform({ scale(scaleX = -1f, scaleY = -1f, pivot = Offset(size.width * 0.5f, size.height * 0.5f)) }) {
+            drawImage(image = cornerVine, dstOffset = androidx.compose.ui.unit.IntOffset(padOut, padOut), dstSize = cSize)
+        }
+    } else {
+        // Fallback subtle mossy corner leaf sprigs when cornerVine isn't passed
+        val corners = listOf(
+            Pair(Offset(r * 0.55f, 3.5f), -22f),
+            Pair(Offset(size.width - r * 0.55f, 3.5f), 22f),
+            Pair(Offset(r * 0.55f, size.height - 3.5f), 22f),
+            Pair(Offset(size.width - r * 0.55f, size.height - 3.5f), -22f)
+        )
+        corners.forEach { (pt, deg) ->
+            withTransform({ rotate(degrees = deg, pivot = pt) }) {
+                drawOval(mossCol, Offset(pt.x - 6.2f, pt.y - 2.6f), Size(12.4f, 5.2f))
+                drawOval(Color(0xFF2E5C28), Offset(pt.x - 6.2f, pt.y - 2.6f), Size(12.4f, 5.2f), style = Stroke(0.9f))
+            }
+        }
     }
 }
-
 
 private fun kpJumpSequenceFrame(phaseRad: Float, isActive: Boolean, tapBoost: Float = 0f): Int {
     if (tapBoost > 0.55f) return 2
@@ -3089,3 +3238,215 @@ private fun kpJumpSequenceFrame(phaseRad: Float, isActive: Boolean, tapBoost: Fl
         else -> 3
     }
 }
+
+
+private fun DrawScope.drawKpMusicNote(
+    center: Offset,
+    scale: Float,
+    isDouble: Boolean,
+    color: Color,
+    outline: Color
+) {
+    val rx = 4.2f * scale
+    val ry = 3.0f * scale
+    val stemH = 12.5f * scale
+    if (!isDouble) {
+        val head = Offset(center.x, center.y)
+        drawOval(outline, Offset(head.x - rx - 0.8f, head.y - ry - 0.8f), Size((rx + 0.8f) * 2f, (ry + 0.8f) * 2f))
+        drawOval(color, Offset(head.x - rx, head.y - ry), Size(rx * 2f, ry * 2f))
+        val stemTop = Offset(head.x + rx * 0.82f, head.y - stemH)
+        drawLine(outline, Offset(head.x + rx * 0.82f, head.y), stemTop, strokeWidth = 2.6f * scale, cap = StrokeCap.Round)
+        drawLine(color, Offset(head.x + rx * 0.82f, head.y), stemTop, strokeWidth = 1.5f * scale, cap = StrokeCap.Round)
+        val flag = Path().apply {
+            moveTo(stemTop.x, stemTop.y)
+            quadraticTo(stemTop.x + 6.5f * scale, stemTop.y + 3.2f * scale, stemTop.x + 4.8f * scale, stemTop.y + 7.2f * scale)
+        }
+        drawPath(flag, outline, style = Stroke(width = 2.6f * scale, cap = StrokeCap.Round))
+        drawPath(flag, color, style = Stroke(width = 1.5f * scale, cap = StrokeCap.Round))
+    } else {
+        val h1 = Offset(center.x - 4.2f * scale, center.y + 1.2f * scale)
+        val h2 = Offset(center.x + 4.6f * scale, center.y - 1.2f * scale)
+        val t1 = Offset(h1.x + rx * 0.78f, h1.y - stemH * 0.92f)
+        val t2 = Offset(h2.x + rx * 0.78f, h2.y - stemH * 0.92f)
+        for (hp in listOf(h1, h2)) {
+            drawOval(outline, Offset(hp.x - rx * 0.92f - 0.7f, hp.y - ry * 0.92f - 0.7f), Size((rx * 0.92f + 0.7f) * 2f, (ry * 0.92f + 0.7f) * 2f))
+            drawOval(color, Offset(hp.x - rx * 0.92f, hp.y - ry * 0.92f), Size(rx * 1.84f, ry * 1.84f))
+        }
+        drawLine(outline, Offset(h1.x + rx * 0.78f, h1.y), t1, strokeWidth = 2.4f * scale, cap = StrokeCap.Round)
+        drawLine(outline, Offset(h2.x + rx * 0.78f, h2.y), t2, strokeWidth = 2.4f * scale, cap = StrokeCap.Round)
+        drawLine(outline, t1, t2, strokeWidth = 3.2f * scale, cap = StrokeCap.Round)
+        drawLine(color, Offset(h1.x + rx * 0.78f, h1.y), t1, strokeWidth = 1.4f * scale, cap = StrokeCap.Round)
+        drawLine(color, Offset(h2.x + rx * 0.78f, h2.y), t2, strokeWidth = 1.4f * scale, cap = StrokeCap.Round)
+        drawLine(color, t1, t2, strokeWidth = 2.0f * scale, cap = StrokeCap.Round)
+    }
+}
+
+private fun DrawScope.drawKpBloomingFlowerThumb(
+    center: Offset,
+    flowerKind: Int,
+    bloom: Float,
+    animPhase: Float,
+    enabled: Boolean
+) {
+    val b = bloom.coerceIn(0f, 1f)
+    val openT = (b * b * (3f - 2f * b)).coerceIn(0f, 1f)
+    val petalT = ((b - 0.06f) / 0.94f).coerceIn(0f, 1f)
+    val innerT = ((b - 0.25f) / 0.75f).coerceIn(0f, 1f)
+    val centerT = ((b - 0.35f) / 0.65f).coerceIn(0f, 1f)
+    val ink = Color(0xFF2B1B0E)
+    val sepalCol = if (enabled) Color(0xFF3E8E52) else Color(0xFF7D9177)
+    val sepalDark = if (enabled) Color(0xFF255C33) else Color(0xFF5D6D58)
+    val gentleSpin = sin(animPhase * 1.1f + flowerKind * 1.3f) * 3.5f * openT
+
+    if (enabled && b > 0.72f) {
+        val haloAlpha = ((b - 0.72f) / 0.28f).coerceIn(0f, 1f) * 0.32f
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(Color(0xFFFEF08A).copy(alpha = haloAlpha), Color.Transparent),
+                center = center,
+                radius = 18f * b
+            ),
+            radius = 18f * b,
+            center = center
+        )
+    }
+
+    val (outerColor, innerColor, coreColor, petalCount, pointed) = when (flowerKind % 5) {
+        0 -> KpFlowerSpec(
+            outer = if (enabled) Color(0xFFEC4899) else Color(0xFFB58C9F),
+            inner = if (enabled) Color(0xFFFBCFE8) else Color(0xFFD5BEC9),
+            core = if (enabled) Color(0xFFFACC15) else Color(0xFFCBBF86),
+            petals = 8,
+            pointed = true
+        )
+        1 -> KpFlowerSpec(
+            outer = if (enabled) Color(0xFFF59E0B) else Color(0xFFB9A179),
+            inner = if (enabled) Color(0xFFFDE047) else Color(0xFFD1C596),
+            core = if (enabled) Color(0xFF5C3A21) else Color(0xFF6B5D51),
+            petals = 10,
+            pointed = true
+        )
+        2 -> KpFlowerSpec(
+            outer = if (enabled) Color(0xFFDC2626) else Color(0xFFB27B7B),
+            inner = if (enabled) Color(0xFFFCA5A5) else Color(0xFFD0AEAE),
+            core = if (enabled) Color(0xFF3B1F14) else Color(0xFF5C4E48),
+            petals = 5,
+            pointed = false
+        )
+        3 -> KpFlowerSpec(
+            outer = if (enabled) Color(0xFF0284C7) else Color(0xFF7B9EB2),
+            inner = if (enabled) Color(0xFF7DD3FC) else Color(0xFFB0C8D6),
+            core = if (enabled) Color(0xFFFDE047) else Color(0xFFCFC896),
+            petals = 5,
+            pointed = false
+        )
+        else -> KpFlowerSpec(
+            outer = if (enabled) Color(0xFF7C3AED) else Color(0xFF9784B3),
+            inner = if (enabled) Color(0xFFC4B5FD) else Color(0xFFC0B6D1),
+            core = if (enabled) Color(0xFFFBBF24) else Color(0xFFC7B684),
+            petals = 6,
+            pointed = true
+        )
+    }
+
+    if (petalT > 0.01f) {
+        val fullRadius = 11.5f
+        val petalLen = 3.2f + petalT * (fullRadius - 3.2f)
+        val petalW = if (pointed) petalLen * 0.44f else petalLen * 0.68f
+        for (i in 0 until petalCount) {
+            val targetDeg = (i * (360f / petalCount)) - 90f + gentleSpin
+            val budDeg = -90f + ((i - (petalCount - 1) / 2f) * 8f)
+            val ang = budDeg + (targetDeg - budDeg) * openT
+            withTransform({
+                rotate(degrees = ang, pivot = center)
+            }) {
+                val pPath = Path().apply {
+                    moveTo(center.x, center.y)
+                    if (pointed) {
+                        quadraticTo(center.x + petalLen * 0.48f, center.y - petalW, center.x + petalLen, center.y)
+                        quadraticTo(center.x + petalLen * 0.48f, center.y + petalW, center.x, center.y)
+                    } else {
+                        cubicTo(
+                            center.x + petalLen * 0.35f, center.y - petalW * 1.05f,
+                            center.x + petalLen * 1.05f, center.y - petalW * 0.65f,
+                            center.x + petalLen, center.y
+                        )
+                        cubicTo(
+                            center.x + petalLen * 1.05f, center.y + petalW * 0.65f,
+                            center.x + petalLen * 0.35f, center.y + petalW * 1.05f,
+                            center.x, center.y
+                        )
+                    }
+                    close()
+                }
+                drawPath(pPath, outerColor)
+                drawPath(pPath, ink.copy(alpha = 0.72f), style = Stroke(0.9f))
+            }
+        }
+        if (innerT > 0.02f) {
+            val inLen = 2.4f + innerT * 5.8f
+            val inW = inLen * (if (pointed) 0.42f else 0.62f)
+            val step = 360f / petalCount
+            for (i in 0 until petalCount) {
+                val targetDeg = (i * step) + step * 0.5f - 90f + gentleSpin
+                val budDeg = -90f + ((i - (petalCount - 1) / 2f) * 6f)
+                val ang = budDeg + (targetDeg - budDeg) * openT
+                withTransform({
+                    rotate(degrees = ang, pivot = center)
+                }) {
+                    val ip = Path().apply {
+                        moveTo(center.x, center.y)
+                        quadraticTo(center.x + inLen * 0.5f, center.y - inW, center.x + inLen, center.y)
+                        quadraticTo(center.x + inLen * 0.5f, center.y + inW, center.x, center.y)
+                        close()
+                    }
+                    drawPath(ip, innerColor)
+                    drawPath(ip, ink.copy(alpha = 0.50f), style = Stroke(0.7f))
+                }
+            }
+        }
+    }
+
+    if (centerT > 0.01f) {
+        val coreR = (1.6f + centerT * 3.1f) * (if (flowerKind % 5 == 1) 1.25f else 1.0f)
+        drawCircle(ink.copy(alpha = 0.75f), coreR + 0.7f, center)
+        drawCircle(coreColor, coreR, center)
+        if (centerT > 0.45f) {
+            val dotCol = if (flowerKind % 5 == 1 || flowerKind % 5 == 2) Color(0xFFFEF08A) else Color(0xFFFFFBEB)
+            for (d in 0 until 4) {
+                val da = d * (PI.toFloat() / 2f) + 0.4f
+                drawCircle(dotCol.copy(alpha = 0.85f), 0.75f, Offset(center.x + cos(da) * coreR * 0.48f, center.y + sin(da) * coreR * 0.48f))
+            }
+        }
+    }
+
+    val calyxAlpha = (1f - openT * 0.78f).coerceIn(0.22f, 1f)
+    val budTopY = center.y - (7.8f * (1f - openT * 0.55f))
+    val sepalSpread = 12f + openT * 62f
+    for (s in -1..1) {
+        withTransform({
+            rotate(degrees = s * sepalSpread, pivot = Offset(center.x, center.y + 3.2f))
+        }) {
+            val sepPath = Path().apply {
+                moveTo(center.x, center.y + 3.6f)
+                quadraticTo(center.x - 3.6f, center.y - 1.2f, center.x, budTopY)
+                quadraticTo(center.x + 3.6f, center.y - 1.2f, center.x, center.y + 3.6f)
+                close()
+            }
+            drawPath(sepPath, (if (s == 0) sepalCol else sepalDark).copy(alpha = calyxAlpha))
+            drawPath(sepPath, ink.copy(alpha = calyxAlpha * 0.75f), style = Stroke(0.85f))
+        }
+    }
+    if (b < 0.28f) {
+        val peekAlpha = ((b / 0.28f) * 0.85f + 0.15f).coerceIn(0f, 1f)
+        drawCircle(outerColor.copy(alpha = peekAlpha), 1.7f + b * 2.5f, Offset(center.x, budTopY + 1.4f))
+    }
+}
+
+private data class KpFlowerSpec(
+    val outer: Color,
+    val inner: Color,
+    val core: Color,
+    val petals: Int,
+    val pointed: Boolean
+)
