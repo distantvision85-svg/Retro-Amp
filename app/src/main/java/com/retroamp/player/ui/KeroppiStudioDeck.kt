@@ -502,7 +502,7 @@ fun KeroppiStudioDeck(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                            .padding(horizontal = 4.dp, vertical = 4.dp),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         // 2A. OUTER BAMBOO FRAME WRAPPING CLEANLY OUTSIDE THE ANIMATED POND DISPLAY
@@ -539,28 +539,23 @@ fun KeroppiStudioDeck(
                             label = "rightTapAnim"
                         )
 
-                        // Outer container: Bamboo sits OUTSIDE the inner animated viewport!
-                        Box(
+                        // Outer container: Wider & taller Bamboo Frame wraps cleanly OUTSIDE the animated pond display!
+                        BoxWithConstraints(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(1f)
+                                .weight(1.06f)
                         ) {
-                            // Outer Bamboo, Ivy & Lotus Frame (wraps the outside perimeter)
-                            pondAssets.pondBambooFrame?.let { frameImg ->
-                                Image(
-                                    bitmap = frameImg,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.FillBounds,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
+                            // Match measured inner opening of pond_bamboo_frame.webp (10.3% H, 13.0% V)
+                            // with a 1.6% bleed tucked behind the inner rail edges so there is zero seam
+                            val railInsetH = maxWidth * 0.086f
+                            val railInsetV = maxHeight * 0.106f
 
-                            // Inner Animated Pond Display seated cleanly INSIDE the bamboo rails (zero bamboo overlap!)
+                            // Inner Animated Pond Display seated cleanly INSIDE the bamboo rails
                             BoxWithConstraints(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .padding(horizontal = railInsetH, vertical = railInsetV)
+                                    .clip(RoundedCornerShape(10.dp))
                                     .pointerInput(Unit) {
                                         detectTapGestures { offset ->
                                             val nx = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -855,15 +850,23 @@ fun KeroppiStudioDeck(
                                 }
 
                                 // Layer 3: THREE ANIMATED BOBBING & DIPPING LILY PADS (synced with water & frog leaps!)
-                                pondAssets.lilyPadFloat?.let { padImg ->
-                                    val padBobRate = if (isPlaying) 1.0f else 0.45f
-                                    val leftPadBob = sin(animPhase * 0.95f * padBobRate) * 3.5f + leftTapAnim * 5f
-                                    val rightPadBob = cos(animPhase * 0.90f * padBobRate + 1.2f) * 3.2f + rightTapAnim * 5f
-                                    val centerPadBob = sin(animPhase * 0.80f * padBobRate + 0.5f) * 4.0f + mainTapAnim * 6f
+                                val padBobRate = if (isPlaying) 1.0f else 0.45f
+                                val leftPadBob = sin(animPhase * 0.95f * padBobRate) * 3.5f + leftTapAnim * 5f
+                                val rightPadBob = cos(animPhase * 0.90f * padBobRate + 1.2f) * 3.2f + rightTapAnim * 5f
+                                val centerPadBob = sin(animPhase * 0.80f * padBobRate + 0.5f) * 4.0f + mainTapAnim * 6f
 
-                                    val leftPadW = (innerW * 0.24f).coerceIn(58.dp, 88.dp)
-                                    val rightPadW = (innerW * 0.21f).coerceIn(52.dp, 78.dp)
-                                    val centerPadW = (innerW * 0.44f).coerceIn(110.dp, 165.dp)
+                                val leftWave = if (isPlaying) abs(sin(animPhase * 1.45f)) else 0f
+                                val rightWave = if (isPlaying) abs(sin(animPhase * 1.45f + 1.57f)) else 0f
+                                val leftHop = (leftWave * 13f) + (leftTapAnim * 24f)
+                                val rightHop = (rightWave * 13f) + (rightTapAnim * 24f)
+                                val beatWave = if (isPlaying) abs(sin(animPhase * 1.15f)) else 0f
+                                val beatBounce = -beatWave * (7f + bassEnergy * 12f)
+                                val tapJump = -mainTapAnim * 26f
+
+                                pondAssets.lilyPadFloat?.let { padImg ->
+                                    val leftPadW = (innerW * 0.26f).coerceIn(60.dp, 92.dp)
+                                    val rightPadW = (innerW * 0.23f).coerceIn(54.dp, 82.dp)
+                                    val centerPadW = (innerW * 0.46f).coerceIn(112.dp, 168.dp)
 
                                     // Left animated lily pad
                                     Image(
@@ -889,7 +892,7 @@ fun KeroppiStudioDeck(
                                         modifier = Modifier
                                             .size(width = rightPadW, height = rightPadW * 0.56f)
                                             .offset(
-                                                x = (innerW * 0.75f) - (rightPadW * 0.5f),
+                                                x = (innerW * 0.76f) - (rightPadW * 0.5f),
                                                 y = (innerH * 0.51f) - (rightPadW * 0.28f)
                                             )
                                             .graphicsLayer {
@@ -916,17 +919,53 @@ fun KeroppiStudioDeck(
                                     )
                                 }
 
-                                // Layer 4: TWO DISTINCT CHORUS FROGS (Left = Daisy+Blue Bandana, Right = Lotus Bud+Red Stripe!)
+                                // Soft contact shadows on the lily pads (shrink & soften dynamically when frogs hop!)
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    val w = size.width
+                                    val h = size.height
+                                    val shadowCol = Color(0xFF0E3524)
+
+                                    val leftVis = (miniFrogEmerge + leftTapAnim).coerceIn(0f, 1f)
+                                    if (leftVis > 0.1f) {
+                                        val s = (1f - (leftHop / 48f)).coerceIn(0.45f, 1f)
+                                        val rw = w * 0.085f * s
+                                        val rh = rw * 0.34f
+                                        drawOval(
+                                            color = shadowCol.copy(alpha = 0.34f * leftVis * s),
+                                            topLeft = Offset(w * 0.21f - rw, h * 0.58f + leftPadBob - rh),
+                                            size = Size(rw * 2f, rh * 2f)
+                                        )
+                                    }
+                                    val rightVis = (miniFrogEmerge + rightTapAnim).coerceIn(0f, 1f)
+                                    if (rightVis > 0.1f) {
+                                        val s = (1f - (rightHop / 48f)).coerceIn(0.45f, 1f)
+                                        val rw = w * 0.075f * s
+                                        val rh = rw * 0.34f
+                                        drawOval(
+                                            color = shadowCol.copy(alpha = 0.32f * rightVis * s),
+                                            topLeft = Offset(w * 0.76f - rw, h * 0.50f + rightPadBob - rh),
+                                            size = Size(rw * 2f, rh * 2f)
+                                        )
+                                    }
+                                    val mainLift = abs(beatBounce + tapJump)
+                                    val ms = (1f - (mainLift / 56f)).coerceIn(0.50f, 1f)
+                                    val mrw = w * 0.145f * ms
+                                    val mrh = mrw * 0.30f
+                                    drawOval(
+                                        color = shadowCol.copy(alpha = 0.38f * ms),
+                                        topLeft = Offset(w * 0.46f - mrw, h * 0.81f + centerPadBob - mrh),
+                                        size = Size(mrw * 2f, mrh * 2f)
+                                    )
+                                }
+
+                                // Layer 4: TWO DISTINCT CHORUS FROGS (Left = Upgraded Daisy+Blue Bandana, Right = Lotus Bud+Red Stripe!)
                                 val leftChorusImg = pondAssets.miniFrogDaisy ?: pondAssets.miniFrog
                                 val rightChorusImg = pondAssets.miniFrog
-                                val leftSize = (innerH * 0.28f).coerceIn(40.dp, 62.dp)
-                                val rightSize = (innerH * 0.25f).coerceIn(36.dp, 54.dp)
-                                val leftWave = if (isPlaying) abs(sin(animPhase * 1.45f)) else 0f
-                                val rightWave = if (isPlaying) abs(sin(animPhase * 1.45f + 1.57f)) else 0f
-                                val leftHop = (leftWave * 12f) + (leftTapAnim * 24f)
-                                val rightHop = (rightWave * 12f) + (rightTapAnim * 24f)
-                                val leftStretch = (leftWave * 0.08f) + (leftTapAnim * 0.14f)
-                                val rightStretch = (rightWave * 0.08f) + (rightTapAnim * 0.14f)
+                                val leftSize = (innerH * 0.31f).coerceIn(46.dp, 68.dp)
+                                val rightSize = (innerH * 0.28f).coerceIn(42.dp, 62.dp)
+                                val leftStretch = (leftWave * 0.09f) + (leftTapAnim * 0.15f)
+                                val rightStretch = (rightWave * 0.09f) + (rightTapAnim * 0.15f)
+                                val chorusIdleBreath = sin(animPhase * 0.65f) * 0.020f
 
                                 leftChorusImg?.let { img ->
                                     Image(
@@ -937,16 +976,16 @@ fun KeroppiStudioDeck(
                                             .size(leftSize)
                                             .offset(
                                                 x = (innerW * 0.21f) - (leftSize * 0.5f),
-                                                y = (innerH * 0.58f) - (leftSize * 0.80f)
+                                                y = (innerH * 0.59f) - (leftSize * 0.82f)
                                             )
                                             .graphicsLayer {
                                                 val vis = (miniFrogEmerge + leftTapAnim).coerceIn(0f, 1f)
-                                                alpha = (0.14f + vis * 0.86f).coerceIn(0f, 1f)
-                                                translationY = (1f - vis) * 40f - leftHop
-                                                val base = 0.64f + vis * 0.36f
-                                                scaleX = base * (1f - leftStretch * 0.65f)
-                                                scaleY = base * (1f + leftStretch)
-                                                rotationZ = if (isPlaying || leftTapAnim > 0.05f) sin(animPhase * 1.25f) * 8f - leftTapAnim * 10f else 0f
+                                                alpha = (0.18f + vis * 0.82f).coerceIn(0f, 1f)
+                                                translationY = leftPadBob + (1f - vis) * 34f - leftHop
+                                                val base = 0.68f + vis * 0.32f
+                                                scaleX = base * (1f - leftStretch * 0.60f + chorusIdleBreath)
+                                                scaleY = base * (1f + leftStretch - chorusIdleBreath * 0.5f)
+                                                rotationZ = if (isPlaying || leftTapAnim > 0.05f) sin(animPhase * 1.30f) * 8.5f - leftTapAnim * 10f else sin(animPhase * 0.45f) * 2.0f
                                             }
                                     )
                                 }
@@ -959,17 +998,17 @@ fun KeroppiStudioDeck(
                                         modifier = Modifier
                                             .size(rightSize)
                                             .offset(
-                                                x = (innerW * 0.75f) - (rightSize * 0.5f),
-                                                y = (innerH * 0.50f) - (rightSize * 0.80f)
+                                                x = (innerW * 0.76f) - (rightSize * 0.5f),
+                                                y = (innerH * 0.51f) - (rightSize * 0.82f)
                                             )
                                             .graphicsLayer {
                                                 val vis = (miniFrogEmerge + rightTapAnim).coerceIn(0f, 1f)
-                                                alpha = (0.14f + vis * 0.86f).coerceIn(0f, 1f)
-                                                translationY = (1f - vis) * 40f - rightHop
-                                                val base = 0.64f + vis * 0.36f
-                                                scaleX = -(base * (1f - rightStretch * 0.65f))
-                                                scaleY = base * (1f + rightStretch)
-                                                rotationZ = if (isPlaying || rightTapAnim > 0.05f) -sin(animPhase * 1.25f + 1.2f) * 8f + rightTapAnim * 10f else 0f
+                                                alpha = (0.18f + vis * 0.82f).coerceIn(0f, 1f)
+                                                translationY = rightPadBob + (1f - vis) * 34f - rightHop
+                                                val base = 0.68f + vis * 0.32f
+                                                scaleX = -(base * (1f - rightStretch * 0.60f + chorusIdleBreath))
+                                                scaleY = base * (1f + rightStretch - chorusIdleBreath * 0.5f)
+                                                rotationZ = if (isPlaying || rightTapAnim > 0.05f) -sin(animPhase * 1.30f + 1.2f) * 8.5f + rightTapAnim * 10f else -sin(animPhase * 0.45f + 1.0f) * 2.0f
                                             }
                                     )
                                 }
@@ -977,13 +1016,10 @@ fun KeroppiStudioDeck(
                                 // Layer 5: MAIN POND FROG MASCOT (Persistent Menu-Selected Outfit + Squash-and-Stretch)
                                 val mainFrogImg = pondAssets.frogForOutfit(activeOutfitIdx)
                                 if (mainFrogImg != null) {
-                                    val mainSize = (innerH * 0.56f).coerceIn(80.dp, 138.dp)
-                                    val beatWave = if (isPlaying) abs(sin(animPhase * 1.15f)) else 0f
-                                    val idleBreath = sin(animPhase * 0.55f) * 0.018f
-                                    val beatBounce = -beatWave * (6f + bassEnergy * 11f)
-                                    val tapJump = -mainTapAnim * 26f
-                                    val stretch = (beatWave * (0.04f + bassEnergy * 0.06f)) + (mainTapAnim * 0.14f)
-                                    val swayDeg = if (isPlaying) sin(animPhase * 0.75f) * 4.2f else sin(animPhase * 0.35f) * 1.2f
+                                    val mainSize = (innerH * 0.57f).coerceIn(84.dp, 142.dp)
+                                    val idleBreath = sin(animPhase * 0.58f) * 0.022f
+                                    val stretch = (beatWave * (0.045f + bassEnergy * 0.065f)) + (mainTapAnim * 0.14f)
+                                    val swayDeg = if (isPlaying) sin(animPhase * 0.80f) * 4.8f else sin(animPhase * 0.38f) * 1.6f
 
                                     Image(
                                         bitmap = mainFrogImg,
@@ -998,7 +1034,7 @@ fun KeroppiStudioDeck(
                                             .graphicsLayer {
                                                 scaleX = (1f - stretch * 0.55f) + idleBreath
                                                 scaleY = (1f + stretch) - idleBreath * 0.5f
-                                                translationY = beatBounce + tapJump
+                                                translationY = centerPadBob + beatBounce + tapJump
                                                 rotationZ = swayDeg
                                             }
                                     )
@@ -1075,6 +1111,16 @@ fun KeroppiStudioDeck(
                                         }
                                     }
                                 }
+                            }
+
+                            // Outer Bamboo, Ivy & Lotus Frame drawn ON TOP wrapping cleanly around the animated pond!
+                            pondAssets.pondBambooFrame?.let { frameImg ->
+                                Image(
+                                    bitmap = frameImg,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.FillBounds,
+                                    modifier = Modifier.fillMaxSize()
+                                )
                             }
                         }
 
