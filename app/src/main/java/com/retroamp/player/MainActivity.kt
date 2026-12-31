@@ -628,18 +628,30 @@ class MainActivity : ComponentActivity() {
         val onDismissPrefs: () -> Unit = { showPrefsDialog = false }
         val onCloseApp: () -> Unit = { closeAppAndShutdown() }
         val onSelectSkin: (Int) -> Unit = { id ->
-                    skinId = id
-                    if (playerStyleId != 0) {
-                        playerStyleId = 0
-                        UltraAmpPrefs.setPlayerStyleId(this@MainActivity, 0)
+                    if (id == UltraAmpColors.SKIN_LIVE) {
+                        // Toggle Live Skin FX overlay without switching away from the active player deck!
+                        val nextId = if (skinId == UltraAmpColors.SKIN_LIVE) 0 else UltraAmpColors.SKIN_LIVE
+                        skinId = nextId
+                        UltraAmpPrefs.setSkinId(this@MainActivity, nextId)
+                        UltraAmpColors.setLiveOverlayState(nextId == UltraAmpColors.SKIN_LIVE, liveSkinEffect)
+                        if (playerStyleId == 0 && activeRemotePackSlug.isEmpty()) {
+                            UltraAmpColors.applySkin(nextId, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
+                        }
+                    } else {
+                        skinId = id
+                        UltraAmpColors.setLiveOverlayState(false, liveSkinEffect)
+                        if (playerStyleId != 0) {
+                            playerStyleId = 0
+                            UltraAmpPrefs.setPlayerStyleId(this@MainActivity, 0)
+                        }
+                        if (activeRemotePackSlug.isNotEmpty()) {
+                            activeRemotePackSlug = ""
+                            activeRemotePack = null
+                            UltraAmpPrefs.setActiveRemotePackSlug(this@MainActivity, "")
+                        }
+                        UltraAmpColors.applySkin(id, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
+                        UltraAmpPrefs.setSkinId(this@MainActivity, id)
                     }
-                    if (activeRemotePackSlug.isNotEmpty()) {
-                        activeRemotePackSlug = ""
-                        activeRemotePack = null
-                        UltraAmpPrefs.setActiveRemotePackSlug(this@MainActivity, "")
-                    }
-                    UltraAmpColors.applySkin(id, customPrimaryHue, customAccentHue, customSaturation, liveSkinEffect)
-                    UltraAmpPrefs.setSkinId(this@MainActivity, id)
                 }
         val onSelectPlayerStyle: (Int) -> Unit = { styleId ->
                     playerStyleId = styleId
@@ -702,13 +714,15 @@ class MainActivity : ComponentActivity() {
         val onSelectLiveSkinEffect: (Int) -> Unit = { effect ->
                     liveSkinEffect = effect
                     UltraAmpPrefs.setLiveSkinEffect(this@MainActivity, effect)
-                    clearDeckOverrideForCustomSkin()
                     if (skinId != UltraAmpColors.SKIN_LIVE) {
                         skinId = UltraAmpColors.SKIN_LIVE
                         UltraAmpPrefs.setSkinId(this@MainActivity, UltraAmpColors.SKIN_LIVE)
                     }
-                    if (UltraAmpColors.shouldRunLiveSkinTicker(skinId, playerStyleId, activeRemotePack != null)) {
+                    UltraAmpColors.setLiveOverlayState(true, effect)
+                    if (playerStyleId == 0 && activeRemotePack == null) {
                         UltraAmpColors.applyLiveFrame(effect, UltraAmpColors.livePhase)
+                    } else {
+                        UltraAmpColors.advanceLiveOverlayPhase(effect, UltraAmpColors.livePhase)
                     }
                 }
         val onSelectLiveSkinSpeed: (Float) -> Unit = { spd ->
@@ -1047,7 +1061,11 @@ class MainActivity : ComponentActivity() {
             }
             var phase = UltraAmpColors.livePhase
             while (isActivityStarted && UltraAmpColors.shouldRunLiveSkinTicker(skinId, playerStyleId, activeRemotePack != null)) {
-                UltraAmpColors.applyLiveFrame(liveSkinEffect, phase)
+                if (playerStyleId == 0 && activeRemotePack == null) {
+                    UltraAmpColors.applyLiveFrame(liveSkinEffect, phase)
+                } else {
+                    UltraAmpColors.advanceLiveOverlayPhase(liveSkinEffect, phase)
+                }
                 delay(66L)
                 phase = (phase + 0.0066f * liveSkinSpeed) % 1f
             }

@@ -10,6 +10,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -191,8 +195,21 @@ object UltraAmpColors {
     var activeDialogCornerRadius: Dp by mutableStateOf(6.dp)
         private set
 
+    var isLiveOverlayActive by mutableStateOf(false)
+        private set
+
     fun shouldRunLiveSkinTicker(skinId: Int, playerStyleId: Int, hasRemotePack: Boolean): Boolean =
-        skinId == SKIN_LIVE && playerStyleId == 0 && !hasRemotePack
+        skinId == SKIN_LIVE
+
+    fun setLiveOverlayState(active: Boolean, effectId: Int) {
+        isLiveOverlayActive = active
+        if (active) liveEffectId = effectId.coerceIn(0, 5)
+    }
+
+    fun advanceLiveOverlayPhase(effectId: Int, phase: Float) {
+        liveEffectId = effectId.coerceIn(0, 5)
+        livePhase = phase
+    }
     var liveEffectId by mutableIntStateOf(LIVE_OIL_SLICK)
         private set
     var livePhase by mutableFloatStateOf(0f)
@@ -434,9 +451,16 @@ object UltraAmpColors {
 
     val TextSecondary: Color
         get() = ensureContrast(
-            if (IsLightTheme) Color(0xFF284C36) else Color(0xFFB7C7DF),
+            if (IsLightTheme) Color(0xFF3E2B18) else Color(0xFFC5D4EA),
             currentPalette.chassisDark,
-            minRatio = 4.6f
+            minRatio = 5.5f
+        )
+
+    val SectionHeaderText: Color
+        get() = ensureContrast(
+            if (IsLightTheme) Color(0xFF4A2B11) else currentPalette.titleBarGold,
+            currentPalette.chassisMid,
+            minRatio = 7.0f
         )
 
     val SurfaceCard: Color
@@ -762,12 +786,10 @@ fun UltraAmpButton(
 ) {
     val view = LocalView.current
     val btnBg = if (active) UltraAmpColors.TitleBarActive else UltraAmpColors.ButtonFace
-    val isLightBg = (0.299f * btnBg.red + 0.587f * btnBg.green + 0.114f * btnBg.blue) > 0.58f
     val labelColor = if (active) {
-        val accentLight = (0.299f * UltraAmpColors.NeonGreen.red + 0.587f * UltraAmpColors.NeonGreen.green + 0.114f * UltraAmpColors.NeonGreen.blue) > 0.58f
-        if (isLightBg && accentLight) Color(0xFF141824) else UltraAmpColors.NeonGreen
+        UltraAmpColors.ensureContrast(UltraAmpColors.TitleBarGold, btnBg, 7.0f)
     } else {
-        if (isLightBg) Color(0xFF1A1E2E) else Color(0xFFE0E5F5)
+        UltraAmpColors.bestOnColor(btnBg)
     }
     Box(
         modifier = modifier
@@ -792,5 +814,77 @@ fun UltraAmpButton(
             fontSize = fontSize,
             maxLines = 1
         )
+    }
+}
+
+@Composable
+fun UltraAmpCheckboxToggle(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    fontSize: TextUnit = 10.sp
+) {
+    val view = LocalView.current
+    val r = if (UltraAmpColors.activeDialogCornerRadius >= 14.dp) 14.dp else 6.dp
+    val shape = RoundedCornerShape(r)
+    val rowBg = if (checked) UltraAmpColors.SurfaceCard else UltraAmpColors.ButtonFace.copy(alpha = 0.72f)
+    val rowBorder = if (checked) UltraAmpColors.TitleBarActive else UltraAmpColors.BevelLight.copy(alpha = 0.75f)
+    val textColor = UltraAmpColors.bestOnColor(rowBg)
+    val subColor = UltraAmpColors.ensureContrast(UltraAmpColors.TextSecondary, rowBg, 5.0f)
+    val boxBg = if (checked) UltraAmpColors.TitleBarActive else UltraAmpColors.LcdBlack
+    val boxBorder = if (checked) UltraAmpColors.TitleBarActive else UltraAmpColors.BevelDark
+    val checkColor = UltraAmpColors.bestOnColor(boxBg)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(rowBg)
+            .border(if (checked) 1.6.dp else 1.1.dp, rowBorder, shape)
+            .clickable {
+                UltraAmpHaptics.tap(view)
+                onCheckedChange()
+            }
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(boxBg)
+                .border(1.6.dp, boxBorder, RoundedCornerShape(6.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (checked) {
+                Text(
+                    text = "✓",
+                    color = checkColor,
+                    fontFamily = UltraAmpColors.activeDeckFont,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 12.sp
+                )
+            }
+        }
+        androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                color = textColor,
+                fontFamily = UltraAmpColors.activeDeckFont,
+                fontWeight = FontWeight.Bold,
+                fontSize = fontSize
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    color = subColor,
+                    fontFamily = UltraAmpColors.activeDeckFont,
+                    fontSize = 8.5.sp
+                )
+            }
+        }
     }
 }

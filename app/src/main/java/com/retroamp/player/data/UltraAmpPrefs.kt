@@ -40,9 +40,9 @@ object UltraAmpPrefs {
     }
 
     fun getPlayerStyleId(context: Context): Int =
-        prefs(context).getInt("player_style_id", 0).coerceIn(0, 5)
+        prefs(context).getInt("player_style_id", 0).coerceIn(0, 20)
     fun setPlayerStyleId(context: Context, id: Int) {
-        prefs(context).edit().putInt("player_style_id", id.coerceIn(0, 5)).apply()
+        prefs(context).edit().putInt("player_style_id", id.coerceIn(0, 20)).apply()
     }
 
     fun getActiveRemotePackSlug(context: Context): String =

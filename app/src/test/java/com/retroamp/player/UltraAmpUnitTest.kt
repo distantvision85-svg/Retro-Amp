@@ -1080,18 +1080,18 @@ class UltraAmpUnitTest {
     }
 
     @Test
-    fun themedPlayerDeckTakesPrecedenceOverLiveSkinFxTicker() {
+    fun liveSkinFxTickerAppliesAcrossAllDecksWhenEnabled() {
         assertTrue(com.retroamp.player.ui.UltraAmpColors.shouldRunLiveSkinTicker(
             skinId = com.retroamp.player.ui.UltraAmpColors.SKIN_LIVE,
             playerStyleId = 0,
             hasRemotePack = false
         ))
-        assertFalse(com.retroamp.player.ui.UltraAmpColors.shouldRunLiveSkinTicker(
+        assertTrue(com.retroamp.player.ui.UltraAmpColors.shouldRunLiveSkinTicker(
             skinId = com.retroamp.player.ui.UltraAmpColors.SKIN_LIVE,
             playerStyleId = com.retroamp.player.ui.FullSkinMode.PIXEL_PLATFORMER_16BIT.styleId,
             hasRemotePack = false
         ))
-        assertFalse(com.retroamp.player.ui.UltraAmpColors.shouldRunLiveSkinTicker(
+        assertTrue(com.retroamp.player.ui.UltraAmpColors.shouldRunLiveSkinTicker(
             skinId = com.retroamp.player.ui.UltraAmpColors.SKIN_LIVE,
             playerStyleId = 0,
             hasRemotePack = true
@@ -1180,7 +1180,10 @@ class UltraAmpUnitTest {
             "frog_rainy.webp",
             "frog_dj.webp",
             "frog_kimono.webp",
-            "mini_frog.webp"
+            "mini_frog.webp",
+            "mini_frog_daisy.webp",
+            "frog_swinging.webp",
+            "lily_pad_float.webp"
         )
         for (name in requiredAssets) {
             val f = java.io.File(baseDir, name)

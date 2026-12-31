@@ -203,7 +203,7 @@ fun PrefsDialog(
             ) {
                 Text(
                     text = "ULTRA-AMP SETTINGS",
-                    color = UltraAmpColors.TitleBarGold,
+                    color = UltraAmpColors.ensureContrast(UltraAmpColors.TitleBarGold, UltraAmpColors.TitleBarActive, 7.0f),
                     fontFamily = UltraAmpColors.activeDeckFont,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 12.sp
@@ -247,16 +247,7 @@ fun PrefsDialog(
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (activeRemotePackSlug.isNotBlank() || playerStyleId != 0) {
-                        UltraAmpButton(
-                            label = "CLASSIC",
-                            onClick = {
-                                onSelectRemotePack("")
-                                onSelectPlayerStyle(0)
-                            },
-                            fontSize = 8.sp
-                        )
-                    }
+
                     Box(Modifier.size(12.dp).clip(CircleShape).background(UltraAmpColors.TitleBarActive).border(1.dp, UltraAmpColors.BevelLight, CircleShape))
                     Box(Modifier.size(12.dp).clip(CircleShape).background(UltraAmpColors.NeonGreen).border(1.dp, UltraAmpColors.BevelLight, CircleShape))
                     Box(Modifier.size(12.dp).clip(CircleShape).background(UltraAmpColors.AmberPeak).border(1.dp, UltraAmpColors.BevelLight, CircleShape))
@@ -323,7 +314,7 @@ fun PrefsDialog(
                         fontSize = 9.sp
                     )
                     UltraAmpButton(
-                        label = "LIVE SKIN FX",
+                        label = if (skinId == UltraAmpColors.SKIN_LIVE) "LIVE FX: ON" else "LIVE FX: OFF",
                         active = skinId == UltraAmpColors.SKIN_LIVE,
                         onClick = { onSelectSkin(UltraAmpColors.SKIN_LIVE) },
                         modifier = Modifier.weight(1f),
@@ -352,7 +343,7 @@ fun PrefsDialog(
                         ) {
                             Text(
                                 text = "CUSTOM SKIN PREVIEW",
-                                color = UltraAmpColors.TitleBarGold,
+                                color = UltraAmpColors.SectionHeaderText,
                                 fontFamily = UltraAmpColors.activeDeckFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.sp
@@ -483,6 +474,12 @@ fun PrefsDialog(
                     }
                 }
 
+                UltraAmpCheckboxToggle(
+                    label = "LIVE SKIN FX OVERLAY (ALL DECKS)",
+                    subtitle = "Animates Oil Slick, Aurora, Neon, Prism, Chrome or Lava shimmer over any active deck without switching to Classic.",
+                    checked = skinId == UltraAmpColors.SKIN_LIVE,
+                    onCheckedChange = { onSelectSkin(UltraAmpColors.SKIN_LIVE) }
+                )
                 if (skinId == UltraAmpColors.SKIN_LIVE) {
                     Column(
                         modifier = Modifier
@@ -502,7 +499,7 @@ fun PrefsDialog(
                         ) {
                             Text(
                                 text = "LIVE EFFECT: ${UltraAmpPrefs.liveSkinEffects.getOrElse(liveSkinEffect) { "OIL SLICK" }}",
-                                color = UltraAmpColors.TitleBarGold,
+                                color = UltraAmpColors.SectionHeaderText,
                                 fontFamily = UltraAmpColors.activeDeckFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.sp
@@ -565,7 +562,7 @@ fun PrefsDialog(
 
                 Text(
                     text = "PLAYER DECK",
-                    color = UltraAmpColors.TitleBarGold,
+                    color = UltraAmpColors.SectionHeaderText,
                     fontFamily = UltraAmpColors.activeDeckFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.sp
@@ -694,7 +691,7 @@ fun PrefsDialog(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "POND MASCOT OUTFIT",
-                        color = UltraAmpColors.TitleBarGold,
+                        color = UltraAmpColors.SectionHeaderText,
                         fontFamily = UltraAmpColors.activeDeckFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 9.sp
@@ -777,7 +774,7 @@ fun PrefsDialog(
                 ) {
                     Text(
                         text = "THEME CUSTOMIZER & PAINT STUDIO • SLOT ${activePaintSlot + 1}",
-                        color = UltraAmpColors.TitleBarGold,
+                        color = UltraAmpColors.SectionHeaderText,
                         fontFamily = UltraAmpColors.activeDeckFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 9.sp
@@ -927,12 +924,11 @@ fun PrefsDialog(
                         )
                     }
                 }
-                UltraAmpButton(
-                    label = if (allow3dAutoRotate) "3D AUTO-ROTATE: ON" else "3D AUTO-ROTATE: OFF (LOCKED)",
-                    active = allow3dAutoRotate,
-                    onClick = onToggleAllow3dAutoRotate,
-                    modifier = Modifier.fillMaxWidth(),
-                    fontSize = 9.sp
+                UltraAmpCheckboxToggle(
+                    label = "3D AUTO-ROTATE",
+                    subtitle = "Allow automatic screen rotation in 3D Video and 3D Visualizer modes.",
+                    checked = allow3dAutoRotate,
+                    onCheckedChange = onToggleAllow3dAutoRotate
                 )
                 if (videoFitMode == 3) {
                     Text(
@@ -947,18 +943,11 @@ fun PrefsDialog(
                 if (prefsTab == 1) {
                 // SECTION 2B: HAPTIC TOUCH FEEDBACK
                 PrefsSectionLabel("HAPTIC TOUCH FEEDBACK")
-                UltraAmpButton(
-                    label = if (hapticTouchEnabled) "HAPTIC TOUCH FEEDBACK: ON" else "HAPTIC TOUCH FEEDBACK: OFF",
-                    active = hapticTouchEnabled,
-                    onClick = onToggleHapticTouch,
-                    modifier = Modifier.fillMaxWidth(),
-                    fontSize = 9.sp
-                )
-                Text(
-                    text = "Crisp tactile click on deck buttons, sliders, EQ faders, and controls.",
-                    color = if (hapticTouchEnabled) UltraAmpColors.NeonGreen else Color(0xFF9AA2BE),
-                    fontFamily = UltraAmpColors.activeDeckFont,
-                    fontSize = 9.sp
+                UltraAmpCheckboxToggle(
+                    label = "HAPTIC TOUCH FEEDBACK",
+                    subtitle = "Crisp tactile click on deck buttons, sliders, EQ faders, and controls.",
+                    checked = hapticTouchEnabled,
+                    onCheckedChange = onToggleHapticTouch
                 )
 
                 // SECTION 3: PLAYBACK
@@ -1001,25 +990,18 @@ fun PrefsDialog(
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    UltraAmpButton(
-                        label = if (keepScreenAwake) "KEEP AWAKE: ON" else "KEEP AWAKE: OFF",
-                        active = keepScreenAwake,
-                        onClick = onToggleKeepAwake,
-                        modifier = Modifier.weight(1f),
-                        fontSize = 9.sp
-                    )
-                    UltraAmpButton(
-                        label = if (resumeLastTrack) "AUTO-RESUME: ON" else "AUTO-RESUME: OFF",
-                        active = resumeLastTrack,
-                        onClick = onToggleResumeLast,
-                        modifier = Modifier.weight(1f),
-                        fontSize = 9.sp
-                    )
-                }
+                UltraAmpCheckboxToggle(
+                    label = "KEEP SCREEN AWAKE",
+                    subtitle = "Prevent display sleep while music or visualizers are active.",
+                    checked = keepScreenAwake,
+                    onCheckedChange = onToggleKeepAwake
+                )
+                UltraAmpCheckboxToggle(
+                    label = "AUTO-RESUME LAST TRACK",
+                    subtitle = "Restore your previous track and position on launch.",
+                    checked = resumeLastTrack,
+                    onCheckedChange = onToggleResumeLast
+                )
 
                 UltraAmpButton(
                     label = if (batteryUnrestricted) "BACKGROUND PLAY: UNRESTRICTED ✓" else "ALLOW BACKGROUND PLAY (BATTERY)",
@@ -1041,12 +1023,11 @@ fun PrefsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     fontSize = 9.sp
                 )
-                UltraAmpButton(
-                    label = if (vis3dMode) "3D GYRO PERSPECTIVE: ON" else "3D GYRO PERSPECTIVE: OFF",
-                    active = vis3dMode,
-                    onClick = onToggleVis3dMode,
-                    modifier = Modifier.fillMaxWidth(),
-                    fontSize = 9.sp
+                UltraAmpCheckboxToggle(
+                    label = "3D GYRO PERSPECTIVE VISUALIZER",
+                    subtitle = "Tilt-reactive 2.5D depth camera on fullscreen visualizers.",
+                    checked = vis3dMode,
+                    onCheckedChange = onToggleVis3dMode
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1347,17 +1328,16 @@ fun PrefsDialog(
                     )
                     Text(
                         text = "$totalLibraryTracks TRACKS",
-                        color = UltraAmpColors.TitleBarGold,
+                        color = UltraAmpColors.SectionHeaderText,
                         fontFamily = UltraAmpColors.activeDeckFont,
                         fontSize = 10.sp
                     )
                 }
-                UltraAmpButton(
-                    label = if (copyLocalFiles) "LOCAL IMPORT: COPY OFFLINE (DUPES STORAGE)" else "LOCAL IMPORT: DIRECT URI (ZERO COPY)",
-                    active = !copyLocalFiles,
-                    onClick = onToggleCopyLocalFiles,
-                    modifier = Modifier.fillMaxWidth(),
-                    fontSize = 9.sp
+                UltraAmpCheckboxToggle(
+                    label = "COPY LOCAL FILES TO OFFLINE CACHE",
+                    subtitle = "Uncheck for zero-copy direct URI playback (saves phone storage).",
+                    checked = copyLocalFiles,
+                    onCheckedChange = onToggleCopyLocalFiles
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1379,27 +1359,25 @@ fun PrefsDialog(
                 // SECTION 4B: OPTIONAL COMMUNITY FEATURES
                 var communityEnabled by remember { mutableStateOf(UltraAmpPrefs.getCommunityEnabled(context)) }
                 PrefsSectionLabel("COMMUNITY & ONLINE")
-                UltraAmpButton(
-                    label = if (communityEnabled) "COMMUNITY CHAT & CHESS: ENABLED" else "COMMUNITY CHAT & CHESS: OFF (OFFLINE MODE)",
-                    active = communityEnabled,
-                    onClick = {
+                UltraAmpCheckboxToggle(
+                    label = "COMMUNITY CHAT & CHESS",
+                    subtitle = "Uncheck for pure offline player mode.",
+                    checked = communityEnabled,
+                    onCheckedChange = {
                         communityEnabled = !communityEnabled
                         UltraAmpPrefs.setCommunityEnabled(context, communityEnabled)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    fontSize = 9.sp
+                    }
                 )
                 // SECTION 5: IN-APP GITHUB RELEASE UPDATER
                 PrefsSectionLabel("APP UPDATES")
-                UltraAmpButton(
-                    label = if (autoUpdateEnabled) "AUTO-UPDATE IN BACKGROUND: ON" else "AUTO-UPDATE IN BACKGROUND: OFF",
-                    active = autoUpdateEnabled,
-                    onClick = {
+                UltraAmpCheckboxToggle(
+                    label = "AUTO-UPDATE IN BACKGROUND",
+                    subtitle = "Automatically check GitHub Releases for new Ultra-Amp versions.",
+                    checked = autoUpdateEnabled,
+                    onCheckedChange = {
                         autoUpdateEnabled = !autoUpdateEnabled
                         UltraAmpPrefs.setAutoUpdateEnabled(context, autoUpdateEnabled)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    fontSize = 8.5.sp
+                    }
                 )
                 Column(
                     modifier = Modifier

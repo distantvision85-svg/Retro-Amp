@@ -63,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -415,6 +416,7 @@ fun UltraAmpScreen(
                 UltraAmpColors.applyBuiltInDeckPalette(fullSkinMode)
             }
         }
+        UltraAmpColors.setLiveOverlayState(skinId == UltraAmpColors.SKIN_LIVE, liveSkinEffect)
     }
 
     Box(
@@ -1614,6 +1616,27 @@ fun UltraAmpScreen(
         )
     }
     } // end root Box
+
+    if (UltraAmpColors.isLiveOverlayActive && (playerStyleId != 0 || activeRemotePack != null)) {
+        val phase = UltraAmpColors.livePhase
+        val auraColors = UltraAmpColors.liveGradientColors(UltraAmpColors.liveEffectId, phase, isTitleBar = false)
+        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+            val shift = size.height * 0.25f * kotlin.math.sin(phase * 2f * kotlin.math.PI.toFloat())
+            drawRect(
+                brush = Brush.linearGradient(
+                    colors = auraColors.map { it.copy(alpha = 0.16f) },
+                    start = Offset(0f, -shift),
+                    end = Offset(size.width, size.height - shift)
+                )
+            )
+            drawRect(
+                brush = Brush.horizontalGradient(
+                    colors = auraColors.map { it.copy(alpha = 0.34f) }
+                ),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 6f)
+            )
+        }
+    }
 
     if (showPrefsDialog) {
         PrefsDialog(
