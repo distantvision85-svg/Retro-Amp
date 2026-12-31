@@ -1116,4 +1116,25 @@ class UltraAmpUnitTest {
         assertEquals(com.retroamp.player.data.PixelVisMode.WAVE, com.retroamp.player.ui.pixelVisModeForPreset(19))
         assertEquals(com.retroamp.player.data.PixelVisMode.TUBES, com.retroamp.player.ui.pixelVisModeForPreset(20))
     }
+
+    @Test
+    fun warpCoreAssetPackFilesAndFontExist() {
+        val baseDir = java.io.File("src/main/assets/skins/warp_core_engineering").takeIf { it.exists() }
+            ?: java.io.File("app/src/main/assets/skins/warp_core_engineering")
+        val requiredAssets = listOf(
+            "hull_backdrop.webp",
+            "reactor_chamber_bg.webp",
+            "reactor_core_column.webp",
+            "panel_console_plate.webp",
+            "btn_key_cyan.webp",
+            "btn_key_gold.webp"
+        )
+        for (name in requiredAssets) {
+            val f = java.io.File(baseDir, name)
+            assertTrue("Missing Warp Core HD asset: $name", f.exists() && f.length() > 1000L)
+        }
+        val fontFile = java.io.File("src/main/res/font/warp_core_bold.ttf").takeIf { it.exists() }
+            ?: java.io.File("app/src/main/res/font/warp_core_bold.ttf")
+        assertTrue("Missing Warp Core sci-fi font", fontFile.exists() && fontFile.length() > 10_000L)
+    }
 }

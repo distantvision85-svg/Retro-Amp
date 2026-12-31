@@ -1,6 +1,9 @@
 package com.retroamp.player.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -222,12 +225,28 @@ fun WarpCoreEngineeringDeck(
         "PLAYBACK SPEED: WARP $clean"
     }
 
+    val wcAssets = rememberWarpCoreAssets()
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(hullVoid, hullMid, hullDeep)))
             .systemBarsPadding()
     ) {
+        wcAssets.hullBackdrop?.let { hullImg ->
+            Image(
+                bitmap = hullImg,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = 0.88f,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x55060D17))
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -236,6 +255,7 @@ fun WarpCoreEngineeringDeck(
         ) {
             // 1. TOP STARFLEET ENGINEERING BULKHEAD HEADER + TRAPEZOIDAL TELEMETRY STRIP
             WcEngineeringHeader(
+                assets = wcAssets,
                 isPlaying = isPlaying,
                 bitrateLabel = bitrateLabel,
                 showToolsDock = showToolsDock,
@@ -271,6 +291,7 @@ fun WarpCoreEngineeringDeck(
                 when (overlayMode) {
                     WarpOverlayMode.NONE -> {
                         WcWarpCoreChamber(
+                            assets = wcAssets,
                             isPlaying = isPlaying,
                             liveBands = liveBands,
                             animPhase = animPhase,
@@ -295,6 +316,7 @@ fun WarpCoreEngineeringDeck(
                     }
                     WarpOverlayMode.AUDIO_COIL -> {
                         WcAudioCoilOverlay(
+                            assets = wcAssets,
                             volume = volume,
                             eqEnabled = eqEnabled,
                             eqPresetName = eqPresetName,
@@ -327,6 +349,7 @@ fun WarpCoreEngineeringDeck(
                     }
                     WarpOverlayMode.QUEUE -> {
                         WcSubSpaceQueueOverlay(
+                            assets = wcAssets,
                             indexedTracks = indexedTracks,
                             currentIndex = currentIndex,
                             selectedIndex = selectedIndex,
@@ -355,6 +378,7 @@ fun WarpCoreEngineeringDeck(
 
             // 3. BRACKETED NOW-PLAYING TRACK & WARP SCRUB PANEL
             WcNowPlayingModule(
+                assets = wcAssets,
                 activeTrack = activeTrack,
                 activeLyric = activeLyric,
                 positionMs = positionMs,
@@ -384,6 +408,7 @@ fun WarpCoreEngineeringDeck(
 
             // 4. PRIMARY TRANSPORT ROW (PREV // PLAY / PAUSE // NEXT)
             WcPrimaryTransportRow(
+                assets = wcAssets,
                 isPlaying = isPlaying,
                 warpCyan = warpCyan,
                 warpCyanBright = warpCyanBright,
@@ -397,6 +422,7 @@ fun WarpCoreEngineeringDeck(
 
             // 5. SECONDARY ENGINEERING CONTROL ROW (SHUFFLE, REPEAT, EQ PRESET, AUDIO COIL, STANDBY)
             WcSecondaryControlRow(
+                assets = wcAssets,
                 shuffleEnabled = shuffleEnabled,
                 repeatOneEnabled = repeatOneEnabled,
                 eqEnabled = eqEnabled,
@@ -459,6 +485,7 @@ fun WarpCoreEngineeringDeck(
 // ============================================================================
 @Composable
 private fun WcEngineeringHeader(
+    assets: WarpCoreAssetPack,
     isPlaying: Boolean,
     bitrateLabel: String,
     showToolsDock: Boolean,
@@ -490,14 +517,23 @@ private fun WcEngineeringHeader(
                 .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
                 .background(Brush.verticalGradient(listOf(bulkheadTop, bulkheadBot)))
                 .border(1.dp, steelRib.copy(alpha = 0.7f), RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
-                .padding(horizontal = 10.dp, vertical = 6.dp)
         ) {
+            assets.panelConsolePlate?.let { plate ->
+                Image(
+                    bitmap = plate,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.36f,
+                    modifier = Modifier.matchParentSize()
+                )
+            }
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.Center
             ) {
-                // Left: ULTRA-AMP Wordmark
                 Text(
                     text = buildAnnotatedString {
                         withStyle(SpanStyle(color = engGold, fontWeight = FontWeight.Black)) {
@@ -510,44 +546,12 @@ private fun WcEngineeringHeader(
                             append("AMP")
                         }
                     },
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 20.sp,
-                    letterSpacing = 1.sp,
+                    fontFamily = WarpCoreFont,
+                    fontSize = 21.sp,
+                    letterSpacing = 2.2.sp,
                     maxLines = 1,
                     modifier = Modifier.clickable { onBrandTap() }
                 )
-
-                // Right: Starfleet Designation + Compact Engineering Utility Strip
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = "ULTRA-AMP // MK-IV AUDIO ENGINE",
-                        color = telemetrySlate,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 7.5.sp,
-                        letterSpacing = 0.4.sp,
-                        maxLines = 1
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = "MAIN ENGINEERING // DECK 15 // USS RESONANCE",
-                            color = telemetrySlate.copy(alpha = 0.85f),
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 6.8.sp,
-                            letterSpacing = 0.2.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                    }
-                }
             }
         }
 
@@ -714,6 +718,7 @@ private fun WcMiniMicroChip(
 // ============================================================================
 @Composable
 private fun WcWarpCoreChamber(
+    assets: WarpCoreAssetPack,
     isPlaying: Boolean,
     liveBands: List<Float>,
     animPhase: Float,
@@ -741,7 +746,54 @@ private fun WcWarpCoreChamber(
         modifier = Modifier.fillMaxSize()
     ) {
         val chamberWidth = maxWidth
-        // Layer A: Outer Gold-and-Steel LCARS Containment Frame + Side Hazard Rails + Center 3D Warp Core
+        // Layer 0: Photorealistic HD Warp Core Chamber Backdrop & Beat-Reactive Reactor Column
+        assets.reactorChamberBg?.let { chamberImg ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .clip(RoundedCornerShape(14.dp))
+            ) {
+                Image(
+                    bitmap = chamberImg,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.78f,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color(0xA606101B),
+                                    Color(0x3306101B),
+                                    Color(0xA606101B)
+                                )
+                            )
+                        )
+                )
+            }
+        }
+        assets.reactorCoreColumn?.let { coreImg ->
+            val coreScale = if (isPlaying) 1f + bassEnergy * 0.035f else 1f
+            Image(
+                bitmap = coreImg,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                alpha = if (isPlaying) (0.86f + bassEnergy * 0.14f).coerceIn(0.86f, 1f) else 0.76f,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth(0.32f)
+                    .fillMaxHeight(0.88f)
+                    .graphicsLayer {
+                        scaleX = coreScale
+                        scaleY = coreScale
+                    }
+            )
+        }
+        // Layer A: Outer Gold-and-Steel LCARS Containment Frame + Side Hazard Rails + Live Plasma Energy Pulse
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawLcarsContainmentFrame(
                 engGold = engGold,
@@ -1469,6 +1521,7 @@ private fun DrawScope.drawContainmentCap(
 // ============================================================================
 @Composable
 private fun WcNowPlayingModule(
+    assets: WarpCoreAssetPack,
     activeTrack: Track?,
     activeLyric: String?,
     positionMs: Long,
@@ -1552,26 +1605,39 @@ private fun WcNowPlayingModule(
             }
         }
 
-        // Recessed Starfleet Telemetry Display Card
-        Column(
+        // Recessed Telemetry Display Card with HD Titanium Plate
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp, vertical = 4.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xFF102236), panelDark)))
                 .border(1.1.dp, steelRib.copy(alpha = 0.75f), RoundedCornerShape(10.dp))
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
+            assets.panelConsolePlate?.let { plate ->
+                Image(
+                    bitmap = plate,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.34f,
+                    modifier = Modifier.matchParentSize()
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
             // Track Title (Warp Cyan)
             Text(
                 text = titleText,
                 color = warpCyanBright,
-                fontFamily = FontFamily.SansSerif,
+                fontFamily = WarpCoreFont,
                 fontWeight = FontWeight.Black,
                 fontSize = 15.5.sp,
-                letterSpacing = 0.8.sp,
+                letterSpacing = 0.9.sp,
                 maxLines = 1,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
@@ -1583,7 +1649,7 @@ private fun WcNowPlayingModule(
             Text(
                 text = artistText,
                 color = engGoldBright,
-                fontFamily = FontFamily.SansSerif,
+                fontFamily = WarpCoreFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 10.5.sp,
                 letterSpacing = 0.6.sp,
@@ -1729,6 +1795,7 @@ private fun WcNowPlayingModule(
                     fontSize = 9.sp
                 )
             }
+            }
         }
     }
 }
@@ -1738,6 +1805,7 @@ private fun WcNowPlayingModule(
 // ============================================================================
 @Composable
 private fun WcPrimaryTransportRow(
+    assets: WarpCoreAssetPack,
     isPlaying: Boolean,
     warpCyan: Color,
     warpCyanBright: Color,
@@ -1757,6 +1825,7 @@ private fun WcPrimaryTransportRow(
     ) {
         // 01-PREV (Amber Gold Pill)
         WcTransportPill(
+            keyTexture = assets.btnKeyGold,
             label = "PREV",
             subLabel = "01-PREV",
             borderCol = engGoldBright,
@@ -1774,6 +1843,7 @@ private fun WcPrimaryTransportRow(
 
         // 02-PLAY / PAUSE (Hero Warp Cyan Pill)
         WcTransportPill(
+            keyTexture = assets.btnKeyCyan,
             label = if (isPlaying) "PAUSE" else "PLAY / PAUSE",
             subLabel = "02-PLAY",
             borderCol = warpCyanBright,
@@ -1791,6 +1861,7 @@ private fun WcPrimaryTransportRow(
 
         // 03-NEXT (Amber Gold Pill)
         WcTransportPill(
+            keyTexture = assets.btnKeyGold,
             label = "NEXT",
             subLabel = "03-NEXT",
             borderCol = engGoldBright,
@@ -1810,6 +1881,7 @@ private fun WcPrimaryTransportRow(
 
 @Composable
 private fun WcTransportPill(
+    keyTexture: androidx.compose.ui.graphics.ImageBitmap? = null,
     label: String,
     subLabel: String,
     borderCol: Color,
@@ -1829,23 +1901,37 @@ private fun WcTransportPill(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(38.dp)
-                .clip(RoundedCornerShape(19.dp))
+                .height(40.dp)
+                .clip(RoundedCornerShape(12.dp))
                 .background(Brush.verticalGradient(listOf(fillTop, fillBot)))
-                .border(1.8.dp, borderCol, RoundedCornerShape(19.dp))
-                .clickable { onClick() }
-                .padding(horizontal = 8.dp),
+                .border(1.6.dp, borderCol, RoundedCornerShape(12.dp))
+                .clickable { onClick() },
             contentAlignment = Alignment.Center
         ) {
+            keyTexture?.let { tex ->
+                Image(
+                    bitmap = tex,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.72f,
+                    modifier = Modifier.matchParentSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(Color(0x40050C15))
+                )
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier.padding(horizontal = 8.dp)
             ) {
                 leadingIcon?.invoke()
                 Text(
                     text = label,
                     color = textCol,
-                    fontFamily = FontFamily.SansSerif,
+                    fontFamily = WarpCoreFont,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 11.5.sp,
                     letterSpacing = 0.6.sp,
@@ -1913,6 +1999,7 @@ private fun DrawScope.drawPlayPauseGlyph(color: Color) {
 // ============================================================================
 @Composable
 private fun WcSecondaryControlRow(
+    assets: WarpCoreAssetPack,
     shuffleEnabled: Boolean,
     repeatOneEnabled: Boolean,
     eqEnabled: Boolean,
@@ -1936,6 +2023,7 @@ private fun WcSecondaryControlRow(
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         WcSecondaryPill(
+            assets = assets,
             label = "SHUFFLE",
             subLabel = "RND",
             active = shuffleEnabled,
@@ -1946,6 +2034,7 @@ private fun WcSecondaryControlRow(
             onClick = onToggleShuffle
         )
         WcSecondaryPill(
+            assets = assets,
             label = "REPEAT",
             subLabel = "LOOP",
             active = repeatOneEnabled,
@@ -1956,6 +2045,7 @@ private fun WcSecondaryControlRow(
             onClick = onToggleRepeat
         )
         WcSecondaryPill(
+            assets = assets,
             label = "EQ PRESET",
             subLabel = if (eqEnabled) eqPresetName.take(6).uppercase() else "OFF",
             active = eqEnabled,
@@ -1966,6 +2056,7 @@ private fun WcSecondaryControlRow(
             onClick = onEqPresetClick
         )
         WcSecondaryPill(
+            assets = assets,
             label = "AUDIO COIL",
             subLabel = if (audioCoilOpen) "OPEN" else "MATRIX",
             active = audioCoilOpen,
@@ -1976,6 +2067,7 @@ private fun WcSecondaryControlRow(
             onClick = onAudioCoilClick
         )
         WcSecondaryPill(
+            assets = assets,
             label = "STANDBY",
             subLabel = if (isStandby) "IDLE" else "STOP",
             active = isStandby,
@@ -1990,6 +2082,7 @@ private fun WcSecondaryControlRow(
 
 @Composable
 private fun WcSecondaryPill(
+    assets: WarpCoreAssetPack,
     label: String,
     subLabel: String,
     active: Boolean,
@@ -2003,6 +2096,7 @@ private fun WcSecondaryPill(
     val fillTop = if (active) Color(0xFF103147) else Color(0xFF281C0D)
     val fillBot = if (active) Color(0xFF071826) else Color(0xFF140D05)
     val fg = if (active) Color(0xFFE0F8FF) else engGoldBright
+    val keyTex = if (active) assets.btnKeyCyan else assets.btnKeyGold
 
     Column(
         modifier = modifier,
@@ -2012,18 +2106,31 @@ private fun WcSecondaryPill(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(28.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .height(30.dp)
+                .clip(RoundedCornerShape(10.dp))
                 .background(Brush.verticalGradient(listOf(fillTop, fillBot)))
-                .border(1.3.dp, rim, RoundedCornerShape(14.dp))
-                .clickable { onClick() }
-                .padding(horizontal = 3.dp),
+                .border(1.3.dp, rim, RoundedCornerShape(10.dp))
+                .clickable { onClick() },
             contentAlignment = Alignment.Center
         ) {
+            keyTex?.let { tex ->
+                Image(
+                    bitmap = tex,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.60f,
+                    modifier = Modifier.matchParentSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(Color(0x45050C15))
+                )
+            }
             Text(
                 text = label,
                 color = fg,
-                fontFamily = FontFamily.SansSerif,
+                fontFamily = WarpCoreFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 8.0.sp,
                 maxLines = 1,
@@ -2122,6 +2229,7 @@ private fun WcBottomEngineeringBezel(
 // ============================================================================
 @Composable
 private fun WcAudioCoilOverlay(
+    assets: WarpCoreAssetPack,
     volume: Float,
     eqEnabled: Boolean,
     eqPresetName: String,
@@ -2144,16 +2252,29 @@ private fun WcAudioCoilOverlay(
     val latestVol by rememberUpdatedState(onVolumeChange)
     val bandCount = minOf(5, eqBandLevels.size.coerceAtLeast(5))
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 6.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(Brush.verticalGradient(listOf(Color(0xFF0E1E30), panelDark)))
             .border(1.4.dp, warpCyan.copy(alpha = 0.75f), RoundedCornerShape(12.dp))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        assets.panelConsolePlate?.let { plate ->
+            Image(
+                bitmap = plate,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = 0.22f,
+                modifier = Modifier.matchParentSize()
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
         // Header Row
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2164,7 +2285,7 @@ private fun WcAudioCoilOverlay(
                 Text(
                     text = "AUDIO COIL // GAIN & FREQUENCY MATRIX",
                     color = warpCyan,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = WarpCoreFont,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 10.sp
                 )
@@ -2358,6 +2479,7 @@ private fun WcAudioCoilOverlay(
                 }
             }
         }
+        }
     }
 }
 
@@ -2366,6 +2488,7 @@ private fun WcAudioCoilOverlay(
 // ============================================================================
 @Composable
 private fun WcSubSpaceQueueOverlay(
+    assets: WarpCoreAssetPack,
     indexedTracks: List<Pair<Int, Track>>,
     currentIndex: Int,
     selectedIndex: Int,
@@ -2388,16 +2511,29 @@ private fun WcSubSpaceQueueOverlay(
     onOpenPrefs: () -> Unit,
     onClose: () -> Unit
 ) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 6.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(Brush.verticalGradient(listOf(Color(0xFF0E1E30), panelDark)))
             .border(1.4.dp, engGold.copy(alpha = 0.8f), RoundedCornerShape(12.dp))
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        assets.panelConsolePlate?.let { plate ->
+            Image(
+                bitmap = plate,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = 0.22f,
+                modifier = Modifier.matchParentSize()
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -2406,7 +2542,7 @@ private fun WcSubSpaceQueueOverlay(
             Text(
                 text = "SUB-SPACE QUEUE (${indexedTracks.size})",
                 color = warpCyan,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = WarpCoreFont,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 10.sp
             )
@@ -2535,6 +2671,7 @@ private fun WcSubSpaceQueueOverlay(
                     }
                 }
             }
+        }
         }
     }
 }

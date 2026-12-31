@@ -555,7 +555,7 @@ object UltraAmpColors {
             }
             FullSkinMode.WARP_CORE_ENGINEERING -> {
                 isLiveSkin = false
-                activeDeckFont = FontFamily.Monospace
+                activeDeckFont = WarpCoreFont
                 activeDeckName = "USS Resonance Warp Core"
                 activeDeckCategory = "SCI-FI"
                 val chassisDark = Color(0xFF08101B)
