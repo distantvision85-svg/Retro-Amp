@@ -1176,95 +1176,182 @@ private fun UltraAmpPondLiveVisualizer(
 
         when (pondMode) {
             PondVisMode.RIPPLES -> {
-                // Concentric luminous water ripples from center & 2 side lily-pad drop points
+                // Bioluminescent Lotus Mandala + Orbiting Luminous Koi + Multi-Source Water Ripples
                 val sources = listOf(
                     Offset(cx, cy),
-                    Offset(w * 0.24f, h * 0.36f),
-                    Offset(w * 0.76f, h * 0.64f)
+                    Offset(w * 0.22f, h * 0.34f),
+                    Offset(w * 0.78f, h * 0.66f)
                 )
+                // Soft underwater caustics shimmer
+                for (c in 0 until 6) {
+                    val caX = w * (0.12f + c * 0.15f) + sin(phase * 0.5f + c * 1.3f) * 24f
+                    val caY = h * (0.20f + (c % 3) * 0.28f) + cos(phase * 0.4f + c) * 14f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(primaryCol.copy(alpha = 0.14f + bassEnergy * 0.10f), Color.Transparent),
+                            center = Offset(caX, caY),
+                            radius = minOf(w, h) * 0.22f
+                        ),
+                        radius = minOf(w, h) * 0.22f,
+                        center = Offset(caX, caY)
+                    )
+                }
+                // Two glowing koi silhouettes gliding in figure-8 orbits around the lotus mandala
+                for (k in 0 until 2) {
+                    val kt = phase * (0.55f + k * 0.15f) + k * 3.14f
+                    val kx = cx + cos(kt) * w * 0.30f
+                    val ky = cy + sin(kt * 2f) * h * 0.16f
+                    val kCol = if (k == 0) Color(0xFFFFB703) else Color(0xFFFF8FAB)
+                    drawCircle(kCol.copy(alpha = 0.22f), 20f + bassEnergy * 10f, Offset(kx, ky))
+                    drawOval(kCol.copy(alpha = 0.85f), Offset(kx - 11f, ky - 4.5f), Size(22f, 9f))
+                }
+                // Concentric luminous water ripples
                 sources.forEachIndexed { sIdx, pt ->
-                    val rings = if (sIdx == 0) 6 else 3
+                    val rings = if (sIdx == 0) 7 else 4
                     for (r in 0 until rings) {
                         val t = ((phase * (0.28f + sIdx * 0.06f) + r.toFloat() / rings) % 1f)
                         val band = bands[(sIdx * 4 + r) % 16]
-                        val maxRad = minOf(w, h) * (if (sIdx == 0) 0.52f else 0.28f)
-                        val rad = 10f + t * maxRad * (0.85f + band * 0.35f)
-                        val alpha = ((1f - t) * (0.35f + band * 0.55f)).coerceIn(0f, 0.92f)
+                        val maxRad = minOf(w, h) * (if (sIdx == 0) 0.56f else 0.30f)
+                        val rad = 12f + t * maxRad * (0.85f + band * 0.40f)
+                        val alpha = ((1f - t) * (0.38f + band * 0.55f)).coerceIn(0f, 0.94f)
                         drawOval(
                             color = (if (r % 2 == 0) primaryCol else secondaryCol).copy(alpha = alpha),
                             topLeft = Offset(pt.x - rad, pt.y - rad * 0.58f),
                             size = Size(rad * 2f, rad * 1.16f),
-                            style = Stroke(width = 1.8f + (1f - t) * 2.4f)
+                            style = Stroke(width = 1.8f + (1f - t) * 2.8f)
                         )
                     }
-                    // Center dewdrop shimmer
-                    drawCircle(
-                        color = Color.White.copy(alpha = (0.45f + bassEnergy * 0.45f).coerceIn(0f, 1f)),
-                        radius = 3.5f + bassEnergy * 4f,
-                        center = pt
-                    )
                 }
+                // Audio-reactive blooming lotus mandala in the center!
+                val petals = 12
+                val lotusR = minOf(w, h) * (0.14f + bassEnergy * 0.10f)
+                for (p in 0 until petals) {
+                    val band = bands[p % 16]
+                    val ang = (p * (2.0 * kotlin.math.PI / petals)).toFloat() + phase * 0.25f
+                    val pLen = lotusR * (0.75f + band * 0.65f)
+                    val tip = Offset(cx + cos(ang) * pLen, cy + sin(ang) * pLen)
+                    val mid = Offset(cx + cos(ang) * pLen * 0.55f, cy + sin(ang) * pLen * 0.55f)
+                    drawLine(
+                        color = (if (p % 2 == 0) secondaryCol else Color(0xFFFFB3C6)).copy(alpha = 0.78f),
+                        start = Offset(cx, cy),
+                        end = tip,
+                        strokeWidth = 4.5f + band * 4f,
+                        cap = StrokeCap.Round
+                    )
+                    drawCircle(Color.White.copy(alpha = 0.7f), 2.5f + band * 2.5f, mid)
+                }
+                drawCircle(Color(0xFFFDE047), 7f + bassEnergy * 6f, Offset(cx, cy))
+                drawCircle(Color.White, 3.5f + bassEnergy * 2.5f, Offset(cx, cy))
             }
 
             PondVisMode.LILY_BARS -> {
-                // Glowing aquatic mint EQ light reeds rising above water line with mirrored reflections below
-                val horizonY = h * 0.62f
+                // Enchanted Pond Cattail & Reed Spectrum + Aurora Horizon + Wavy Water Reflections
+                val horizonY = h * 0.63f
+                // Soft aurora pond mist rising behind the reeds
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        listOf(Color.Transparent, secondaryCol.copy(alpha = 0.22f + bassEnergy * 0.16f), primaryCol.copy(alpha = 0.18f)),
+                        startY = h * 0.10f,
+                        endY = horizonY
+                    ),
+                    topLeft = Offset(0f, h * 0.10f),
+                    size = Size(w, horizonY - h * 0.10f)
+                )
                 drawLine(
-                    color = primaryCol.copy(alpha = 0.28f),
+                    color = Color(0x99CCFBF1),
                     start = Offset(0f, horizonY),
                     end = Offset(w, horizonY),
-                    strokeWidth = 1.5f
+                    strokeWidth = 1.8f
                 )
                 val cols = 16
                 val gap = 6f
                 val barW = ((w - gap * (cols + 1)) / cols).coerceAtLeast(4f)
-                val maxUp = h * 0.46f
-                val maxDown = h * 0.26f
+                val maxUp = h * 0.50f
+                val maxDown = h * 0.28f
                 for (i in 0 until cols) {
-                    val lvl = bands[i].coerceIn(0.06f, 1f)
+                    val lvl = bands[i].coerceIn(0.08f, 1f)
                     val upH = lvl * maxUp
                     val dnH = lvl * maxDown
                     val bx = gap + i * (barW + gap)
-                    // Rising glowing light reed
-                    drawRoundRect(
+                    val reedCx = bx + barW * 0.5f
+                    val sway = sin(phase * 1.4f + i * 0.55f) * (5f * lvl)
+                    // Graceful glowing reed stalk
+                    drawLine(
                         brush = Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.92f), secondaryCol, primaryCol.copy(alpha = 0.65f)),
+                            listOf(Color(0xFFFEF08A), secondaryCol, primaryCol),
                             startY = horizonY - upH,
                             endY = horizonY
                         ),
-                        topLeft = Offset(bx, horizonY - upH),
-                        size = Size(barW, upH),
-                        cornerRadius = CornerRadius(barW * 0.45f, barW * 0.45f)
+                        start = Offset(reedCx, horizonY),
+                        end = Offset(reedCx + sway, horizonY - upH),
+                        strokeWidth = barW * 0.55f,
+                        cap = StrokeCap.Round
                     )
-                    // Soft mirrored pond reflection
-                    drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            listOf(primaryCol.copy(alpha = 0.42f), Color.Transparent),
-                            startY = horizonY + 2f,
-                            endY = horizonY + 2f + dnH
-                        ),
-                        topLeft = Offset(bx, horizonY + 2f),
-                        size = Size(barW, dnH),
-                        cornerRadius = CornerRadius(barW * 0.45f, barW * 0.45f)
+                    // Glowing cattail / dewdrop crown at top of each reed
+                    drawCircle(
+                        color = Color(0xFFFDE047).copy(alpha = 0.35f + lvl * 0.45f),
+                        radius = barW * (0.65f + lvl * 0.45f),
+                        center = Offset(reedCx + sway, horizonY - upH)
                     )
+                    drawCircle(
+                        color = Color.White,
+                        radius = barW * 0.28f,
+                        center = Offset(reedCx + sway, horizonY - upH)
+                    )
+                    // Floating lily pad oval at the waterline
+                    drawOval(
+                        color = primaryCol.copy(alpha = 0.55f),
+                        topLeft = Offset(reedCx - barW * 0.72f, horizonY - 2.5f),
+                        size = Size(barW * 1.44f, 5.2f)
+                    )
+                    // Shimmering wavy water reflection below
+                    for (seg in 0 until 4) {
+                        val frac = seg / 4f
+                        val ry = horizonY + 5f + dnH * frac
+                        val rxShift = sin(phase * 3.2f + i + seg * 1.1f) * (3f + seg * 1.4f)
+                        drawLine(
+                            color = primaryCol.copy(alpha = (0.48f - frac * 0.38f).coerceAtLeast(0.05f)),
+                            start = Offset(reedCx - barW * 0.45f + rxShift, ry),
+                            end = Offset(reedCx + barW * 0.45f + rxShift, ry),
+                            strokeWidth = 2.6f,
+                            cap = StrokeCap.Round
+                        )
+                    }
                 }
             }
 
             PondVisMode.FIREFLIES -> {
-                // Swirling golden bioluminescent fireflies + audio-reactive halo blooms
-                val count = 26
+                // Enchanted Bioluminescent Firefly Swarm with Motion Trails & Harmonic Constellation Arcs
+                val count = 28
+                val positions = ArrayList<Offset>(count)
                 for (i in 0 until count) {
                     val band = bands[i % 16]
-                    val speed = 0.55f + (i % 5) * 0.14f
-                    val px = w * (0.08f + 0.84f * (0.5f + 0.5f * sin(phase * speed + i * 1.37f)))
-                    val py = h * (0.12f + 0.76f * (0.5f + 0.5f * cos(phase * (speed * 0.8f) + i * 0.91f)))
-                    val glowR = (8f + band * 22f + bassEnergy * 10f).coerceIn(8f, 44f)
-                    val col = if (i % 3 == 0) secondaryCol else primaryCol
+                    val speed = 0.52f + (i % 5) * 0.14f
+                    val px = w * (0.07f + 0.86f * (0.5f + 0.5f * sin(phase * speed + i * 1.37f)))
+                    val py = h * (0.10f + 0.80f * (0.5f + 0.5f * cos(phase * (speed * 0.82f) + i * 0.91f)))
+                    val prevPx = w * (0.07f + 0.86f * (0.5f + 0.5f * sin((phase - 0.16f) * speed + i * 1.37f)))
+                    val prevPy = h * (0.10f + 0.80f * (0.5f + 0.5f * cos((phase - 0.16f) * (speed * 0.82f) + i * 0.91f)))
+                    positions.add(Offset(px, py))
+
+                    val col = when (i % 3) {
+                        0 -> Color(0xFFFDE047)
+                        1 -> secondaryCol
+                        else -> primaryCol
+                    }
+                    // Luminous flight trail
+                    drawLine(
+                        brush = Brush.linearGradient(listOf(Color.Transparent, col.copy(alpha = 0.55f)), Offset(prevPx, prevPy), Offset(px, py)),
+                        start = Offset(prevPx, prevPy),
+                        end = Offset(px, py),
+                        strokeWidth = 2.4f + band * 2.2f,
+                        cap = StrokeCap.Round
+                    )
+                    val glowR = (10f + band * 24f + bassEnergy * 12f).coerceIn(10f, 48f)
                     drawCircle(
                         brush = Brush.radialGradient(
                             listOf(
-                                Color.White.copy(alpha = (0.75f + band * 0.25f).coerceIn(0f, 1f)),
-                                col.copy(alpha = (0.45f + band * 0.40f).coerceIn(0f, 0.9f)),
+                                Color.White.copy(alpha = (0.82f + band * 0.18f).coerceIn(0f, 1f)),
+                                col.copy(alpha = (0.48f + band * 0.40f).coerceIn(0f, 0.92f)),
                                 Color.Transparent
                             ),
                             center = Offset(px, py),
@@ -1273,11 +1360,23 @@ private fun UltraAmpPondLiveVisualizer(
                         radius = glowR,
                         center = Offset(px, py)
                     )
-                    drawCircle(
-                        color = Color.White,
-                        radius = 2.2f + band * 2.4f,
-                        center = Offset(px, py)
-                    )
+                    drawCircle(Color.White, 2.2f + band * 2.5f, Offset(px, py))
+                }
+                // Harmonic constellation arcs connecting nearby fireflies on bass hits
+                val linkDist = minOf(w, h) * (0.20f + bassEnergy * 0.12f)
+                val linkDistSq = linkDist * linkDist
+                for (i in 0 until count) {
+                    val a = positions[i]
+                    for (j in i + 1 until count) {
+                        val b = positions[j]
+                        val dx = a.x - b.x
+                        val dy = a.y - b.y
+                        val dSq = dx * dx + dy * dy
+                        if (dSq < linkDistSq) {
+                            val alpha = ((1f - dSq / linkDistSq) * (0.22f + bassEnergy * 0.45f)).coerceIn(0f, 0.65f)
+                            drawLine(Color(0xFFFEF08A).copy(alpha = alpha), a, b, strokeWidth = 1.2f)
+                        }
+                    }
                 }
             }
         }

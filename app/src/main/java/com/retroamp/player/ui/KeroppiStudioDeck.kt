@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -533,7 +534,7 @@ fun KeroppiStudioDeck(
                     isPlaying = isPlaying,
                     visState = visState,
                     parchmentImg = pondAssets.pondPanelParchment,
-                    bambooFrameImg = pondAssets.pondBambooFrame,
+                    bambooFrameImg = pondAssets.pondWillowFrame,
                     parchmentTop = parchmentTop,
                     parchmentBot = parchmentBot,
                     woodBorder = woodBorder,
@@ -582,7 +583,7 @@ fun KeroppiStudioDeck(
                         .weight(2.05f)
                         .clip(RoundedCornerShape(28.dp))
                         .background(Brush.verticalGradient(listOf(parchmentTop, parchmentBot)))
-                        .border(2.2.dp, woodBorder, RoundedCornerShape(28.dp))
+                        .kpWovenBranchFrame(28.dp)
                 ) {
                     pondAssets.pondPanelParchment?.let { pTex ->
                         Image(
@@ -1350,7 +1351,7 @@ fun KeroppiStudioDeck(
                                 }
                             }
 
-                            // Swaying Weeping Willow Draping Frame replacing top & side bamboo!
+                            // Delicate Non-Obstructing Weeping Willow Edge Trim (top & outer sides only!)
                             pondAssets.pondWillowFrame?.let { willowImg ->
                                 Image(
                                     bitmap = willowImg,
@@ -1358,48 +1359,39 @@ fun KeroppiStudioDeck(
                                     contentScale = ContentScale.FillBounds,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .fillMaxHeight(0.86f)
+                                        .fillMaxHeight(0.90f)
                                         .align(Alignment.TopCenter)
                                         .graphicsLayer {
-                                            translationX = sin(animPhase * 0.45f * breezeSpeed) * 2.5f
+                                            translationX = sin(animPhase * 0.45f * breezeSpeed) * 1.8f
                                         }
                                 )
                             }
 
-                            // Old Moss-Covered Log with Growing Mushrooms replacing the bottom bamboo!
+                            // Sleek Moss-Covered Log with Minimal Mushrooms along the bottom rim!
                             pondAssets.pondMossLog?.let { logImg ->
                                 Image(
                                     bitmap = logImg,
-                                    contentDescription = "Mossy Mushroom Pond Log",
+                                    contentDescription = "Mossy Pond Log",
                                     contentScale = ContentScale.FillWidth,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height((outerH * 0.22f).coerceIn(44.dp, 72.dp))
+                                        .height((outerH * 0.16f).coerceIn(36.dp, 54.dp))
                                         .align(Alignment.BottomCenter)
-                                        .offset(y = 6.dp)
+                                        .offset(y = 3.dp)
                                 )
                             }
                         }
 
                         Spacer(modifier = Modifier.height(1.dp))
 
-                        // 2B. ULTRA-COMPACT TRACK HUD + HOPPING FROG PATH SCRUB BAR
+                        // 2B. FRAMED CARVED-WOOD TRACK INFO DISPLAY + HOPPING FROG PATH SCRUB BAR
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
+                                .padding(horizontal = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(0.dp)
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Text(
-                                text = (activeTrack?.title ?: "ULTRA-AMP").uppercase(),
-                                color = inkPrimary,
-                                fontFamily = PondGardenFont,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 13.5.sp,
-                                maxLines = 1,
-                                modifier = Modifier.basicMarquee()
-                            )
                             val subtitleText = activeLyric?.takeIf { it.isNotBlank() }
                                 ?: activeTrack?.let {
                                     val artist = it.artist.ifBlank { "ULTRA-AMP" }
@@ -1407,15 +1399,44 @@ fun KeroppiStudioDeck(
                                     "${if (isPlaying) "NOW PLAYING" else "PAUSED"} • $artist • $extra"
                                 }
                                 ?: "TAP FROGS, FLOWERS & FISH TO PLAY"
-                            Text(
-                                text = subtitleText.uppercase(),
-                                color = lotusRose,
-                                fontFamily = PondGardenFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 8.5.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            // Framed miniature carved-wood & sage readout display
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color(0xFFE7EED8), Color(0xFFF5F0DF), Color(0xFFE2D8BE))
+                                        )
+                                    )
+                                    .border(1.6.dp, woodDark, RoundedCornerShape(11.dp))
+                                    .padding(horizontal = 10.dp, vertical = 3.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = (activeTrack?.title ?: "ULTRA-AMP").uppercase(),
+                                        color = inkPrimary,
+                                        fontFamily = PondGardenFont,
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 13.sp,
+                                        maxLines = 1,
+                                        modifier = Modifier.basicMarquee()
+                                    )
+                                    Text(
+                                        text = subtitleText.uppercase(),
+                                        color = if (isPlaying) leafPrimary else lotusRose,
+                                        fontFamily = PondGardenFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 8.2.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
 
                             val latestDuration by rememberUpdatedState(safeDuration)
                             val latestOnSeek by rememberUpdatedState(onSeekMs)
@@ -1495,30 +1516,27 @@ fun KeroppiStudioDeck(
                             }
                         }
 
-                        // 2C. COMPACT POND-THEMED ANIMAL & INSECT TRANSPORT CONTROLS
+                        // 2C. RECTANGULAR CARVED-WOOD & JADE-LEAF POND TRANSPORT KEYS
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // Shuffle -> Swirling Butterfly
-                            KpTransportButton(34.dp, pondAssets.btnWoodRound, shuffleEnabled, false, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onToggleShuffle) {
+                            KpTransportButton(44.dp, 31.dp, shuffleEnabled, false, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onToggleShuffle) {
                                 drawKpPondButterflyIcon(it, shuffleEnabled)
                             }
-                            // Previous -> Left-swimming Pond Turtle
-                            KpTransportButton(38.dp, pondAssets.btnWoodRound, false, false, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onPrev) {
+                            KpTransportButton(50.dp, 33.dp, false, false, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onPrev) {
                                 drawKpPondTurtleIcon(it, pointingRight = false)
                             }
-                            // Play/Pause -> Frog-Leaf Medallion
-                            KpTransportButton(46.dp, pondAssets.btnPlayLeaf, isPlaying, true, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onPlayPause) {
+                            KpTransportButton(72.dp, 37.dp, isPlaying, true, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onPlayPause) {
                                 if (isPlaying) drawKpPauseIcon(it) else drawKpPlayIcon(it)
                             }
-                            // Next -> Right-swimming Pond Turtle
-                            KpTransportButton(38.dp, pondAssets.btnWoodRound, false, false, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onNext) {
+                            KpTransportButton(50.dp, 33.dp, false, false, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onNext) {
                                 drawKpPondTurtleIcon(it, pointingRight = true)
                             }
-                            // Repeat -> Curling Garden Snail
-                            KpTransportButton(34.dp, pondAssets.btnWoodRound, repeatOneEnabled, false, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onToggleRepeat) {
+                            KpTransportButton(44.dp, 31.dp, repeatOneEnabled, false, leafPrimary, lotusRose, woodBorder, inkPrimary, creamText, onToggleRepeat) {
                                 drawKpPondSnailIcon(it, repeatOneEnabled)
                             }
                         }
@@ -1599,7 +1617,7 @@ fun KeroppiStudioDeck(
                         .height(118.dp)
                         .clip(RoundedCornerShape(24.dp))
                         .background(Brush.verticalGradient(listOf(parchmentTop, parchmentBot)))
-                        .border(2.dp, woodBorder, RoundedCornerShape(24.dp))
+                        .kpWovenBranchFrame(24.dp)
                 ) {
                     pondAssets.pondPanelParchment?.let { pTex ->
                         Image(
@@ -1835,7 +1853,7 @@ fun KeroppiStudioDeck(
                     .height(44.dp)
                     .clip(RoundedCornerShape(22.dp))
                     .background(Brush.verticalGradient(listOf(parchmentTop, parchmentBot)))
-                    .border(2.dp, woodBorder, RoundedCornerShape(22.dp))
+                    .kpWovenBranchFrame(22.dp)
             ) {
                 pondAssets.pondPanelParchment?.let { pTex ->
                     Image(
@@ -1958,18 +1976,63 @@ private fun KpEqSliderColumn(
                 val trackH = (trackBottom - trackTop).coerceAtLeast(1f)
                 val thumbY = trackBottom - trackH * level.coerceIn(0f, 1f)
 
-                val ticks = 6
+                // Subtle carved guide groove behind the growing plant
+                drawLine(
+                    color = woodGroove.copy(alpha = 0.65f),
+                    start = Offset(cx, trackTop),
+                    end = Offset(cx, trackBottom),
+                    strokeWidth = 3.2f,
+                    cap = StrokeCap.Round
+                )
+                val ticks = 4
                 for (t in 0..ticks) {
                     val ty = trackTop + (trackH * t / ticks)
                     val isMajor = t == 0 || t == ticks / 2 || t == ticks
-                    val tw = if (isMajor) 5.0f else 2.8f
-                    val tickCol = if (isMajor) Color(0xFF7A4B24) else Color(0xFFB39B74)
-                    drawLine(tickCol, Offset(cx - 8f - tw, ty), Offset(cx - 8f, ty), 1.2f)
-                    drawLine(tickCol, Offset(cx + 8f, ty), Offset(cx + 8f + tw, ty), 1.2f)
+                    val tw = if (isMajor) 4.5f else 2.5f
+                    val tickCol = if (isMajor) Color(0xFF7A4B24).copy(alpha = 0.65f) else Color(0xFFB39B74).copy(alpha = 0.5f)
+                    drawLine(tickCol, Offset(cx - 10f - tw, ty), Offset(cx - 10f, ty), 1.1f)
+                    drawLine(tickCol, Offset(cx + 10f, ty), Offset(cx + 10f + tw, ty), 1.1f)
                 }
 
+                // Growing / Shrinking Pond Plant Stem anchored in mossy soil mound!
+                val lvl = level.coerceIn(0f, 1f)
+                val stemCol = if (enabled) leafPrimary else Color(0xFF7A8F73)
+                val leafCol = if (enabled) leafBright else Color(0xFF95A88E)
+                val sway = sin(animPhase * 1.6f + bandIndex * 1.1f) * (1.8f * lvl)
+                val stemPath = Path().apply {
+                    moveTo(cx, trackBottom)
+                    quadraticTo(cx + sway * 1.6f, (trackBottom + thumbY) * 0.5f, cx + sway * 0.5f, thumbY)
+                }
+                drawPath(stemPath, stemCol, style = Stroke(width = 3.6f, cap = StrokeCap.Round))
+
+                // Unfurl paired leaves along the plant proportional to how tall it has grown!
+                val stemH = (trackBottom - thumbY).coerceAtLeast(0f)
+                val leafPairs = (stemH / 16f).toInt().coerceIn(0, 5)
+                for (lp in 1..leafPairs) {
+                    val frac = lp.toFloat() / (leafPairs + 0.55f)
+                    val ly = trackBottom - stemH * frac
+                    val lx = cx + sway * sin(frac * PI.toFloat())
+                    val leafLen = (8.5f + lvl * 4.5f) * (1.05f - frac * 0.25f)
+                    val leafW = leafLen * 0.48f
+                    for (side in -1..1 step 2) {
+                        withTransform({
+                            rotate(degrees = side * (36f + sin(animPhase * 1.4f + lp) * 4f), pivot = Offset(lx, ly))
+                        }) {
+                            drawOval(
+                                color = leafCol,
+                                topLeft = Offset(if (side > 0) lx else lx - leafLen, ly - leafW * 0.5f),
+                                size = Size(leafLen, leafW)
+                            )
+                        }
+                    }
+                }
+                // Little mossy soil mound at base of each plant
+                drawOval(Color(0xFF6B421E), Offset(cx - 8.5f, trackBottom - 2.5f), Size(17f, 6f))
+                drawOval(leafPrimary.copy(alpha = 0.85f), Offset(cx - 6.5f, trackBottom - 3.5f), Size(13f, 4.2f))
+
+                // Perched pond insect riding the tip of the growing plant!
                 drawKpInsectThumb(
-                    center = Offset(cx, thumbY),
+                    center = Offset(cx + sway * 0.5f, thumbY),
                     insectKind = bandIndex,
                     wingFlap = sin(animPhase * 15f + bandIndex * 1.4f) * 2.2f,
                     enabled = enabled
@@ -1981,8 +2044,8 @@ private fun KpEqSliderColumn(
 
 @Composable
 private fun KpTransportButton(
-    size: Dp,
-    plateImg: ImageBitmap?,
+    width: Dp,
+    height: Dp,
     active: Boolean,
     isPrimaryPlay: Boolean,
     leafPrimary: Color,
@@ -1996,40 +2059,61 @@ private fun KpTransportButton(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.87f else if (active && !isPrimaryPlay) 1.06f else 1f,
+        targetValue = if (isPressed) 0.91f else if (active && !isPrimaryPlay) 1.04f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "kpTransportScale"
     )
+    val keyShape = RoundedCornerShape(if (isPrimaryPlay) 13.dp else 10.dp)
+    val fillBrush = when {
+        isPrimaryPlay -> Brush.verticalGradient(
+            listOf(Color(0xFF4FA85A), leafPrimary, Color(0xFF1D5229))
+        )
+        active -> Brush.verticalGradient(
+            listOf(Color(0xFFF6D5DD), Color(0xFFE9A8B8), Color(0xFFD6859B))
+        )
+        else -> Brush.verticalGradient(
+            listOf(Color(0xFFF5E6C4), Color(0xFFDFC18A), Color(0xFFC49E62))
+        )
+    }
+    val rimColor = when {
+        isPrimaryPlay -> Color(0xFF1B4522)
+        active -> lotusRose
+        else -> Color(0xFF6B421E)
+    }
+
     Box(
         modifier = Modifier
-            .size(size)
-            .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+            .size(width = width, height = height)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+                translationY = if (isPressed) 2f else 0f
+            }
+            .clip(keyShape)
+            .background(fillBrush)
+            .border(1.8.dp, rimColor, keyShape)
             .clickable(interactionSource = interactionSource, indication = null) { onClick() },
         contentAlignment = Alignment.Center
     ) {
-        if (plateImg != null) {
-            Image(bitmap = plateImg, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
-            if (active && !isPrimaryPlay) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .padding(3.dp)
-                        .clip(CircleShape)
-                        .background(lotusRose.copy(alpha = 0.24f))
-                        .border(2.dp, lotusRose, CircleShape)
-                )
-            }
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(CircleShape)
-                    .background(if (isPrimaryPlay) leafPrimary else if (active) lotusRose else Color(0xFFE5CFA0))
-                    .border(2.dp, woodBorder, CircleShape)
+        // Subtle 3D wooden key top sheen & carved bottom lip
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawLine(
+                color = Color.White.copy(alpha = if (isPrimaryPlay) 0.34f else 0.45f),
+                start = Offset(10f, 3.2f),
+                end = Offset(size.width - 10f, 3.2f),
+                strokeWidth = 2.0f,
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color = Color(0x442A1E14),
+                start = Offset(8f, size.height - 2.6f),
+                end = Offset(size.width - 8f, size.height - 2.6f),
+                strokeWidth = 2.4f,
+                cap = StrokeCap.Round
             )
         }
-        Canvas(modifier = Modifier.size(if (isPrimaryPlay) 22.dp else 17.dp)) {
-            iconDraw(when { isPrimaryPlay -> creamText; active -> Color(0xFF8C1D3A); else -> ink })
+        Canvas(modifier = Modifier.size(if (isPrimaryPlay) 20.dp else 17.dp)) {
+            iconDraw(when { isPrimaryPlay -> creamText; active -> Color(0xFF7A1432); else -> ink })
         }
     }
 }
@@ -2154,7 +2238,7 @@ private fun KpQueueOverlayCard(
         modifier = modifier
             .clip(RoundedCornerShape(28.dp))
             .background(Color(0xFFFAF4E4))
-            .border(2.2.dp, woodBorder, RoundedCornerShape(28.dp))
+            .kpWovenBranchFrame(28.dp)
     ) {
         parchmentImg?.let { Image(it, null, contentScale = ContentScale.FillBounds, modifier = Modifier.matchParentSize()) }
         Column(modifier = Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2284,7 +2368,7 @@ private fun KpUnifiedVisualizerCard(
         modifier = modifier
             .clip(RoundedCornerShape(28.dp))
             .background(Brush.verticalGradient(listOf(parchmentTop, parchmentBot)))
-            .border(2.2.dp, woodBorder, RoundedCornerShape(28.dp))
+            .kpWovenBranchFrame(28.dp)
     ) {
         parchmentImg?.let { Image(it, null, contentScale = ContentScale.FillBounds, modifier = Modifier.matchParentSize()) }
         Column(modifier = Modifier.fillMaxSize().padding(11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2319,10 +2403,31 @@ private fun KpUnifiedVisualizerCard(
                 }
             }
 
-            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                bambooFrameImg?.let { Image(it, null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize()) }
-                Box(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp).clip(RoundedCornerShape(14.dp))) {
-                    UltraAmpGlVisualizer(isPlaying = isPlaying, visState = visState, enableClick = true, onTap = onCycleVisPreset, modifier = Modifier.fillMaxSize())
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .kpWovenBranchFrame(18.dp)
+            ) {
+                UltraAmpGlVisualizer(
+                    isPlaying = isPlaying,
+                    visState = visState,
+                    enableClick = true,
+                    onTap = onCycleVisPreset,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(3.dp)
+                        .clip(RoundedCornerShape(15.dp))
+                )
+                // Delicate outer willow edge trim (non-obstructing)
+                bambooFrameImg?.let {
+                    Image(
+                        bitmap = it,
+                        contentDescription = null,
+                        contentScale = ContentScale.FillBounds,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
         }
@@ -2712,4 +2817,72 @@ private fun DrawScope.drawKpPondSnailIcon(color: Color, active: Boolean) {
     drawCircle(c, size.minDimension * 0.12f, Offset(cx - size.width * 0.04f, cy), style = Stroke(width = 1.6f))
     // Antennae
     drawLine(c, Offset(cx + size.width * 0.24f, cy + size.height * 0.22f), Offset(cx + size.width * 0.34f, cy - size.height * 0.12f), 1.6f, StrokeCap.Round)
+}
+
+
+private fun Modifier.kpWovenBranchFrame(cornerRadius: Dp): Modifier = this.drawWithContent {
+    drawContent()
+    val r = cornerRadius.toPx()
+    val cr = CornerRadius(r, r)
+    val darkBark = Color(0xFF4A2B11)
+    val midBark = Color(0xFF7B4D25)
+    val lightTwig = Color(0xFFB6874E)
+    val sproutLeaf = Color(0xFF5A9A48)
+
+    // Base woven bark ring
+    drawRoundRect(color = darkBark, cornerRadius = cr, style = Stroke(width = 6.2f))
+    drawRoundRect(color = midBark, cornerRadius = cr, style = Stroke(width = 3.4f))
+
+    // Intertwined sinusoidal twig weave along top & bottom rails
+    val steps = 16
+    val inset = r * 0.65f
+    val spanX = (size.width - inset * 2f).coerceAtLeast(1f)
+    for (edge in 0..1) {
+        val yBase = if (edge == 0) 2.2f else size.height - 2.2f
+        val pathA = Path()
+        val pathB = Path()
+        for (i in 0..steps) {
+            val t = i.toFloat() / steps
+            val x = inset + spanX * t
+            val wave = sin(t * PI.toFloat() * 6f + edge * 1.2f) * 2.2f
+            if (i == 0) {
+                pathA.moveTo(x, yBase + wave)
+                pathB.moveTo(x, yBase - wave)
+            } else {
+                pathA.lineTo(x, yBase + wave)
+                pathB.lineTo(x, yBase - wave)
+            }
+        }
+        drawPath(pathA, lightTwig, style = Stroke(width = 1.5f, cap = StrokeCap.Round))
+        drawPath(pathB, darkBark, style = Stroke(width = 1.3f, cap = StrokeCap.Round))
+    }
+
+    // Intertwined twig weave along left & right vertical rails
+    val spanY = (size.height - inset * 2f).coerceAtLeast(1f)
+    val vSteps = 12
+    for (edge in 0..1) {
+        val xBase = if (edge == 0) 2.2f else size.width - 2.2f
+        val pathA = Path()
+        for (i in 0..vSteps) {
+            val t = i.toFloat() / vSteps
+            val y = inset + spanY * t
+            val wave = sin(t * PI.toFloat() * 5f + edge) * 2.0f
+            if (i == 0) pathA.moveTo(xBase + wave, y) else pathA.lineTo(xBase + wave, y)
+        }
+        drawPath(pathA, lightTwig, style = Stroke(width = 1.4f, cap = StrokeCap.Round))
+    }
+
+    // Subtle sprouting leaf buds tucked at the 4 woven corners
+    val corners = listOf(
+        Triple(Offset(r * 0.55f, 3.5f), -22f, 1f),
+        Triple(Offset(size.width - r * 0.55f, 3.5f), 22f, -1f),
+        Triple(Offset(r * 0.55f, size.height - 3.5f), 22f, 1f),
+        Triple(Offset(size.width - r * 0.55f, size.height - 3.5f), -22f, -1f)
+    )
+    corners.forEach { (pt, deg, _) ->
+        withTransform({ rotate(degrees = deg, pivot = pt) }) {
+            drawOval(sproutLeaf, Offset(pt.x - 5.5f, pt.y - 2.4f), Size(11f, 4.8f))
+            drawOval(Color(0xFF2E5C28), Offset(pt.x - 5.5f, pt.y - 2.4f), Size(11f, 4.8f), style = Stroke(0.8f))
+        }
+    }
 }
