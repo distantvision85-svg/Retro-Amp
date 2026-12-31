@@ -182,6 +182,10 @@ object UltraAmpColors {
     var activeDeckCategory by mutableStateOf<String?>(null)
         private set
     var isLiveSkin by mutableStateOf(false)
+    var activeDeckFont: FontFamily by mutableStateOf(FontFamily.Monospace)
+
+    fun shouldRunLiveSkinTicker(skinId: Int, playerStyleId: Int, hasRemotePack: Boolean): Boolean =
+        skinId == SKIN_LIVE && playerStyleId == 0 && !hasRemotePack
         private set
     var liveEffectId by mutableIntStateOf(LIVE_OIL_SLICK)
         private set
@@ -233,6 +237,7 @@ object UltraAmpColors {
     ) {
         activeDeckName = null
         activeDeckCategory = null
+        activeDeckFont = FontFamily.Monospace
         when (skinId) {
             SKIN_CUSTOM -> {
                 isLiveSkin = false
@@ -463,6 +468,7 @@ object UltraAmpColors {
         when (mode) {
             FullSkinMode.PIXEL_PLATFORMER_16BIT -> {
                 isLiveSkin = false
+                activeDeckFont = PixelArcadeFont
                 activeDeckName = "16-Bit Platformer"
                 activeDeckCategory = "16-BIT ARCADE"
                 val chassisDark = Color(0xFF1B3554)
@@ -490,6 +496,7 @@ object UltraAmpColors {
             }
             FullSkinMode.HELLO_KITTY_KEROPPI_DUO -> {
                 isLiveSkin = false
+                activeDeckFont = FontFamily.Monospace
                 activeDeckName = "Hello Kitty & Keroppi"
                 activeDeckCategory = "INTERACTIVE KAWAII"
                 val chassisDark = Color(0xFF1F1228)
@@ -517,6 +524,7 @@ object UltraAmpColors {
             }
             FullSkinMode.KEROPPI_POND -> {
                 isLiveSkin = false
+                activeDeckFont = FontFamily.Monospace
                 activeDeckName = "Hello Kitty Keroppi Pond"
                 activeDeckCategory = "KAWAII"
                 val chassisDark = Color(0xFFE3F8DA)
@@ -546,6 +554,7 @@ object UltraAmpColors {
             }
             FullSkinMode.WARP_CORE_ENGINEERING -> {
                 isLiveSkin = false
+                activeDeckFont = FontFamily.Monospace
                 activeDeckName = "USS Resonance Warp Core"
                 activeDeckCategory = "SCI-FI"
                 val chassisDark = Color(0xFF08101B)
@@ -748,7 +757,7 @@ fun UltraAmpButton(
         Text(
             text = label,
             color = labelColor,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = UltraAmpColors.activeDeckFont,
             fontWeight = FontWeight.Bold,
             fontSize = fontSize,
             maxLines = 1

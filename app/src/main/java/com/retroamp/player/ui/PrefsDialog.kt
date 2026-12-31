@@ -204,7 +204,7 @@ fun PrefsDialog(
                 Text(
                     text = "ULTRA-AMP SETTINGS",
                     color = UltraAmpColors.TitleBarGold,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = UltraAmpColors.activeDeckFont,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 12.sp
                 )
@@ -228,7 +228,7 @@ fun PrefsDialog(
                     Text(
                         text = UltraAmpColors.activeDeckName?.let { "DECK: ${it.uppercase()}" } ?: "DECK: BUILT-IN ULTRA-AMP",
                         color = UltraAmpColors.TextPrimary,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = UltraAmpColors.activeDeckFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.sp,
                         maxLines = 1,
@@ -237,7 +237,7 @@ fun PrefsDialog(
                     Text(
                         text = UltraAmpColors.activeDeckCategory ?: "Standardized Menu • Synced to Active Theme",
                         color = UltraAmpColors.TextSecondary,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = UltraAmpColors.activeDeckFont,
                         fontSize = 8.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -353,14 +353,14 @@ fun PrefsDialog(
                             Text(
                                 text = "CUSTOM SKIN PREVIEW",
                                 color = UltraAmpColors.TitleBarGold,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = UltraAmpColors.activeDeckFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.sp
                             )
                             Text(
                                 text = "03:42 320kbps",
                                 color = UltraAmpColors.NeonGreen,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = UltraAmpColors.activeDeckFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.sp
                             )
@@ -374,8 +374,8 @@ fun PrefsDialog(
                         ) {
                             Text(
                                 text = "CHASSIS HUE (${customPrimaryHue.toInt()}°)",
-                                color = Color(0xFFB7BED6),
-                                fontFamily = FontFamily.Monospace,
+                                color = UltraAmpColors.TextSecondary,
+                                fontFamily = UltraAmpColors.activeDeckFont,
                                 fontSize = 9.sp
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -428,8 +428,8 @@ fun PrefsDialog(
                         ) {
                             Text(
                                 text = "ACCENT / LED (${customAccentHue.toInt()}°)",
-                                color = Color(0xFFB7BED6),
-                                fontFamily = FontFamily.Monospace,
+                                color = UltraAmpColors.TextSecondary,
+                                fontFamily = UltraAmpColors.activeDeckFont,
                                 fontSize = 9.sp
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -465,8 +465,8 @@ fun PrefsDialog(
                         // Saturation / Vividness
                         Text(
                             text = "VIVIDNESS (${(customSaturation * 100).toInt()}%)",
-                            color = Color(0xFFB7BED6),
-                            fontFamily = FontFamily.Monospace,
+                            color = UltraAmpColors.TextSecondary,
+                            fontFamily = UltraAmpColors.activeDeckFont,
                             fontSize = 9.sp
                         )
                         Slider(
@@ -503,7 +503,7 @@ fun PrefsDialog(
                             Text(
                                 text = "LIVE EFFECT: ${UltraAmpPrefs.liveSkinEffects.getOrElse(liveSkinEffect) { "OIL SLICK" }}",
                                 color = UltraAmpColors.TitleBarGold,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = UltraAmpColors.activeDeckFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.sp
                             )
@@ -542,7 +542,7 @@ fun PrefsDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text("FLOW SPEED:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 9.sp)
+                            Text("FLOW SPEED:", color = UltraAmpColors.TextSecondary, fontFamily = UltraAmpColors.activeDeckFont, fontSize = 9.sp)
                             UltraAmpPrefs.liveSkinSpeedOptions.forEach { (spd, lbl) ->
                                 UltraAmpButton(
                                     label = lbl,
@@ -566,7 +566,7 @@ fun PrefsDialog(
                 Text(
                     text = "PLAYER DECK",
                     color = UltraAmpColors.TitleBarGold,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = UltraAmpColors.activeDeckFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.sp
                 )
@@ -613,7 +613,7 @@ fun PrefsDialog(
                                     Text(
                                         text = spec.displayName,
                                         color = if (isActive) UltraAmpColors.PlaylistActiveText else UltraAmpColors.TextPrimary,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = UltraAmpColors.activeDeckFont,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 8.5.sp,
                                         maxLines = 1,
@@ -621,8 +621,8 @@ fun PrefsDialog(
                                     )
                                     Text(
                                         text = spec.category,
-                                        color = UltraAmpColors.TextSecondary,
-                                        fontFamily = FontFamily.Monospace,
+                                        color = if (isActive) UltraAmpColors.PlaylistActiveText.copy(alpha = 0.85f) else UltraAmpColors.TextSecondary,
+                                        fontFamily = UltraAmpColors.activeDeckFont,
                                         fontSize = 7.5.sp,
                                         maxLines = 1
                                     )
@@ -657,7 +657,7 @@ fun PrefsDialog(
                                     Text(
                                         text = bSpec.name,
                                         color = if (isActive) UltraAmpColors.PlaylistActiveText else UltraAmpColors.TextPrimary,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = UltraAmpColors.activeDeckFont,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 8.5.sp,
                                         maxLines = 1,
@@ -666,7 +666,7 @@ fun PrefsDialog(
                                     Text(
                                         text = "${bSpec.category} · V5 ANIMATED",
                                         color = UltraAmpColors.TextSecondary,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = UltraAmpColors.activeDeckFont,
                                         fontSize = 7.5.sp,
                                         maxLines = 1
                                     )
@@ -714,14 +714,14 @@ fun PrefsDialog(
                     Text(
                         text = "THEME CUSTOMIZER & PAINT STUDIO • SLOT ${activePaintSlot + 1}",
                         color = UltraAmpColors.TitleBarGold,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = UltraAmpColors.activeDeckFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 9.sp
                     )
                     Text(
                         text = "4 local theme slots. Smooth brush, spray, flood-fill, eyedropper, stickers, text stamps & auto-harmonized custom palettes.",
-                        color = Color(0xFFB7BED6),
-                        fontFamily = FontFamily.Monospace,
+                        color = UltraAmpColors.TextSecondary,
+                        fontFamily = UltraAmpColors.activeDeckFont,
                         fontSize = 7.5.sp
                     )
                     Row(
@@ -807,8 +807,8 @@ fun PrefsDialog(
                 ) {
                     Text(
                         text = "3D TILT SENS:",
-                        color = Color(0xFFB7BED6),
-                        fontFamily = FontFamily.Monospace,
+                        color = UltraAmpColors.TextSecondary,
+                        fontFamily = UltraAmpColors.activeDeckFont,
                         fontSize = 9.sp
                     )
                     UltraAmpPrefs.tilt3dSensitivityOptions.forEach { (value, label) ->
@@ -828,8 +828,8 @@ fun PrefsDialog(
                 ) {
                     Text(
                         text = "3D CURVE/DEPTH:",
-                        color = Color(0xFFB7BED6),
-                        fontFamily = FontFamily.Monospace,
+                        color = UltraAmpColors.TextSecondary,
+                        fontFamily = UltraAmpColors.activeDeckFont,
                         fontSize = 9.sp
                     )
                     UltraAmpPrefs.video3dCurveOptions.forEach { (value, label) ->
@@ -849,8 +849,8 @@ fun PrefsDialog(
                 ) {
                     Text(
                         text = "3D SCREEN FILL:",
-                        color = Color(0xFFB7BED6),
-                        fontFamily = FontFamily.Monospace,
+                        color = UltraAmpColors.TextSecondary,
+                        fontFamily = UltraAmpColors.activeDeckFont,
                         fontSize = 9.sp
                     )
                     UltraAmpPrefs.video3dFillModes.forEachIndexed { idx, label ->
@@ -874,7 +874,7 @@ fun PrefsDialog(
                     Text(
                         text = "3D TILT: Concave theater wrap + 2.5D depth parallax (applies to 3D Video & 3D Visualizer).",
                         color = UltraAmpColors.NeonGreen,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = UltraAmpColors.activeDeckFont,
                         fontSize = 9.sp
                     )
                 }
@@ -893,7 +893,7 @@ fun PrefsDialog(
                 Text(
                     text = "Crisp tactile click on deck buttons, sliders, EQ faders, and controls.",
                     color = if (hapticTouchEnabled) UltraAmpColors.NeonGreen else Color(0xFF9AA2BE),
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = UltraAmpColors.activeDeckFont,
                     fontSize = 9.sp
                 )
 
@@ -904,7 +904,7 @@ fun PrefsDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("SPEED:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                    Text("SPEED:", color = UltraAmpColors.TextSecondary, fontFamily = UltraAmpColors.activeDeckFont, fontSize = 10.sp)
                     UltraAmpPrefs.speedOptions.forEach { sp ->
                         val label = if (sp == 1.0f) "1.0x" else "${sp}x"
                         UltraAmpButton(
@@ -923,7 +923,7 @@ fun PrefsDialog(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     val sleepLbl = if (sleepTimerMinutesRemaining > 0) "SLEEP (${sleepTimerMinutesRemaining}m):" else "SLEEP:"
-                    Text(sleepLbl, color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                    Text(sleepLbl, color = UltraAmpColors.TextSecondary, fontFamily = UltraAmpColors.activeDeckFont, fontSize = 10.sp)
                     listOf(0 to "OFF", 15 to "15m", 30 to "30m", 60 to "60m").forEach { (mins, lbl) ->
                         val isAct = (mins == 0 && sleepTimerMinutesRemaining == 0) ||
                             (mins > 0 && sleepTimerMinutesRemaining > 0 && sleepTimerMinutesRemaining <= mins && sleepTimerMinutesRemaining > mins - 15)
@@ -989,7 +989,7 @@ fun PrefsDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("AUTO:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                    Text("AUTO:", color = UltraAmpColors.TextSecondary, fontFamily = UltraAmpColors.activeDeckFont, fontSize = 10.sp)
                     UltraAmpPrefs.cycleIntervalOptions.forEach { sec ->
                         UltraAmpButton(
                             label = "${sec}s",
@@ -1006,7 +1006,7 @@ fun PrefsDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("SENS:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                    Text("SENS:", color = UltraAmpColors.TextSecondary, fontFamily = UltraAmpColors.activeDeckFont, fontSize = 10.sp)
                     listOf(0.7f to "LOW", 1.0f to "MED", 1.45f to "HIGH").forEach { (sens, lbl) ->
                         UltraAmpButton(
                             label = lbl,
@@ -1032,8 +1032,8 @@ fun PrefsDialog(
                 ) {
                     Text(
                         text = "BEAT REACTION AMPLITUDE:",
-                        color = Color(0xFFB7BED6),
-                        fontFamily = FontFamily.Monospace,
+                        color = UltraAmpColors.TextSecondary,
+                        fontFamily = UltraAmpColors.activeDeckFont,
                         fontSize = 9.sp
                     )
                     Row(
@@ -1078,7 +1078,7 @@ fun PrefsDialog(
                         Text(
                             text = "BEAT FX: ${VIS_PRESET_NAMES[safeBeatPreset]}",
                             color = UltraAmpColors.NeonGreen,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = UltraAmpColors.activeDeckFont,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp,
                             modifier = Modifier.weight(1f)
@@ -1141,7 +1141,7 @@ fun PrefsDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("BRIGHT:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                    Text("BRIGHT:", color = UltraAmpColors.TextSecondary, fontFamily = UltraAmpColors.activeDeckFont, fontSize = 10.sp)
                     UltraAmpPrefs.visBrightnessOptions.forEach { (valF, lbl) ->
                         UltraAmpButton(
                             label = lbl,
@@ -1158,7 +1158,7 @@ fun PrefsDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("SPEED:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                    Text("SPEED:", color = UltraAmpColors.TextSecondary, fontFamily = UltraAmpColors.activeDeckFont, fontSize = 10.sp)
                     UltraAmpPrefs.visSpeedOptions.forEach { (valF, lbl) ->
                         UltraAmpButton(
                             label = lbl,
@@ -1175,7 +1175,7 @@ fun PrefsDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("TRAILS:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                    Text("TRAILS:", color = UltraAmpColors.TextSecondary, fontFamily = UltraAmpColors.activeDeckFont, fontSize = 10.sp)
                     UltraAmpPrefs.visTrailOptions.forEach { (valF, lbl) ->
                         UltraAmpButton(
                             label = lbl,
@@ -1191,7 +1191,7 @@ fun PrefsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Text("COLOR PALETTE:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 9.sp)
+                    Text("COLOR PALETTE:", color = UltraAmpColors.TextSecondary, fontFamily = UltraAmpColors.activeDeckFont, fontSize = 9.sp)
                     UltraAmpPrefs.visColorModes.chunked(5).forEachIndexed { rowIdx, rowItems ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1216,7 +1216,7 @@ fun PrefsDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("PARTICLES:", color = Color(0xFFB7BED6), fontFamily = FontFamily.Monospace, fontSize = 9.sp)
+                    Text("PARTICLES:", color = UltraAmpColors.TextSecondary, fontFamily = UltraAmpColors.activeDeckFont, fontSize = 9.sp)
                     UltraAmpPrefs.visParticlesModes.forEachIndexed { idx, lbl ->
                         UltraAmpButton(
                             label = lbl,
@@ -1257,7 +1257,7 @@ fun PrefsDialog(
                     Text(
                         text = note,
                         color = if (micVisActive) UltraAmpColors.NeonGreen else UltraAmpColors.TitleBarGold,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = UltraAmpColors.activeDeckFont,
                         fontSize = 8.5.sp
                     )
                 }
@@ -1278,13 +1278,13 @@ fun PrefsDialog(
                     Text(
                         text = "OFFLINE MEDIA: $offlineStorageMb MB",
                         color = UltraAmpColors.NeonGreen,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = UltraAmpColors.activeDeckFont,
                         fontSize = 10.sp
                     )
                     Text(
                         text = "$totalLibraryTracks TRACKS",
                         color = UltraAmpColors.TitleBarGold,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = UltraAmpColors.activeDeckFont,
                         fontSize = 10.sp
                     )
                 }
@@ -1348,7 +1348,7 @@ fun PrefsDialog(
                     Text(
                         text = updateStatus,
                         color = if (updateInfo != null) UltraAmpColors.TitleBarGold else UltraAmpColors.NeonGreen,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = UltraAmpColors.activeDeckFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 9.5.sp
                     )
@@ -1490,7 +1490,7 @@ private fun PrefsSectionLabel(text: String) {
         Text(
             text = text,
             color = UltraAmpColors.TextPrimary,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = UltraAmpColors.activeDeckFont,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 11.sp
         )

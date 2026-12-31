@@ -1078,4 +1078,28 @@ class UltraAmpUnitTest {
         assertFalse(com.retroamp.player.data.PixelPlatformerPanelLogic.shouldAutoHideHud(isPlaying = true, idleSeconds = 2.0f))
         assertTrue(com.retroamp.player.data.PixelPlatformerPanelLogic.shouldAutoHideHud(isPlaying = true, idleSeconds = 3.5f))
     }
+
+    @Test
+    fun themedPlayerDeckTakesPrecedenceOverLiveSkinFxTicker() {
+        assertTrue(com.retroamp.player.ui.UltraAmpColors.shouldRunLiveSkinTicker(
+            skinId = com.retroamp.player.ui.UltraAmpColors.SKIN_LIVE,
+            playerStyleId = 0,
+            hasRemotePack = false
+        ))
+        assertFalse(com.retroamp.player.ui.UltraAmpColors.shouldRunLiveSkinTicker(
+            skinId = com.retroamp.player.ui.UltraAmpColors.SKIN_LIVE,
+            playerStyleId = com.retroamp.player.ui.FullSkinMode.PIXEL_PLATFORMER_16BIT.styleId,
+            hasRemotePack = false
+        ))
+        assertFalse(com.retroamp.player.ui.UltraAmpColors.shouldRunLiveSkinTicker(
+            skinId = com.retroamp.player.ui.UltraAmpColors.SKIN_LIVE,
+            playerStyleId = 0,
+            hasRemotePack = true
+        ))
+        assertFalse(com.retroamp.player.ui.UltraAmpColors.shouldRunLiveSkinTicker(
+            skinId = 0,
+            playerStyleId = 0,
+            hasRemotePack = false
+        ))
+    }
 }

@@ -707,7 +707,9 @@ class MainActivity : ComponentActivity() {
                         skinId = UltraAmpColors.SKIN_LIVE
                         UltraAmpPrefs.setSkinId(this@MainActivity, UltraAmpColors.SKIN_LIVE)
                     }
-                    UltraAmpColors.applyLiveFrame(effect, UltraAmpColors.livePhase)
+                    if (UltraAmpColors.shouldRunLiveSkinTicker(skinId, playerStyleId, activeRemotePack != null)) {
+                        UltraAmpColors.applyLiveFrame(effect, UltraAmpColors.livePhase)
+                    }
                 }
         val onSelectLiveSkinSpeed: (Float) -> Unit = { spd ->
                     liveSkinSpeed = spd
@@ -1039,10 +1041,12 @@ class MainActivity : ComponentActivity() {
             setImmersiveSystemBars(inFullscreen && !fullscreenHudVisible)
         }
 
-        LaunchedEffect(isActivityStarted, skinId, liveSkinEffect, liveSkinSpeed) {
-            if (!isActivityStarted || skinId != UltraAmpColors.SKIN_LIVE) return@LaunchedEffect
+        LaunchedEffect(isActivityStarted, skinId, liveSkinEffect, liveSkinSpeed, playerStyleId, activeRemotePack?.spec?.slug) {
+            if (!isActivityStarted || !UltraAmpColors.shouldRunLiveSkinTicker(skinId, playerStyleId, activeRemotePack != null)) {
+                return@LaunchedEffect
+            }
             var phase = UltraAmpColors.livePhase
-            while (isActivityStarted && skinId == UltraAmpColors.SKIN_LIVE) {
+            while (isActivityStarted && UltraAmpColors.shouldRunLiveSkinTicker(skinId, playerStyleId, activeRemotePack != null)) {
                 UltraAmpColors.applyLiveFrame(liveSkinEffect, phase)
                 delay(66L)
                 phase = (phase + 0.0066f * liveSkinSpeed) % 1f

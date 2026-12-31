@@ -992,8 +992,8 @@ private fun UltraDropdownRow(
     ) {
         Text(
             text = label,
-            color = Color(0xFFD0D6EA),
-            fontFamily = FontFamily.Monospace,
+            color = UltraAmpColors.TextPrimary,
+            fontFamily = UltraAmpColors.activeDeckFont,
             fontWeight = FontWeight.Bold,
             fontSize = 9.sp,
             maxLines = 1,
@@ -1017,8 +1017,8 @@ private fun UltraDropdownRow(
             ) {
                 Text(
                     text = selectedText,
-                    color = if (isActive) UltraAmpColors.NeonGreen else Color(0xFF9AA2BE),
-                    fontFamily = FontFamily.Monospace,
+                    color = if (isActive) UltraAmpColors.NeonGreen else UltraAmpColors.TextSecondary,
+                    fontFamily = UltraAmpColors.activeDeckFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 8.5.sp,
                     maxLines = 1,
@@ -1028,7 +1028,7 @@ private fun UltraDropdownRow(
                 Text(
                     text = "▾",
                     color = UltraAmpColors.TitleBarGold,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = UltraAmpColors.activeDeckFont,
                     fontSize = 10.sp
                 )
             }
@@ -1036,16 +1036,21 @@ private fun UltraDropdownRow(
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                modifier = Modifier.background(UltraAmpColors.ChassisDark)
+                modifier = Modifier
+                    .background(UltraAmpColors.ChassisDark)
+                    .border(1.5.dp, UltraAmpColors.BevelLight)
             ) {
                 options.forEachIndexed { idx, opt ->
                     val isSel = idx == safeIdx
                     DropdownMenuItem(
+                        modifier = Modifier.background(
+                            if (isSel) UltraAmpColors.PlaylistActiveBg else UltraAmpColors.ChassisDark
+                        ),
                         text = {
                             Text(
                                 text = if (isSel) "● $opt" else "  $opt",
-                                color = if (isSel) UltraAmpColors.NeonGreen else Color(0xFFE0E5F5),
-                                fontFamily = FontFamily.Monospace,
+                                color = if (isSel) UltraAmpColors.PlaylistActiveText else UltraAmpColors.TextPrimary,
+                                fontFamily = UltraAmpColors.activeDeckFont,
                                 fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
                                 fontSize = 10.sp
                             )
