@@ -151,7 +151,7 @@ fun UltraAmpFullSkinPlayer(
     onDeleteSelected: () -> Unit = {},
     onOpenThemeEditor: () -> Unit = {},
     player: Player? = null,
-    visPresetIndex: Int = 0,
+    visState: UnifiedVisualizerState = UnifiedVisualizerState(),
     onPrevVisPreset: () -> Unit = {},
     onCycleVisPreset: () -> Unit = {},
     onSelectVisPreset: (Int) -> Unit = {}
@@ -283,7 +283,11 @@ fun UltraAmpFullSkinPlayer(
             onOpenDeviceScanner = onOpenDeviceScanner,
             onOpenUrlDialog = onOpenUrlDialog,
             onOpenPlaylistDialog = onOpenPlaylistDialog,
-            onCloseApp = onCloseApp
+            onCloseApp = onCloseApp,
+            visState = visState,
+            onPrevVisPreset = onPrevVisPreset,
+            onCycleVisPreset = onCycleVisPreset,
+            onSelectVisPreset = onSelectVisPreset
         )
         FullSkinMode.HELLO_KITTY_KEROPPI_DUO -> HelloKittyKeroppiDeck(
             activeTrack = activeTrack,
@@ -371,7 +375,7 @@ fun UltraAmpFullSkinPlayer(
             onDeleteSelected = onDeleteSelected,
             onOpenThemeEditor = onOpenThemeEditor,
             player = player,
-            visPresetIndex = visPresetIndex,
+            visState = visState,
             onPrevVisPreset = onPrevVisPreset,
             onCycleVisPreset = onCycleVisPreset,
             onSelectVisPreset = onSelectVisPreset

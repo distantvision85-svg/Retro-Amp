@@ -17,7 +17,18 @@ import android.opengl.GLSurfaceView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -82,18 +93,81 @@ val VIS_PRESET_NAMES = listOf(
     "FRACTAL LOTUS",
     "16-BIT BARS",
     "16-BIT WAVE",
-    "16-BIT PIPES"
+    "16-BIT PIPES",
+    "WARP PLASMA",
+    "WARP SPECTRUM",
+    "WARP HARMONICS"
 )
 
 const val VIS_PRESET_16BIT_BARS = 18
 const val VIS_PRESET_16BIT_WAVE = 19
 const val VIS_PRESET_16BIT_PIPES = 20
 
+const val VIS_PRESET_WARP_PLASMA = 21
+const val VIS_PRESET_WARP_SPECTRUM = 22
+const val VIS_PRESET_WARP_HARMONICS = 23
+
+enum class WarpVisMode { PLASMA, SPECTRUM, HARMONICS }
+
 fun pixelVisModeForPreset(presetIndex: Int): PixelVisMode? = when (presetIndex) {
     VIS_PRESET_16BIT_BARS -> PixelVisMode.BARS
     VIS_PRESET_16BIT_WAVE -> PixelVisMode.WAVE
     VIS_PRESET_16BIT_PIPES -> PixelVisMode.TUBES
     else -> null
+}
+
+fun warpVisModeForPreset(presetIndex: Int): WarpVisMode? = when (presetIndex) {
+    VIS_PRESET_WARP_PLASMA -> WarpVisMode.PLASMA
+    VIS_PRESET_WARP_SPECTRUM -> WarpVisMode.SPECTRUM
+    VIS_PRESET_WARP_HARMONICS -> WarpVisMode.HARMONICS
+    else -> null
+}
+
+/**
+ * Single source of truth for global visualizer engine state shared across all
+ * player decks, Fullscreen Visualizer, and Visualizer Customizer.
+ */
+data class UnifiedVisualizerState(
+    val presetIndex: Int = 0,
+    val sensitivity: Float = 1.0f,
+    val ecoFps: Boolean = false,
+    val brightness: Float = 1.0f,
+    val speedScale: Float = 1.0f,
+    val trailLevel: Float = 1.0f,
+    val colorMode: Int = 0,
+    val particleMode: Int = 1,
+    val vis3dMode: Boolean = false,
+    val tilt3dSensitivity: Float = 0.85f,
+    val curveDepth: Float = 1.0f,
+    val customConfig: VisCustomConfig = VisCustomConfig()
+)
+
+@Composable
+fun UltraAmpGlVisualizer(
+    isPlaying: Boolean,
+    visState: UnifiedVisualizerState,
+    enableClick: Boolean = true,
+    onTap: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    UltraAmpGlVisualizer(
+        isPlaying = isPlaying,
+        presetIndex = visState.presetIndex,
+        sensitivity = visState.sensitivity,
+        ecoFps = visState.ecoFps,
+        brightness = visState.brightness,
+        speedScale = visState.speedScale,
+        trailLevel = visState.trailLevel,
+        colorMode = visState.colorMode,
+        particleMode = visState.particleMode,
+        vis3dMode = visState.vis3dMode,
+        tilt3dSensitivity = visState.tilt3dSensitivity,
+        curveDepth = visState.curveDepth,
+        customConfig = visState.customConfig,
+        enableClick = enableClick,
+        onTap = onTap,
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -408,9 +482,32 @@ fun UltraAmpGlVisualizer(
     if (pixelMode != null) {
         UltraAmpPixelLiveVisualizer(
             isPlaying = isPlaying,
+            presetIndex = presetIndex,
             visMode = pixelMode,
             sensitivity = sensitivity,
+            ecoFps = ecoFps,
+            brightness = brightness,
             speedScale = speedScale,
+            trailLevel = trailLevel,
+            customConfig = customConfig,
+            enableClick = enableClick,
+            onTap = onTap,
+            modifier = modifier
+        )
+        return
+    }
+    val warpMode = warpVisModeForPreset(presetIndex)
+    if (warpMode != null) {
+        UltraAmpWarpCoreLiveVisualizer(
+            isPlaying = isPlaying,
+            presetIndex = presetIndex,
+            warpMode = warpMode,
+            sensitivity = sensitivity,
+            ecoFps = ecoFps,
+            brightness = brightness,
+            speedScale = speedScale,
+            trailLevel = trailLevel,
+            customConfig = customConfig,
             enableClick = enableClick,
             onTap = onTap,
             modifier = modifier
@@ -639,33 +736,58 @@ fun UltraAmpGlVisualizer(
 @Composable
 private fun UltraAmpPixelLiveVisualizer(
     isPlaying: Boolean,
+    presetIndex: Int,
     visMode: PixelVisMode,
     sensitivity: Float,
+    ecoFps: Boolean,
+    brightness: Float,
     speedScale: Float,
+    trailLevel: Float,
+    customConfig: VisCustomConfig,
     enableClick: Boolean,
     onTap: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val bands = remember { mutableStateListOf<Float>().apply { repeat(16) { add(0.10f) } } }
     var phase by remember { mutableFloatStateOf(0f) }
-    val pal = remember { PixelPalette() }
+    val profile = customConfig.profileFor(presetIndex)
+    val swatches = VisCustomConfig.themeScapeSwatchesFor(presetIndex)
+    val scapeIdx = profile.themeScape.coerceIn(0, swatches.lastIndex)
+    val (swatchPrimary, swatchSecondary) = swatches[scapeIdx]
+    val pal = remember(scapeIdx, swatchPrimary, swatchSecondary) {
+        if (scapeIdx == 0) {
+            PixelPalette()
+        } else {
+            PixelPalette(
+                framePrimary = Color(swatchPrimary),
+                frameHighlight = Color(swatchPrimary),
+                accentActive = Color(swatchPrimary),
+                accentToggleOn = Color(swatchSecondary),
+                scrubberTrack = Color(swatchSecondary),
+                scrubberThumb = Color(swatchPrimary)
+            )
+        }
+    }
+    val smoothKeep = (0.35f + trailLevel.coerceIn(0f, 1.5f) * 0.30f).coerceIn(0.35f, 0.84f)
+    val frameDelayMs = if (ecoFps) 50L else 33L
 
-    LaunchedEffect(isPlaying, sensitivity, speedScale) {
+    LaunchedEffect(isPlaying, sensitivity, speedScale, brightness, smoothKeep, frameDelayMs) {
         while (true) {
             val frame = AudioVisAnalyzer.latestFrame
             if (isPlaying) {
                 phase += 0.14f * speedScale.coerceIn(0.4f, 2.2f)
+                val gain = sensitivity.coerceIn(0.5f, 2.0f) * brightness.coerceIn(0.6f, 1.4f)
                 for (i in 0 until 16) {
-                    val raw = frame.bands.getOrElse(i) { 0.12f } * sensitivity.coerceIn(0.5f, 2.0f)
+                    val raw = frame.bands.getOrElse(i) { 0.12f } * gain
                     val target = raw.coerceIn(0.08f, 1f)
-                    bands[i] = bands[i] * 0.55f + target * 0.45f
+                    bands[i] = bands[i] * smoothKeep + target * (1f - smoothKeep)
                 }
             } else {
                 for (i in 0 until 16) {
                     bands[i] = (bands[i] * 0.88f).coerceAtLeast(0.08f)
                 }
             }
-            kotlinx.coroutines.delay(33L)
+            kotlinx.coroutines.delay(frameDelayMs)
         }
     }
 
@@ -679,4 +801,263 @@ private fun UltraAmpPixelLiveVisualizer(
         pal = pal,
         modifier = if (enableClick) modifier.clickable { onTap() } else modifier
     )
+}
+
+@Composable
+private fun UltraAmpWarpCoreLiveVisualizer(
+    isPlaying: Boolean,
+    presetIndex: Int,
+    warpMode: WarpVisMode,
+    sensitivity: Float,
+    ecoFps: Boolean,
+    brightness: Float,
+    speedScale: Float,
+    trailLevel: Float,
+    customConfig: VisCustomConfig,
+    enableClick: Boolean,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val bands = remember { mutableStateListOf<Float>().apply { repeat(16) { add(0.12f) } } }
+    val peaks = remember { mutableStateListOf<Float>().apply { repeat(16) { add(0.14f) } } }
+    var phase by remember { mutableFloatStateOf(0f) }
+    var bassEnergy by remember { mutableFloatStateOf(0.15f) }
+
+    val profile = customConfig.profileFor(presetIndex)
+    val swatches = VisCustomConfig.themeScapeSwatchesFor(presetIndex)
+    val scapeIdx = profile.themeScape.coerceIn(0, swatches.lastIndex)
+    val (primaryHex, secondaryHex) = swatches[scapeIdx]
+    val primaryCol = remember(primaryHex) { Color(primaryHex) }
+    val secondaryCol = remember(secondaryHex) { Color(secondaryHex) }
+    val brightScale = brightness.coerceIn(0.6f, 1.4f)
+    val smoothKeep = (0.38f + trailLevel.coerceIn(0f, 1.5f) * 0.30f).coerceIn(0.38f, 0.86f)
+    val frameDelayMs = if (ecoFps) 50L else 33L
+
+    LaunchedEffect(isPlaying, sensitivity, speedScale, brightScale, smoothKeep, frameDelayMs) {
+        while (true) {
+            val frame = AudioVisAnalyzer.latestFrame
+            if (isPlaying) {
+                phase += 0.11f * speedScale.coerceIn(0.4f, 2.2f)
+                val gain = sensitivity.coerceIn(0.5f, 2.0f) * brightScale
+                var bassSum = 0f
+                for (i in 0 until 16) {
+                    val raw = (frame.bands.getOrElse(i) { 0.12f } * gain).coerceIn(0.06f, 1f)
+                    bands[i] = bands[i] * smoothKeep + raw * (1f - smoothKeep)
+                    peaks[i] = maxOf(bands[i], (peaks[i] - 0.015f).coerceAtLeast(0.08f))
+                    if (i < 4) bassSum += bands[i]
+                }
+                bassEnergy = bassEnergy * 0.65f + (bassSum / 4f) * 0.35f
+            } else {
+                phase += 0.025f
+                bassEnergy = (bassEnergy * 0.92f).coerceAtLeast(0.10f)
+                for (i in 0 until 16) {
+                    bands[i] = (bands[i] * 0.90f).coerceAtLeast(0.08f)
+                    peaks[i] = (peaks[i] * 0.92f).coerceAtLeast(0.10f)
+                }
+            }
+            kotlinx.coroutines.delay(frameDelayMs)
+        }
+    }
+
+    Canvas(
+        modifier = (if (enableClick) modifier.clickable { onTap() } else modifier)
+            .background(Brush.verticalGradient(listOf(Color(0xFF040B14), Color(0xFF091829), Color(0xFF040A12))))
+    ) {
+        val w = size.width
+        val h = size.height
+        val cx = w * 0.5f
+        val cy = h * 0.5f
+
+        // Engineering telemetry reticle grid
+        val gridCol = primaryCol.copy(alpha = 0.11f)
+        val step = (w / 10f).coerceAtLeast(24f)
+        var gx = step
+        while (gx < w) {
+            drawLine(gridCol, Offset(gx, 0f), Offset(gx, h), strokeWidth = 1f)
+            gx += step
+        }
+        var gy = step
+        while (gy < h) {
+            drawLine(gridCol, Offset(0f, gy), Offset(w, gy), strokeWidth = 1f)
+            gy += step
+        }
+
+        when (warpMode) {
+            WarpVisMode.PLASMA -> {
+                // Radial plasma ambient glow
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(
+                            primaryCol.copy(alpha = (0.34f + bassEnergy * 0.30f).coerceIn(0f, 0.8f)),
+                            primaryCol.copy(alpha = 0.08f),
+                            Color.Transparent
+                        ),
+                        center = Offset(cx, cy),
+                        radius = minOf(w, h) * (0.48f + bassEnergy * 0.16f)
+                    ),
+                    radius = minOf(w, h) * 0.65f,
+                    center = Offset(cx, cy)
+                )
+
+                // Central vertical plasma containment tube
+                val tubeW = (w * 0.16f).coerceIn(32f, 96f)
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(
+                        listOf(
+                            primaryCol.copy(alpha = 0.25f),
+                            Color.White.copy(alpha = (0.70f + bassEnergy * 0.25f).coerceIn(0f, 1f)),
+                            primaryCol.copy(alpha = 0.25f)
+                        ),
+                        startX = cx - tubeW * 0.5f,
+                        endX = cx + tubeW * 0.5f
+                    ),
+                    topLeft = Offset(cx - tubeW * 0.5f, h * 0.06f),
+                    size = Size(tubeW, h * 0.88f),
+                    cornerRadius = CornerRadius(tubeW * 0.35f, tubeW * 0.35f)
+                )
+
+                // 9 magnetic containment rings with traveling energy pulses
+                val ringCount = 9
+                for (r in 0 until ringCount) {
+                    val frac = (r + 0.5f) / ringCount
+                    val ry = h * (0.09f + frac * 0.82f)
+                    val band = bands[r % 16]
+                    val pulse = 0.5f + 0.5f * sin(phase * 1.8f - r * 0.65f)
+                    val ringW = tubeW * (1.35f + band * 0.45f)
+                    val ringH = (h * 0.022f).coerceIn(6f, 14f)
+                    drawRoundRect(
+                        color = secondaryCol.copy(alpha = 0.72f),
+                        topLeft = Offset(cx - ringW * 0.5f, ry - ringH * 0.5f),
+                        size = Size(ringW, ringH),
+                        cornerRadius = CornerRadius(ringH * 0.5f, ringH * 0.5f),
+                        style = Stroke(width = 2.4f)
+                    )
+                    // Plasma surge pulse between rings
+                    drawLine(
+                        color = primaryCol.copy(alpha = (0.35f + pulse * 0.55f).coerceIn(0f, 1f)),
+                        start = Offset(cx - ringW * 0.42f, ry),
+                        end = Offset(cx + ringW * 0.42f, ry),
+                        strokeWidth = 2.5f + band * 3.5f,
+                        cap = StrokeCap.Round
+                    )
+                }
+
+                // Expanding shockwave rings from center on beat energy
+                for (k in 0..2) {
+                    val t = ((phase * 0.35f + k / 3f) % 1f)
+                    val rad = minOf(w, h) * (0.12f + t * 0.42f)
+                    drawCircle(
+                        color = (if (k % 2 == 0) primaryCol else secondaryCol).copy(alpha = (1f - t) * (0.28f + bassEnergy * 0.45f)),
+                        radius = rad,
+                        center = Offset(cx, cy),
+                        style = Stroke(width = 2.2f)
+                    )
+                }
+            }
+
+            WarpVisMode.SPECTRUM -> {
+                // Mirrored twin-wing LCARS engineering frequency matrix
+                val cols = 10
+                val halfW = (w - 36f) * 0.5f
+                val gap = 4f
+                val barW = ((halfW - gap * (cols + 1)) / cols).coerceAtLeast(4f)
+                val segs = 14
+                val usableH = h * 0.78f
+                val baseY = h * 0.89f
+                val segGap = 3f
+                val segH = ((usableH - segGap * segs) / segs).coerceAtLeast(3f)
+
+                // Center containment spine
+                drawLine(
+                    color = secondaryCol.copy(alpha = 0.75f),
+                    start = Offset(cx, h * 0.08f),
+                    end = Offset(cx, h * 0.92f),
+                    strokeWidth = 3f
+                )
+
+                for (c in 0 until cols) {
+                    val lvl = bands[(c * 15) / (cols - 1)].coerceIn(0.05f, 1f)
+                    val pk = peaks[(c * 15) / (cols - 1)].coerceIn(0.05f, 1f)
+                    val litSegs = (lvl * segs).toInt().coerceIn(1, segs)
+                    val peakSeg = (pk * segs).toInt().coerceIn(0, segs - 1)
+
+                    // Mirror left and right from center spine
+                    val leftX = cx - 10f - (c + 1) * (barW + gap)
+                    val rightX = cx + 10f + c * (barW + gap)
+
+                    for (sg in 0 until segs) {
+                        val sy = baseY - (sg + 1) * (segH + segGap)
+                        val isLit = sg < litSegs
+                        val isPeak = sg == peakSeg
+                        val segColor = when {
+                            isPeak -> Color.White
+                            sg >= segs - 3 -> secondaryCol
+                            else -> primaryCol
+                        }
+                        val alpha = when {
+                            isPeak -> 0.95f
+                            isLit -> 0.88f
+                            else -> 0.12f
+                        }
+                        drawRoundRect(
+                            color = segColor.copy(alpha = alpha),
+                            topLeft = Offset(leftX, sy),
+                            size = Size(barW, segH),
+                            cornerRadius = CornerRadius(2f, 2f)
+                        )
+                        drawRoundRect(
+                            color = segColor.copy(alpha = alpha),
+                            topLeft = Offset(rightX, sy),
+                            size = Size(barW, segH),
+                            cornerRadius = CornerRadius(2f, 2f)
+                        )
+                    }
+                }
+            }
+
+            WarpVisMode.HARMONICS -> {
+                // Subspace harmonic Lissajous rings + dual oscilloscope traces
+                val baseR = minOf(w, h) * 0.28f
+                for (ring in 0..2) {
+                    val ringPath = Path()
+                    val steps = 72
+                    val freqA = 2 + ring
+                    val freqB = 3 + ring
+                    for (i in 0..steps) {
+                        val ang = (i.toFloat() / steps) * (2f * PI.toFloat())
+                        val bIdx = (i * 15 / steps).coerceIn(0, 15)
+                        val mod = 1f + bands[bIdx] * 0.35f * sin(ang * freqA + phase * (1.2f + ring * 0.3f))
+                        val rx = cx + cos(ang) * baseR * (0.62f + ring * 0.24f) * mod
+                        val ry = cy + sin(ang) * baseR * (0.62f + ring * 0.24f) * (1f + bassEnergy * 0.18f * cos(ang * freqB - phase))
+                        if (i == 0) ringPath.moveTo(rx, ry) else ringPath.lineTo(rx, ry)
+                    }
+                    ringPath.close()
+                    drawPath(
+                        path = ringPath,
+                        color = (if (ring % 2 == 0) primaryCol else secondaryCol).copy(alpha = 0.72f - ring * 0.14f),
+                        style = Stroke(width = 2.6f)
+                    )
+                }
+
+                // Dual live phase waveforms across center
+                for (waveIdx in 0..1) {
+                    val wavePath = Path()
+                    val pts = 64
+                    val amp = h * (0.16f + bassEnergy * 0.18f) * (if (waveIdx == 0) 1f else -0.7f)
+                    for (i in 0..pts) {
+                        val frac = i.toFloat() / pts
+                        val x = frac * w
+                        val bVal = bands[(frac * 15).toInt().coerceIn(0, 15)]
+                        val y = cy + sin(frac * 4f * PI.toFloat() + phase * (1.6f + waveIdx * 0.5f)) * amp * (0.35f + bVal)
+                        if (i == 0) wavePath.moveTo(x, y) else wavePath.lineTo(x, y)
+                    }
+                    drawPath(
+                        path = wavePath,
+                        color = if (waveIdx == 0) primaryCol else secondaryCol,
+                        style = Stroke(width = if (waveIdx == 0) 3.4f else 2.2f, cap = StrokeCap.Round)
+                    )
+                }
+            }
+        }
+    }
 }

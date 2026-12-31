@@ -199,7 +199,7 @@ fun PixelPlatformerDeck(
     onDeleteSelected: () -> Unit = {},
     onOpenThemeEditor: () -> Unit = {},
     player: Player? = null,
-    visPresetIndex: Int = 0,
+    visState: UnifiedVisualizerState = UnifiedVisualizerState(),
     onPrevVisPreset: () -> Unit = {},
     onCycleVisPreset: () -> Unit = {},
     onSelectVisPreset: (Int) -> Unit = {}
@@ -504,7 +504,7 @@ fun PixelPlatformerDeck(
             PixelDeckRoute.FX_EQ -> {
                 PixelEmbeddedFxEqPanel(
                     isPlaying = isPlaying,
-                    visPresetIndex = visPresetIndex,
+                    visState = visState,
                     eqEnabled = eqEnabled,
                     eqPresetName = eqPresetName,
                     eqBandLabels = eqBandLabels,
@@ -576,7 +576,7 @@ fun PixelPlatformerDeck(
                     trackTitle = activeTrack?.title?.uppercase() ?: "01 ARCADE GROOVE",
                     isPlaying = isPlaying,
                     progress = progress,
-                    visPresetIndex = visPresetIndex,
+                    visState = visState,
                     pal = pal,
                     onSelectVisPreset = { idx ->
                         clickSfx()
@@ -1907,7 +1907,7 @@ private fun PixelEmbeddedPlaylistPanel(
 @Composable
 private fun PixelEmbeddedFxEqPanel(
     isPlaying: Boolean,
-    visPresetIndex: Int,
+    visState: UnifiedVisualizerState,
     eqEnabled: Boolean,
     eqPresetName: String,
     eqBandLabels: List<String>,
@@ -1924,7 +1924,7 @@ private fun PixelEmbeddedFxEqPanel(
     val matchedPreset = remember(eqBandLevels) {
         PixelPlatformerPanelLogic.detectMatchingEqPreset(eqBandLevels)
     }
-    val safePreset = visPresetIndex.coerceIn(0, VIS_PRESET_NAMES.lastIndex)
+    val safePreset = visState.presetIndex.coerceIn(0, VIS_PRESET_NAMES.lastIndex)
     val activePresetName = VIS_PRESET_NAMES[safePreset]
 
     Column(
@@ -1952,7 +1952,7 @@ private fun PixelEmbeddedFxEqPanel(
             }
             UltraAmpGlVisualizer(
                 isPlaying = isPlaying,
-                presetIndex = visPresetIndex,
+                visState = visState,
                 enableClick = true,
                 onTap = onCycleVisPreset,
                 modifier = Modifier

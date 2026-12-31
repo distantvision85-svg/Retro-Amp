@@ -1104,17 +1104,36 @@ class UltraAmpUnitTest {
     }
 
     @Test
-    fun unifiedVisualizerIncludesSixteenBitPresetsAcrossAllDecks() {
-        assertEquals(21, com.retroamp.player.ui.VIS_PRESET_NAMES.size)
+    fun unifiedVisualizerIncludesSixteenBitAndWarpCorePresetsAcrossAllDecks() {
+        assertEquals(24, com.retroamp.player.ui.VIS_PRESET_NAMES.size)
         assertEquals("16-BIT BARS", com.retroamp.player.ui.VIS_PRESET_NAMES[com.retroamp.player.ui.VIS_PRESET_16BIT_BARS])
         assertEquals("16-BIT WAVE", com.retroamp.player.ui.VIS_PRESET_NAMES[com.retroamp.player.ui.VIS_PRESET_16BIT_WAVE])
         assertEquals("16-BIT PIPES", com.retroamp.player.ui.VIS_PRESET_NAMES[com.retroamp.player.ui.VIS_PRESET_16BIT_PIPES])
+        assertEquals("WARP PLASMA", com.retroamp.player.ui.VIS_PRESET_NAMES[com.retroamp.player.ui.VIS_PRESET_WARP_PLASMA])
+        assertEquals("WARP SPECTRUM", com.retroamp.player.ui.VIS_PRESET_NAMES[com.retroamp.player.ui.VIS_PRESET_WARP_SPECTRUM])
+        assertEquals("WARP HARMONICS", com.retroamp.player.ui.VIS_PRESET_NAMES[com.retroamp.player.ui.VIS_PRESET_WARP_HARMONICS])
 
         assertNull(com.retroamp.player.ui.pixelVisModeForPreset(0))
         assertNull(com.retroamp.player.ui.pixelVisModeForPreset(17))
         assertEquals(com.retroamp.player.data.PixelVisMode.BARS, com.retroamp.player.ui.pixelVisModeForPreset(18))
         assertEquals(com.retroamp.player.data.PixelVisMode.WAVE, com.retroamp.player.ui.pixelVisModeForPreset(19))
         assertEquals(com.retroamp.player.data.PixelVisMode.TUBES, com.retroamp.player.ui.pixelVisModeForPreset(20))
+        assertNull(com.retroamp.player.ui.pixelVisModeForPreset(21))
+
+        assertNull(com.retroamp.player.ui.warpVisModeForPreset(20))
+        assertEquals(com.retroamp.player.ui.WarpVisMode.PLASMA, com.retroamp.player.ui.warpVisModeForPreset(21))
+        assertEquals(com.retroamp.player.ui.WarpVisMode.SPECTRUM, com.retroamp.player.ui.warpVisModeForPreset(22))
+        assertEquals(com.retroamp.player.ui.WarpVisMode.HARMONICS, com.retroamp.player.ui.warpVisModeForPreset(23))
+
+        // Enforce 1:1 parity between VIS_PRESET_NAMES and VisCustomConfig Theme-Scapes/Swatches
+        assertEquals(
+            com.retroamp.player.ui.VIS_PRESET_NAMES.size,
+            com.retroamp.player.data.VisCustomConfig.themeScapesByPreset.size
+        )
+        assertEquals(
+            com.retroamp.player.ui.VIS_PRESET_NAMES.size,
+            com.retroamp.player.data.VisCustomConfig.themeScapeSwatchesByPreset.size
+        )
     }
 
     @Test

@@ -75,7 +75,8 @@ private fun formatWcTime(ms: Long): String {
 private enum class WarpOverlayMode {
     NONE,
     AUDIO_COIL,
-    QUEUE
+    QUEUE,
+    VISUALIZER
 }
 
 /**
@@ -142,7 +143,11 @@ fun WarpCoreEngineeringDeck(
     onOpenDeviceScanner: () -> Unit,
     onOpenUrlDialog: () -> Unit,
     onOpenPlaylistDialog: () -> Unit,
-    onCloseApp: () -> Unit
+    onCloseApp: () -> Unit,
+    visState: UnifiedVisualizerState = UnifiedVisualizerState(),
+    onPrevVisPreset: () -> Unit = {},
+    onCycleVisPreset: () -> Unit = {},
+    onSelectVisPreset: (Int) -> Unit = {}
 ) {
     // Starfleet Main Engineering Palette (WCAG AA/AAA verified on obsidian dark surfaces)
     val hullVoid = Color(0xFF04070D)
@@ -259,6 +264,7 @@ fun WarpCoreEngineeringDeck(
                 isPlaying = isPlaying,
                 bitrateLabel = bitrateLabel,
                 showToolsDock = showToolsDock,
+                visOpen = overlayMode == WarpOverlayMode.VISUALIZER,
                 showChat = showChat,
                 communityEnabled = communityEnabled,
                 readyUpdateTag = readyUpdateTag,
@@ -270,6 +276,16 @@ fun WarpCoreEngineeringDeck(
                 telemetrySlate = telemetrySlate,
                 onBrandTap = { overlayMode = WarpOverlayMode.NONE },
                 onToggleToolsDock = { onToggleToolsDock?.invoke() ?: onOpenPrefs() },
+                onToggleVisualizer = {
+                    overlayMode = if (overlayMode == WarpOverlayMode.VISUALIZER) {
+                        WarpOverlayMode.NONE
+                    } else {
+                        if (warpVisModeForPreset(visState.presetIndex) == null) {
+                            onSelectVisPreset(VIS_PRESET_WARP_PLASMA)
+                        }
+                        WarpOverlayMode.VISUALIZER
+                    }
+                },
                 onInstallReadyUpdate = onInstallReadyUpdate,
                 onOpenPrefs = onOpenPrefs,
                 onOpenScanner = onOpenDeviceScanner,
@@ -308,7 +324,12 @@ fun WarpCoreEngineeringDeck(
                             engGoldBright = engGoldBright,
                             steelRib = steelRib,
                             telemetrySlate = telemetrySlate,
-                            onTapCore = onOpenFullscreenVis,
+                            onTapCore = {
+                                if (warpVisModeForPreset(visState.presetIndex) == null) {
+                                    onSelectVisPreset(VIS_PRESET_WARP_PLASMA)
+                                }
+                                overlayMode = WarpOverlayMode.VISUALIZER
+                            },
                             onTapSpectrum = { overlayMode = WarpOverlayMode.AUDIO_COIL },
                             onTapLeftChevron = { overlayMode = WarpOverlayMode.QUEUE },
                             onTapRightChevron = { overlayMode = WarpOverlayMode.AUDIO_COIL }
@@ -370,6 +391,23 @@ fun WarpCoreEngineeringDeck(
                             onOpenUrlDialog = onOpenUrlDialog,
                             onOpenPlaylistDialog = onOpenPlaylistDialog,
                             onOpenPrefs = onOpenPrefs,
+                            onClose = { overlayMode = WarpOverlayMode.NONE }
+                        )
+                    }
+                    WarpOverlayMode.VISUALIZER -> {
+                        WcVisualizerOverlay(
+                            assets = wcAssets,
+                            isPlaying = isPlaying,
+                            visState = visState,
+                            panelDark = panelDark,
+                            warpCyan = warpCyan,
+                            engGold = engGold,
+                            engGoldBright = engGoldBright,
+                            telemetrySlate = telemetrySlate,
+                            onPrevVisPreset = onPrevVisPreset,
+                            onCycleVisPreset = onCycleVisPreset,
+                            onSelectVisPreset = onSelectVisPreset,
+                            onOpenFullscreenVis = onOpenFullscreenVis,
                             onClose = { overlayMode = WarpOverlayMode.NONE }
                         )
                     }
@@ -489,6 +527,7 @@ private fun WcEngineeringHeader(
     isPlaying: Boolean,
     bitrateLabel: String,
     showToolsDock: Boolean,
+    visOpen: Boolean,
     showChat: Boolean,
     communityEnabled: Boolean,
     readyUpdateTag: String?,
@@ -500,6 +539,7 @@ private fun WcEngineeringHeader(
     telemetrySlate: Color,
     onBrandTap: () -> Unit,
     onToggleToolsDock: () -> Unit,
+    onToggleVisualizer: () -> Unit,
     onInstallReadyUpdate: (() -> Unit)?,
     onOpenPrefs: () -> Unit,
     onOpenScanner: () -> Unit,
@@ -619,6 +659,12 @@ private fun WcEngineeringHeader(
                         active = showToolsDock,
                         accent = warpCyan,
                         onClick = onToggleToolsDock
+                    )
+                    WcMiniMicroChip(
+                        label = "VIS",
+                        active = visOpen,
+                        accent = engGold,
+                        onClick = onToggleVisualizer
                     )
                     if (!readyUpdateTag.isNullOrBlank() && onInstallReadyUpdate != null) {
                         WcMiniMicroChip(
@@ -2699,5 +2745,138 @@ private fun WcOverlayActionPill(
             fontSize = 8.5.sp,
             maxLines = 1
         )
+    }
+}
+
+
+// ============================================================================
+// OVERLAY C: UNIFIED WARP CORE VISUALIZER BAY (ALL 24 PRESETS + 3 WARP THEMED)
+// ============================================================================
+@Composable
+private fun WcVisualizerOverlay(
+    assets: WarpCoreAssetPack,
+    isPlaying: Boolean,
+    visState: UnifiedVisualizerState,
+    panelDark: Color,
+    warpCyan: Color,
+    engGold: Color,
+    engGoldBright: Color,
+    telemetrySlate: Color,
+    onPrevVisPreset: () -> Unit,
+    onCycleVisPreset: () -> Unit,
+    onSelectVisPreset: (Int) -> Unit,
+    onOpenFullscreenVis: () -> Unit,
+    onClose: () -> Unit
+) {
+    val safePreset = visState.presetIndex.coerceIn(0, VIS_PRESET_NAMES.lastIndex)
+    val presetName = VIS_PRESET_NAMES[safePreset]
+    val warpPresets = remember {
+        listOf(
+            "PLASMA" to VIS_PRESET_WARP_PLASMA,
+            "SPECTRUM" to VIS_PRESET_WARP_SPECTRUM,
+            "HARMONICS" to VIS_PRESET_WARP_HARMONICS
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 6.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF0E1E30), panelDark)))
+            .border(1.4.dp, warpCyan.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
+    ) {
+        assets.panelConsolePlate?.let { plate ->
+            Image(
+                bitmap = plate,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = 0.24f,
+                modifier = Modifier.matchParentSize()
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            // Top Bar: < PRESET (N/24) > + FULL + CORE X
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    WcOverlayActionPill("<", warpCyan, onPrevVisPreset)
+                    Text(
+                        text = "${safePreset + 1}/${VIS_PRESET_NAMES.size} $presetName",
+                        color = warpCyan,
+                        fontFamily = WarpCoreFont,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    WcOverlayActionPill(">", warpCyan, onCycleVisPreset)
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    WcOverlayActionPill("FULL", engGoldBright, onOpenFullscreenVis)
+                    WcOverlayActionPill("CORE ✕", telemetrySlate, onClose)
+                }
+            }
+
+            // Quick-select pills for Warp Core's 3 signature presets (all integrated into the 24-preset system)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                warpPresets.forEach { (label, presetId) ->
+                    val active = safePreset == presetId
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(26.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (active) Color(0xFF123C58) else Color(0xFF1A140B))
+                            .border(1.2.dp, if (active) warpCyan else engGold.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+                            .clickable { onSelectVisPreset(presetId) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (active) Color(0xFFE6FAFF) else engGoldBright,
+                            fontFamily = WarpCoreFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 8.5.sp,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            // Unified Global Ultra-Amp Visualizer Engine
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .border(1.dp, warpCyan.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+            ) {
+                UltraAmpGlVisualizer(
+                    isPlaying = isPlaying,
+                    visState = visState,
+                    enableClick = true,
+                    onTap = onCycleVisPreset,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
     }
 }

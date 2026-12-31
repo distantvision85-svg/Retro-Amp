@@ -582,7 +582,20 @@ fun UltraAmpScreen(
             onDeleteSelected = onDeleteSelected,
             onOpenThemeEditor = { showThemePaintEditor = true },
             player = player,
-            visPresetIndex = visPresetIndex,
+            visState = UnifiedVisualizerState(
+                presetIndex = visPresetIndex,
+                sensitivity = visSensitivity,
+                ecoFps = visEcoFps,
+                brightness = visBrightness,
+                speedScale = visSpeed,
+                trailLevel = visTrails,
+                colorMode = visColorMode,
+                particleMode = visParticlesMode,
+                vis3dMode = vis3dMode,
+                tilt3dSensitivity = tilt3dSensitivity,
+                curveDepth = video3dCurve,
+                customConfig = visCustomConfig
+            ),
             onPrevVisPreset = onPrevVisPreset,
             onCycleVisPreset = onCycleVisPreset,
             onSelectVisPreset = onSelectVisPreset

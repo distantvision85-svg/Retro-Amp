@@ -73,7 +73,7 @@ internal fun PixelVisualizerExpandedView(
     trackTitle: String,
     isPlaying: Boolean,
     progress: Float,
-    visPresetIndex: Int,
+    visState: UnifiedVisualizerState,
     pal: PixelPalette,
     onSelectVisPreset: (Int) -> Unit,
     onPrevVisPreset: () -> Unit,
@@ -95,7 +95,7 @@ internal fun PixelVisualizerExpandedView(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val safePreset = visPresetIndex.coerceIn(0, VIS_PRESET_NAMES.lastIndex)
+                val safePreset = visState.presetIndex.coerceIn(0, VIS_PRESET_NAMES.lastIndex)
                 val presetTitle = VIS_PRESET_NAMES[safePreset]
                 Text(
                     text = presetTitle,
@@ -143,7 +143,7 @@ internal fun PixelVisualizerExpandedView(
                     "PIPES" to VIS_PRESET_16BIT_PIPES
                 )
                 quickPresets.forEach { (lbl, presetId) ->
-                    val active = visPresetIndex == presetId
+                    val active = visState.presetIndex == presetId
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -171,7 +171,7 @@ internal fun PixelVisualizerExpandedView(
             // Unified Global Ultra-Amp Visualizer Engine (renders 16-Bit OR any of the 18 OpenGL presets!)
             UltraAmpGlVisualizer(
                 isPlaying = isPlaying,
-                presetIndex = visPresetIndex,
+                visState = visState,
                 enableClick = true,
                 onTap = onCycleVisPreset,
                 modifier = Modifier
