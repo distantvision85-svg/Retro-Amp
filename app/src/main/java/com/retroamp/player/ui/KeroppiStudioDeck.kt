@@ -687,8 +687,8 @@ fun KeroppiStudioDeck(
                                                     swingSide = 1
                                                     swingTriggerId += 1
                                                 }
-                                                // Middle Main Frog -> Dives into the water with big splash!
-                                                nx in 0.32f..0.60f && ny in 0.34f..0.76f -> {
+                                                // Middle Main Frog (further back) -> Dives into the water with big splash!
+                                                nx in 0.34f..0.58f && ny in 0.28f..0.66f -> {
                                                     mainFrogTapBoost = 1f
                                                     mainDiveTriggerId += 1
                                                     sparkleBurstPos = offset
@@ -841,18 +841,97 @@ fun KeroppiStudioDeck(
                                         )
                                     }
 
-                                    // 2.3 Drifting sunlit water caustic shimmer ribbons
-                                    val causticAlpha = if (isPlaying) 0.18f + bassEnergy * 0.08f else 0.10f
-                                    for (c in 0 until 5) {
-                                        val cx = w * (0.15f + c * 0.18f) + sin(animPhase * 0.55f + c * 1.4f) * 18f
-                                        val cy = h * (0.42f + (c % 3) * 0.15f) + cos(animPhase * 0.40f + c) * 5f
-                                        val rw = w * (0.13f + (c % 2) * 0.05f)
-                                        drawOval(
-                                            color = Color(0xFFFFF9D6).copy(alpha = causticAlpha),
-                                            topLeft = Offset(cx - rw * 0.5f, cy - 3.5f),
-                                            size = Size(rw, 6.5f)
+                                    // 2.3 Fluidic Waterline + Underwater Refraction Ripples + Lily-Pad-Driven Horizontal Spectrometric Wave!
+                                    val waterlineY = h * 0.675f
+                                    val hopPulse = if (isPlaying) abs(sin(animPhase * 1.35f)) else 0f
+                                    val hopDip = (1f - hopPulse) * (if (isPlaying) 1f else 0.15f)
+
+                                    // Fluidic underwater undulating caustic waves across the riverbed zone
+                                    for (row in 0 until 5) {
+                                        val ry = waterlineY + (h * 0.055f) * (row + 1)
+                                        val uPath = Path()
+                                        val segs = 28
+                                        for (i in 0..segs) {
+                                            val t = i.toFloat() / segs
+                                            val x = w * t
+                                            val wave = sin(t * PI.toFloat() * (4f + row * 0.7f) + animPhase * (1.2f + row * 0.25f) + row) * (3.5f + bassEnergy * 4f) +
+                                                cos(t * PI.toFloat() * 7f - animPhase * 0.9f) * 1.8f
+                                            if (i == 0) uPath.moveTo(x, ry + wave) else uPath.lineTo(x, ry + wave)
+                                        }
+                                        drawPath(
+                                            path = uPath,
+                                            color = Color(0xFF99F6E4).copy(alpha = (0.16f - row * 0.022f).coerceAtLeast(0.04f) + bassEnergy * 0.06f),
+                                            style = Stroke(width = 2.6f - row * 0.3f, cap = StrokeCap.Round)
                                         )
                                     }
+
+                                    // Concentric water ripples radiating outward from center lily pad as main frog hops & dances!
+                                    val padOrigin = Offset(w * 0.46f, h * 0.60f)
+                                    val rippleStrength = if (isPlaying) (0.45f + bassEnergy * 0.55f) else 0.22f
+                                    for (rIdx in 0 until 4) {
+                                        val rt = ((animPhase * (if (isPlaying) 0.48f else 0.18f) + rIdx * 0.25f) % 1f)
+                                        val rx = w * (0.11f + rt * 0.36f)
+                                        val ry = rx * 0.26f
+                                        val rAlpha = ((1f - rt) * rippleStrength * (0.75f + hopDip * 0.25f)).coerceIn(0f, 0.85f)
+                                        drawOval(
+                                            color = (if (rIdx % 2 == 0) Color(0xFFE0F7FA) else Color(0xFFFEF08A)).copy(alpha = rAlpha),
+                                            topLeft = Offset(padOrigin.x - rx, padOrigin.y - ry),
+                                            size = Size(rx * 2f, ry * 2f),
+                                            style = Stroke(width = 2.2f - rt * 1.2f)
+                                        )
+                                    }
+
+                                    // Horizontal Spectrometric Fluidic Wave Line along the water's edge driven by frog lily-pad ripples + audio spectrum!
+                                    val specSegs = 44
+                                    val specPath = Path()
+                                    val specGlowPath = Path()
+                                    val specFillPath = Path()
+                                    for (i in 0..specSegs) {
+                                        val t = i.toFloat() / specSegs
+                                        val x = w * t
+                                        val distFromFrog = abs(t - 0.46f)
+                                        val bandIdx = ((t * 15f).toInt()).coerceIn(0, 15)
+                                        val bandVal = if (isPlaying) liveBands.getOrElse(bandIdx) { 0.08f }.coerceIn(0f, 1f) else 0.04f
+                                        // Traveling ripple packet propagating outward from center lily pad + fluidic water swell
+                                        val travelWave = sin(distFromFrog * 18f - animPhase * 3.8f) * (1f - distFromFrog * 0.7f).coerceAtLeast(0.2f)
+                                        val fluidSwell = sin(t * PI.toFloat() * 5f + animPhase * 1.5f) * 2.6f
+                                        val amp = (bandVal * (14f + bassEnergy * 10f) + hopDip * 3.5f) * travelWave + fluidSwell
+                                        val y = waterlineY + amp
+                                        if (i == 0) {
+                                            specPath.moveTo(x, y)
+                                            specGlowPath.moveTo(x, y)
+                                            specFillPath.moveTo(x, waterlineY + 18f)
+                                            specFillPath.lineTo(x, y)
+                                        } else {
+                                            specPath.lineTo(x, y)
+                                            specGlowPath.lineTo(x, y)
+                                            specFillPath.lineTo(x, y)
+                                        }
+                                    }
+                                    specFillPath.lineTo(w, waterlineY + 18f)
+                                    specFillPath.close()
+                                    drawPath(
+                                        path = specFillPath,
+                                        brush = Brush.verticalGradient(
+                                            listOf(Color(0x555EEAD4), Color.Transparent),
+                                            startY = waterlineY - 12f,
+                                            endY = waterlineY + 18f
+                                        )
+                                    )
+                                    drawPath(
+                                        path = specGlowPath,
+                                        brush = Brush.horizontalGradient(
+                                            listOf(Color(0x662DD4BF), Color(0xAAFEF08A), Color(0x662DD4BF))
+                                        ),
+                                        style = Stroke(width = 5.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                    )
+                                    drawPath(
+                                        path = specPath,
+                                        brush = Brush.horizontalGradient(
+                                            listOf(Color(0xFF99F6E4), Color(0xFFFFFBEB), Color(0xFF5EEAD4), Color(0xFFFFFBEB), Color(0xFF99F6E4))
+                                        ),
+                                        style = Stroke(width = 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                    )
 
                                     // 2.4 Interactive Jumping Fish Leap Arc & Splash (when underwater zone is tapped!)
                                     if (fishJumpPhase < 1f) {
@@ -923,40 +1002,42 @@ fun KeroppiStudioDeck(
                                         }
                                     }
 
-                                    // 2.6 Right Frog's Bamboo Fishing Rod, Bobbing Line & Catch Animation!
-                                    val rodBase = Offset(w * 0.74f, h * 0.38f)
-                                    val yankDeg = if (fishCatchPhase < 1f) sin(fishCatchPhase * PI.toFloat()) * 42f else 0f
-                                    val rodTip = Offset(
-                                        x = rodBase.x - w * 0.13f + yankDeg * 0.9f,
-                                        y = rodBase.y - h * 0.11f - yankDeg * 1.1f
-                                    )
-                                    drawLine(Color(0xFF7A4B24), rodBase, rodTip, strokeWidth = 3.2f, cap = StrokeCap.Round)
-                                    drawLine(Color(0xFFD6AC72), rodBase, rodTip, strokeWidth = 1.2f, cap = StrokeCap.Round)
-                                    val bobberY = h * 0.62f + sin(animPhase * 2.4f) * 3.5f - (if (fishCatchPhase < 1f) sin(fishCatchPhase * PI.toFloat()) * (h * 0.30f) else 0f)
-                                    val bobberX = rodTip.x - w * 0.03f
-                                    drawLine(Color(0xBBF8FAFC), rodTip, Offset(bobberX, bobberY), strokeWidth = 1.3f)
-                                    // Red-and-white bobber float
-                                    drawCircle(Color(0xFFEF4444), 4.5f, Offset(bobberX, bobberY - 2f))
-                                    drawCircle(Color(0xFFFFFFFF), 4.5f, Offset(bobberX, bobberY + 2f))
-                                    drawCircle(Color(0xFF451A03), 4.8f, Offset(bobberX, bobberY), style = Stroke(1.1f))
-                                    // Caught wriggling silver-gold fish when fishing frog is tapped!
-                                    if (fishCatchPhase < 1f) {
-                                        val catchY = bobberY + 12f
-                                        drawKpPondFish(
-                                            center = Offset(bobberX, catchY),
-                                            scale = 1.05f,
-                                            angleDeg = -85f + sin(fishCatchPhase * 26f) * 20f,
-                                            tailWag = sin(fishCatchPhase * 34f) * 5f,
-                                            bodyColor = Color(0xFF38BDF8),
-                                            finColor = Color(0xFFFDE047)
+                                    // 2.6 Right Frog's Bamboo Fishing Rod, Bobbing Line & Catch Animation (strictly tied to right frog presence!)
+                                    val fisherVis = (miniFrogEmerge + rightTapAnim + (if (fishCatchPhase < 1f) 1f else 0f)).coerceIn(0f, 1f)
+                                    if (fisherVis > 0.12f) {
+                                        val submergeOffset = (1f - fisherVis) * 26f
+                                        val rodBase = Offset(w * 0.74f, h * 0.38f + submergeOffset)
+                                        val yankDeg = if (fishCatchPhase < 1f) sin(fishCatchPhase * PI.toFloat()) * 42f else 0f
+                                        val rodTip = Offset(
+                                            x = rodBase.x - w * 0.13f + yankDeg * 0.9f,
+                                            y = rodBase.y - h * 0.11f - yankDeg * 1.1f
                                         )
-                                        val spR = 10f + fishCatchPhase * 28f
-                                        drawOval(
-                                            color = Color(0xFFE0F7FA).copy(alpha = (1f - fishCatchPhase) * 0.85f),
-                                            topLeft = Offset(bobberX - spR, h * 0.63f - spR * 0.35f),
-                                            size = Size(spR * 2f, spR * 0.70f),
-                                            style = Stroke(2.2f)
-                                        )
+                                        drawLine(Color(0xFF7A4B24).copy(alpha = fisherVis), rodBase, rodTip, strokeWidth = 3.2f, cap = StrokeCap.Round)
+                                        drawLine(Color(0xFFD6AC72).copy(alpha = fisherVis), rodBase, rodTip, strokeWidth = 1.2f, cap = StrokeCap.Round)
+                                        val bobberY = h * 0.60f + sin(animPhase * 2.4f) * 3.5f - (if (fishCatchPhase < 1f) sin(fishCatchPhase * PI.toFloat()) * (h * 0.28f) else 0f)
+                                        val bobberX = rodTip.x - w * 0.03f
+                                        drawLine(Color(0xBBF8FAFC).copy(alpha = fisherVis), rodTip, Offset(bobberX, bobberY), strokeWidth = 1.3f)
+                                        drawCircle(Color(0xFFEF4444).copy(alpha = fisherVis), 4.5f, Offset(bobberX, bobberY - 2f))
+                                        drawCircle(Color(0xFFFFFFFF).copy(alpha = fisherVis), 4.5f, Offset(bobberX, bobberY + 2f))
+                                        drawCircle(Color(0xFF451A03).copy(alpha = fisherVis), 4.8f, Offset(bobberX, bobberY), style = Stroke(1.1f))
+                                        if (fishCatchPhase < 1f) {
+                                            val catchY = bobberY + 12f
+                                            drawKpPondFish(
+                                                center = Offset(bobberX, catchY),
+                                                scale = 1.05f,
+                                                angleDeg = -85f + sin(fishCatchPhase * 26f) * 20f,
+                                                tailWag = sin(fishCatchPhase * 34f) * 5f,
+                                                bodyColor = Color(0xFF38BDF8),
+                                                finColor = Color(0xFFFDE047)
+                                            )
+                                            val spR = 10f + fishCatchPhase * 28f
+                                            drawOval(
+                                                color = Color(0xFFE0F7FA).copy(alpha = (1f - fishCatchPhase) * 0.85f),
+                                                topLeft = Offset(bobberX - spR, h * 0.61f - spR * 0.35f),
+                                                size = Size(spR * 2f, spR * 0.70f),
+                                                style = Stroke(2.2f)
+                                            )
+                                        }
                                     }
 
                                     // 2.7 Animated & Interactive Pond Lotus Flowers (3 blooms!)
@@ -1020,50 +1101,32 @@ fun KeroppiStudioDeck(
                                         }
                                     }
 
-                                    // 2.9 Rope Swing Line + Big Splash Water Fan (when edge is tapped!)
-                                    if (swingSide != 0 && swingPhase < 1f) {
-                                        val anchorX = if (swingSide < 0) w * 0.03f else w * 0.97f
-                                        val anchor = Offset(anchorX, 0f)
-                                        val ropeLen = h * 0.44f
-                                        val ropeT = (swingPhase / 0.56f).coerceIn(0f, 1f)
-                                        val swingAng = if (swingPhase <= 0.56f) {
-                                            val deg = -62f + ropeT * 88f
-                                            (if (swingSide < 0) deg else -deg) * (PI / 180.0).toFloat()
-                                        } else {
-                                            val retT = ((swingPhase - 0.56f) / 0.44f).coerceIn(0f, 1f)
-                                            val deg = 26f * cos(retT * PI.toFloat() * 1.5f) * (1f - retT * 0.5f)
-                                            (if (swingSide < 0) deg else -deg) * (PI / 180.0).toFloat()
-                                        }
-                                        val ropeEnd = Offset(anchor.x + sin(swingAng) * ropeLen, anchor.y + cos(swingAng) * ropeLen)
-                                        drawLine(Color(0xFF7A4B24), anchor, ropeEnd, strokeWidth = 4.2f, cap = StrokeCap.Round)
-                                        drawLine(Color(0xFFD6AC72), anchor, ropeEnd, strokeWidth = 1.6f, cap = StrokeCap.Round)
-
-                                        if (swingPhase >= 0.76f) {
-                                            val spT = ((swingPhase - 0.76f) / 0.24f).coerceIn(0f, 1f)
-                                            val splashX = if (swingSide < 0) w * 0.36f else w * 0.64f
-                                            val splashY = h * 0.66f
-                                            val spAlpha = (1f - spT).coerceIn(0f, 1f)
-                                            for (ring in 0 until 3) {
-                                                val rLocal = (spT - ring * 0.14f).coerceIn(0f, 1f)
-                                                if (rLocal > 0f) {
-                                                    val rr = 12f + rLocal * (w * 0.24f)
-                                                    drawOval(
-                                                        color = Color(0xFFE0F7FA).copy(alpha = (1f - rLocal) * 0.9f),
-                                                        topLeft = Offset(splashX - rr, splashY - rr * 0.40f),
-                                                        size = Size(rr * 2f, rr * 0.80f),
-                                                        style = Stroke(width = 3.0f - ring * 0.6f)
-                                                    )
-                                                }
-                                            }
-                                            for (d in -4..4) {
-                                                val dx = d * (7f + spT * 14f)
-                                                val dy = -(1f - abs(d) * 0.16f) * (36f * sin(spT * PI.toFloat()))
-                                                drawCircle(
-                                                    color = Color(0xFFF0FDFA).copy(alpha = spAlpha),
-                                                    radius = 3.6f * (1f - spT * 0.35f),
-                                                    center = Offset(splashX + dx, splashY + dy)
+                                    // 2.9 Side-Jumping Frog Splash Water Fan (when left or right edge is tapped!)
+                                    if (swingSide != 0 && swingPhase >= 0.66f && swingPhase < 1f) {
+                                        val spT = ((swingPhase - 0.66f) / 0.34f).coerceIn(0f, 1f)
+                                        val splashX = if (swingSide < 0) w * 0.34f else w * 0.66f
+                                        val splashY = h * 0.64f
+                                        val spAlpha = (1f - spT).coerceIn(0f, 1f)
+                                        for (ring in 0 until 3) {
+                                            val rLocal = (spT - ring * 0.13f).coerceIn(0f, 1f)
+                                            if (rLocal > 0f) {
+                                                val rr = 12f + rLocal * (w * 0.25f)
+                                                drawOval(
+                                                    color = Color(0xFFE0F7FA).copy(alpha = (1f - rLocal) * 0.92f),
+                                                    topLeft = Offset(splashX - rr, splashY - rr * 0.38f),
+                                                    size = Size(rr * 2f, rr * 0.76f),
+                                                    style = Stroke(width = 3.0f - ring * 0.6f)
                                                 )
                                             }
+                                        }
+                                        for (d in -4..4) {
+                                            val dx = d * (7f + spT * 15f)
+                                            val dy = -(1f - abs(d) * 0.15f) * (38f * sin(spT * PI.toFloat()))
+                                            drawCircle(
+                                                color = Color(0xFFF0FDFA).copy(alpha = spAlpha),
+                                                radius = 3.6f * (1f - spT * 0.35f),
+                                                center = Offset(splashX + dx, splashY + dy)
+                                            )
                                         }
                                     }
 
@@ -1111,7 +1174,8 @@ fun KeroppiStudioDeck(
                                 val padBobRate = if (isPlaying) 1.0f else 0.45f
                                 val leftPadBob = sin(animPhase * 0.95f * padBobRate) * 3.5f + leftTapAnim * 5f
                                 val rightPadBob = cos(animPhase * 0.90f * padBobRate + 1.2f) * 3.2f + rightTapAnim * 5f
-                                val centerPadBob = sin(animPhase * 0.80f * padBobRate + 0.5f) * 4.0f + mainTapAnim * 6f
+                                val mainLandingDip = if (isPlaying) (1f - abs(sin(animPhase * 1.35f))) * (3.5f + bassEnergy * 4.5f) else 0f
+                                val centerPadBob = sin(animPhase * 0.80f * padBobRate + 0.5f) * 3.0f + mainLandingDip + mainTapAnim * 6f
 
                                 val leftWave = if (isPlaying) abs(sin(animPhase * 1.45f)) else 0f
                                 val rightWave = if (isPlaying) abs(sin(animPhase * 1.45f + 1.57f)) else 0f
@@ -1124,7 +1188,7 @@ fun KeroppiStudioDeck(
                                 pondAssets.lilyPadFloat?.let { padImg ->
                                     val leftPadW = (innerW * 0.24f).coerceIn(58.dp, 88.dp)
                                     val rightPadW = (innerW * 0.22f).coerceIn(52.dp, 80.dp)
-                                    val centerPadW = (innerW * 0.42f).coerceIn(106.dp, 158.dp)
+                                    val centerPadW = (innerW * 0.34f).coerceIn(84.dp, 128.dp)
 
                                     Image(
                                         bitmap = padImg,
@@ -1157,7 +1221,7 @@ fun KeroppiStudioDeck(
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .size(width = centerPadW, height = centerPadW * 0.56f)
-                                            .offset(x = (innerW * 0.46f) - (centerPadW * 0.5f), y = (innerH * 0.67f) - (centerPadW * 0.28f))
+                                            .offset(x = (innerW * 0.46f) - (centerPadW * 0.5f), y = (innerH * 0.60f) - (centerPadW * 0.28f))
                                             .graphicsLayer {
                                                 translationY = centerPadBob
                                                 rotationZ = sin(animPhase * 0.60f * padBobRate + 0.8f) * 2.4f
@@ -1186,9 +1250,9 @@ fun KeroppiStudioDeck(
                                     }
                                     if (mainDivePhase >= 1f || mainDivePhase < 0.30f || mainDivePhase > 0.78f) {
                                         val ms = (1f - (abs(beatBounce) / 56f)).coerceIn(0.50f, 1f)
-                                        val mrw = w * 0.135f * ms
+                                        val mrw = w * 0.105f * ms
                                         val mrh = mrw * 0.30f
-                                        drawOval(shadowCol.copy(alpha = 0.38f * ms), Offset(w * 0.46f - mrw, h * 0.67f + centerPadBob - mrh), Size(mrw * 2f, mrh * 2f))
+                                        drawOval(shadowCol.copy(alpha = 0.36f * ms), Offset(w * 0.46f - mrw, h * 0.60f + centerPadBob - mrh), Size(mrw * 2f, mrh * 2f))
                                     }
                                 }
 
@@ -1242,13 +1306,15 @@ fun KeroppiStudioDeck(
                                     )
                                 }
 
-                                // Layer 5: MAIN POND FROG MASCOT (Dives head-first into the water when tapped!)
+                                // Layer 5: MAIN POND FROG MASCOT (Smaller, seated further back, hops & dances to drive ripples!)
                                 val mainFrogImg = pondAssets.frogForOutfit(activeOutfitIdx)
                                 if (mainFrogImg != null) {
-                                    val mainSize = (innerH * 0.46f).coerceIn(76.dp, 126.dp)
-                                    val idleBreath = sin(animPhase * 0.58f) * 0.022f
-                                    val stretch = (beatWave * (0.045f + bassEnergy * 0.065f))
-                                    val swayDeg = if (isPlaying) sin(animPhase * 0.80f) * 4.8f else sin(animPhase * 0.38f) * 1.6f
+                                    val mainSize = (innerH * 0.35f).coerceIn(58.dp, 94.dp)
+                                    val idleBreath = sin(animPhase * 0.62f) * 0.024f
+                                    val danceHop = if (isPlaying) abs(sin(animPhase * 1.35f)) else 0f
+                                    val stretch = (danceHop * (0.075f + bassEnergy * 0.085f))
+                                    val swayDeg = if (isPlaying) sin(animPhase * 1.35f) * 8.5f else sin(animPhase * 0.40f) * 1.8f
+                                    val danceShiftX = if (isPlaying) sin(animPhase * 0.68f) * 7.5f else 0f
 
                                     val (diveTy, diveRot, diveAlpha, diveScale) = when {
                                         mainDivePhase >= 1f -> Quad4(0f, 0f, 1f, 1f)
@@ -1276,48 +1342,43 @@ fun KeroppiStudioDeck(
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .size(mainSize)
-                                            .offset(x = (innerW * 0.46f) - (mainSize * 0.5f), y = (innerH * 0.70f) - (mainSize * 0.90f))
+                                            .offset(x = (innerW * 0.46f) - (mainSize * 0.5f), y = (innerH * 0.62f) - (mainSize * 0.90f))
                                             .graphicsLayer {
                                                 alpha = diveAlpha
-                                                scaleX = ((1f - stretch * 0.55f) + idleBreath) * diveScale
-                                                scaleY = ((1f + stretch) - idleBreath * 0.5f) * diveScale
-                                                translationY = centerPadBob + beatBounce + tapJump + diveTy
+                                                scaleX = ((1f - stretch * 0.52f) + idleBreath) * diveScale
+                                                scaleY = ((1f + stretch) - idleBreath * 0.45f) * diveScale
+                                                translationX = danceShiftX
+                                                translationY = centerPadBob - (danceHop * (12f + bassEnergy * 15f)) + tapJump + diveTy
                                                 rotationZ = swayDeg + diveRot
                                             }
                                     )
                                 }
 
-                                // Layer 6: ROPE-SWINGING FROG SPRITE (swings out on edge tap & dives into water!)
-                                if (swingSide != 0 && swingPhase < 0.82f) {
-                                    val swingerImg = pondAssets.frogSwinging ?: pondAssets.miniFrogDaisy
-                                    if (swingerImg != null) {
-                                        val swingerSize = (innerH * 0.24f).coerceIn(40.dp, 60.dp)
-                                        val (normX, normY, rotDeg, fadeAlpha) = if (swingPhase <= 0.56f) {
-                                            val ropeT = (swingPhase / 0.56f).coerceIn(0f, 1f)
-                                            val deg = -62f + ropeT * 88f
-                                            val rad = ((if (swingSide < 0) deg else -deg) * PI / 180.0).toFloat()
-                                            val anchorNx = if (swingSide < 0) 0.03f else 0.97f
-                                            val nx = anchorNx + sin(rad) * 0.42f
-                                            val ny = cos(rad) * 0.44f
-                                            val rot = if (swingSide < 0) -deg * 0.55f else deg * 0.55f
-                                            Quad4(nx, ny, rot, 1f)
-                                        } else {
-                                            val diveT = ((swingPhase - 0.56f) / 0.26f).coerceIn(0f, 1f)
-                                            val startNx = if (swingSide < 0) 0.22f else 0.78f
-                                            val endNx = if (swingSide < 0) 0.36f else 0.64f
-                                            val nx = startNx + (endNx - startNx) * diveT
-                                            val ny = 0.40f - sin(diveT * PI.toFloat()) * 0.10f + diveT * 0.26f
-                                            val rot = (if (swingSide < 0) 1f else -1f) * (15f + diveT * 45f)
-                                            val alpha = if (diveT > 0.75f) ((1f - diveT) / 0.25f).coerceIn(0f, 1f) else 1f
-                                            Quad4(nx, ny, rot, alpha)
+                                // Layer 6: SIDE-JUMPING FROG (leaps directly out from the left or right pond edge into the water!)
+                                if (swingSide != 0 && swingPhase < 0.72f) {
+                                    val jumperImg = pondAssets.frogSwinging ?: pondAssets.miniFrogDaisy
+                                    if (jumperImg != null) {
+                                        val jumperSize = (innerH * 0.23f).coerceIn(38.dp, 56.dp)
+                                        val jumpT = (swingPhase / 0.72f).coerceIn(0f, 1f)
+                                        val startNx = if (swingSide < 0) -0.04f else 1.04f
+                                        val endNx = if (swingSide < 0) 0.34f else 0.66f
+                                        val normX = startNx + (endNx - startNx) * jumpT
+                                        // High joyful parabolic leap from the side reeds straight into the water!
+                                        val arcLift = sin(jumpT * PI.toFloat()) * 0.34f
+                                        val normY = 0.42f + jumpT * 0.22f - arcLift
+                                        val rotDeg = (if (swingSide < 0) 1f else -1f) * (-24f + jumpT * 210f)
+                                        val fadeAlpha = when {
+                                            jumpT < 0.10f -> (jumpT / 0.10f).coerceIn(0f, 1f)
+                                            jumpT > 0.82f -> ((1f - jumpT) / 0.18f).coerceIn(0f, 1f)
+                                            else -> 1f
                                         }
                                         Image(
-                                            bitmap = swingerImg,
-                                            contentDescription = "Rope Swinging Frog",
+                                            bitmap = jumperImg,
+                                            contentDescription = "Side Jumping Frog",
                                             contentScale = ContentScale.Fit,
                                             modifier = Modifier
-                                                .size(swingerSize)
-                                                .offset(x = (innerW * normX) - (swingerSize * 0.5f), y = (innerH * normY) - (swingerSize * 0.25f))
+                                                .size(jumperSize)
+                                                .offset(x = (innerW * normX) - (jumperSize * 0.5f), y = (innerH * normY) - (jumperSize * 0.5f))
                                                 .graphicsLayer {
                                                     alpha = fadeAlpha
                                                     scaleX = if (swingSide < 0) 1f else -1f
