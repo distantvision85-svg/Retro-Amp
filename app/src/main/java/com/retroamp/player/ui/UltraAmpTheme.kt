@@ -182,11 +182,12 @@ object UltraAmpColors {
     var activeDeckCategory by mutableStateOf<String?>(null)
         private set
     var isLiveSkin by mutableStateOf(false)
+        private set
     var activeDeckFont: FontFamily by mutableStateOf(FontFamily.Monospace)
+        private set
 
     fun shouldRunLiveSkinTicker(skinId: Int, playerStyleId: Int, hasRemotePack: Boolean): Boolean =
         skinId == SKIN_LIVE && playerStyleId == 0 && !hasRemotePack
-        private set
     var liveEffectId by mutableIntStateOf(LIVE_OIL_SLICK)
         private set
     var livePhase by mutableFloatStateOf(0f)
