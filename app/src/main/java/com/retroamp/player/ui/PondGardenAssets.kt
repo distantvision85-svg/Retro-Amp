@@ -7,7 +7,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import com.retroamp.player.data.UltraAmpPrefs
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
@@ -17,6 +16,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.retroamp.player.R
+import com.retroamp.player.data.UltraAmpPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -37,8 +37,13 @@ val POND_OUTFIT_NAMES: List<String> = listOf(
 )
 
 internal data class PondGardenAssetPack(
-    val pondStageBg: ImageBitmap? = null,
+    val pondShellBg: ImageBitmap? = null,
+    val pondPanelParchment: ImageBitmap? = null,
+    val pondStageScene: ImageBitmap? = null,
+    val pondBambooFrame: ImageBitmap? = null,
     val woodHeaderPlate: ImageBitmap? = null,
+    val btnPlayLeaf: ImageBitmap? = null,
+    val btnWoodRound: ImageBitmap? = null,
     val frogClassic: ImageBitmap? = null,
     val frogRainy: ImageBitmap? = null,
     val frogDj: ImageBitmap? = null,
@@ -67,8 +72,13 @@ private object PondGardenAssetCache {
         cached?.let { return it }
         val appCtx = context.applicationContext
         val pack = PondGardenAssetPack(
-            pondStageBg = decodeAsset(appCtx, "pond_stage_bg.webp"),
+            pondShellBg = decodeAsset(appCtx, "pond_shell_bg.webp"),
+            pondPanelParchment = decodeAsset(appCtx, "pond_panel_parchment.webp"),
+            pondStageScene = decodeAsset(appCtx, "pond_stage_scene.webp"),
+            pondBambooFrame = decodeAsset(appCtx, "pond_bamboo_frame.webp"),
             woodHeaderPlate = decodeAsset(appCtx, "wood_header_plate.webp"),
+            btnPlayLeaf = decodeAsset(appCtx, "btn_play_leaf.webp"),
+            btnWoodRound = decodeAsset(appCtx, "btn_wood_round.webp"),
             frogClassic = decodeAsset(appCtx, "frog_classic.webp"),
             frogRainy = decodeAsset(appCtx, "frog_rainy.webp"),
             frogDj = decodeAsset(appCtx, "frog_dj.webp"),
@@ -91,7 +101,6 @@ internal fun rememberPondGardenAssets(): PondGardenAssetPack {
     }
     return pack
 }
-
 
 internal object PondDeckPrefsState {
     var outfitIndex by mutableIntStateOf(0)

@@ -1169,8 +1169,13 @@ class UltraAmpUnitTest {
         val baseDir = java.io.File("src/main/assets/skins/pond_garden").takeIf { it.exists() }
             ?: java.io.File("app/src/main/assets/skins/pond_garden")
         val requiredAssets = listOf(
-            "pond_stage_bg.webp",
+            "pond_shell_bg.webp",
+            "pond_panel_parchment.webp",
+            "pond_stage_scene.webp",
+            "pond_bamboo_frame.webp",
             "wood_header_plate.webp",
+            "btn_play_leaf.webp",
+            "btn_wood_round.webp",
             "frog_classic.webp",
             "frog_rainy.webp",
             "frog_dj.webp",
