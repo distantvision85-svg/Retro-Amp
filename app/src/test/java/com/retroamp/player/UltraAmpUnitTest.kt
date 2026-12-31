@@ -1102,4 +1102,18 @@ class UltraAmpUnitTest {
             hasRemotePack = false
         ))
     }
+
+    @Test
+    fun unifiedVisualizerIncludesSixteenBitPresetsAcrossAllDecks() {
+        assertEquals(21, com.retroamp.player.ui.VIS_PRESET_NAMES.size)
+        assertEquals("16-BIT BARS", com.retroamp.player.ui.VIS_PRESET_NAMES[com.retroamp.player.ui.VIS_PRESET_16BIT_BARS])
+        assertEquals("16-BIT WAVE", com.retroamp.player.ui.VIS_PRESET_NAMES[com.retroamp.player.ui.VIS_PRESET_16BIT_WAVE])
+        assertEquals("16-BIT PIPES", com.retroamp.player.ui.VIS_PRESET_NAMES[com.retroamp.player.ui.VIS_PRESET_16BIT_PIPES])
+
+        assertNull(com.retroamp.player.ui.pixelVisModeForPreset(0))
+        assertNull(com.retroamp.player.ui.pixelVisModeForPreset(17))
+        assertEquals(com.retroamp.player.data.PixelVisMode.BARS, com.retroamp.player.ui.pixelVisModeForPreset(18))
+        assertEquals(com.retroamp.player.data.PixelVisMode.WAVE, com.retroamp.player.ui.pixelVisModeForPreset(19))
+        assertEquals(com.retroamp.player.data.PixelVisMode.TUBES, com.retroamp.player.ui.pixelVisModeForPreset(20))
+    }
 }

@@ -73,11 +73,11 @@ internal fun PixelVisualizerExpandedView(
     trackTitle: String,
     isPlaying: Boolean,
     progress: Float,
-    liveBands: List<Float>,
-    animPhase: Float,
-    visMode: PixelVisMode,
+    visPresetIndex: Int,
     pal: PixelPalette,
-    onSelectVisMode: (PixelVisMode) -> Unit,
+    onSelectVisPreset: (Int) -> Unit,
+    onPrevVisPreset: () -> Unit,
+    onCycleVisPreset: () -> Unit,
     onEnterFullscreen: () -> Unit,
     onSeekFraction: (Float) -> Unit,
     onPrev: () -> Unit,
@@ -95,39 +95,24 @@ internal fun PixelVisualizerExpandedView(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val safePreset = visPresetIndex.coerceIn(0, VIS_PRESET_NAMES.lastIndex)
+                val presetTitle = VIS_PRESET_NAMES[safePreset]
                 Text(
-                    text = "VISUALIZER",
+                    text = presetTitle,
                     color = pal.frameHighlight,
                     fontFamily = PixelArcadeFont,
                     fontWeight = FontWeight.Black,
-                    fontSize = 15.sp
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    PixelVisMode.entries.forEach { mode ->
-                        val active = visMode == mode
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(
-                                    if (active) Brush.verticalGradient(listOf(pal.frameHighlight, pal.framePrimary))
-                                    else Brush.verticalGradient(listOf(Color(0xFF284A73), pal.panelBgDeep))
-                                )
-                                .border(1.5.dp, if (active) Color.White else pal.framePrimary, RoundedCornerShape(4.dp))
-                                .clickable { onSelectVisMode(mode) }
-                                .padding(horizontal = 6.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = mode.label,
-                                color = if (active) Color(0xFF3A1E04) else pal.textBright,
-                                fontFamily = PixelArcadeFont,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 9.sp
-                            )
-                        }
-                    }
+                    PixelRailChip("<", pal, onPrevVisPreset)
+                    PixelRailChip(">", pal, onCycleVisPreset)
                     Box(
                         modifier = Modifier
                             .size(28.dp)
@@ -147,20 +132,53 @@ internal fun PixelVisualizerExpandedView(
                 }
             }
 
-            PixelSpectrumStageCanvas(
-                liveBands = liveBands,
-                animPhase = animPhase,
-                visMode = visMode,
-                columnCount = 12,
-                showStarbursts = false,
-                showBgWavesInBars = true,
-                pal = pal,
+            // Quick-select pills: 16-Bit BARS | WAVE | TUBES + cycle all 21 global presets
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                val quickPresets = listOf(
+                    "BARS" to VIS_PRESET_16BIT_BARS,
+                    "WAVE" to VIS_PRESET_16BIT_WAVE,
+                    "PIPES" to VIS_PRESET_16BIT_PIPES
+                )
+                quickPresets.forEach { (lbl, presetId) ->
+                    val active = visPresetIndex == presetId
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(
+                                if (active) Brush.verticalGradient(listOf(pal.frameHighlight, pal.framePrimary))
+                                else Brush.verticalGradient(listOf(Color(0xFF284A73), pal.panelBgDeep))
+                            )
+                            .border(1.5.dp, if (active) Color.White else pal.framePrimary, RoundedCornerShape(4.dp))
+                            .clickable { onSelectVisPreset(presetId) }
+                            .padding(vertical = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = lbl,
+                            color = if (active) Color(0xFF3A1E04) else pal.textBright,
+                            fontFamily = PixelArcadeFont,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 9.sp
+                        )
+                    }
+                }
+            }
+
+            // Unified Global Ultra-Amp Visualizer Engine (renders 16-Bit OR any of the 18 OpenGL presets!)
+            UltraAmpGlVisualizer(
+                isPlaying = isPlaying,
+                presetIndex = visPresetIndex,
+                enableClick = true,
+                onTap = onCycleVisPreset,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
                     .clip(RoundedCornerShape(5.dp))
                     .background(pal.panelBgDeep)
-                    .clickable { onEnterFullscreen() }
             )
         }
 
@@ -906,7 +924,7 @@ private fun PixelVideoTransportButton(
 }
 
 @Composable
-private fun PixelSpectrumStageCanvas(
+internal fun PixelSpectrumStageCanvas(
     liveBands: List<Float>,
     animPhase: Float,
     visMode: PixelVisMode,

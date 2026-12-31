@@ -198,7 +198,11 @@ fun PixelPlatformerDeck(
     onMoveSelectedDown: () -> Unit = {},
     onDeleteSelected: () -> Unit = {},
     onOpenThemeEditor: () -> Unit = {},
-    player: Player? = null
+    player: Player? = null,
+    visPresetIndex: Int = 0,
+    onPrevVisPreset: () -> Unit = {},
+    onCycleVisPreset: () -> Unit = {},
+    onSelectVisPreset: (Int) -> Unit = {}
 ) {
     // Lock crisp 16-bit SNES gold/navy/emerald palette so prior custom hues never bleed in
     val pal = remember { PixelPalette() }
@@ -309,7 +313,8 @@ fun PixelPlatformerDeck(
             pal = pal,
             onSwitchToVisFullscreen = {
                 clickSfx()
-                activeRoute = PixelDeckRoute.VISUALIZER_FULLSCREEN
+                activeRoute = PixelDeckRoute.DECK
+                onOpenFullscreenVis()
             },
             onExitFullscreen = {
                 clickSfx()
@@ -498,17 +503,16 @@ fun PixelPlatformerDeck(
 
             PixelDeckRoute.FX_EQ -> {
                 PixelEmbeddedFxEqPanel(
-                    liveBands = liveBands,
-                    animPhase = animPhase,
-                    visMode = compactVisMode,
+                    isPlaying = isPlaying,
+                    visPresetIndex = visPresetIndex,
                     eqEnabled = eqEnabled,
                     eqPresetName = eqPresetName,
                     eqBandLabels = eqBandLabels,
                     eqBandLevels = eqBandLevels,
                     pal = pal,
-                    onCycleVisMode = {
+                    onCycleVisPreset = {
                         clickSfx()
-                        compactVisMode = compactVisMode.next()
+                        onCycleVisPreset()
                     },
                     onExpandVis = {
                         clickSfx()
@@ -572,17 +576,23 @@ fun PixelPlatformerDeck(
                     trackTitle = activeTrack?.title?.uppercase() ?: "01 ARCADE GROOVE",
                     isPlaying = isPlaying,
                     progress = progress,
-                    liveBands = liveBands,
-                    animPhase = animPhase,
-                    visMode = compactVisMode,
+                    visPresetIndex = visPresetIndex,
                     pal = pal,
-                    onSelectVisMode = { mode ->
+                    onSelectVisPreset = { idx ->
                         clickSfx()
-                        compactVisMode = mode
+                        onSelectVisPreset(idx)
+                    },
+                    onPrevVisPreset = {
+                        clickSfx()
+                        onPrevVisPreset()
+                    },
+                    onCycleVisPreset = {
+                        clickSfx()
+                        onCycleVisPreset()
                     },
                     onEnterFullscreen = {
                         clickSfx()
-                        activeRoute = PixelDeckRoute.VISUALIZER_FULLSCREEN
+                        onOpenFullscreenVis()
                     },
                     onSeekFraction = { frac ->
                         onSeekMs((frac.coerceIn(0f, 1f) * safeDuration).toLong())
@@ -1896,15 +1906,14 @@ private fun PixelEmbeddedPlaylistPanel(
 
 @Composable
 private fun PixelEmbeddedFxEqPanel(
-    liveBands: List<Float>,
-    animPhase: Float,
-    visMode: PixelVisMode,
+    isPlaying: Boolean,
+    visPresetIndex: Int,
     eqEnabled: Boolean,
     eqPresetName: String,
     eqBandLabels: List<String>,
     eqBandLevels: List<Float>,
     pal: PixelPalette,
-    onCycleVisMode: () -> Unit,
+    onCycleVisPreset: () -> Unit,
     onExpandVis: () -> Unit,
     onToggleEq: () -> Unit,
     onApplyPixelPreset: (PixelEqPreset) -> Unit,
@@ -1912,22 +1921,17 @@ private fun PixelEmbeddedFxEqPanel(
     onEqBandChange: (Int, Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val peaks = remember { mutableStateListOf<Float>().apply { repeat(12) { add(0.15f) } } }
-    LaunchedEffect(liveBands.toList()) {
-        for (i in 0 until 12) {
-            val v = liveBands.getOrElse(i) { 0.1f }.coerceIn(0.08f, 1f)
-            if (v >= peaks[i]) peaks[i] = v else peaks[i] = (peaks[i] - 0.025f).coerceAtLeast(v)
-        }
-    }
     val matchedPreset = remember(eqBandLevels) {
         PixelPlatformerPanelLogic.detectMatchingEqPreset(eqBandLevels)
     }
+    val safePreset = visPresetIndex.coerceIn(0, VIS_PRESET_NAMES.lastIndex)
+    val activePresetName = VIS_PRESET_NAMES[safePreset]
 
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // TOP: Stone-and-wood riveted VISUALIZER frame (matching 04_fxeq)
+        // TOP: Stone-and-wood riveted VISUALIZER frame connected to Ultra-Amp's global visualizer engine
         PixelStonePanelFrame(pal = pal, modifier = Modifier.fillMaxWidth().height(178.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1939,100 +1943,24 @@ private fun PixelEmbeddedFxEqPanel(
                     color = pal.frameHighlight,
                     fontFamily = PixelArcadeFont,
                     fontWeight = FontWeight.Black,
-                    fontSize = 15.sp
+                    fontSize = 14.sp
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PixelRailChip("MODE: ${visMode.label}", pal, onCycleVisMode)
+                    PixelRailChip(activePresetName.take(12), pal, onCycleVisPreset)
                     PixelRailChip("⤢", pal, onExpandVis)
                 }
             }
-            Canvas(
+            UltraAmpGlVisualizer(
+                isPlaying = isPlaying,
+                presetIndex = visPresetIndex,
+                enableClick = true,
+                onTap = onCycleVisPreset,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
                     .clip(RoundedCornerShape(5.dp))
                     .background(pal.panelBgDeep)
-                    .clickable { onExpandVis() }
-            ) {
-                val grassH = 16.dp.toPx()
-                val visH = (size.height - grassH).coerceAtLeast(24f)
-
-                val stars = listOf(0.12f to 0.18f, 0.34f to 0.10f, 0.62f to 0.22f, 0.84f to 0.14f, 0.50f to 0.30f)
-                stars.forEach { (sx, sy) ->
-                    drawRect(Color(0xFFE0F2FE), Offset(size.width * sx, visH * sy), Size(3f, 3f))
-                }
-
-                when (visMode) {
-                    PixelVisMode.BARS -> {
-                        val cols = 12
-                        val pitch = size.width / cols
-                        val bw = pitch * 0.72f
-                        val segCount = 14
-                        val segH = visH / (segCount + 1)
-                        for (i in 0 until cols) {
-                            val lvl = liveBands.getOrElse(i) { 0.12f }.coerceIn(0.08f, 1f)
-                            val segs = (lvl * segCount).roundToInt().coerceIn(1, segCount)
-                            val x = i * pitch + (pitch - bw) * 0.5f
-                            for (s in 0 until segs) {
-                                val col = when {
-                                    s >= 10 -> Color(0xFFE843B8)
-                                    s >= 5 -> pal.frameHighlight
-                                    else -> pal.accentToggleOn
-                                }
-                                drawRect(
-                                    color = col,
-                                    topLeft = Offset(x, visH - (s + 1) * segH),
-                                    size = Size(bw, segH * 0.76f)
-                                )
-                            }
-                            val peakSeg = (peaks[i] * segCount).roundToInt().coerceIn(segs, segCount)
-                            drawRect(
-                                color = Color(0xFFFF55D8),
-                                topLeft = Offset(x, (visH - (peakSeg + 1) * segH).coerceAtLeast(2f)),
-                                size = Size(bw, segH * 0.68f)
-                            )
-                        }
-                    }
-
-                    PixelVisMode.WAVE -> {
-                        val steps = 36
-                        val dx = size.width / steps
-                        for (s in 0 until steps) {
-                            val t = s.toFloat() / steps
-                            val band = liveBands.getOrElse((t * 11).toInt()) { 0.25f }
-                            val y1 = visH * 0.52f + sin(t * 12f + animPhase * 1.4f) * visH * 0.34f * (0.4f + band)
-                            val y2 = visH * 0.52f + cos(t * 9f - animPhase * 1.1f) * visH * 0.28f * (0.35f + band)
-                            drawRect(Color(0xFF38BDF8), Offset(s * dx, y1), Size(dx * 0.85f, 5f))
-                            drawRect(Color(0xFFF472B6), Offset(s * dx, y2), Size(dx * 0.85f, 5f))
-                        }
-                    }
-
-                    PixelVisMode.TUBES -> {
-                        val pipes = 6
-                        val pitch = size.width / pipes
-                        val pw = pitch * 0.62f
-                        for (i in 0 until pipes) {
-                            val lvl = liveBands.getOrElse(i * 2) { 0.15f }.coerceIn(0.15f, 1f)
-                            val ph = (visH * 0.82f * lvl).coerceAtLeast(18f)
-                            val x = i * pitch + (pitch - pw) * 0.5f
-                            val y = visH - ph
-                            drawRect(Color(0xFF1F7A2E), Offset(x, y + 8f), Size(pw, ph - 8f))
-                            drawRect(Color(0xFF47B84F), Offset(x + 3f, y + 8f), Size(pw * 0.55f, ph - 8f))
-                            drawRect(Color(0xFF2FA33D), Offset(x - 3f, y), Size(pw + 6f, 9f))
-                            drawRect(Color(0xFF86EFAC), Offset(x, y + 2f), Size(pw * 0.4f, 4f))
-                        }
-                    }
-                }
-
-                // Checkered emerald grass strip at bottom of visualizer
-                val tile = 8.dp.toPx()
-                val cols = (size.width / tile).toInt() + 1
-                for (c in 0 until cols) {
-                    val x = c * tile
-                    drawRect(if (c % 2 == 0) Color(0xFF56C94F) else Color(0xFF3CA33B), Offset(x, visH), Size(tile, grassH * 0.5f))
-                    drawRect(if (c % 2 == 0) Color(0xFF267D2C) else Color(0xFF1B5E20), Offset(x, visH + grassH * 0.5f), Size(tile, grassH * 0.5f))
-                }
-            }
+            )
         }
 
         // BOTTOM: Riveted Navy 5-BAND EQ panel (matching 04_fxeq)

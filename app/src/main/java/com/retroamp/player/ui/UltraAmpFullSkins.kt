@@ -150,7 +150,11 @@ fun UltraAmpFullSkinPlayer(
     onMoveSelectedDown: () -> Unit = {},
     onDeleteSelected: () -> Unit = {},
     onOpenThemeEditor: () -> Unit = {},
-    player: Player? = null
+    player: Player? = null,
+    visPresetIndex: Int = 0,
+    onPrevVisPreset: () -> Unit = {},
+    onCycleVisPreset: () -> Unit = {},
+    onSelectVisPreset: (Int) -> Unit = {}
 ) {
     val activeTrack = tracks.getOrNull(currentIndex)
     val safeDuration = durationMs.coerceAtLeast(1L)
@@ -366,7 +370,11 @@ fun UltraAmpFullSkinPlayer(
             onMoveSelectedDown = onMoveSelectedDown,
             onDeleteSelected = onDeleteSelected,
             onOpenThemeEditor = onOpenThemeEditor,
-            player = player
+            player = player,
+            visPresetIndex = visPresetIndex,
+            onPrevVisPreset = onPrevVisPreset,
+            onCycleVisPreset = onCycleVisPreset,
+            onSelectVisPreset = onSelectVisPreset
         )
         FullSkinMode.NONE -> Unit
     }

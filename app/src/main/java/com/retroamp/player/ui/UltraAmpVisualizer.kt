@@ -1,6 +1,8 @@
 package com.retroamp.player.ui
 
+import com.retroamp.player.data.PixelVisMode
 import com.retroamp.player.data.VisCustomConfig
+import com.retroamp.player.service.AudioVisAnalyzer
 
 import android.content.Context
 import android.hardware.Sensor
@@ -39,6 +41,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -76,8 +79,22 @@ val VIS_PRESET_NAMES = listOf(
     "OCEAN WAVES",
     "CLOUD ISLAND",
     "AURORA FJORD",
-    "FRACTAL LOTUS"
+    "FRACTAL LOTUS",
+    "16-BIT BARS",
+    "16-BIT WAVE",
+    "16-BIT PIPES"
 )
+
+const val VIS_PRESET_16BIT_BARS = 18
+const val VIS_PRESET_16BIT_WAVE = 19
+const val VIS_PRESET_16BIT_PIPES = 20
+
+fun pixelVisModeForPreset(presetIndex: Int): PixelVisMode? = when (presetIndex) {
+    VIS_PRESET_16BIT_BARS -> PixelVisMode.BARS
+    VIS_PRESET_16BIT_WAVE -> PixelVisMode.WAVE
+    VIS_PRESET_16BIT_PIPES -> PixelVisMode.TUBES
+    else -> null
+}
 
 @Composable
 fun UltraAmpVisWindow(
@@ -155,7 +172,7 @@ fun UltraAmpVisWindow(
             Text(
                 text = "GPU SHADER // TAP TO SWITCH",
                 color = Color(0x8800FF41),
-                fontFamily = FontFamily.Monospace,
+                fontFamily = UltraAmpColors.activeDeckFont,
                 fontSize = 8.sp,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -322,14 +339,14 @@ fun FullscreenVisOverlay(
                     Text(
                         text = "VIS (${presetIndex + 1}/${VIS_PRESET_NAMES.size}) // $presetName" + (UltraAmpColors.activeDeckName?.let { " • ${it.uppercase()}" } ?: ""),
                         color = UltraAmpColors.TitleBarGold,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = UltraAmpColors.activeDeckFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp
                     )
                     Text(
                         text = "$trackLabel  •  SWIPE PRESET / HOLD+DRAG PAN",
                         color = UltraAmpColors.NeonGreen,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = UltraAmpColors.activeDeckFont,
                         fontSize = 9.sp,
                         maxLines = 1
                     )
@@ -355,7 +372,7 @@ fun FullscreenVisOverlay(
                 Text(
                     text = "♪ $activeLyric",
                     color = UltraAmpColors.NeonGreen,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = UltraAmpColors.activeDeckFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
                     maxLines = 2
@@ -387,6 +404,20 @@ fun UltraAmpGlVisualizer(
     onTap: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val pixelMode = pixelVisModeForPreset(presetIndex)
+    if (pixelMode != null) {
+        UltraAmpPixelLiveVisualizer(
+            isPlaying = isPlaying,
+            visMode = pixelMode,
+            sensitivity = sensitivity,
+            speedScale = speedScale,
+            enableClick = enableClick,
+            onTap = onTap,
+            modifier = modifier
+        )
+        return
+    }
+
     val context = LocalContext.current
     val currentOnTap = rememberUpdatedState(onTap)
     val renderer = remember(context.applicationContext) { UltraAmpGlRenderer(context.applicationContext) }
@@ -602,5 +633,50 @@ fun UltraAmpGlVisualizer(
     AndroidView(
         factory = { glView },
         modifier = modifier
+    )
+}
+
+@Composable
+private fun UltraAmpPixelLiveVisualizer(
+    isPlaying: Boolean,
+    visMode: PixelVisMode,
+    sensitivity: Float,
+    speedScale: Float,
+    enableClick: Boolean,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val bands = remember { mutableStateListOf<Float>().apply { repeat(16) { add(0.10f) } } }
+    var phase by remember { mutableFloatStateOf(0f) }
+    val pal = remember { PixelPalette() }
+
+    LaunchedEffect(isPlaying, sensitivity, speedScale) {
+        while (true) {
+            val frame = AudioVisAnalyzer.latestFrame
+            if (isPlaying) {
+                phase += 0.14f * speedScale.coerceIn(0.4f, 2.2f)
+                for (i in 0 until 16) {
+                    val raw = frame.bands.getOrElse(i) { 0.12f } * sensitivity.coerceIn(0.5f, 2.0f)
+                    val target = raw.coerceIn(0.08f, 1f)
+                    bands[i] = bands[i] * 0.55f + target * 0.45f
+                }
+            } else {
+                for (i in 0 until 16) {
+                    bands[i] = (bands[i] * 0.88f).coerceAtLeast(0.08f)
+                }
+            }
+            kotlinx.coroutines.delay(33L)
+        }
+    }
+
+    PixelSpectrumStageCanvas(
+        liveBands = bands,
+        animPhase = phase,
+        visMode = visMode,
+        columnCount = 14,
+        showStarbursts = true,
+        showBgWavesInBars = visMode == PixelVisMode.BARS,
+        pal = pal,
+        modifier = if (enableClick) modifier.clickable { onTap() } else modifier
     )
 }

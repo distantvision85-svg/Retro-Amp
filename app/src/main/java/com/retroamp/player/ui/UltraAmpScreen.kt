@@ -581,7 +581,11 @@ fun UltraAmpScreen(
             onMoveSelectedDown = onMoveSelectedDown,
             onDeleteSelected = onDeleteSelected,
             onOpenThemeEditor = { showThemePaintEditor = true },
-            player = player
+            player = player,
+            visPresetIndex = visPresetIndex,
+            onPrevVisPreset = onPrevVisPreset,
+            onCycleVisPreset = onCycleVisPreset,
+            onSelectVisPreset = onSelectVisPreset
         )
         if (showChat && communityEnabled) {
             Box(
