@@ -1256,13 +1256,39 @@ fun KeroppiStudioDeck(
                                     }
                                 }
 
-                                // Layer 4: TWO DISTINCT CHORUS FROGS (Left = Upgraded Daisy Frog, Right = Fishing Lotus Frog!)
-                                val leftChorusImg = pondAssets.miniFrogDaisy ?: pondAssets.miniFrog
-                                val rightChorusImg = pondAssets.miniFrog
-                                val leftSize = (innerH * 0.26f).coerceIn(44.dp, 66.dp)
-                                val rightSize = (innerH * 0.24f).coerceIn(40.dp, 60.dp)
-                                val leftStretch = (leftWave * 0.09f) + (leftTapAnim * 0.15f)
-                                val rightStretch = (rightWave * 0.09f) + (rightTapAnim * 0.15f)
+                                // Layer 4: TWO DISTINCT CHORUS FROGS with 4-frame animated jumping sequences!
+                                val leftFrameIdx = kpJumpSequenceFrame(
+                                    phaseRad = animPhase * 1.45f,
+                                    isActive = isPlaying,
+                                    tapBoost = leftTapAnim
+                                )
+                                val rightFrameIdx = if (fishCatchPhase < 1f) {
+                                    when {
+                                        fishCatchPhase < 0.30f -> 1
+                                        fishCatchPhase < 0.72f -> 2
+                                        else -> 3
+                                    }
+                                } else {
+                                    kpJumpSequenceFrame(
+                                        phaseRad = animPhase * 1.45f + 1.57f,
+                                        isActive = isPlaying,
+                                        tapBoost = rightTapAnim
+                                    )
+                                }
+                                val leftChorusImg = pondAssets.frameAt(
+                                    pondAssets.miniFrogDaisyFrames,
+                                    leftFrameIdx,
+                                    pondAssets.miniFrogDaisy ?: pondAssets.miniFrog
+                                )
+                                val rightChorusImg = pondAssets.frameAt(
+                                    pondAssets.miniFrogFrames,
+                                    rightFrameIdx,
+                                    pondAssets.miniFrog
+                                )
+                                val leftSize = (innerH * 0.29f).coerceIn(48.dp, 72.dp)
+                                val rightSize = (innerH * 0.27f).coerceIn(44.dp, 66.dp)
+                                val leftStretch = (leftWave * 0.055f) + (leftTapAnim * 0.08f)
+                                val rightStretch = (rightWave * 0.055f) + (rightTapAnim * 0.08f)
                                 val chorusIdleBreath = sin(animPhase * 0.65f) * 0.020f
 
                                 leftChorusImg?.let { img ->
@@ -1272,49 +1298,67 @@ fun KeroppiStudioDeck(
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .size(leftSize)
-                                            .offset(x = (innerW * 0.21f) - (leftSize * 0.5f), y = (innerH * 0.51f) - (leftSize * 0.82f))
+                                            .offset(x = (innerW * 0.21f) - (leftSize * 0.5f), y = (innerH * 0.51f) - (leftSize * 0.86f))
                                             .graphicsLayer {
                                                 val vis = (miniFrogEmerge + leftTapAnim).coerceIn(0f, 1f)
                                                 alpha = (0.20f + vis * 0.80f).coerceIn(0f, 1f)
                                                 translationY = leftPadBob + (1f - vis) * 28f - leftHop
                                                 val base = 0.72f + vis * 0.28f
-                                                scaleX = base * (1f - leftStretch * 0.60f + chorusIdleBreath)
-                                                scaleY = base * (1f + leftStretch - chorusIdleBreath * 0.5f)
-                                                rotationZ = if (isPlaying || leftTapAnim > 0.05f) sin(animPhase * 1.30f) * 8.5f - leftTapAnim * 10f else sin(animPhase * 0.45f) * 2.0f
+                                                scaleX = base * (1f - leftStretch * 0.45f + chorusIdleBreath)
+                                                scaleY = base * (1f + leftStretch - chorusIdleBreath * 0.4f)
+                                                rotationZ = if (isPlaying || leftTapAnim > 0.05f) sin(animPhase * 1.30f) * 6.5f - leftTapAnim * 8f else sin(animPhase * 0.45f) * 1.8f
                                             }
                                     )
                                 }
 
                                 rightChorusImg?.let { img ->
-                                    val fishYankTilt = if (fishCatchPhase < 1f) sin(fishCatchPhase * PI.toFloat()) * 18f else 0f
+                                    val fishYankTilt = if (fishCatchPhase < 1f) sin(fishCatchPhase * PI.toFloat()) * 14f else 0f
                                     Image(
                                         bitmap = img,
                                         contentDescription = "Fishing Pond Frog",
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .size(rightSize)
-                                            .offset(x = (innerW * 0.76f) - (rightSize * 0.5f), y = (innerH * 0.44f) - (rightSize * 0.82f))
+                                            .offset(x = (innerW * 0.76f) - (rightSize * 0.5f), y = (innerH * 0.44f) - (rightSize * 0.86f))
                                             .graphicsLayer {
                                                 val vis = (miniFrogEmerge + rightTapAnim).coerceIn(0f, 1f)
                                                 alpha = (0.25f + vis * 0.75f).coerceIn(0f, 1f)
                                                 translationY = rightPadBob + (1f - vis) * 26f - rightHop
                                                 val base = 0.72f + vis * 0.28f
-                                                scaleX = -(base * (1f - rightStretch * 0.60f + chorusIdleBreath))
-                                                scaleY = base * (1f + rightStretch - chorusIdleBreath * 0.5f)
-                                                rotationZ = fishYankTilt + (if (isPlaying || rightTapAnim > 0.05f) -sin(animPhase * 1.30f + 1.2f) * 8f else -sin(animPhase * 0.45f + 1.0f) * 2f)
+                                                scaleX = -(base * (1f - rightStretch * 0.45f + chorusIdleBreath))
+                                                scaleY = base * (1f + rightStretch - chorusIdleBreath * 0.4f)
+                                                rotationZ = fishYankTilt + (if (isPlaying || rightTapAnim > 0.05f) -sin(animPhase * 1.30f + 1.2f) * 6f else -sin(animPhase * 0.45f + 1.0f) * 1.8f)
                                             }
                                     )
                                 }
 
-                                // Layer 5: MAIN POND FROG MASCOT (Smaller, seated further back, hops & dances to drive ripples!)
-                                val mainFrogImg = pondAssets.frogForOutfit(activeOutfitIdx)
+                                // Layer 5: MAIN POND FROG MASCOT with 4-frame animated jumping & dancing sequence!
+                                val mainFrogFrames = pondAssets.frogFramesForOutfit(activeOutfitIdx)
+                                val mainFrameIdx = when {
+                                    mainDivePhase < 0.14f -> 1
+                                    mainDivePhase < 0.30f -> 2
+                                    mainDivePhase < 0.52f -> 1
+                                    mainDivePhase < 0.74f -> 0
+                                    mainDivePhase < 0.88f -> 1
+                                    mainDivePhase < 1.00f -> 3
+                                    else -> kpJumpSequenceFrame(
+                                        phaseRad = animPhase * 1.35f,
+                                        isActive = isPlaying,
+                                        tapBoost = mainTapAnim
+                                    )
+                                }
+                                val mainFrogImg = pondAssets.frameAt(
+                                    mainFrogFrames,
+                                    mainFrameIdx,
+                                    pondAssets.frogForOutfit(activeOutfitIdx)
+                                )
                                 if (mainFrogImg != null) {
-                                    val mainSize = (innerH * 0.35f).coerceIn(58.dp, 94.dp)
-                                    val idleBreath = sin(animPhase * 0.62f) * 0.024f
+                                    val mainSize = (innerH * 0.39f).coerceIn(64.dp, 102.dp)
+                                    val idleBreath = sin(animPhase * 0.62f) * 0.022f
                                     val danceHop = if (isPlaying) abs(sin(animPhase * 1.35f)) else 0f
-                                    val stretch = (danceHop * (0.075f + bassEnergy * 0.085f))
-                                    val swayDeg = if (isPlaying) sin(animPhase * 1.35f) * 8.5f else sin(animPhase * 0.40f) * 1.8f
-                                    val danceShiftX = if (isPlaying) sin(animPhase * 0.68f) * 7.5f else 0f
+                                    val stretch = (danceHop * (0.045f + bassEnergy * 0.055f))
+                                    val swayDeg = if (isPlaying) sin(animPhase * 1.35f) * 6.5f else sin(animPhase * 0.40f) * 1.6f
+                                    val danceShiftX = if (isPlaying) sin(animPhase * 0.68f) * 8.0f else 0f
 
                                     val (diveTy, diveRot, diveAlpha, diveScale) = when {
                                         mainDivePhase >= 1f -> Quad4(0f, 0f, 1f, 1f)
@@ -1345,31 +1389,47 @@ fun KeroppiStudioDeck(
                                             .offset(x = (innerW * 0.46f) - (mainSize * 0.5f), y = (innerH * 0.62f) - (mainSize * 0.90f))
                                             .graphicsLayer {
                                                 alpha = diveAlpha
-                                                scaleX = ((1f - stretch * 0.52f) + idleBreath) * diveScale
-                                                scaleY = ((1f + stretch) - idleBreath * 0.45f) * diveScale
+                                                scaleX = ((1f - stretch * 0.40f) + idleBreath) * diveScale
+                                                scaleY = ((1f + stretch) - idleBreath * 0.35f) * diveScale
                                                 translationX = danceShiftX
-                                                translationY = centerPadBob - (danceHop * (12f + bassEnergy * 15f)) + tapJump + diveTy
+                                                translationY = centerPadBob - (danceHop * (16f + bassEnergy * 18f)) + tapJump + diveTy
                                                 rotationZ = swayDeg + diveRot
                                             }
                                     )
                                 }
 
-                                // Layer 6: SIDE-JUMPING FROG (leaps directly out from the left or right pond edge into the water!)
+                                // Layer 6: SIDE-JUMPING FROG with dedicated 4-frame leap -> fly -> tuck -> splash-dive sequence!
                                 if (swingSide != 0 && swingPhase < 0.72f) {
-                                    val jumperImg = pondAssets.frogSwinging ?: pondAssets.miniFrogDaisy
+                                    val jumpT = (swingPhase / 0.72f).coerceIn(0f, 1f)
+                                    val jumperFrameIdx = when {
+                                        jumpT < 0.22f -> 0 // Takeoff spring from side reeds
+                                        jumpT < 0.50f -> 1 // Stretched mid-air horizontal leap
+                                        jumpT < 0.74f -> 2 // Joyful mid-air cannonball somersault
+                                        else -> 3          // Head-first splash entry dive
+                                    }
+                                    val jumperImg = pondAssets.frameAt(
+                                        pondAssets.frogSwingingFrames,
+                                        jumperFrameIdx,
+                                        pondAssets.frogSwinging ?: pondAssets.miniFrogDaisy
+                                    )
                                     if (jumperImg != null) {
-                                        val jumperSize = (innerH * 0.23f).coerceIn(38.dp, 56.dp)
-                                        val jumpT = (swingPhase / 0.72f).coerceIn(0f, 1f)
+                                        val jumperSize = (innerH * 0.26f).coerceIn(44.dp, 64.dp)
                                         val startNx = if (swingSide < 0) -0.04f else 1.04f
                                         val endNx = if (swingSide < 0) 0.34f else 0.66f
                                         val normX = startNx + (endNx - startNx) * jumpT
                                         // High joyful parabolic leap from the side reeds straight into the water!
                                         val arcLift = sin(jumpT * PI.toFloat()) * 0.34f
                                         val normY = 0.42f + jumpT * 0.22f - arcLift
-                                        val rotDeg = (if (swingSide < 0) 1f else -1f) * (-24f + jumpT * 210f)
+                                        val dirSign = if (swingSide < 0) 1f else -1f
+                                        val rotDeg = when (jumperFrameIdx) {
+                                            0 -> dirSign * -6f
+                                            1 -> dirSign * ((jumpT - 0.36f) * 28f)
+                                            2 -> dirSign * (((jumpT - 0.50f) / 0.24f) * 360f)
+                                            else -> dirSign * 8f
+                                        }
                                         val fadeAlpha = when {
                                             jumpT < 0.10f -> (jumpT / 0.10f).coerceIn(0f, 1f)
-                                            jumpT > 0.82f -> ((1f - jumpT) / 0.18f).coerceIn(0f, 1f)
+                                            jumpT > 0.84f -> ((1f - jumpT) / 0.16f).coerceIn(0f, 1f)
                                             else -> 1f
                                         }
                                         Image(
@@ -3012,5 +3072,20 @@ private fun Modifier.kpWovenBranchFrame(cornerRadius: Dp): Modifier = this.drawW
         // Tiny woven corner blossom accent
         drawCircle(Color(0xFFFFB3C6), 2.8f, Offset(pt.x, pt.y))
         drawCircle(Color(0xFFFDE047), 1.2f, Offset(pt.x, pt.y))
+    }
+}
+
+
+private fun kpJumpSequenceFrame(phaseRad: Float, isActive: Boolean, tapBoost: Float = 0f): Int {
+    if (tapBoost > 0.55f) return 2
+    if (tapBoost > 0.15f) return 1
+    if (!isActive) return 0
+    val piF = PI.toFloat()
+    val u = (((phaseRad % piF) + piF) % piF) / piF
+    return when {
+        u < 0.16f -> 0
+        u < 0.45f -> 1
+        u < 0.78f -> 2
+        else -> 3
     }
 }
